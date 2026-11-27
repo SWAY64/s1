@@ -30,8 +30,8 @@ env:
   AWS_REGION: ap-southeast-2
   RELEASE_BUCKET: s1-releasebucket-vspucj9kmqp6
   SERVER_ID: i-0e0a2aedbbc57c52e
-  # The permission GitHub asks AWS for. Empty until the S1-GitHub stack exists.
-  ROLE_ARN: ""
+  # The permission GitHub asks AWS for: the DeployRole output of the s1-github stack.
+  ROLE_ARN: arn:aws:iam::677501681142:role/s1-github-DeployRole-3pRQvINxrDBn
 
 jobs:
   release:
