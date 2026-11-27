@@ -38,6 +38,10 @@ export const pipelineModule: S1Module = {
       });
     });
 
+    // Published lookup: is this record the user's? (Used by Workshop, whose boards hang off records.)
+    provide('pipeline.ownsRecord', async (userId: string, id: string) =>
+      asUser(pool(), userId, async (tx) => (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length > 0));
+
     // New lead: the person (new, or someone already in Contacts) plus a record in Leads.
     app.post('/api/pipeline/leads', { preHandler: requireUser }, async (req, reply) => {
       const short = (max: number) => z.string().trim().max(max).transform((v) => v || undefined).optional();

@@ -11,9 +11,10 @@ import type { S1Module } from './core/module.js';
 import { call } from './core/services.js';
 import { contactsModule } from './modules/contacts/index.js';
 import { pipelineModule } from './modules/pipeline/index.js';
+import { workshopModule } from './modules/workshop/index.js';
 
 // Modules plug in here. Adding one is a line in this list.
-const MODULES: S1Module[] = [contactsModule, pipelineModule];
+const MODULES: S1Module[] = [contactsModule, pipelineModule, workshopModule];
 
 export async function buildServer() {
   const app = Fastify({

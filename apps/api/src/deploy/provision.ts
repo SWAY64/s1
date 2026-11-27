@@ -25,7 +25,7 @@ const MIGRATE_ENV_FILE = process.env.S1_MIGRATE_ENV_FILE ?? '/etc/s1/migrate.env
 const APP_USER = process.env.S1_APP_USER ?? 's1';
 
 // One login per module, plus the owner (migrations only). Same list as development.
-const ROLES = ['s1_owner', 's1_core', 's1_contacts', 's1_pipeline'] as const;
+const ROLES = ['s1_owner', 's1_core', 's1_contacts', 's1_pipeline', 's1_workshop'] as const;
 const paramFor = (role: string) => `${PREFIX}/DATABASE_URL_${role.replace('s1_', '').toUpperCase()}`;
 
 const aws = (...args: string[]) => execFileSync('aws', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -87,7 +87,7 @@ async function main() {
   const app: Record<string, string> = {
     NODE_ENV: 'production', PORT: '4000', WEB_ORIGIN: `https://${DOMAIN}`, AWS_REGION: need('AWS_REGION'),
     SESSION_SECRET: session, NOTES_KMS_KEY_ID: KMS_KEY_ID,
-    DATABASE_URL_CORE: urls.s1_core, DATABASE_URL_CONTACTS: urls.s1_contacts, DATABASE_URL_PIPELINE: urls.s1_pipeline,
+    DATABASE_URL_CORE: urls.s1_core, DATABASE_URL_CONTACTS: urls.s1_contacts, DATABASE_URL_PIPELINE: urls.s1_pipeline, DATABASE_URL_WORKSHOP: urls.s1_workshop,
     GOOGLE_CLIENT_ID: google.GOOGLE_CLIENT_ID!.trim(), GOOGLE_CLIENT_SECRET: google.GOOGLE_CLIENT_SECRET!.trim(), ALLOWED_EMAILS: google.ALLOWED_EMAILS!.trim(),
   };
   const write = (file: string, vars: Record<string, string>, group: string | null) => {

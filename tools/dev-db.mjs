@@ -17,7 +17,8 @@ const DB = 's1';
 
 // One database login per module, so a fault or bug in one module can only
 // touch its own schema. The owner login runs migrations only.
-const ROLES = ['s1_owner', 's1_core', 's1_contacts', 's1_pipeline'];
+const ROLES = ['s1_owner', 's1_core', 's1_contacts', 's1_pipeline', 's1_workshop'];
+const envKey = (role) => `DATABASE_URL_${role.replace('s1_', '').toUpperCase()}`;
 
 const secret = (n = 24) => randomBytes(n).toString('base64url');
 
@@ -48,9 +49,26 @@ if (firstRun || !env) {
     DATABASE_URL_CORE: url('s1_core'),
     DATABASE_URL_CONTACTS: url('s1_contacts'),
     DATABASE_URL_PIPELINE: url('s1_pipeline'),
+    DATABASE_URL_WORKSHOP: url('s1_workshop'),
   };
   writeFileSync(envFile, Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
   console.log('Wrote .env with fresh random secrets (git-ignored).');
+}
+
+// A module added since this .env was written gets its login now: a fresh
+// random password, appended to .env. Nothing is printed.
+{
+  const added = [];
+  for (const role of ROLES) {
+    if (env[envKey(role)]) continue;
+    env[envKey(role)] = `postgres://${role}:${secret()}@127.0.0.1:${PORT}/${DB}`;
+    added.push(`${envKey(role)}=${env[envKey(role)]}`);
+  }
+  if (added.length) {
+    const cur = readFileSync(envFile, 'utf8');
+    writeFileSync(envFile, cur + (cur.endsWith('\n') ? '' : '\n') + added.join('\n') + '\n', { mode: 0o600 });
+    console.log(`Added ${added.length} new database login(s) to .env.`);
+  }
 }
 
 mkdirSync(join(root, '.data'), { recursive: true });
@@ -75,7 +93,7 @@ await client.connect();
 const { rows } = await client.query('select 1 from pg_database where datname = $1', [DB]);
 if (!rows.length) await client.query(`create database ${DB}`);
 for (const role of ROLES) {
-  const pass = new URL(env[`DATABASE_URL_${role.replace('s1_', '').toUpperCase()}`]).password;
+  const pass = new URL(env[envKey(role)]).password;
   const exists = (await client.query('select 1 from pg_roles where rolname = $1', [role])).rows.length;
   // Plain logins: no superuser, no create-role, no bypassing row-level security.
   const sql = `${exists ? 'alter' : 'create'} role ${role} login nosuperuser nocreaterole nocreatedb nobypassrls password '${pass.replace(/'/g, "''")}'`;
