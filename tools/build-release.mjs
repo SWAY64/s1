@@ -23,7 +23,9 @@ if (dirty && !process.argv.includes('--allow-dirty')) {
 }
 const commit = sh('git', ['rev-parse', '--short', 'HEAD']);
 const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
-const name = `s1-${stamp}-${commit}${dirty ? '-dirty' : ''}`;
+// GitHub adds its run number, so a release built there never reuses the name of one built on the Mac.
+const suffix = /^[A-Za-z0-9._-]{0,24}$/.test(process.env.S1_RELEASE_SUFFIX ?? '') ? process.env.S1_RELEASE_SUFFIX ?? '' : '';
+const name = `s1-${stamp}-${commit}${suffix}${dirty ? '-dirty' : ''}`;
 const stage = join(root, 'release', name);
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(join(stage, 'dist'), { recursive: true });
@@ -79,8 +81,9 @@ const tar = join(root, 'release', `${name}.tar.gz`);
   }
   console.log('     start-up through a shortcut folder: ok');
 }
-// --no-xattrs / --no-mac-metadata: keep macOS-only labels out of the package.
-sh('tar', ['--no-xattrs', '--no-mac-metadata', '-czf', tar, '-C', stage, '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+// On a Mac, keep macOS-only labels out of the package. (On Linux, where GitHub builds it, there are none.)
+const macOnly = process.platform === 'darwin' ? ['--no-xattrs', '--no-mac-metadata'] : [];
+sh('tar', [...macOnly, '-czf', tar, '-C', stage, '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
 rmSync(stage, { recursive: true, force: true });
 const sha = createHash('sha256').update(readFileSync(tar)).digest('hex');
 writeFileSync(tar + '.sha256', `${sha}  ${name}.tar.gz\n`);

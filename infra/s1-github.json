@@ -1,0 +1,121 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "S1: lets GitHub release S1 (upload a release file and start S1-Deploy). Delete this stack to switch that off.",
+  "Parameters": {
+    "ReleaseBucket": {
+      "Type": "String",
+      "Default": "s1-releasebucket-vspucj9kmqp6",
+      "AllowedPattern": "^[a-z0-9.-]+$",
+      "Description": "The S1 release bucket (leave as is)."
+    },
+    "ServerId": {
+      "Type": "String",
+      "Default": "i-0e0a2aedbbc57c52e",
+      "AllowedPattern": "^i-[a-f0-9]+$",
+      "Description": "The S1 server (leave as is)."
+    }
+  },
+  "Resources": {
+    "GitHubIdentity": {
+      "Type": "AWS::IAM::OIDCProvider",
+      "Properties": {
+        "Url": "https://token.actions.githubusercontent.com",
+        "ClientIdList": [
+          "sts.amazonaws.com"
+        ],
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "DeployRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "Description": "S1 releases from GitHub: upload a release file and start S1-Deploy. Nothing else.",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GitHubIdentity"
+                }
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+                },
+                "StringLike": {
+                  "token.actions.githubusercontent.com:sub": [
+                    "repo:SWAY64@356886181/s1@*:ref:refs/heads/main",
+                    "repo:SWAY64/s1:ref:refs/heads/main"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "s1-release",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "AddReleaseFile",
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:s3:::${ReleaseBucket}/s1-*.tar.gz"
+                  }
+                },
+                {
+                  "Sid": "StartDeploy",
+                  "Effect": "Allow",
+                  "Action": "ssm:SendCommand",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:document/S1-Deploy"
+                    },
+                    {
+                      "Fn::Sub": "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${ServerId}"
+                    }
+                  ]
+                },
+                {
+                  "Sid": "ReadDeployResult",
+                  "Effect": "Allow",
+                  "Action": "ssm:GetCommandInvocation",
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "DeployRole": {
+      "Description": "Paste this value to Claude: it goes in the release steps on GitHub",
+      "Value": {
+        "Fn::GetAtt": [
+          "DeployRole",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

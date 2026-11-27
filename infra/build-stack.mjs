@@ -246,6 +246,70 @@ for (const m of userData.matchAll(/\$\{([^}]+)\}/g)) if (!subVars.has(m[1])) pro
 if (Buffer.byteLength(userData) > 12000) problems.push('UserData is too large');
 if (problems.length) { console.error('Template problems:\n  ' + problems.join('\n  ')); process.exit(1); }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// A second, separate stack: lets GitHub release S1, and nothing else.
+//
+// It is its own stack on purpose: creating it never touches the server or the
+// database, and deleting it switches GitHub's access off again.
+//
+// How it works: when a release runs on GitHub, GitHub signs a short-lived
+// statement saying "this is the main branch of Sam's s1 repository". AWS checks
+// that statement and hands back a 30-minute permission that can do exactly two
+// things: add a release file to the release bucket, and start S1-Deploy on the
+// S1 server. It cannot read the database, the secrets or the encryption key.
+// No password or key is stored anywhere, on GitHub or on the Mac.
+const GITHUB = { owner: 'SWAY64', ownerId: '356886181', repo: 's1', branch: 'main' };
+const githubStack = {
+  AWSTemplateFormatVersion: '2010-09-09',
+  Description: 'S1: lets GitHub release S1 (upload a release file and start S1-Deploy). Delete this stack to switch that off.',
+  Parameters: {
+    ReleaseBucket: { Type: 'String', Default: 's1-releasebucket-vspucj9kmqp6', AllowedPattern: '^[a-z0-9.-]+$', Description: 'The S1 release bucket (leave as is).' },
+    ServerId: { Type: 'String', Default: 'i-0e0a2aedbbc57c52e', AllowedPattern: '^i-[a-f0-9]+$', Description: 'The S1 server (leave as is).' },
+  },
+  Resources: {
+    // AWS learns to recognise statements signed by GitHub.
+    GitHubIdentity: { Type: 'AWS::IAM::OIDCProvider', Properties: {
+      Url: 'https://token.actions.githubusercontent.com', ClientIdList: ['sts.amazonaws.com'], Tags: [{ Key: 'app', Value: 's1' }] } },
+    DeployRole: { Type: 'AWS::IAM::Role', Properties: {
+      Description: 'S1 releases from GitHub: upload a release file and start S1-Deploy. Nothing else.',
+      MaxSessionDuration: 3600,
+      AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{
+        Effect: 'Allow', Principal: { Federated: Ref('GitHubIdentity') }, Action: 'sts:AssumeRoleWithWebIdentity',
+        Condition: {
+          StringEquals: { 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com' },
+          // Only the main branch of Sam's own s1 repository. The number is his GitHub
+          // account's permanent id, so a look-alike account or a re-registered name can't pass.
+          // (The second line is the older wording of the same statement; repositories
+          // created after July 2026 can't produce it, so it lets nobody else in.)
+          StringLike: { 'token.actions.githubusercontent.com:sub': [
+            `repo:${GITHUB.owner}@${GITHUB.ownerId}/${GITHUB.repo}@*:ref:refs/heads/${GITHUB.branch}`,
+            `repo:${GITHUB.owner}/${GITHUB.repo}:ref:refs/heads/${GITHUB.branch}`,
+          ] },
+        },
+      }] },
+      Policies: [{ PolicyName: 's1-release', PolicyDocument: { Version: '2012-10-17', Statement: [
+        { Sid: 'AddReleaseFile', Effect: 'Allow', Action: 's3:PutObject', Resource: Sub('arn:aws:s3:::${ReleaseBucket}/s1-*.tar.gz') },
+        { Sid: 'StartDeploy', Effect: 'Allow', Action: 'ssm:SendCommand', Resource: [
+          Sub('arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:document/S1-Deploy'),
+          Sub('arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${ServerId}'),
+        ] },
+        { Sid: 'ReadDeployResult', Effect: 'Allow', Action: 'ssm:GetCommandInvocation', Resource: '*' },
+      ] } }],
+      Tags: [{ Key: 'app', Value: 's1' }] } },
+  },
+  Outputs: {
+    DeployRole: { Description: 'Paste this value to Claude: it goes in the release steps on GitHub', Value: GetAtt('DeployRole', 'Arn') },
+  },
+};
+{
+  const known = new Set([...Object.keys(githubStack.Resources), ...Object.keys(githubStack.Parameters)]);
+  const text = JSON.stringify(githubStack);
+  for (const m of text.matchAll(/"Ref":"([^"]+)"|"Fn::GetAtt":\["([^"]+)"/g)) if (!known.has(m[1] ?? m[2])) { console.error(`GitHub stack: unknown reference ${m[1] ?? m[2]}`); process.exit(1); }
+  for (const m of text.matchAll(/\$\{([^}]+)\}/g)) if (!known.has(m[1]) && !/^AWS::/.test(m[1])) { console.error(`GitHub stack: unknown \${${m[1]}}`); process.exit(1); }
+  writeFileSync(join(here, 's1-github.json'), JSON.stringify(githubStack, null, 2) + '\n');
+  console.log(`✓ wrote infra/s1-github.json (${Object.keys(githubStack.Resources).length} resources)`);
+}
+
 const out = join(here, 's1-stack.json');
 writeFileSync(out, JSON.stringify(template, null, 2) + '\n');
 console.log(`✓ wrote infra/s1-stack.json (${Object.keys(template.Resources).length} resources, ${Buffer.byteLength(JSON.stringify(template))} bytes)`);
