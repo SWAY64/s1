@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
+import { setBadge } from './import.js';
 
 // One contact: details, badges, referral terms, and who they're linked to.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
@@ -84,5 +85,53 @@ export async function registerContactDetail(app: FastifyInstance) {
         order by label, name`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Link this contact to another person (for example a co-applicant). The
+  // other person is either someone already in Contacts (toId) or new, in
+  // which case they are added and linked in one go.
+  app.post('/api/contacts/:id/relationships', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const short = (max: number) => z.string().trim().max(max).transform((v) => v || undefined).optional();
+    const b = z.object({
+      label: z.string().trim().min(1).max(60),
+      toId: Uuid.optional(),
+      firstName: short(80), lastName: short(80), mobile: short(30),
+      email: z.union([z.literal('').transform(() => undefined), z.string().trim().email().max(200)]).optional(),
+    }).strict().refine((o) => o.toId || o.firstName, 'a name is needed').parse(req.body);
+    const uid = req.user!.id;
+    const out = await asUser(pool(), uid, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
+      let to = b.toId ?? null;
+      if (to) {
+        if (to === id || !(await tx.execute(sql`select 1 from contacts.contact where id = ${to}`)).rows.length) return null;
+      } else {
+        const r = await tx.execute(sql`insert into contacts.contact (owner_id, first_name, last_name, mobile, email)
+          values (${uid}, ${b.firstName!}, ${b.lastName ?? ''}, ${b.mobile ?? null}, ${b.email ?? null}) returning id`);
+        to = (r.rows[0] as { id: string }).id;
+        // They share the first person's place in the pipeline (Lead, Deal or Client).
+        const stage = (await tx.execute(sql`select badge from contacts.badge where contact_id = ${id} and badge in ('Lead', 'Deal', 'Client')`)).rows[0] as { badge: string } | undefined;
+        if (stage) await setBadge(tx, to, stage.badge);
+        await audit(tx, { userId: uid, module: 'contacts', action: 'create', entity: 'contact', entityId: to, ip: req.ip });
+      }
+      const rel = await tx.execute(sql`insert into contacts.relationship (from_id, to_id, label) values (${id}, ${to}, ${b.label})
+        on conflict (from_id, to_id, label) do update set label = excluded.label returning id`);
+      await audit(tx, { userId: uid, module: 'contacts', action: 'link', entity: 'contact', entityId: id, ip: req.ip });
+      return { id: (rel.rows[0] as { id: string }).id, contactId: to, created: !b.toId };
+    });
+    return out ? reply.code(201).send(out) : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Remove a link. The people themselves stay in Contacts.
+  app.delete('/api/contacts/:id/relationships/:relId', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const relId = Uuid.parse((req.params as any).relId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`delete from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id}) returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'unlink', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 }

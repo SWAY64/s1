@@ -102,7 +102,7 @@ export function RecordPage({ id }: { id: string }) {
   const est = r.value && terms?.fee_type === 'pct' && terms.rate_pct ? Number(r.value) * Number(terms.rate_pct) / 100
     : terms?.fee_type === 'flat' && terms.amount ? Number(terms.amount) : null;
   const fee = r.referral_fee != null ? money(r.referral_fee) : est != null ? money(est) : null;
-  const feeText = !r.referrer ? 'None' : fee ? `${fee} · ${r.referral_fee_paid_on ? 'paid ' + day(r.referral_fee_paid_on) : 'at settlement'}`
+  const feeText = !r.referrer ? 'None' : !r.referral_fee_payable ? 'Not payable on this one' : fee ? `${fee} · ${r.referral_fee_paid_on ? 'paid ' + day(r.referral_fee_paid_on) : 'at settlement'}`
     : terms?.fee_type === 'none' ? 'No fee' : 'Not agreed yet';
 
   const sec = (k: string) => ({ open: prefs.sec[k], onToggle: (e: React.SyntheticEvent<HTMLDetailsElement>) => { const o = e.currentTarget.open; if (o !== prefs.sec[k]) setPrefs((p) => ({ ...p, sec: { ...p.sec, [k]: o } })); } });
@@ -144,6 +144,10 @@ export function RecordPage({ id }: { id: string }) {
           <span className={'saved ' + save.state} role="status" aria-live="polite">
             {save.state !== 'idle' && <><i />{save.state === 'saving' ? 'Saving…' : save.state === 'error' ? 'Not saved' : `Saved ${save.at!.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}`}</>}
           </span>
+          <button className="btn sm" type="button" onClick={() => go('call/' + id)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
+            Initial Call{r.has_call_notes && <i className="hasdot" title="Notes saved" />}
+          </button>
           <button className="btn sm" type="button" onClick={logCall}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
             Log call attempt

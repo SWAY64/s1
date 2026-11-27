@@ -7,6 +7,7 @@ import { requireUser } from '../../core/auth.js';
 import { emit } from '../../core/events.js';
 import { call, provide } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
+import { sanitizeNotes } from '../../core/sanitize.js';
 import type { S1Module } from '../../core/module.js';
 import { registerRecordRoutes } from './record.js';
 import { registerPipelineImport } from './import.js';
@@ -135,29 +136,39 @@ export const pipelineModule: S1Module = {
       const id = Uuid.parse((req.params as any).id);
       const uid = req.user!.id;
       const res = await asUser(pool(), uid, async (tx) => {
-        const n = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey" from pipeline.call_notes where record_id = ${id}`)).rows[0] as any;
+        const n = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from pipeline.call_notes where record_id = ${id}`)).rows[0] as any;
         const exists = n || (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length;
         if (!exists) return null;
         await audit(tx, { userId: uid, module: 'pipeline', action: 'read_notes', entity: 'record', entityId: id, ip: req.ip });
-        return { html: n ? await open(n, id) : '' };
+        // rev: which save this is. The page sends it back when saving, so two devices can't overwrite each other unnoticed.
+        return { html: n ? await open(n, id) : '', rev: n ? n.rev : 0 };
       });
       return res ?? reply.code(404).send({ error: 'not_found' });
     });
 
     app.put('/api/pipeline/:id/notes', { preHandler: requireUser, bodyLimit: 512 * 1024 }, async (req, reply) => {
       const id = Uuid.parse((req.params as any).id);
-      const { html } = z.object({ html: z.string().max(400_000) }).parse(req.body);
+      // rev: the save this device last saw (0 = none yet). Left out, the save always goes through.
+      const b = z.object({ html: z.string().max(400_000), rev: z.number().int().min(0).optional() }).strict().parse(req.body);
+      const html = sanitizeNotes(b.html);
       const uid = req.user!.id;
-      const ok = await asUser(pool(), uid, async (tx) => {
-        if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return false;
+      const res = await asUser(pool(), uid, async (tx) => {
+        if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return 'missing' as const;
+        const cur = (await tx.execute(sql`select rev from pipeline.call_notes where record_id = ${id} for update`)).rows[0] as { rev: number } | undefined;
+        // Another device has saved since this one loaded: don't overwrite it.
+        if (b.rev !== undefined && b.rev !== (cur?.rev ?? 0)) return 'conflict' as const;
         const s = await seal(html, id);
-        await tx.execute(sql`
+        const r = await tx.execute(sql`
           insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
-          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key, updated_at = now()`);
+          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
+            rev = pipeline.call_notes.rev + 1, updated_at = now()
+          returning rev`);
         await audit(tx, { userId: uid, module: 'pipeline', action: 'save_notes', entity: 'record', entityId: id, ip: req.ip });
-        return true;
+        return (r.rows[0] as { rev: number }).rev;
       });
-      return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
+      if (res === 'missing') return reply.code(404).send({ error: 'not_found' });
+      if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
+      return { ok: true, rev: res, savedAt: new Date().toISOString() };
     });
   },
 };

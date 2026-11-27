@@ -5,6 +5,7 @@ import { Pipeline } from './pages/Pipeline';
 import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
 import { ImportPage } from './pages/Import';
+import { CallPage } from './pages/Call';
 import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
 import { ContactSheet } from './components/ContactSheet';
@@ -66,7 +67,7 @@ export function App() {
         </div>
         <nav className="nav">
           {NAV.map(([r, label]) => (
-            <button key={r} aria-current={route.page === r || (r === 'pipeline' && route.page === 'record') ? 'page' : undefined} onClick={() => go(r)}>{label}</button>
+            <button key={r} aria-current={route.page === r || (r === 'pipeline' && (route.page === 'record' || route.page === 'call')) ? 'page' : undefined} onClick={() => go(r)}>{label}</button>
           ))}
         </nav>
         <div className="rail-foot">
@@ -80,7 +81,7 @@ export function App() {
           <button type="button" className="btn primary" onClick={() => setNewLead(true)}>+ New lead</button>
         </header>
         <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />

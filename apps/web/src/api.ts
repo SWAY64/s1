@@ -31,7 +31,7 @@ export type Score = { age: number; value: number; bucket: number; docs: number; 
 export type RecDetail = Rec & {
   contact_id: string; referrer_contact_id: string | null; referral_fee: string | null; referral_fee_paid_on: string | null;
   lender: string | null; in_effi: boolean; docs_returned_days: number | null; days: number; has_call_notes: boolean; score: Score;
-  lodged_on: string | null; settled_on: string | null; loan_id: string | null; broker: string | null;
+  lodged_on: string | null; settled_on: string | null; loan_id: string | null; broker: string | null; referral_fee_payable: boolean;
 };
 export type Activity =
   | { kind: 'note'; id: string; at: string; body: string }

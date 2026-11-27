@@ -26,6 +26,8 @@ const Patch = z.object({
   referralFee: z.number().min(0).max(1e8).nullable(),
   referralFeePaidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   docsReturnedDays: z.number().int().min(0).max(3650).nullable(),
+  referralFeePayable: z.boolean(),
+  referrerId: Uuid.nullable(),
   lodgedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   settledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   loanId: text(60),
@@ -36,7 +38,8 @@ const COLUMN: Record<string, string> = {
   bucket: 'bucket', value: 'value', purpose: 'purpose', source: 'source', creditAnalyst: 'credit_analyst',
   loanProcessor: 'loan_processor', lender: 'lender', nextStep: 'next_step', inEffi: 'in_effi',
   referralFee: 'referral_fee', referralFeePaidOn: 'referral_fee_paid_on', docsReturnedDays: 'docs_returned_days',
-  lodgedOn: 'lodged_on', settledOn: 'settled_on', loanId: 'loan_id', broker: 'broker',
+  lodgedOn: 'lodged_on', settledOn: 'settled_on', loanId: 'loan_id', broker: 'broker', referralFeePayable: 'referral_fee_payable',
+  referrerId: 'referrer_contact_id',
 };
 
 export async function registerRecordRoutes(app: FastifyInstance) {
@@ -46,7 +49,7 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const r = await asUser(pool(), uid, async (tx) =>
       (await tx.execute(sql`
         select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
-               r.referral_fee, r.referral_fee_paid_on::text as referral_fee_paid_on, r.lodged_on::text as lodged_on, r.settled_on::text as settled_on, r.loan_id, r.broker, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
+               r.referral_fee, r.referral_fee_payable, r.referral_fee_paid_on::text as referral_fee_paid_on, r.lodged_on::text as lodged_on, r.settled_on::text as settled_on, r.loan_id, r.broker, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
                r.received_on, r.call_attempts, r.docs_returned_days, r.next_step, r.updated_at,
                (current_date - r.received_on)::int as days,
                exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_call_notes
@@ -66,15 +69,21 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const id = Uuid.parse((req.params as any).id);
     const b = Patch.parse(req.body);
     const uid = req.user!.id;
+    // A referrer must be one of the user's own contacts.
+    if (b.referrerId) {
+      const known = await call<Record<string, string>>('contacts.names', uid, [b.referrerId], {});
+      if (!known[b.referrerId]) return reply.code(400).send({ error: 'unknown_referrer' });
+    }
     const fields = Object.keys(b);
     const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
     const ok = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update pipeline.record set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning id`);
+      const r = await tx.execute(sql`update pipeline.record set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning contact_id`);
       if (!r.rows.length) return false;
       // The audit log records which fields changed, never the values.
       await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'record', entityId: id, detail: { fields }, ip: req.ip });
-      return true;
+      return (r.rows[0] as { contact_id: string }).contact_id;
     });
+    if (ok && b.referrerId) await call('contacts.link', uid, [{ from: ok, to: b.referrerId, label: 'Referred by' }], false);
     return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
   });
 

@@ -3,26 +3,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { go } from '../router';
 import { toast } from '../toast';
+import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
 
 // New lead: the person and their lead in one short form. If the person is
 // already in S1 it offers to use them, so nobody ends up in twice.
-type Picked = { id: string; name: string };
-const useDebounced = (v: string, ms = 180) => { const [d, setD] = useState(v); useEffect(() => { const t = setTimeout(() => setD(v), ms); return () => clearTimeout(t); }, [v, ms]); return d; };
 
 export function NewLead({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ firstName: '', lastName: '', mobile: '', email: '', source: '', note: '' });
   const [existing, setExisting] = useState<Picked | null>(null);
   const [referrer, setReferrer] = useState<Picked | null>(null);
-  const [refQ, setRefQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const nameQ = useDebounced(`${f.firstName} ${f.lastName}`.trim());
   const same = useQuery({ queryKey: ['search', nameQ], queryFn: () => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(nameQ)}`), enabled: !existing && nameQ.length >= 3, staleTime: 10_000 });
-  const refDq = useDebounced(refQ.trim());
-  const refs = useQuery({ queryKey: ['search', refDq, 'Referrer'], queryFn: () => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(refDq)}&badge=Referrer`), enabled: !referrer && refDq.length >= 2, staleTime: 10_000 });
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -81,20 +77,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
           <div className="two">
             <div className="field">
               <span id="nl-ref">Referrer</span>
-              {referrer ? (
-                <div className="pickedchip">{referrer.name}<button type="button" aria-label={`Remove ${referrer.name}`} onClick={() => { setReferrer(null); setRefQ(''); }}>×</button></div>
-              ) : (
-                <div className="typeahead">
-                  <input aria-labelledby="nl-ref" placeholder="Type a name" value={refQ} onChange={(e) => setRefQ(e.target.value)} autoComplete="off"
-                    onKeyDown={(e) => { if (e.key === 'Enter' && refs.data?.[0] && refDq.length >= 2) { e.preventDefault(); setReferrer({ id: refs.data[0].id, name: refs.data[0].name }); } }} />
-                  {refDq.length >= 2 && refs.data && (
-                    <ul className="results small">
-                      {refs.data.slice(0, 5).map((p) => <li key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => setReferrer({ id: p.id, name: p.name })}><b>{p.name}</b><span>{p.business ?? ''}</span></li>)}
-                      {!refs.data.length && <li className="none">No referrer by that name.</li>}
-                    </ul>
-                  )}
-                </div>
-              )}
+              <PersonPicker value={referrer} onPick={setReferrer} onClear={() => setReferrer(null)} badge="Referrer" labelledBy="nl-ref" none="No referrer by that name." />
             </div>
             <label className="field"><span>Source</span><input value={f.source} onChange={set('source')} maxLength={80} placeholder={referrer ? 'Referral' : ''} autoComplete="off" /></label>
           </div>
