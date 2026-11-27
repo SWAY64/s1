@@ -81,11 +81,11 @@ export const pipelineModule: S1Module = {
       const id = Uuid.parse((req.params as any).id);
       const uid = req.user!.id;
       const res = await asUser(pool(), uid, async (tx) => {
-        const n = (await tx.execute(sql`select ciphertext, iv, tag from pipeline.call_notes where record_id = ${id}`)).rows[0] as any;
+        const n = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey" from pipeline.call_notes where record_id = ${id}`)).rows[0] as any;
         const exists = n || (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length;
         if (!exists) return null;
         await audit(tx, { userId: uid, module: 'pipeline', action: 'read_notes', entity: 'record', entityId: id, ip: req.ip });
-        return { html: n ? open(n, id) : '' };
+        return { html: n ? await open(n, id) : '' };
       });
       return res ?? reply.code(404).send({ error: 'not_found' });
     });
@@ -96,10 +96,10 @@ export const pipelineModule: S1Module = {
       const uid = req.user!.id;
       const ok = await asUser(pool(), uid, async (tx) => {
         if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return false;
-        const s = seal(html, id);
+        const s = await seal(html, id);
         await tx.execute(sql`
-          insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId})
-          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, updated_at = now()`);
+          insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
+          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key, updated_at = now()`);
         await audit(tx, { userId: uid, module: 'pipeline', action: 'save_notes', entity: 'record', entityId: id, ip: req.ip });
         return true;
       });

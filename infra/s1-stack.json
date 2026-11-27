@@ -1,0 +1,799 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "S1 CRM: server, database, encryption key and release bucket (Sydney). Lean single-server setup.",
+  "Parameters": {
+    "DomainName": {
+      "Type": "String",
+      "Default": "brokersam.com.au",
+      "AllowedPattern": "^[a-z0-9.-]+$",
+      "Description": "The web address S1 is served on (without www)."
+    },
+    "InstanceType": {
+      "Type": "String",
+      "Default": "t4g.micro",
+      "AllowedValues": [
+        "t4g.micro",
+        "t4g.small"
+      ],
+      "Description": "Server size. micro is enough for one user."
+    },
+    "DbInstanceClass": {
+      "Type": "String",
+      "Default": "db.t4g.micro",
+      "AllowedValues": [
+        "db.t4g.micro",
+        "db.t4g.small"
+      ],
+      "Description": "Database size."
+    },
+    "Ami": {
+      "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
+      "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64",
+      "Description": "Amazon Linux 2023 (leave as is)."
+    }
+  },
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Properties": {
+        "CidrBlock": "10.20.0.0/16",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "Internet": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Properties": {
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "InternetAttach": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "Internet"
+        }
+      }
+    },
+    "PublicSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.20.0.0/24",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-public"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "PrivateSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.20.10.0/24",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-private-a"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "PrivateSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "CidrBlock": "10.20.11.0/24",
+        "AvailabilityZone": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::GetAZs": ""
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-private-b"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "PublicRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-public"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "PublicDefaultRoute": {
+      "Type": "AWS::EC2::Route",
+      "DependsOn": "InternetAttach",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "Internet"
+        }
+      }
+    },
+    "PublicSubnetRoutes": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        }
+      }
+    },
+    "PrivateRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-private"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "PrivateSubnetARoutes": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PrivateSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "PrivateRoutes"
+        }
+      }
+    },
+    "PrivateSubnetBRoutes": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PrivateSubnetB"
+        },
+        "RouteTableId": {
+          "Ref": "PrivateRoutes"
+        }
+      }
+    },
+    "WebFirewall": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "S1 server: web traffic only (no SSH)",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0",
+            "Description": "HTTPS"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0",
+            "Description": "HTTP (redirects to HTTPS; certificate renewal)"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-web"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "DbFirewall": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "S1 database: reachable only from the S1 server",
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 5432,
+            "ToPort": 5432,
+            "SourceSecurityGroupId": {
+              "Ref": "WebFirewall"
+            },
+            "Description": "PostgreSQL from the S1 server"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-db"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "NotesKey": {
+      "Type": "AWS::KMS::Key",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Description": "S1: encrypts Initial Call notes (envelope encryption)",
+        "EnableKeyRotation": true,
+        "KeyPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AccountAdministers",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:root"
+                }
+              },
+              "Action": "kms:*",
+              "Resource": "*"
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "NotesKeyAlias": {
+      "Type": "AWS::KMS::Alias",
+      "Properties": {
+        "AliasName": "alias/s1-notes",
+        "TargetKeyId": {
+          "Ref": "NotesKey"
+        }
+      }
+    },
+    "ReleaseBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "VersioningConfiguration": {
+          "Status": "Enabled"
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "tidy-old-versions",
+              "Status": "Enabled",
+              "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 90
+              }
+            }
+          ]
+        },
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "ReleaseBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "ReleaseBucket"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "HttpsOnly",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "ReleaseBucket",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Sub": "${ReleaseBucket.Arn}/*"
+                }
+              ],
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "DbSubnets": {
+      "Type": "AWS::RDS::DBSubnetGroup",
+      "Properties": {
+        "DBSubnetGroupDescription": "S1 database (private, no internet)",
+        "SubnetIds": [
+          {
+            "Ref": "PrivateSubnetA"
+          },
+          {
+            "Ref": "PrivateSubnetB"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "DbSettings": {
+      "Type": "AWS::RDS::DBParameterGroup",
+      "Properties": {
+        "Description": "S1: encrypted connections only",
+        "Family": "postgres17",
+        "Parameters": {
+          "rds.force_ssl": "1"
+        }
+      }
+    },
+    "Database": {
+      "Type": "AWS::RDS::DBInstance",
+      "DeletionPolicy": "Snapshot",
+      "UpdateReplacePolicy": "Snapshot",
+      "Properties": {
+        "Engine": "postgres",
+        "EngineVersion": "17",
+        "DBInstanceClass": {
+          "Ref": "DbInstanceClass"
+        },
+        "DBName": "s1",
+        "MasterUsername": "s1_master",
+        "ManageMasterUserPassword": true,
+        "AllocatedStorage": "20",
+        "StorageType": "gp3",
+        "StorageEncrypted": true,
+        "DBSubnetGroupName": {
+          "Ref": "DbSubnets"
+        },
+        "VPCSecurityGroups": [
+          {
+            "Ref": "DbFirewall"
+          }
+        ],
+        "PubliclyAccessible": false,
+        "MultiAZ": false,
+        "DBParameterGroupName": {
+          "Ref": "DbSettings"
+        },
+        "BackupRetentionPeriod": 7,
+        "PreferredBackupWindow": "16:00-17:00",
+        "PreferredMaintenanceWindow": "sun:17:30-sun:18:30",
+        "CopyTagsToSnapshot": true,
+        "AutoMinorVersionUpgrade": true,
+        "DeletionProtection": true,
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "ServerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+        ],
+        "Policies": [
+          {
+            "PolicyName": "s1-server",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "NotesKey",
+                  "Effect": "Allow",
+                  "Action": [
+                    "kms:GenerateDataKey",
+                    "kms:Decrypt"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "NotesKey",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "OwnSettings",
+                  "Effect": "Allow",
+                  "Action": [
+                    "ssm:GetParameter",
+                    "ssm:GetParameters",
+                    "ssm:PutParameter"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/s1/prod/*"
+                  }
+                },
+                {
+                  "Sid": "DatabaseMasterLogin",
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Database",
+                      "MasterUserSecret.SecretArn"
+                    ]
+                  }
+                },
+                {
+                  "Sid": "ReadReleases",
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:GetObjectVersion"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "${ReleaseBucket.Arn}/*"
+                  }
+                },
+                {
+                  "Sid": "ListReleases",
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ReleaseBucket",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ServerProfile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "ServerRole"
+          }
+        ]
+      }
+    },
+    "Server": {
+      "Type": "AWS::EC2::Instance",
+      "DependsOn": [
+        "PublicDefaultRoute",
+        "PublicSubnetRoutes"
+      ],
+      "Properties": {
+        "ImageId": {
+          "Ref": "Ami"
+        },
+        "InstanceType": {
+          "Ref": "InstanceType"
+        },
+        "IamInstanceProfile": {
+          "Ref": "ServerProfile"
+        },
+        "NetworkInterfaces": [
+          {
+            "DeviceIndex": "0",
+            "SubnetId": {
+              "Ref": "PublicSubnet"
+            },
+            "GroupSet": [
+              {
+                "Ref": "WebFirewall"
+              }
+            ],
+            "AssociatePublicIpAddress": true
+          }
+        ],
+        "MetadataOptions": {
+          "HttpTokens": "required",
+          "HttpPutResponseHopLimit": 1,
+          "HttpEndpoint": "enabled"
+        },
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/xvda",
+            "Ebs": {
+              "VolumeSize": 16,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": {
+            "Fn::Sub": [
+              "#!/bin/bash\nset -euxo pipefail\nexec > >(tee /var/log/s1-setup.log) 2>&1\n\ndnf install -y nodejs22 tar gzip\nalternatives --set node /usr/bin/node-22 || true\nnode --version\n\ncd /tmp\ncurl -fsSL -o caddy.tar.gz https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_arm64.tar.gz\necho \"9e5e76d7888542924de2c25353ae87c5f77e2a22c5b1198633cae13688922282e05383d142599205c88d8d80eee5e967d291214d7abce4835329a191b20dd6e0  caddy.tar.gz\" | sha512sum -c -\ntar -xzf caddy.tar.gz caddy\ninstall -m 0755 caddy /usr/local/bin/caddy\nrm -f caddy caddy.tar.gz\n\nid caddy >/dev/null 2>&1 || useradd --system --home-dir /var/lib/caddy --create-home --shell /sbin/nologin caddy\nid s1 >/dev/null 2>&1 || useradd --system --home-dir /opt/s1 --no-create-home --shell /sbin/nologin s1\ninstall -d -m 0755 /opt/s1 /opt/s1/releases /etc/caddy\ninstall -d -m 0750 -o root -g s1 /etc/s1\n\ncurl -fsSL -o /etc/s1/rds-ca.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem\nchown root:s1 /etc/s1/rds-ca.pem\nchmod 0640 /etc/s1/rds-ca.pem\n\ncat > /etc/s1/stack.env <<'EOF'\nS1_DOMAIN=${DomainName}\nS1_PARAM_PREFIX=/s1/prod\nS1_DB_SECRET_ARN=${DbSecretArn}\nS1_DB_HOST=${DbHost}\nS1_DB_NAME=s1\nS1_KMS_KEY_ID=${NotesKey}\nAWS_REGION=${AWS::Region}\nAWS_DEFAULT_REGION=${AWS::Region}\nEOF\nchmod 0600 /etc/s1/stack.env\n\ncat > /etc/systemd/system/caddy.service <<'EOF'\n[Unit]\nDescription=Caddy web server (S1)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=notify\nUser=caddy\nGroup=caddy\nExecStart=/usr/local/bin/caddy run --environ --config /etc/caddy/Caddyfile\nExecReload=/usr/local/bin/caddy reload --config /etc/caddy/Caddyfile --force\nTimeoutStopSec=5s\nLimitNOFILE=1048576\nPrivateTmp=true\nProtectSystem=full\nProtectHome=true\nNoNewPrivileges=true\nAmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\nEOF\nsystemctl daemon-reload\necho \"S1 server base setup finished\"\n",
+              {
+                "DbHost": {
+                  "Fn::GetAtt": [
+                    "Database",
+                    "Endpoint.Address"
+                  ]
+                },
+                "DbSecretArn": {
+                  "Fn::GetAtt": [
+                    "Database",
+                    "MasterUserSecret.SecretArn"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1-server"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "ServerAddress": {
+      "Type": "AWS::EC2::EIP",
+      "DependsOn": "InternetAttach",
+      "Properties": {
+        "Domain": "vpc",
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "s1"
+          },
+          {
+            "Key": "app",
+            "Value": "s1"
+          }
+        ]
+      }
+    },
+    "ServerAddressAttach": {
+      "Type": "AWS::EC2::EIPAssociation",
+      "Properties": {
+        "AllocationId": {
+          "Fn::GetAtt": [
+            "ServerAddress",
+            "AllocationId"
+          ]
+        },
+        "InstanceId": {
+          "Ref": "Server"
+        }
+      }
+    },
+    "DeployCommand": {
+      "Type": "AWS::SSM::Document",
+      "Properties": {
+        "Name": "S1-Deploy",
+        "DocumentType": "Command",
+        "DocumentFormat": "JSON",
+        "TargetType": "/AWS::EC2::Instance",
+        "Content": {
+          "schemaVersion": "2.2",
+          "description": "Install an S1 release: download from the release bucket, verify its SHA-256, then run its install script.",
+          "parameters": {
+            "Release": {
+              "type": "String",
+              "description": "Release file name, e.g. s1-20261127-abc1234.tar.gz",
+              "allowedPattern": "^s1-[A-Za-z0-9._-]+\\.tar\\.gz$"
+            },
+            "Sha256": {
+              "type": "String",
+              "description": "The SHA-256 printed when the release was built",
+              "allowedPattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "mainSteps": [
+            {
+              "action": "aws:runShellScript",
+              "name": "install",
+              "inputs": {
+                "timeoutSeconds": "900",
+                "runCommand": [
+                  "set -euo pipefail",
+                  {
+                    "Fn::Sub": "export AWS_DEFAULT_REGION=${AWS::Region}"
+                  },
+                  "cd /opt/s1/releases",
+                  {
+                    "Fn::Sub": "aws s3 cp \"s3://${ReleaseBucket}/{{ Release }}\" ./"
+                  },
+                  "echo \"{{ Sha256 }}  {{ Release }}\" | sha256sum -c -",
+                  "name=\"$(basename \"{{ Release }}\" .tar.gz)\"",
+                  "rm -rf \"$name\" && mkdir \"$name\" && tar -xzf \"{{ Release }}\" -C \"$name\" && rm -f \"{{ Release }}\"",
+                  "bash \"$name/deploy/install.sh\""
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ServerAddress": {
+      "Description": "Point brokersam.com.au (A record) at this address",
+      "Value": {
+        "Ref": "ServerAddress"
+      }
+    },
+    "ReleaseBucket": {
+      "Description": "Upload release packages here",
+      "Value": {
+        "Ref": "ReleaseBucket"
+      }
+    },
+    "ServerId": {
+      "Description": "The server to run S1-Deploy on",
+      "Value": {
+        "Ref": "Server"
+      }
+    },
+    "NotesKeyId": {
+      "Description": "Encryption key for Initial Call notes",
+      "Value": {
+        "Ref": "NotesKey"
+      }
+    },
+    "DatabaseAddress": {
+      "Description": "Database (private; reachable only from the server)",
+      "Value": {
+        "Fn::GetAtt": [
+          "Database",
+          "Endpoint.Address"
+        ]
+      }
+    }
+  }
+}

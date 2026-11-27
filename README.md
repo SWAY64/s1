@@ -33,6 +33,13 @@ npm test          # security tests: sign-in, row-level security, module isolatio
   - Initial Call notes encryption, AES-256-GCM (`crypto.ts`)
 - **Migrations** are plain SQL in `apps/api/migrations`, applied once each. A file that has already been applied is never edited; add a new one instead.
 
+## Going online
+
+- `npm run stack` regenerates `infra/s1-stack.json`, the AWS setup file. Sam loads it in the AWS console.
+- `npm run release` builds a release package in `release/` and prints its SHA-256.
+- The launch steps are in `infra/LAUNCH.md`.
+- Production refuses to start unless notes are encrypted with AWS KMS, the address is https, Google sign-in is configured, and the app has no database owner login.
+
 ## Rules
 
 - **No real client data in development.** Sam imports it himself, after go-live.

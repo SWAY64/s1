@@ -1,0 +1,35 @@
+[Unit]
+Description=S1 API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=s1
+Group=s1
+EnvironmentFile=/etc/s1/env
+WorkingDirectory=/opt/s1/current
+ExecStart=/usr/bin/node /opt/s1/current/dist/server.mjs
+Restart=always
+RestartSec=2
+
+# Locked down: the API can read its own files and talk to the network, nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

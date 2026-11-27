@@ -102,10 +102,10 @@ describe('pipeline', () => {
 });
 
 describe('Initial Call notes encryption', () => {
-  it('round-trips, and is bound to its record', () => {
-    const s = seal('<p>Salary $185k</p>', 'rec-a');
-    expect(open(s, 'rec-a')).toBe('<p>Salary $185k</p>');
-    expect(() => open(s, 'rec-b')).toThrow();
+  it('round-trips, and is bound to its record', async () => {
+    const s = await seal('<p>Salary $185k</p>', 'rec-a');
+    expect(await open(s, 'rec-a')).toBe('<p>Salary $185k</p>');
+    await expect(open(s, 'rec-b')).rejects.toThrow();
   });
   it('the database stores no readable text, and every read is audited', async () => {
     const rows = (await app.inject({ url: '/api/pipeline', headers: { cookie } })).json() as any[];
