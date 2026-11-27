@@ -39,6 +39,7 @@ install -m 0644 "$REL/deploy/s1-api.service" /etc/systemd/system/s1-api.service
 sed "s/__DOMAIN__/${S1_DOMAIN}/g" "$REL/deploy/Caddyfile.tmpl" > /etc/caddy/Caddyfile.new
 if ! out="$(HOME=/root /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile 2>&1)"; then echo "!! Web server config is invalid:"; echo "$out"; exit 1; fi
 mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
+chmod 0644 /etc/caddy/Caddyfile                  # the web server runs as its own user and must be able to read it
 systemctl daemon-reload
 
 # 5. Switch and restart.
@@ -62,7 +63,10 @@ if ! healthy; then
   fi
   exit 1
 fi
-systemctl is-active --quiet caddy && systemctl reload caddy || systemctl restart caddy
+if ! { systemctl is-active --quiet caddy && systemctl reload caddy || systemctl restart caddy; }; then
+  echo "!! The web server did not start. Last log lines:"; journalctl -u caddy -n 30 --no-pager -o cat || true
+  exit 1
+fi
 
 # 6. Keep the last 5 releases for quick roll-back.
 ls -1dt /opt/s1/releases/*/ 2>/dev/null | tail -n +6 | xargs -r rm -rf

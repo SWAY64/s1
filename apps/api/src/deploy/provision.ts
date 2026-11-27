@@ -7,6 +7,7 @@
 import pg from 'pg';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { ensureLogins } from './logins.js';
 import { writeFileSync, readFileSync, chmodSync, chownSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -45,8 +46,6 @@ function putParam(name: string, value: string) {
 const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
 const urlFor = (role: string, password: string) =>
   `postgres://${role}:${password}@${DB_HOST}:5432/${DB_NAME}?sslmode=verify-full&sslrootcert=${CA}`;
-const ident = (s: string) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`unsafe identifier ${s}`); return s; };
-const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 async function main() {
   // 1. Database logins.
@@ -55,20 +54,20 @@ async function main() {
   await db.connect();
   const urls: Record<string, string> = {};
   try {
+    // What is already stored in Parameter Store, by login.
+    const storedUrl: Record<string, string | null> = {};
+    const known: Record<string, string | null> = {};
     for (const role of ROLES) {
-      let url = getParam(paramFor(role));
-      const exists = (await db.query('select 1 from pg_roles where rolname = $1', [role])).rows.length > 0;
-      if (!url) { url = urlFor(role, secret()); putParam(paramFor(role), url); }
-      const password = decodeURIComponent(new URL(url).password);
-      // Plain logins: no superuser, no create-role, cannot bypass row-level security.
-      await db.query(`${exists ? 'alter' : 'create'} role ${ident(role)} login nosuperuser nocreaterole nocreatedb nobypassrls password ${lit(password)}`);
-      urls[role] = urlFor(role, password); // rebuild, so a changed host or CA path is picked up
-      if (urls[role] !== url) putParam(paramFor(role), urls[role]);
+      storedUrl[role] = getParam(paramFor(role));
+      known[role] = storedUrl[role] ? decodeURIComponent(new URL(storedUrl[role]!).password) : null;
     }
-    await db.query(`grant s1_owner to ${ident(master.username)}`);
-    await db.query(`alter database ${ident(DB_NAME)} owner to s1_owner`);
-    await db.query(`revoke all on database ${ident(DB_NAME)} from public`);
-    for (const role of ROLES) await db.query(`grant connect on database ${ident(DB_NAME)} to ${ident(role)}`);
+    const logins = await ensureLogins(db, { master: master.username, database: DB_NAME, roles: ROLES, ownerRole: 's1_owner', known });
+    for (const role of ROLES) {
+      // Store new passwords, and refresh the stored address if the host or certificate path changed.
+      urls[role] = urlFor(role, logins[role].password);
+      if (storedUrl[role] !== urls[role]) putParam(paramFor(role), urls[role]);
+    }
+    console.log('provision: logins ' + ROLES.map((r) => `${r}=${logins[r].action}`).join(', '));
   } finally { await db.end(); }
 
   // 2. App secrets.
@@ -101,4 +100,4 @@ async function main() {
   console.log(`provision: database logins and settings are in place (${ROLES.length} logins, settings at ${ENV_FILE})`);
 }
 
-main().catch((e) => { console.error('provision failed:', e.message ?? e); process.exit(1); });
+main().catch((e) => { console.error('provision failed:', e.message ?? e, e.detail ? `(${e.detail})` : ''); process.exit(1); });
