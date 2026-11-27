@@ -12,6 +12,11 @@ const Env = z.object({
   DATABASE_URL_CORE: z.string().url(),
   DATABASE_URL_CONTACTS: z.string().url(),
   DATABASE_URL_PIPELINE: z.string().url(),
+  // Google sign-in. If unset, the Google routes are off (tests use the local dev sign-in).
+  GOOGLE_CLIENT_ID: z.string().regex(/\.apps\.googleusercontent\.com$/).optional().or(z.literal('')),
+  GOOGLE_CLIENT_SECRET: z.string().min(20).optional().or(z.literal('')),
+  // Only these emails can ever sign in, even if Google lets someone through.
+  ALLOWED_EMAILS: z.string().default('').transform((v) => v.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)),
 });
 
 export const config = Env.parse(process.env);

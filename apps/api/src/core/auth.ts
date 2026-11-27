@@ -2,12 +2,14 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { config, isDev } from '../config.js';
 import { poolFor, sql } from './db.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { registerGoogle, googleEnabled } from './google.js';
 
 // Sessions: a signed, http-only cookie holding the user id and expiry.
-// Beta sign-in will be Google (OIDC). Until then, development has a local-only
-// sign-in that refuses to exist in production or on any address but this Mac.
+// Sign-in is Google (see google.ts). The local dev sign-in exists only in
+// development, only from this Mac, and only for the made-up workshop data.
 const COOKIE = 's1_session';
-const TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+export const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const TTL_MS = SESSION_TTL_MS;
 export const STEP_UP_MS = 5 * 60 * 1000; // owner actions need a passkey check within 5 minutes
 
 declare module 'fastify' {
@@ -43,6 +45,11 @@ export async function registerAuth(app: FastifyInstance) {
     reply.clearCookie(COOKIE, { path: '/' });
     return { ok: true };
   });
+
+  // Tells the sign-in screen which buttons to show.
+  app.get('/api/auth/options', async () => ({ google: googleEnabled(), dev: isDev && !googleEnabled() }));
+
+  await registerGoogle(app);
 
   app.get('/api/auth/me', async (req, reply) => {
     if (!req.user) return reply.code(401).send({ error: 'signed_out' });

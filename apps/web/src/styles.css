@@ -71,3 +71,9 @@ td.r, th.r { text-align: right; }
 .signin { height: 100%; display: grid; place-items: center; background: var(--rail); color: var(--on-rail); }
 .signin .card { text-align: center; display: grid; gap: 16px; justify-items: center; }
 .muted { color: var(--muted); }
+
+.btn.google { background: #fff; color: #1f1f1f; border-color: #fff; text-decoration: none; font-weight: 500; height: 40px; padding: 0 18px; }
+.btn.google:hover { background: #f2f2f2; }
+.signin-error { margin: 0; max-width: 300px; color: #FFD3D0; font-size: 13px; }
+.linkbtn { border: 0; background: none; padding: 0; margin-top: 4px; color: var(--on-rail-muted); cursor: pointer; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.linkbtn:hover { color: var(--on-rail); }
