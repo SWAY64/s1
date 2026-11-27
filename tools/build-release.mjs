@@ -30,6 +30,7 @@ mkdirSync(join(stage, 'dist'), { recursive: true });
 
 console.log('1/4  checks');
 sh('node', ['tools/check-boundaries.mjs'], { stdio: 'inherit' });
+sh('bash', ['tools/test-install-shortcut.sh'], { stdio: 'inherit' });
 sh('npm', ['-w', 'apps/api', 'run', 'typecheck'], { stdio: 'inherit' });
 sh('npm', ['-w', 'apps/web', 'run', 'typecheck'], { stdio: 'inherit' });
 
