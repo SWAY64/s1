@@ -37,8 +37,24 @@ Cost: about US$36 a month before credits (server ~$8, database ~$21, fixed addre
 
 ## Every later release
 
+**One button (once switched on):** Sam runs `git push`. GitHub builds the release, uploads it and runs S1-Deploy, then shows a green tick or a red cross under the repository's **Actions** tab. Claude can't push, so a release is always Sam's click.
+
+How it's wired:
+- `infra/s1-github.json` is a second, separate stack (`s1-github`). It lets AWS trust short-lived statements from GitHub for the main branch of `SWAY64/s1` only, and grants a 30-minute permission that can add a release file and start S1-Deploy. Nothing else: not the database, the secrets or the encryption key. No keys are stored on GitHub or the Mac.
+- `.github/workflows/release.yml` holds the steps. Its `ROLE_ARN` line is the stack's `DeployRole` output; while that line is empty, a push releases nothing.
+- **To switch it off:** delete the `s1-github` stack in CloudFormation. Manual releases below still work.
+
+**By hand (always available):**
 1. Claude builds a release (`npm run release`) and gives the file name and SHA-256.
 2. Sam uploads the file to the release bucket (step 5) and runs S1-Deploy (step 6).
+
+## Before ANY update to the main `s1` stack
+
+The server's image setting follows "the latest Amazon Linux". CloudFormation re-reads that on every update of the `s1` stack, so once Amazon publishes a newer image (every few weeks), **an update would replace the server**: S1 goes offline until the release is installed again (the database and its data are not affected).
+
+Until the image is pinned: on the update's review page, check the change preview. If **Server** is listed with Replacement = True, cancel. To pin it: read the server's AMI ID (EC2 → Instances → s1-server → Details), make `Ami` a plain setting with that value in `infra/build-stack.mjs`, and update with it.
+
+This applies to step 8 above (raising BackupDays), which is why it hasn't been done casually.
 
 If a new release fails its health check, the server switches back to the previous one by itself.
 
