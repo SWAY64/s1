@@ -5,6 +5,7 @@ import { asUser, poolFor, sql, type Tx } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { provide } from '../../core/services.js';
+import { registerImportKind } from '../../core/inspect.js';
 import {
   ImportBody, readSheet, splitName, nameKey, emailKey, mobileKey, tidyPhone, looksLikeEmail, parseBool, cut, Warnings,
   type Field, type ImportResult,
@@ -68,6 +69,12 @@ async function setBadge(tx: Tx, id: string, badge: string) {
 }
 
 export async function registerContactImport(app: FastifyInstance) {
+  const about = (key: string, label: string, order: number, words: string[], signature: string[]) =>
+    registerImportKind({ key, label, to: 'contacts', order, words, fields: FIELDS, signature });
+  about('referrers', 'Referrers', 1, ['Referrer', 'Referral Partner', 'Referral Partners', 'Partner', 'Partners'], ['refFee', 'suburb', 'state', 'inEffi']);
+  about('services', 'Services', 2, ['Service', 'Service Provider', 'Service Providers', 'Supplier', 'Suppliers'], ['location']);
+  about('network', 'Network', 3, ['Networking', 'Networks', 'Contact', 'Contacts'], []);
+
   // Used by the Pipeline import: find each client by name, adding the ones
   // who aren't there yet (unless this is only a preview).
   provide('contacts.resolveClients', async (userId: string, arg: { people: { name: string; badge: string }[]; create: boolean; batch: string | null }) =>

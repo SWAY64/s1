@@ -2,9 +2,10 @@ import Fastify from 'fastify';
 import helmet from '@fastify/helmet';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { config, isDev } from './config.js';
-import { registerAuth } from './core/auth.js';
+import { registerAuth, requireUser } from './core/auth.js';
+import { inspectFile, importKinds } from './core/inspect.js';
 import { poolFor } from './core/db.js';
 import type { S1Module } from './core/module.js';
 import { contactsModule } from './modules/contacts/index.js';
@@ -73,5 +74,12 @@ export async function buildServer() {
       app.log.error({ err, module: m.name }, 'module failed to load (skipped)');
     }
   }
+
+  // Import, step one: work out what a dropped file holds. Reads only; each
+  // part is then previewed and imported by the module that owns that kind.
+  app.post('/api/import/inspect', { preHandler: requireUser, bodyLimit: 5 * 1024 * 1024 }, async (req) => {
+    const { csv } = z.object({ csv: z.string().min(1).max(4_000_000) }).strict().parse(req.body);
+    return { ...inspectFile(csv), kinds: importKinds().map(({ key, label, to, order }) => ({ key, label, to, order })) };
+  });
   return app;
 }

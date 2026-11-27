@@ -43,8 +43,11 @@ export type Relationship = { id: string; label: string; direction: 'out' | 'in';
 export type ImportResult = {
   dryRun: boolean; batch: string | null; headings: string[]; samples: string[]; headerLine: number;
   fields: { key: string; label: string }[]; mapping: (string | null)[];
-  statusValues?: { value: string; n: number; to: string }[]; defaultStatus?: string; problem?: string;
-  totals: { label: string; n: number; tone: 'good' | 'plain' | 'warn' }[];
-  warnings: { line: number; text: string }[]; warningsTotal: number;
+  statusValues?: { value: string; n: number; to: string; matched: boolean }[]; defaultStatus?: string; problem?: string;
+  totals: { label: string; n: number; tone: 'good' | 'plain' | 'warn'; tag?: string }[];
+  warnings: { line: number; text: string; tag?: string }[]; warningsTotal: number;
   rows: { line: number; name: string; action: string; detail: string }[];
 };
+export type ImportKind = { key: string; label: string; to: string; order: number };
+export type ImportPart = { id: string; kind: string | null; title: string | null; firstLine: number; lastLine: number; rows: number; csv: string };
+export type Inspection = { layout: 'blocks' | 'column' | 'single'; typeColumn: string | null; parts: ImportPart[]; kinds: ImportKind[] };

@@ -5,6 +5,7 @@ import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
 import { parseCsv } from '../src/core/csv.js';
 import { parseDate, parseMoney, parseBool, splitName, mobileKey, readSheet } from '../src/core/importing.js';
+import { inspectFile } from '../src/core/inspect.js';
 
 // Importing spreadsheet tabs. Every name here is made up. The tests run as
 // their own user, whose rows are removed afterwards, so the workshop data is
@@ -329,5 +330,110 @@ describe('importing the pipeline (Leads, Deals, Lodgements, Settlements)', () =>
     const text = JSON.stringify(rows);
     for (const secret of ['Zqa', 'Alpha', 'Zq Realty', 'example.test', 'LN-0001', '850000']) expect(text).not.toContain(secret);
     expect(rows.find((x: any) => x.module === 'pipeline').detail).toMatchObject({ kind: 'leads', added: 3, moved: 0, same: 0, skipped: 1 });
+  });
+});
+
+// One file holding every kind of row, dropped in one go.
+const BLOCKS = [
+  'Referrers,,,,,,,,,,,,',
+  'Business,State,Suburb,In Effi,First Name,Last Name,Mobile,Email,Ref. Fee Conf.,Status,Notes,Industry,Category',
+  'Zw Realty,NSW,Manly,Yes,Zwref,One,0411 000 111,zwref.one@example.test,Yes,Active,,Real estate,Sales agent',
+  '',
+  'Services',
+  'Business,Location,First Name,Last Name,Mobile,Phone,Email,Status,Notes,Industry,Category',
+  'Zw Pest,Manly,Zwsvc,Two,0411 000 222,,,,,Inspections,Building & pest',
+  '',
+  'Networking',
+  'Business,Location,First Name,Last Name,Mobile,Phone,Email,Status,Notes,Industry,Category',
+  'Zw Advisory,Sydney,Zwnet,Three,0411 000 333,,,,,Accounting,Accountant',
+  '',
+  'Leads',
+  'Date,Client Name,Support,Source,Referrer,Comments,Deal Status,Priority',
+  '03/11/2026,Zwa Alpha,Kim,Referral,Zwref One,"Called twice, keen",Follow Up,Fast Track',
+  '04/11/2026,Zwb Beta,,Website,,,NEW!,',
+  '',
+  'Deals',
+  'Date,Client Name,Support,Source,Referrer,Comments,Deal Status,Priority',
+  '01/11/2026,Zwc Gamma,Kim,Referral,Zw Realty,,Docs Missing,Pre-Approval',
+  '',
+  'Lodgements',
+  'Client Name,Loan Amount,Credit Analyst,Broker,Lender,Lodgement Date,Lead Source,Referrer',
+  'Zwc Gamma,"$640,000",Kim,Sam,Zw Bank,10/11/2026,Referral,Zw Realty',
+  'Zwd Delta,"$910,000",Lee,Sam,Zw Bank,11/11/2026,Website,',
+  '',
+  'Settlements',
+  'Client Name,Loan Amount,Settlement Date,Loan ID,Lender,Referrer,Referral Fee,Lead Source,Referral Paid Date',
+  'Zwd Delta,910000,24/11/2026,LN-9,Zw Bank,,,Website,',
+].join('\n');
+
+describe('one file with every kind of row', () => {
+  const look = async (csv: string, who = cookie) => (await post('/api/import/inspect', { csv }, who)).json();
+
+  it('needs a signed-in user', async () => {
+    expect((await app.inject({ method: 'POST', url: '/api/import/inspect', headers: { origin: WEB }, payload: { csv: BLOCKS } })).statusCode).toBe(401);
+    expect((await post('/api/import/inspect', { csv: BLOCKS }, cookie, 'https://evil.example')).statusCode).toBe(403);
+  });
+
+  it('finds stacked tables, names each from its title, and keeps the sheet’s row numbers', async () => {
+    const r = await look(BLOCKS);
+    expect(r.layout).toBe('blocks');
+    expect(r.parts.map((p: any) => [p.title, p.kind, p.rows, p.firstLine, p.lastLine])).toEqual([
+      ['Referrers', 'referrers', 1, 3, 3], ['Services', 'services', 1, 7, 7], ['Networking', 'network', 1, 11, 11],
+      ['Leads', 'leads', 2, 15, 16], ['Deals', 'deals', 1, 20, 20], ['Lodgements', 'lodgements', 2, 24, 25], ['Settlements', 'settlements', 1, 29, 29]]);
+    expect(r.kinds.map((k: any) => k.key)).toEqual(['referrers', 'services', 'network', 'leads', 'deals', 'lodgements', 'settlements']);
+    // Each part previews on its own, with row numbers that match the file.
+    const leads = r.parts[3];
+    const p = (await post('/api/pipeline/import', { kind: leads.kind, csv: leads.csv })).json();
+    expect(p.headerLine).toBe(14);
+    expect(p.rows.map((x: any) => [x.line, x.name])).toEqual([[15, 'Zwa Alpha'], [16, 'Zwb Beta']]);
+    expect(p.warnings.find((w: any) => w.tag === 'refs')).toBeTruthy();   // the page hides this when Referrers are in the same file
+  });
+
+  it('guesses from the headings when there are no titles', async () => {
+    const r = await look(BLOCKS.split('\n').filter((l) => !/^(Referrers|Services|Networking|Leads|Deals|Lodgements|Settlements),*$/.test(l)).join('\n'));
+    expect(r.layout).toBe('blocks');
+    // Leads and Deals share headings, as do Services and Network: the first of each pair is the guess, and the checker lets Sam change it.
+    expect(r.parts.map((p: any) => p.kind)).toEqual(['referrers', 'services', 'services', 'leads', 'leads', 'lodgements', 'settlements']);
+  });
+
+  it('reads one table with a column that says what each row is', async () => {
+    const csv = [
+      'Type,First Name,Last Name,Client Name,Business,Mobile,Email,Date,Deal Status,Loan Amount,Lodgement Date',
+      'Referrer,Zwref,One,,Zw Realty,0411 000 111,zwref.one@example.test,,,,',
+      'Lead,,,Zwa Alpha,,,,03/11/2026,Follow Up,,',
+      'Lodgement,,,Zwc Gamma,,,,,,"$640,000",10/11/2026',
+      'Lead,,,Zwb Beta,,,,04/11/2026,NEW!,,',
+      'Mystery,,,Zwx Unknown,,,,,,,',
+    ].join('\n');
+    const r = await look(csv);
+    expect([r.layout, r.typeColumn]).toEqual(['column', 'Type']);
+    expect(r.parts.map((p: any) => [p.kind, p.title, p.rows, p.firstLine, p.lastLine])).toEqual([
+      ['referrers', 'Referrer', 1, 2, 2], ['leads', 'Lead', 2, 3, 5], ['lodgements', 'Lodgement', 1, 4, 4], [null, '“Mystery”', 1, 6, 6]]);
+    const leads = (await post('/api/pipeline/import', { kind: 'leads', csv: r.parts[1].csv })).json();
+    expect(leads.rows.map((x: any) => [x.line, x.name, x.detail])).toEqual([[3, 'Zwa Alpha', 'Leads · Follow Up'], [5, 'Zwb Beta', 'Leads · NEW!']]);
+    const refs = (await post('/api/contacts/import', { kind: 'referrers', csv: r.parts[0].csv })).json();
+    expect(refs.rows).toEqual([{ line: 2, name: 'Zwref One', action: 'New', detail: 'Zw Realty' }]);
+  });
+
+  it('treats a plain single tab as one part', async () => {
+    const r = await look(LEADS);
+    expect([r.layout, r.parts.length, r.parts[0].kind, r.parts[0].rows]).toEqual(['single', 1, 'leads', 4]);
+    expect(inspectFile(REFERRERS).parts[0].kind).toBe('referrers');
+    expect((await post('/api/import/inspect', { csv: '\n\n' })).statusCode).toBe(400);
+  });
+
+  it('imported in order, the parts join up into one record per loan', async () => {
+    await wipe();
+    const r = await look(BLOCKS);
+    const to: Record<string, string> = Object.fromEntries(r.kinds.map((k: any) => [k.key, k.to]));
+    for (const p of r.parts) expect((await post(`/api/${to[p.kind]}/import`, { kind: p.kind, csv: p.csv, dryRun: false })).statusCode).toBe(200);
+    expect((await contacts(`select count(*)::int as n from contacts.contact`))[0].n).toBe(7);   // 3 people + 4 clients
+    const recs = await pipeline(`select grp, status, value::float as value, lodged_on::text as lodged, settled_on::text as settled, referrer_contact_id is not null as referred from pipeline.record order by received_on, created_at`);
+    expect(recs).toEqual([
+      { grp: 'Lodged', status: 'Lodged', value: 640000, lodged: '2026-11-10', settled: null, referred: true },     // Gamma: deal, then lodged
+      { grp: 'Lead', status: 'Follow Up', value: null, lodged: null, settled: null, referred: true },                // Alpha
+      { grp: 'Lead', status: 'NEW!', value: null, lodged: null, settled: null, referred: false },                    // Beta
+      { grp: 'Settled', status: 'Settled', value: 910000, lodged: '2026-11-11', settled: '2026-11-24', referred: false }, // Delta: lodged, then settled
+    ]);
   });
 });

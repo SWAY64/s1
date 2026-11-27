@@ -5,6 +5,7 @@ import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
+import { registerImportKind } from '../../core/inspect.js';
 import {
   ImportBody, readSheet, parseDate, parseMoney, nameKey, normHead, cut, Warnings,
   type Field, type ImportResult,
@@ -63,6 +64,13 @@ function bucketOf(raw: string): string | null {
 const attemptsIn = (raw: string) => { const m = /attempt\w*\s*#?\s*(\d+)/i.exec(raw); return m ? Math.min(Number(m[1]), 99) : /attempt/i.test(raw) ? 1 : 0; };
 
 export async function registerPipelineImport(app: FastifyInstance) {
+  const about = (key: string, label: string, order: number, words: string[], signature: string[]) =>
+    registerImportKind({ key, label, to: 'pipeline', order, words, fields: FIELDS, signature });
+  about('leads', 'Leads', 4, ['Lead', 'Prospect', 'Prospects', 'Enquiry', 'Enquiries'], []);
+  about('deals', 'Deals', 5, ['Deal', 'Opportunity', 'Opportunities'], []);
+  about('lodgements', 'Lodgements', 6, ['Lodgement', 'Lodged', 'Lodgment', 'Lodgments'], ['lodgedOn']);
+  about('settlements', 'Settlements', 7, ['Settlement', 'Settled'], ['settledOn', 'referralFeePaidOn']);
+
   app.post('/api/pipeline/import', { preHandler: requireUser, bodyLimit: 5 * 1024 * 1024 }, async (req): Promise<ImportResult> => {
     const b = ImportBody.parse(req.body);
     const kind = KINDS[b.kind];
@@ -102,7 +110,7 @@ export async function registerPipelineImport(app: FastifyInstance) {
     for (const r of sheet.rows) if (r.v.clientName) counts.set(r.v.status ?? '', (counts.get(r.v.status ?? '') ?? 0) + 1);
     const targetOf = (raw: string): Target => parse(b.statusMap?.[raw]) ?? guess(raw) ?? fallback;
     const statusValues = sheet.mapping.includes('status')
-      ? [...counts].sort((a, c) => c[1] - a[1]).slice(0, 80).map(([value, n]) => ({ value, n, to: value ? tkey(targetOf(value)) : tkey(fallback) }))
+      ? [...counts].sort((a, c) => c[1] - a[1]).slice(0, 80).map(([value, n]) => ({ value, n, to: value ? tkey(targetOf(value)) : tkey(fallback), matched: !value || !!(parse(b.statusMap?.[value]) ?? guess(value)) }))
       : undefined;
     const shared = { ...base, statusValues, defaultStatus: tkey(fallback) };
 
@@ -282,8 +290,8 @@ export async function registerPipelineImport(app: FastifyInstance) {
     });
 
     if (links.length) await call('contacts.link', uid, links, false);
-    for (const n of lostRefs.slice(0, 15)) warn.add(0, `Referrer “${n}” isn’t in Contacts, so it is kept as a note on the record. Import Referrers first to link them.`);
-    if (lostRefs.length > 15) warn.add(0, `…and ${lostRefs.length - 15} more referrers not in Contacts.`);
+    for (const n of lostRefs.slice(0, 15)) warn.add(0, `Referrer “${n}” isn’t in Contacts, so it is kept as a note on the record. Import Referrers first to link them.`, 'refs');
+    if (lostRefs.length > 15) warn.add(0, `…and ${lostRefs.length - 15} more referrers not in Contacts.`, 'refs');
 
     return {
       ...shared, batch,
@@ -292,7 +300,7 @@ export async function registerPipelineImport(app: FastifyInstance) {
         { label: b.dryRun ? 'Records to move forward from an earlier stage' : 'Records moved forward from an earlier stage', n: moved, tone: 'good' },
         { label: 'Already in S1 (blanks filled in)', n: same, tone: 'plain' },
         { label: b.dryRun ? 'Clients to add to Contacts' : 'Clients added to Contacts', n: newContacts, tone: 'plain' },
-        { label: 'Referrers not found in Contacts', n: lostRefs.length, tone: lostRefs.length ? 'warn' : 'plain' },
+        { label: 'Referrers not found in Contacts', n: lostRefs.length, tone: lostRefs.length ? 'warn' : 'plain', tag: 'refs' },
         { label: 'Rows left out', n: skipped, tone: skipped ? 'warn' : 'plain' },
       ],
       warnings: warn.list, warningsTotal: warn.total, rows,

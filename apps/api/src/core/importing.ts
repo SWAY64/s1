@@ -27,11 +27,11 @@ export type ImportResult = {
   headerLine: number;
   fields: { key: string; label: string }[];
   mapping: (string | null)[];
-  statusValues?: { value: string; n: number; to: string }[];
+  statusValues?: { value: string; n: number; to: string; matched: boolean }[];   // matched: S1 recognised it (or Sam chose)
   defaultStatus?: string;
   problem?: string;                                   // something to fix before importing
-  totals: { label: string; n: number; tone: 'good' | 'plain' | 'warn' }[];
-  warnings: { line: number; text: string }[];
+  totals: { label: string; n: number; tone: 'good' | 'plain' | 'warn'; tag?: string }[];
+  warnings: { line: number; text: string; tag?: string }[];
   warningsTotal: number;
   rows: { line: number; name: string; action: string; detail: string }[];
 };
@@ -177,7 +177,7 @@ export const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s
 
 // Collects notes about rows, keeping the first 60 to show and counting the rest.
 export class Warnings {
-  list: { line: number; text: string }[] = [];
+  list: { line: number; text: string; tag?: string }[] = [];
   total = 0;
-  add(line: number, text: string) { this.total++; if (this.list.length < 60) this.list.push({ line, text }); }
+  add(line: number, text: string, tag?: string) { this.total++; if (this.list.length < 60) this.list.push({ line, text, ...(tag ? { tag } : {}) }); }
 }
