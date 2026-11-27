@@ -7,8 +7,8 @@
 //
 // Refuses to build from uncommitted changes, so every release maps to a commit.
 import { build } from 'esbuild';
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +40,7 @@ cpSync(join(root, 'apps/web/dist'), join(stage, 'web'), { recursive: true });
 console.log('3/4  API');
 await build({
   entryPoints: {
-    server: join(root, 'apps/api/src/server.ts'),
+    server: join(root, 'apps/api/src/main.ts'),
     migrate: join(root, 'apps/api/src/migrate.ts'),
     provision: join(root, 'apps/api/src/deploy/provision.ts'),
   },
@@ -64,7 +64,22 @@ if (leaked.length) { console.error('Refusing to package these files:\n' + leaked
 
 console.log('4/4  package');
 const tar = join(root, 'release', `${name}.tar.gz`);
-sh('tar', ['-czf', tar, '-C', stage, '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+// Start-up test, the way the server does it: through a shortcut (symlink) folder.
+// With no settings at all, S1 must refuse to start (exit code 1, naming a missing
+// setting). If it exits quietly instead, the entry point isn't running: stop the build.
+{
+  const link = join(root, 'release', '.current-test');
+  rmSync(link, { force: true }); symlinkSync(stage, link);
+  const r = spawnSync(process.execPath, [join(link, 'dist/server.mjs')], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 20000 });
+  rmSync(link, { force: true });
+  if (r.status === 0 || !/WEB_ORIGIN|SESSION_SECRET/.test(r.stderr + r.stdout)) {
+    console.error(`Start-up test failed: launched through a shortcut, the server exited with ${r.status} and did not check its settings.`);
+    process.exit(1);
+  }
+  console.log('     start-up through a shortcut folder: ok');
+}
+// --no-xattrs / --no-mac-metadata: keep macOS-only labels out of the package.
+sh('tar', ['--no-xattrs', '--no-mac-metadata', '-czf', tar, '-C', stage, '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
 rmSync(stage, { recursive: true, force: true });
 const sha = createHash('sha256').update(readFileSync(tar)).digest('hex');
 writeFileSync(tar + '.sha256', `${sha}  ${name}.tar.gz\n`);

@@ -7,7 +7,10 @@
 set -euo pipefail
 
 REL="$(cd "$(dirname "$0")/.." && pwd)"
-PREV="$(readlink -f /opt/s1/current 2>/dev/null || true)"
+# The release that is live now, if there is one (none on the very first install).
+PREV=""
+if [ -L /opt/s1/current ]; then PREV="$(readlink -f /opt/s1/current)"; fi
+[ "$PREV" = "$REL" ] && PREV=""
 echo "== Installing $(cat "$REL/VERSION")"
 
 # Stack settings written when the server was created (database address, key id, domain).
@@ -27,7 +30,7 @@ chmod o+x "$REL" && chmod -R o+rX "$REL/web"     # the web server reads only the
 # 4. Service definition and web server config travel with the release.
 install -m 0644 "$REL/deploy/s1-api.service" /etc/systemd/system/s1-api.service
 sed "s/__DOMAIN__/${S1_DOMAIN}/g" "$REL/deploy/Caddyfile.tmpl" > /etc/caddy/Caddyfile.new
-/usr/local/bin/caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null
+if ! out="$(HOME=/root /usr/local/bin/caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile 2>&1)"; then echo "!! Web server config is invalid:"; echo "$out"; exit 1; fi
 mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
 systemctl daemon-reload
 
@@ -36,12 +39,19 @@ ln -sfn "$REL" /opt/s1/current
 systemctl enable s1-api caddy >/dev/null 2>&1
 systemctl restart s1-api
 
-healthy() { for i in $(seq 1 20); do curl -fsS -m 2 http://127.0.0.1:4000/api/health >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+# Healthy = the API is up AND every module's database login works.
+healthy() { for i in $(seq 1 30); do curl -fsS -m 3 http://127.0.0.1:4000/api/ready >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
 if ! healthy; then
-  echo "!! The new release did not start. Last log lines:"; journalctl -u s1-api -n 30 --no-pager || true
+  echo "!! The new release did not become ready."
+  echo "   health: $(curl -s -m 3 http://127.0.0.1:4000/api/health || echo 'no answer')"
+  echo "   ready:  $(curl -s -m 3 http://127.0.0.1:4000/api/ready || echo 'no answer')"
+  echo "   Last log lines:"; journalctl -u s1-api -n 40 --no-pager -o cat || true
   if [ -n "$PREV" ] && [ -d "$PREV" ]; then
     echo "!! Switching back to $(cat "$PREV/VERSION" 2>/dev/null || echo "$PREV")"
     ln -sfn "$PREV" /opt/s1/current; systemctl restart s1-api
+  else
+    echo "!! No earlier release to switch back to. Stopping S1 until a working release is installed."
+    systemctl stop s1-api || true
   fi
   exit 1
 fi

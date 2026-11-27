@@ -32,6 +32,15 @@ beforeAll(async () => {
 });
 afterAll(async () => { await app.close(); await closeAll(); });
 
+describe('health', () => {
+  it('reports ready when every module can reach its own database', async () => {
+    expect((await app.inject({ url: '/api/health' })).json()).toEqual({ ok: true });
+    const r = await app.inject({ url: '/api/ready' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ ok: true });
+  });
+});
+
 describe('sign-in', () => {
   it('blocks every data route when signed out', async () => {
     for (const url of ['/api/pipeline', '/api/pipeline/groups', '/api/contacts']) {

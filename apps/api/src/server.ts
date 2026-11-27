@@ -3,9 +3,9 @@ import helmet from '@fastify/helmet';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import { ZodError } from 'zod';
-import { pathToFileURL } from 'node:url';
 import { config, isDev } from './config.js';
 import { registerAuth } from './core/auth.js';
+import { poolFor } from './core/db.js';
 import type { S1Module } from './core/module.js';
 import { contactsModule } from './modules/contacts/index.js';
 import { pipelineModule } from './modules/pipeline/index.js';
@@ -43,7 +43,21 @@ export async function buildServer() {
   });
 
   await registerAuth(app);
+  // Liveness: the process is up.
   app.get('/api/health', async () => ({ ok: true }));
+  // Readiness: every module's own database login can actually connect and query.
+  // Reports only which part failed, never why (no connection details leak).
+  app.get('/api/ready', async (_req, reply) => {
+    const checks: [string, string][] = [['core', config.DATABASE_URL_CORE], ...MODULES.map((m): [string, string] => [m.name, m.dbUrl])];
+    const failed: string[] = [];
+    for (const [name, url] of checks) {
+      try { await poolFor(name, url).query('select 1'); } catch (err) { app.log.error({ err, part: name }, 'readiness check failed'); failed.push(name); }
+    }
+    if (!failed.length) return { ok: true };
+    // Only the server itself (the install script) is told which part failed.
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(_req.ip);
+    return reply.code(503).send(local ? { ok: false, failed } : { ok: false });
+  });
 
   // Each module registers in isolation: one failing to load is logged and
   // skipped, and the rest of S1 keeps working.
@@ -55,9 +69,4 @@ export async function buildServer() {
     }
   }
   return app;
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const app = await buildServer();
-  await app.listen({ port: config.PORT, host: '127.0.0.1' });
 }
