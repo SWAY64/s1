@@ -1,0 +1,29 @@
+{
+  "name": "s1",
+  "private": true,
+  "description": "S1: Sam's CRM. Modular monolith: core plus isolated modules.",
+  "type": "module",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db": "node tools/dev-db.mjs",
+    "migrate": "npm -w apps/api run migrate",
+    "seed": "npm -w apps/api run seed",
+    "api": "npm -w apps/api run dev",
+    "web": "npm -w apps/web run dev",
+    "check": "node tools/check-boundaries.mjs && npm -w apps/api run typecheck && npm -w apps/web run typecheck",
+    "test": "npm -w apps/api run test"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.10.0-beta.17"
+  },
+  "allowScripts": {
+    "@embedded-postgres/darwin-arm64@17.10.0-beta.17": true,
+    "esbuild@0.28.2": true
+  }
+}
