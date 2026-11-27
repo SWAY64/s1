@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Activity, type ContactDetail, type Group, type RecDetail, type Relationship } from '../api';
 import { Editable, EditableSelect } from '../components/Editable';
+import { openContact } from '../sheet';
 import { StatusPill } from '../components/StatusPill';
 import { toast } from '../toast';
 import { go } from '../router';
@@ -189,7 +190,7 @@ export function RecordPage({ id }: { id: string }) {
             <summary><Chevron /><span className="label">Relationships</span><span className="count num">{out.length || ''}</span></summary>
             <ul className="assoc">
               {out.map((x) => (
-                <li key={x.id}><div className="avatar"><span className="ink">{initials(x.name)}</span></div><span className="who">{x.name}</span><span className="l">{x.label}</span></li>
+                <li key={x.id}><button type="button" className="asbtn" onClick={() => openContact(x.contact_id)}><div className="avatar"><span className="ink">{initials(x.name)}</span></div><span className="who">{x.name}</span><span className="l">{x.label}</span></button></li>
               ))}
               {rels.isSuccess && out.length === 0 && <li className="none">No links yet.</li>}
             </ul>

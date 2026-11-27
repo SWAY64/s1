@@ -35,7 +35,7 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
         onChange={(e) => setDraft(e.target.value)} onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') input.current?.blur();
-          if (e.key === 'Escape') { cancelled.current = true; input.current?.blur(); }
+          if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; input.current?.blur(); }
         }} />
     );
   }
@@ -43,6 +43,38 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
     <span role="button" tabIndex={0} className={'editable ' + className + (value ? '' : ' unset')} aria-label={`${label}: ${value || 'not set'}. Edit`}
       onClick={() => setEditing(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(true); } }}>
       {value ? (display ? display(value) : value) : placeholder}
+    </span>
+  );
+}
+
+// The same, for a few lines of text (notes). Saves when you click away;
+// Esc cancels; ⌘Enter saves.
+export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { value: string | null; onSave: (next: string) => void | Promise<void>; label: string; placeholder?: string }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? '');
+  const area = useRef<HTMLTextAreaElement>(null);
+  const cancelled = useRef(false);
+  useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
+  useEffect(() => { if (editing) { const a = area.current; a?.focus(); a?.setSelectionRange(a.value.length, a.value.length); } }, [editing]);
+  const commit = () => {
+    setEditing(false);
+    if (cancelled.current) { cancelled.current = false; return; }
+    if (draft.trim() !== (value ?? '')) void onSave(draft.trim());
+  };
+  if (editing) {
+    return (
+      <textarea ref={area} className="edit-area" aria-label={label} value={draft} rows={Math.min(10, Math.max(3, draft.split('\n').length + 1))} maxLength={4000}
+        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) area.current?.blur();
+          if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; area.current?.blur(); }
+        }} />
+    );
+  }
+  return (
+    <span role="button" tabIndex={0} className={'editable area' + (value ? '' : ' unset')} aria-label={`${label}: ${value || 'not set'}. Edit`}
+      onClick={() => setEditing(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(true); } }}>
+      {value || placeholder}
     </span>
   );
 }

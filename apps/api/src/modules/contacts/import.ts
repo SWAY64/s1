@@ -58,7 +58,7 @@ async function loadKnown(tx: Tx) {
 
 // A person can be a Lead, then a Deal, then a Client: they hold the furthest one only.
 const STAGE = ['Lead', 'Deal', 'Client'];
-async function setBadge(tx: Tx, id: string, badge: string) {
+export async function setBadge(tx: Tx, id: string, badge: string) {
   const at = STAGE.indexOf(badge);
   if (at >= 0) {
     const have = (await tx.execute(sql`select badge from contacts.badge where contact_id = ${id}`)).rows.map((b: any) => STAGE.indexOf(b.badge));

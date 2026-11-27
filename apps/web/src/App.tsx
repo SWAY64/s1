@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from './api';
 import { Pipeline } from './pages/Pipeline';
 import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
 import { ImportPage } from './pages/Import';
+import { Search } from './components/Search';
+import { NewLead } from './components/NewLead';
+import { ContactSheet } from './components/ContactSheet';
 import { useRoute, go } from './router';
 
 const NAV = [
@@ -27,6 +31,7 @@ export function App() {
   const route = useRoute();
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
+  const [newLead, setNewLead] = useState(false);
 
   if (me.isLoading) return null;
   if (me.error instanceof ApiError && me.error.status === 401) {
@@ -71,13 +76,15 @@ export function App() {
       </aside>
       <div className="main">
         <header className="topbar">
-          <input className="search" placeholder="Search clients, referrers, actions" aria-label="Search" />
-          <button className="btn primary">+ New lead</button>
+          <Search />
+          <button type="button" className="btn primary" onClick={() => setNewLead(true)}>+ New lead</button>
         </header>
         <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
+      <ContactSheet />
+      {newLead && <NewLead onClose={() => setNewLead(false)} />}
     </div>
   );
 }

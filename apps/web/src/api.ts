@@ -24,6 +24,7 @@ export type Rec = {
 export type Contact = {
   id: string; first_name: string; last_name: string; mobile: string | null; email: string | null;
   business: string | null; category: string | null; badges: string[]; email_consent: boolean;
+  location?: string | null; suburb?: string | null; state?: string | null;
 };
 
 export type Score = { age: number; value: number; bucket: number; docs: number; attempts: number; total: number };
@@ -36,8 +37,9 @@ export type Activity =
   | { kind: 'note'; id: string; at: string; body: string }
   | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string };
 export type ContactDetail = Contact & {
-  location: string | null;
-  referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null } | null;
+  location: string | null; phone: string | null; suburb: string | null; state: string | null; industry: string | null;
+  status: string | null; notes: string | null; in_effi: boolean; consent_at: string | null; consent_source: string | null;
+  referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null; agreement?: boolean; notes?: string | null } | null;
 };
 export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null };
 export type ImportResult = {
@@ -51,3 +53,7 @@ export type ImportResult = {
 export type ImportKind = { key: string; label: string; to: string; order: number };
 export type ImportPart = { id: string; kind: string | null; title: string | null; firstLine: number; lastLine: number; rows: number; csv: string };
 export type Inspection = { layout: 'blocks' | 'column' | 'single'; typeColumn: string | null; parts: ImportPart[]; kinds: ImportKind[] };
+export type SearchHit = {
+  id: string; name: string; business: string | null; category: string | null; mobile: string | null; email: string | null; badges: string[];
+  records: { id: string; grp: string; grpLabel: string; status: string }[];
+};

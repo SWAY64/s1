@@ -8,6 +8,7 @@ import { registerAuth, requireUser } from './core/auth.js';
 import { inspectFile, importKinds } from './core/inspect.js';
 import { poolFor } from './core/db.js';
 import type { S1Module } from './core/module.js';
+import { call } from './core/services.js';
 import { contactsModule } from './modules/contacts/index.js';
 import { pipelineModule } from './modules/pipeline/index.js';
 
@@ -74,6 +75,16 @@ export async function buildServer() {
       app.log.error({ err, module: m.name }, 'module failed to load (skipped)');
     }
   }
+
+  // Search: people from Contacts, each with their records from the Pipeline.
+  // The core only joins the two answers; each module searches its own data.
+  app.get('/api/search', { preHandler: requireUser }, async (req) => {
+    const { q, badge } = z.object({ q: z.string().trim().min(2).max(80), badge: z.string().max(20).optional() }).parse(req.query);
+    const uid = req.user!.id;
+    const people = await call<{ id: string }[]>('contacts.search', uid, { q, badge }, []);
+    const records = await call<Record<string, unknown[]>>('pipeline.recordsFor', uid, people.map((p) => p.id), {});
+    return people.map((p) => ({ ...p, records: records[p.id] ?? [] }));
+  });
 
   // Import, step one: work out what a dropped file holds. Reads only; each
   // part is then previewed and imported by the module that owns that kind.

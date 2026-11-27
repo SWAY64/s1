@@ -8,10 +8,13 @@ import { emit } from '../../core/events.js';
 import { provide } from '../../core/services.js';
 import type { S1Module } from '../../core/module.js';
 import { registerContactDetail } from './detail.js';
-import { registerContactImport } from './import.js';
+import { registerContactImport, setBadge } from './import.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
+
+// % and _ mean "anything" in a search pattern; typed by a person, they are just characters.
+const literal = (q: string) => q.replace(/[\\%_]/g, '\\$&');
 
 const NewContact = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -42,11 +45,44 @@ export const contactsModule: S1Module = {
       });
     });
 
+    // Published lookup: find people by name, business, email or phone number.
+    provide('contacts.search', async (userId: string, arg: { q: string; limit?: number; badge?: string }) => {
+      const q = literal(arg.q.trim());
+      const digits = arg.q.replace(/\D/g, '');
+      const phone = digits.length >= 4 ? digits : null;
+      return asUser(pool(), userId, async (tx) => (await tx.execute(sql`
+        select c.id, trim(c.first_name || ' ' || c.last_name) as name, c.business, c.category, c.mobile, c.email,
+               coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
+        from contacts.contact c
+        where ((c.first_name || ' ' || c.last_name) ilike '%' || ${q} || '%' or c.business ilike '%' || ${q} || '%' or c.email ilike '%' || ${q} || '%'
+               or (${phone}::text is not null and regexp_replace(coalesce(c.mobile, '') || ' ' || coalesce(c.phone, ''), '[^0-9]', '', 'g') like '%' || ${phone} || '%'))
+          and (${arg.badge ?? null}::text is null or exists (select 1 from contacts.badge b where b.contact_id = c.id and b.badge = ${arg.badge ?? null}))
+        order by ((c.first_name || ' ' || c.last_name) ilike ${q} || '%') desc, (c.last_name ilike ${q} || '%') desc, lower(c.first_name), lower(c.last_name)
+        limit ${Math.min(arg.limit ?? 8, 20)}`)).rows);
+    });
+
+    // Published action: the person behind a new lead. Uses the contact given,
+    // or adds a new one. Returns null if the contact given isn't the user's.
+    provide('contacts.ensurePerson', async (userId: string, arg: { contactId?: string; firstName?: string; lastName?: string; mobile?: string; email?: string; badge: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        let id = arg.contactId ?? null;
+        if (id) {
+          if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
+        } else {
+          const r = await tx.execute(sql`insert into contacts.contact (owner_id, first_name, last_name, mobile, email)
+            values (${userId}, ${arg.firstName ?? ''}, ${arg.lastName ?? ''}, ${arg.mobile ?? null}, ${arg.email ?? null}) returning id`);
+          id = (r.rows[0] as { id: string }).id;
+          await audit(tx, { userId, module: 'contacts', action: 'create', entity: 'contact', entityId: id });
+        }
+        await setBadge(tx, id, arg.badge);
+        return { id, created: !arg.contactId };
+      }));
+
     app.get('/api/contacts', { preHandler: requireUser }, async (req) => {
       const q = z.object({ badge: z.enum(BADGES).optional(), search: z.string().max(80).optional() }).parse(req.query);
       return asUser(pool(), req.user!.id, async (tx) => {
         const r = await tx.execute(sql`
-          select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
+          select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location, c.suburb, c.state,
                  c.email_consent, coalesce(array_agg(b.badge order by b.badge) filter (where b.badge is not null), '{}') as badges
           from contacts.contact c left join contacts.badge b on b.contact_id = c.id
           where (${q.search ?? null}::text is null or (c.first_name || ' ' || c.last_name || ' ' || coalesce(c.business,'')) ilike '%' || ${q.search ?? null} || '%')

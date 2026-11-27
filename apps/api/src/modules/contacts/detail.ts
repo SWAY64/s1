@@ -18,11 +18,21 @@ const Patch = z.object({
   business: text(120),
   category: text(80),
   location: text(120),
+  phone: text(30),
+  suburb: text(80),
+  state: text(40),
+  industry: text(80),
+  status: text(80),
+  notes: text(4000),
+  inEffi: z.boolean(),
+  // Spam Act: permission to send marketing email. Ticking it records when.
+  emailConsent: z.boolean(),
 }).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
 
 const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
+  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', notes: 'notes', inEffi: 'in_effi',
 };
 
 export async function registerContactDetail(app: FastifyInstance) {
@@ -31,6 +41,7 @@ export async function registerContactDetail(app: FastifyInstance) {
     const out = await asUser(pool(), req.user!.id, async (tx) => {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
+               c.phone, c.suburb, c.state, c.industry, c.status, c.notes, c.in_effi,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
         from contacts.contact c where c.id = ${id}`)).rows[0] as any;
@@ -46,7 +57,9 @@ export async function registerContactDetail(app: FastifyInstance) {
     const b = Patch.parse(req.body);
     const uid = req.user!.id;
     const fields = Object.keys(b);
-    const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
+    const sets = fields.filter((k) => k !== 'emailConsent').map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
+    if (b.emailConsent === true) sets.push(sql`email_consent = true, consent_at = coalesce(consent_at, now()), consent_source = coalesce(consent_source, 'Recorded by hand')`);
+    if (b.emailConsent === false) sets.push(sql`email_consent = false, consent_at = null, consent_source = null`);
     const ok = await asUser(pool(), uid, async (tx) => {
       const r = await tx.execute(sql`update contacts.contact set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning id`);
       if (!r.rows.length) return false;
