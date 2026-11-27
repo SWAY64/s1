@@ -26,6 +26,13 @@
       ],
       "Description": "Database size."
     },
+    "BackupDays": {
+      "Type": "Number",
+      "Default": 1,
+      "MinValue": 0,
+      "MaxValue": 35,
+      "Description": "Days of database backups to keep. Free plan: 1. After upgrading to Paid: 7."
+    },
     "Ami": {
       "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
       "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64",
@@ -489,7 +496,9 @@
         "DBParameterGroupName": {
           "Ref": "DbSettings"
         },
-        "BackupRetentionPeriod": 7,
+        "BackupRetentionPeriod": {
+          "Ref": "BackupDays"
+        },
         "PreferredBackupWindow": "16:00-17:00",
         "PreferredMaintenanceWindow": "sun:17:30-sun:18:30",
         "CopyTagsToSnapshot": true,

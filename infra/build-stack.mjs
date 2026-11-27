@@ -5,7 +5,7 @@
 // What it creates (lean, about US$36 a month before credits):
 //   - a private network; the database sits in a part with no internet access
 //   - one small server (web server + S1 API), no SSH: managed through Systems Manager
-//   - a managed PostgreSQL database: encrypted, backed up daily for 7 days, delete-protected
+//   - a managed PostgreSQL database: encrypted, backed up daily (1 day on the Free plan, 7 on Paid), delete-protected
 //   - the encryption key for Initial Call notes (AWS KMS, rotated yearly)
 //   - a private bucket for release packages, and the "S1-Deploy" command
 //
@@ -99,6 +99,9 @@ const template = {
     DomainName: { Type: 'String', Default: 'brokersam.com.au', AllowedPattern: '^[a-z0-9.-]+$', Description: 'The web address S1 is served on (without www).' },
     InstanceType: { Type: 'String', Default: 't4g.micro', AllowedValues: ['t4g.micro', 't4g.small'], Description: 'Server size. micro is enough for one user.' },
     DbInstanceClass: { Type: 'String', Default: 'db.t4g.micro', AllowedValues: ['db.t4g.micro', 'db.t4g.small'], Description: 'Database size.' },
+    // AWS's Free plan caps database backups (7 days was refused on 27 Nov). Start at 1 day;
+    // set this to 7 after upgrading to the Paid plan, before real data goes in.
+    BackupDays: { Type: 'Number', Default: 1, MinValue: 0, MaxValue: 35, Description: 'Days of database backups to keep. Free plan: 1. After upgrading to Paid: 7.' },
     Ami: { Type: 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>', Default: '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64', Description: 'Amazon Linux 2023 (leave as is).' },
   },
   Resources: {
@@ -157,7 +160,7 @@ const template = {
       AllocatedStorage: '20', StorageType: 'gp3', StorageEncrypted: true,
       DBSubnetGroupName: Ref('DbSubnets'), VPCSecurityGroups: [Ref('DbFirewall')], PubliclyAccessible: false, MultiAZ: false,
       DBParameterGroupName: Ref('DbSettings'),
-      BackupRetentionPeriod: 7, PreferredBackupWindow: '16:00-17:00', PreferredMaintenanceWindow: 'sun:17:30-sun:18:30',
+      BackupRetentionPeriod: Ref('BackupDays'), PreferredBackupWindow: '16:00-17:00', PreferredMaintenanceWindow: 'sun:17:30-sun:18:30',
       CopyTagsToSnapshot: true, AutoMinorVersionUpgrade: true, DeletionProtection: true,
       Tags: [{ Key: 'app', Value: 's1' }] } },
 
