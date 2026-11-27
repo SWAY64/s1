@@ -113,6 +113,23 @@ describe('search', () => {
     expect((await req('GET', '/api/search?q=yq&badge=Referrer')).json().map((p: any) => p.name)).toEqual(['Yqref Harbour']);
   });
 
+  it('matches a batch of names at once, and says which records already have notes', async () => {
+    const r = await req('POST', '/api/search/match', { names: ['Yqa Marlow', 'yqref harbour', 'Nobody Atall', 'x', 'Yqa Marlow'] });
+    expect(r.statusCode).toBe(200);
+    const m = r.json();
+    expect(Object.keys(m).sort()).toEqual(['Nobody Atall', 'Yqa Marlow', 'x', 'yqref harbour']);
+    expect(m['Yqa Marlow'][0]).toMatchObject({ name: 'Yqa Marlow' });
+    expect(m['Yqa Marlow'][0].records.map((x: any) => x.hasNotes)).toEqual([false, false]);
+    expect(m['yqref harbour'][0]).toMatchObject({ name: 'Yqref Harbour', records: [] });
+    expect([m['Nobody Atall'], m.x]).toEqual([[], []]);
+    await req('PUT', `/api/pipeline/${m['Yqa Marlow'][0].records[0].id}/notes`, { html: '<p>made-up</p>' });
+    const again = (await req('POST', '/api/search/match', { names: ['Yqa Marlow'] })).json();
+    expect(again['Yqa Marlow'][0].records.map((x: any) => x.hasNotes).sort()).toEqual([false, true]);
+    expect((await req('POST', '/api/search/match', { names: ['Yqa Marlow'] }, otherCookie)).json()).toEqual({ 'Yqa Marlow': [] });
+    expect((await app.inject({ method: 'POST', url: '/api/search/match', headers: { origin: WEB }, payload: { names: [] } })).statusCode).toBe(401);
+    expect((await req('POST', '/api/search/match', { names: Array.from({ length: 601 }, (_, i) => 'n' + i) })).statusCode).toBe(400);
+  });
+
   it('treats % and _ as ordinary characters, needs two letters, and stays private', async () => {
     expect(await names('100%')).toEqual(['Yqref Harbour']);
     expect(await names('%%')).toEqual([]);

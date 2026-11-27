@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Group, type ImportResult, type Inspection, type ImportKind, type ImportPart } from '../api';
 import { go } from '../router';
+import { NotesImport } from './NotesImport';
 
 // Import: drop a spreadsheet file, check what S1 found, then import it.
 // The file is read in the browser and sent only to S1's own server. One file
@@ -23,7 +24,21 @@ const friendly = (e: unknown) =>
   e instanceof ApiError ? ERRORS[e.message] ?? (e.status === 413 ? 'That file is too big (4 MB at most).' : 'Something went wrong. Please try again.') : 'Couldn’t reach S1. Check your connection and try again.';
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
 
+// Import has two parts: a spreadsheet of people and loans, and a batch of call-note documents.
 export function ImportPage() {
+  const [what, setWhat] = useState<'sheet' | 'notes'>('sheet');
+  return (
+    <div className="imp-hub">
+      <div className="filters" role="group" aria-label="What to import">
+        <button type="button" className="seg" aria-pressed={what === 'sheet'} onClick={() => setWhat('sheet')}>Spreadsheet</button>
+        <button type="button" className="seg" aria-pressed={what === 'notes'} onClick={() => setWhat('notes')}>Call notes</button>
+      </div>
+      {what === 'sheet' ? <SheetImport /> : <NotesImport />}
+    </div>
+  );
+}
+
+function SheetImport() {
   const qc = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);

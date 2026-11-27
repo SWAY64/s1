@@ -29,11 +29,12 @@ export const pipelineModule: S1Module = {
       if (!ids.length) return {};
       return asUser(pool(), userId, async (tx) => {
         const r = await tx.execute(sql`
-          select r.id, r.contact_id, r.grp, g.label as grp_label, r.status
+          select r.id, r.contact_id, r.grp, g.label as grp_label, r.status,
+                 exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_notes
           from pipeline.record r join pipeline.grp g on g.key = r.grp
           where r.contact_id in ${ids} order by r.updated_at desc`);
         const out: Record<string, unknown[]> = {};
-        for (const x of r.rows as any[]) if ((out[x.contact_id] ??= []).length < 3) out[x.contact_id].push({ id: x.id, grp: x.grp, grpLabel: x.grp_label, status: x.status });
+        for (const x of r.rows as any[]) if ((out[x.contact_id] ??= []).length < 3) out[x.contact_id].push({ id: x.id, grp: x.grp, grpLabel: x.grp_label, status: x.status, hasNotes: x.has_notes });
         return out;
       });
     });

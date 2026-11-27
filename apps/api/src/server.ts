@@ -87,6 +87,21 @@ export async function buildServer() {
     return people.map((p) => ({ ...p, records: records[p.id] ?? [] }));
   });
 
+  // Many names at once: who could each one be? Used when importing a batch of
+  // call-note documents, to line each document up with a client.
+  app.post('/api/search/match', { preHandler: requireUser }, async (req) => {
+    const { names } = z.object({ names: z.array(z.string().max(160)).max(600) }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const out: Record<string, { id: string }[]> = {};
+    for (const raw of new Set(names)) {
+      const q = raw.trim();
+      out[raw] = q.length >= 2 ? await call<{ id: string }[]>('contacts.search', uid, { q, limit: 4 }, []) : [];
+    }
+    const ids = [...new Set(Object.values(out).flat().map((p) => p.id))];
+    const records = await call<Record<string, unknown[]>>('pipeline.recordsFor', uid, ids, {});
+    return Object.fromEntries(Object.entries(out).map(([k, people]) => [k, people.map((p) => ({ ...p, records: records[p.id] ?? [] }))]));
+  });
+
   // Import, step one: work out what a dropped file holds. Reads only; each
   // part is then previewed and imported by the module that owns that kind.
   app.post('/api/import/inspect', { preHandler: requireUser, bodyLimit: 5 * 1024 * 1024 }, async (req) => {

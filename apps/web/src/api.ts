@@ -55,5 +55,5 @@ export type ImportPart = { id: string; kind: string | null; title: string | null
 export type Inspection = { layout: 'blocks' | 'column' | 'single'; typeColumn: string | null; parts: ImportPart[]; kinds: ImportKind[] };
 export type SearchHit = {
   id: string; name: string; business: string | null; category: string | null; mobile: string | null; email: string | null; badges: string[];
-  records: { id: string; grp: string; grpLabel: string; status: string }[];
+  records: { id: string; grp: string; grpLabel: string; status: string; hasNotes?: boolean }[];
 };

@@ -7,7 +7,7 @@ export type Picked = { id: string; name: string };
 export const useDebounced = (v: string, ms = 180) => { const [d, setD] = useState(v); useEffect(() => { const t = setTimeout(() => setD(v), ms); return () => clearTimeout(t); }, [v, ms]); return d; };
 
 export function PersonPicker({ value, onPick, onClear, badge, labelledBy, placeholder = 'Type a name', none = 'Nobody by that name.' }: {
-  value: Picked | null; onPick: (p: Picked) => void; onClear: () => void; badge?: string; labelledBy?: string; placeholder?: string; none?: string;
+  value: Picked | null; onPick: (p: Picked, hit: SearchHit) => void; onClear: () => void; badge?: string; labelledBy?: string; placeholder?: string; none?: string;
 }) {
   const [q, setQ] = useState('');
   const dq = useDebounced(q.trim());
@@ -21,10 +21,10 @@ export function PersonPicker({ value, onPick, onClear, badge, labelledBy, placeh
   return (
     <div className="typeahead">
       <input aria-labelledby={labelledBy} placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-        onKeyDown={(e) => { if (e.key === 'Enter' && dq.length >= 2 && res.data?.[0]) { e.preventDefault(); onPick({ id: res.data[0].id, name: res.data[0].name }); } }} />
+        onKeyDown={(e) => { if (e.key === 'Enter' && dq.length >= 2 && res.data?.[0]) { e.preventDefault(); onPick({ id: res.data[0].id, name: res.data[0].name }, res.data[0]); } }} />
       {dq.length >= 2 && res.data && (
         <ul className="results small">
-          {res.data.slice(0, 5).map((p) => <li key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick({ id: p.id, name: p.name })}><b>{p.name}</b><span>{p.business ?? p.badges.join(' · ')}</span></li>)}
+          {res.data.slice(0, 5).map((p) => <li key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick({ id: p.id, name: p.name }, p)}><b>{p.name}</b><span>{p.business ?? p.badges.join(' · ')}</span></li>)}
           {!res.data.length && <li className="none">{none}</li>}
         </ul>
       )}
