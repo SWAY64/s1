@@ -26,12 +26,17 @@ const Patch = z.object({
   referralFee: z.number().min(0).max(1e8).nullable(),
   referralFeePaidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   docsReturnedDays: z.number().int().min(0).max(3650).nullable(),
+  lodgedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  settledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  loanId: text(60),
+  broker: text(80),
 }).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
 
 const COLUMN: Record<string, string> = {
   bucket: 'bucket', value: 'value', purpose: 'purpose', source: 'source', creditAnalyst: 'credit_analyst',
   loanProcessor: 'loan_processor', lender: 'lender', nextStep: 'next_step', inEffi: 'in_effi',
   referralFee: 'referral_fee', referralFeePaidOn: 'referral_fee_paid_on', docsReturnedDays: 'docs_returned_days',
+  lodgedOn: 'lodged_on', settledOn: 'settled_on', loanId: 'loan_id', broker: 'broker',
 };
 
 export async function registerRecordRoutes(app: FastifyInstance) {
@@ -41,7 +46,7 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const r = await asUser(pool(), uid, async (tx) =>
       (await tx.execute(sql`
         select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
-               r.referral_fee, r.referral_fee_paid_on, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
+               r.referral_fee, r.referral_fee_paid_on::text as referral_fee_paid_on, r.lodged_on::text as lodged_on, r.settled_on::text as settled_on, r.loan_id, r.broker, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
                r.received_on, r.call_attempts, r.docs_returned_days, r.next_step, r.updated_at,
                (current_date - r.received_on)::int as days,
                exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_call_notes

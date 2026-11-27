@@ -8,6 +8,7 @@ import { emit } from '../../core/events.js';
 import { provide } from '../../core/services.js';
 import type { S1Module } from '../../core/module.js';
 import { registerContactDetail } from './detail.js';
+import { registerContactImport } from './import.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -30,6 +31,7 @@ export const contactsModule: S1Module = {
   dbUrl: config.DATABASE_URL_CONTACTS,
   async register(app: FastifyInstance) {
     await registerContactDetail(app);
+    await registerContactImport(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {

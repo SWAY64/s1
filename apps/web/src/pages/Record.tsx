@@ -9,6 +9,9 @@ import type { Sel } from '../wheel';
 
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+const dayYear = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+const LODGED_ON = ['Lodged', 'Settled', 'Client', 'Discharged'];
+const SETTLED_ON = ['Settled', 'Client', 'Discharged'];
 const when = (d: string) => {
   const t = new Date(d);
   return `${t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}, ${t.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}`;
@@ -120,6 +123,9 @@ export function RecordPage({ id }: { id: string }) {
               <div><dt>Credit Analyst</dt><dd><Editable label="Credit Analyst" value={r.credit_analyst} placeholder="Not assigned" onSave={(v) => patchRec({ creditAnalyst: v }, { credit_analyst: v || null })} /></dd></div>
               <div><dt>Loan Processor</dt><dd><Editable label="Loan Processor" value={r.loan_processor} placeholder="Not assigned" onSave={(v) => patchRec({ loanProcessor: v }, { loan_processor: v || null })} /></dd></div>
               <div><dt>Lender</dt><dd><Editable label="Lender" value={r.lender} placeholder="Not chosen" onSave={(v) => patchRec({ lender: v }, { lender: v || null })} /></dd></div>
+              {(r.lodged_on || LODGED_ON.includes(r.grp)) && <div><dt>Lodged</dt><dd><Editable className="num" kind="date" label="Lodgement date" placeholder="Add date" value={r.lodged_on} display={dayYear} onSave={(v) => patchRec({ lodgedOn: v || null }, { lodged_on: v || null })} /></dd></div>}
+              {(r.settled_on || SETTLED_ON.includes(r.grp)) && <div><dt>Settled</dt><dd><Editable className="num" kind="date" label="Settlement date" placeholder="Add date" value={r.settled_on} display={dayYear} onSave={(v) => patchRec({ settledOn: v || null }, { settled_on: v || null })} /></dd></div>}
+              {r.loan_id && <div><dt>Loan ID</dt><dd><Editable className="num" label="Loan ID" value={r.loan_id} onSave={(v) => patchRec({ loanId: v }, { loan_id: v || null })} /></dd></div>}
               <div><dt>Referral fee</dt><dd className="num">{feeText}</dd></div>
               <div><dt>In EFFI</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={r.in_effi} aria-label="In EFFI" onClick={() => patchRec({ inEffi: !r.in_effi }, { in_effi: !r.in_effi })}><i /></button>

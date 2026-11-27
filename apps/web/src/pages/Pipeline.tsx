@@ -10,8 +10,9 @@ import type { Sel } from '../wheel';
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 
-export function Pipeline() {
-  const [sel, setSel] = useState<{ grp: string | null; status: string | null }>({ grp: 'Deal', status: null });
+// `group` opens the list on that group (used after an import: #/pipeline/Lead).
+export function Pipeline({ group }: { group?: string }) {
+  const [sel, setSel] = useState<{ grp: string | null; status: string | null }>({ grp: group || 'Deal', status: null });
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const qs = new URLSearchParams();
   if (sel.grp) qs.set('grp', sel.grp);

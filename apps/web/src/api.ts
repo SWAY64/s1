@@ -30,6 +30,7 @@ export type Score = { age: number; value: number; bucket: number; docs: number; 
 export type RecDetail = Rec & {
   contact_id: string; referrer_contact_id: string | null; referral_fee: string | null; referral_fee_paid_on: string | null;
   lender: string | null; in_effi: boolean; docs_returned_days: number | null; days: number; has_call_notes: boolean; score: Score;
+  lodged_on: string | null; settled_on: string | null; loan_id: string | null; broker: string | null;
 };
 export type Activity =
   | { kind: 'note'; id: string; at: string; body: string }
@@ -39,3 +40,11 @@ export type ContactDetail = Contact & {
   referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null } | null;
 };
 export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null };
+export type ImportResult = {
+  dryRun: boolean; batch: string | null; headings: string[]; samples: string[]; headerLine: number;
+  fields: { key: string; label: string }[]; mapping: (string | null)[];
+  statusValues?: { value: string; n: number; to: string }[]; defaultStatus?: string; problem?: string;
+  totals: { label: string; n: number; tone: 'good' | 'plain' | 'warn' }[];
+  warnings: { line: number; text: string }[]; warningsTotal: number;
+  rows: { line: number; name: string; action: string; detail: string }[];
+};

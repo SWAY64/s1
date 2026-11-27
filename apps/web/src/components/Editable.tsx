@@ -7,7 +7,7 @@ type Props = {
   onSave: (next: string) => void | Promise<void>;
   label: string;                     // for screen readers
   placeholder?: string;
-  kind?: 'text' | 'tel' | 'email' | 'money';
+  kind?: 'text' | 'tel' | 'email' | 'money' | 'date';   // date: value is yyyy-mm-dd
   display?: (v: string) => string;   // how the saved value is shown
   className?: string;
 };

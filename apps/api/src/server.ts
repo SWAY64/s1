@@ -38,7 +38,12 @@ export async function buildServer() {
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof ZodError) return reply.code(400).send({ error: 'invalid', issues: err.issues.map((i) => i.message) });
     const code = (err as any).statusCode ?? 500;
-    if (code >= 500) req.log.error(err);
+    // A database error can quote the row it refused. Log what failed and where,
+    // never the row itself, so client details can't end up in the server log.
+    if (code >= 500) {
+      const e = err as any;
+      req.log.error(e.severity ? { db: { code: e.code, message: e.message, table: e.table, column: e.column, constraint: e.constraint }, stack: e.stack } : err);
+    }
     return reply.code(code).send({ error: code >= 500 ? 'server_error' : (err as Error).message });
   });
 

@@ -9,6 +9,7 @@ import { call } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import type { S1Module } from '../../core/module.js';
 import { registerRecordRoutes } from './record.js';
+import { registerPipelineImport } from './import.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -20,6 +21,7 @@ export const pipelineModule: S1Module = {
   sensitive: ['call_notes'],
   async register(app: FastifyInstance) {
     await registerRecordRoutes(app);
+    await registerPipelineImport(app);
 
     // Groups and statuses (with counts) for the left-hand list.
     app.get('/api/pipeline/groups', { preHandler: requireUser }, async (req) =>
@@ -64,7 +66,11 @@ export const pipelineModule: S1Module = {
         if (cur.grp === b.grp && cur.status === b.status) return { ...cur, same: true }; // nothing changed: no log entry
         // Moving into Attempting counts as at least one try; "Log call attempt" adds the rest.
         const attempts = b.status === 'Attempting' ? sql`greatest(call_attempts, 1)` : sql`call_attempts`;
-        await tx.execute(sql`update pipeline.record set grp = ${b.grp}, status = ${b.status}, call_attempts = ${attempts}, updated_at = now() where id = ${id}`);
+        // Reaching Lodgements or Settled dates the record, once: Reports count by these dates.
+        const lodged = b.grp === 'Lodged' ? sql`coalesce(lodged_on, current_date)` : sql`lodged_on`;
+        const settled = b.grp === 'Settled' && b.status === 'Settled' ? sql`coalesce(settled_on, current_date)` : sql`settled_on`;
+        await tx.execute(sql`update pipeline.record set grp = ${b.grp}, status = ${b.status}, call_attempts = ${attempts},
+          lodged_on = ${lodged}, settled_on = ${settled}, updated_at = now() where id = ${id}`);
         await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
                              values (${id}, ${cur.grp}, ${cur.status}, ${b.grp}, ${b.status}, ${uid})`);
         await audit(tx, { userId: uid, module: 'pipeline', action: 'status_change', entity: 'record', entityId: id, detail: { from: `${cur.grp}/${cur.status}`, to: `${b.grp}/${b.status}` }, ip: req.ip });

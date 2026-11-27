@@ -3,11 +3,13 @@ import { api, ApiError, type Me } from './api';
 import { Pipeline } from './pages/Pipeline';
 import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
+import { ImportPage } from './pages/Import';
 import { useRoute, go } from './router';
 
 const NAV = [
   ['pipeline', 'Pipeline'],
   ['contacts', 'Contacts'],
+  ['import', 'Import'],
 ] as const;
 
 const SIGNIN_ERRORS: Record<string, string> = {
@@ -73,7 +75,7 @@ export function App() {
           <button className="btn primary">+ New lead</button>
         </header>
         <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : <Pipeline />}
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
     </div>
