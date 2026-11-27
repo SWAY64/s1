@@ -1,7 +1,10 @@
-# Releases S1 when Sam pushes to main: builds the release package, uploads it
-# to AWS and installs it on the server. One button: "git push".
+# Releases S1: builds the release package, uploads it to AWS and installs it
+# on the server. Two clicks: Sam pushes, then presses "Run workflow" on GitHub.
 #
 # Security:
+#  - A push alone releases nothing. A release starts only from the "Run
+#    workflow" button, which needs Sam signed in to GitHub. The key on the Mac
+#    that pushes code can't press it, and neither can Claude.
 #  - No AWS keys are stored on GitHub. Each run proves to AWS that it is the
 #    main branch of this repository and gets a 30-minute permission that can
 #    only add a release file and start S1-Deploy (see infra/s1-github.json).
@@ -13,9 +16,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:   # the "Run workflow" button on the Actions tab
 
 concurrency:
   group: release
@@ -35,6 +36,7 @@ env:
 jobs:
   release:
     name: Build and install
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

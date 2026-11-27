@@ -37,11 +37,11 @@ Cost: about US$36 a month before credits (server ~$8, database ~$21, fixed addre
 
 ## Every later release
 
-**One button (once switched on):** Sam runs `git push`. GitHub builds the release, uploads it and runs S1-Deploy, then shows a green tick or a red cross under the repository's **Actions** tab. Claude can't push, so a release is always Sam's click.
+**Two clicks (once switched on):** Sam runs `git push`, then on GitHub opens **Actions → Release → Run workflow**. GitHub builds the release, uploads it and runs S1-Deploy, then shows a green tick or a red cross. A push alone releases nothing: the release starts only from that button, which needs Sam signed in to GitHub. The key on the Mac can't press it, and neither can Claude.
 
 How it's wired:
 - `infra/s1-github.json` is a second, separate stack (`s1-github`). It lets AWS trust short-lived statements from GitHub for the main branch of `SWAY64/s1` only, and grants a 30-minute permission that can add a release file and start S1-Deploy. Nothing else: not the database, the secrets or the encryption key. No keys are stored on GitHub or the Mac.
-- `.github/workflows/release.yml` holds the steps. Its `ROLE_ARN` line is the stack's `DeployRole` output; while that line is empty, a push releases nothing.
+- `.github/workflows/release.yml` holds the steps. Its `ROLE_ARN` line is the stack's `DeployRole` output; while that line is empty, the button releases nothing.
 - **To switch it off:** delete the `s1-github` stack in CloudFormation. Manual releases below still work.
 
 **By hand (always available):**
