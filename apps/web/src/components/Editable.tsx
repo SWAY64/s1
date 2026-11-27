@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react';
+
+// Edit-in-place field. Click (or Enter) to edit; it saves when you press
+// Enter or click away, and Esc cancels. There are no Save buttons in S1.
+type Props = {
+  value: string | null;
+  onSave: (next: string) => void | Promise<void>;
+  label: string;                     // for screen readers
+  placeholder?: string;
+  kind?: 'text' | 'tel' | 'email' | 'money';
+  display?: (v: string) => string;   // how the saved value is shown
+  className?: string;
+};
+
+export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'text', display, className = '' }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? '');
+  const input = useRef<HTMLInputElement>(null);
+  const cancelled = useRef(false);
+
+  useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
+  useEffect(() => { if (editing) { input.current?.focus(); input.current?.select(); } }, [editing]);
+
+  const commit = () => {
+    setEditing(false);
+    if (cancelled.current) { cancelled.current = false; return; }
+    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : draft.trim();
+    if (next !== (value ?? '')) void onSave(next);
+  };
+
+  if (editing) {
+    return (
+      <input ref={input} className={'edit-input ' + className} aria-label={label} value={draft}
+        type={kind === 'money' ? 'text' : kind} inputMode={kind === 'money' ? 'decimal' : undefined}
+        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') input.current?.blur();
+          if (e.key === 'Escape') { cancelled.current = true; input.current?.blur(); }
+        }} />
+    );
+  }
+  return (
+    <span role="button" tabIndex={0} className={'editable ' + className + (value ? '' : ' unset')} aria-label={`${label}: ${value || 'not set'}. Edit`}
+      onClick={() => setEditing(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(true); } }}>
+      {value ? (display ? display(value) : value) : placeholder}
+    </span>
+  );
+}
+
+export function EditableSelect({ value, options, onSave, label, placeholder = 'Set' }: {
+  value: string | null; options: string[]; onSave: (next: string | null) => void; label: string; placeholder?: string;
+}) {
+  return (
+    <select className={'edit-select' + (value ? '' : ' unset')} aria-label={label} value={value ?? ''}
+      onChange={(e) => onSave(e.target.value || null)}>
+      <option value="">{placeholder}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
+}

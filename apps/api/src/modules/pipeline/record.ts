@@ -1,0 +1,135 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { config } from '../../config.js';
+import { asUser, poolFor, sql } from '../../core/db.js';
+import { audit } from '../../core/audit.js';
+import { requireUser } from '../../core/auth.js';
+import { call } from '../../core/services.js';
+import { score } from './score.js';
+
+// The client record: one opportunity's details, edits, activity and call attempts.
+const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
+const Uuid = z.string().uuid();
+const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+
+// Fields the record page may edit. Anything not listed here is refused.
+const Patch = z.object({
+  bucket: z.enum(['Fast-Track', 'Pre-Approval', 'Early Stages']).nullable(),
+  value: z.number().min(0).max(1e10).nullable(),
+  purpose: text(80),
+  source: text(80),
+  creditAnalyst: text(80),
+  loanProcessor: text(80),
+  lender: text(80),
+  nextStep: text(200),
+  inEffi: z.boolean(),
+  referralFee: z.number().min(0).max(1e8).nullable(),
+  referralFeePaidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  docsReturnedDays: z.number().int().min(0).max(3650).nullable(),
+}).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
+
+const COLUMN: Record<string, string> = {
+  bucket: 'bucket', value: 'value', purpose: 'purpose', source: 'source', creditAnalyst: 'credit_analyst',
+  loanProcessor: 'loan_processor', lender: 'lender', nextStep: 'next_step', inEffi: 'in_effi',
+  referralFee: 'referral_fee', referralFeePaidOn: 'referral_fee_paid_on', docsReturnedDays: 'docs_returned_days',
+};
+
+export async function registerRecordRoutes(app: FastifyInstance) {
+  app.get('/api/pipeline/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const uid = req.user!.id;
+    const r = await asUser(pool(), uid, async (tx) =>
+      (await tx.execute(sql`
+        select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
+               r.referral_fee, r.referral_fee_paid_on, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
+               r.received_on, r.call_attempts, r.docs_returned_days, r.next_step, r.updated_at,
+               (current_date - r.received_on)::int as days,
+               exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_call_notes
+        from pipeline.record r where r.id = ${id}`)).rows[0] as any);
+    if (!r) return reply.code(404).send({ error: 'not_found' });
+    const names = await call<Record<string, string>>('contacts.names', uid, [r.contact_id, r.referrer_contact_id].filter(Boolean), {});
+    return {
+      ...r,
+      name: names[r.contact_id] ?? '—',
+      referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null,
+      score: score({ days: r.days, value: r.value == null ? null : Number(r.value), bucket: r.bucket, docsReturnedDays: r.docs_returned_days, callAttempts: r.call_attempts }),
+    };
+  });
+
+  // Auto-save: the page sends only the field that changed.
+  app.patch('/api/pipeline/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const b = Patch.parse(req.body);
+    const uid = req.user!.id;
+    const fields = Object.keys(b);
+    const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update pipeline.record set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning id`);
+      if (!r.rows.length) return false;
+      // The audit log records which fields changed, never the values.
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'record', entityId: id, detail: { fields }, ip: req.ip });
+      return true;
+    });
+    return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Log a call attempt: adds one to the count; a Lead moves to Attempting.
+  app.post('/api/pipeline/:id/call-attempt', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const uid = req.user!.id;
+    const out = await asUser(pool(), uid, async (tx) => {
+      const cur = (await tx.execute(sql`select grp, status, call_attempts from pipeline.record where id = ${id} for update`)).rows[0] as any;
+      if (!cur) return null;
+      const move = cur.grp === 'Lead' && cur.status !== 'Attempting';
+      await tx.execute(sql`update pipeline.record set call_attempts = call_attempts + 1,
+        status = ${move ? 'Attempting' : cur.status}, updated_at = now() where id = ${id}`);
+      if (move) await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
+        values (${id}, ${cur.grp}, ${cur.status}, 'Lead', 'Attempting', ${uid})`);
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'call_attempt', entity: 'record', entityId: id, ip: req.ip });
+      return { attempts: cur.call_attempts + 1, status: move ? 'Attempting' : cur.status };
+    });
+    return out ?? reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Activity timeline: notes and dated status changes, newest first.
+  app.get('/api/pipeline/:id/activity', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const rows = await asUser(pool(), req.user!.id, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
+      return (await tx.execute(sql`
+        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status
+          from pipeline.note n where n.record_id = ${id}
+        union all
+        select 'status', s.id::text, s.at, null, s.from_grp, s.from_status, s.to_grp, s.to_status
+          from pipeline.status_change s where s.record_id = ${id}
+        order by at desc limit 200`)).rows;
+    });
+    return rows ?? reply.code(404).send({ error: 'not_found' });
+  });
+
+  app.post('/api/pipeline/:id/activity', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const { body } = z.object({ body: z.string().trim().min(1).max(4000) }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const note = await asUser(pool(), uid, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
+      const r = await tx.execute(sql`insert into pipeline.note (record_id, body, by_user) values (${id}, ${body}, ${uid}) returning id, created_at as at`);
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'add_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows[0];
+    });
+    return note ? reply.code(201).send(note) : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Undo for a note just added.
+  app.delete('/api/pipeline/:id/activity/:noteId', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`delete from pipeline.note where id = ${noteId} and record_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+}

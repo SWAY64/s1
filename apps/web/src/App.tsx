@@ -1,14 +1,14 @@
-import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from './api';
 import { Pipeline } from './pages/Pipeline';
 import { Contacts } from './pages/Contacts';
+import { RecordPage } from './pages/Record';
+import { useRoute, go } from './router';
 
 const NAV = [
   ['pipeline', 'Pipeline'],
   ['contacts', 'Contacts'],
 ] as const;
-type Route = (typeof NAV)[number][0];
 
 const SIGNIN_ERRORS: Record<string, string> = {
   cancelled: 'Sign-in was cancelled.',
@@ -22,7 +22,7 @@ const SIGNIN_ERRORS: Record<string, string> = {
 export function App() {
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/api/auth/me'), retry: false });
-  const [route, setRoute] = useState<Route>('pipeline');
+  const route = useRoute();
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
 
@@ -59,7 +59,7 @@ export function App() {
         </div>
         <nav className="nav">
           {NAV.map(([r, label]) => (
-            <button key={r} aria-current={route === r ? 'page' : undefined} onClick={() => setRoute(r)}>{label}</button>
+            <button key={r} aria-current={route.page === r || (r === 'pipeline' && route.page === 'record') ? 'page' : undefined} onClick={() => go(r)}>{label}</button>
           ))}
         </nav>
         <div className="rail-foot">
@@ -72,7 +72,9 @@ export function App() {
           <input className="search" placeholder="Search clients, referrers, actions" aria-label="Search" />
           <button className="btn primary">+ New lead</button>
         </header>
-        <main className="view">{route === 'pipeline' ? <Pipeline /> : <Contacts />}</main>
+        <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : <Pipeline />}
+        </main>
       </div>
     </div>
   );

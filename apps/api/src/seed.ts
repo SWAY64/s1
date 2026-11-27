@@ -15,7 +15,31 @@ const contacts = poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const pipeline = poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 
 const already = await asUser(contacts, uid, async (tx) => (await tx.execute(sql`select count(*)::int as n from contacts.contact`)).rows[0] as { n: number });
-if (already.n > 0) { console.log('seed: data already present, nothing to do'); await closeAll(); process.exit(0); }
+// Relationships are added on their own, so an existing workshop database picks them up too.
+async function seedRelationships() {
+  await asUser(contacts, uid, async (tx) => {
+    const has = (await tx.execute(sql`select count(*)::int as n from contacts.relationship`)).rows[0] as { n: number };
+    if (has.n > 0) return;
+    const id = async (first: string, last: string) =>
+      ((await tx.execute(sql`select id from contacts.contact where first_name = ${first} and last_name = ${last} limit 1`)).rows[0] as { id: string } | undefined)?.id;
+    const links: [string, string, string, string, string][] = [
+      ['Olivia & James', 'Hartley', 'Referred by', 'Mark', 'Ellison'],
+      ['Olivia & James', 'Hartley', 'Accountant', 'Grace', 'Whitfield'],
+      ['Olivia & James', 'Hartley', 'Building & pest', 'Pete', 'Sullivan'],
+      ['Mei Lin', 'Zhou', 'Referred by', 'Grace', 'Whitfield'],
+      ['Rahul', 'Mehta', 'Referred by', 'Mark', 'Ellison'],
+      ['George', 'Papadakis', 'Referred by', 'Mark', 'Ellison'],
+    ];
+    let n = 0;
+    for (const [af, al, label, bf, bl] of links) {
+      const from = await id(af, al), to = await id(bf, bl);
+      if (from && to) { await tx.execute(sql`insert into contacts.relationship (from_id, to_id, label) values (${from}, ${to}, ${label})`); n++; }
+    }
+    console.log(`seed: added ${n} made-up relationships`);
+  });
+}
+
+if (already.n > 0) { await seedRelationships(); console.log('seed: contacts already present'); await closeAll(); process.exit(0); }
 
 type P = { first: string; last: string; badges: string[]; biz?: string; cat?: string; terms?: { type: string; rate?: number; amount?: number } };
 const people: Record<string, P> = {
@@ -61,5 +85,6 @@ await asUser(pipeline, uid, async (tx) => {
   }
 });
 
+await seedRelationships();
 console.log(`seed: added ${Object.keys(people).length + clients.length} made-up contacts and ${clients.length} pipeline records`);
 await closeAll();

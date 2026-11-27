@@ -8,6 +8,7 @@ import { emit } from '../../core/events.js';
 import { call } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import type { S1Module } from '../../core/module.js';
+import { registerRecordRoutes } from './record.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -18,6 +19,8 @@ export const pipelineModule: S1Module = {
   dbUrl: config.DATABASE_URL_PIPELINE,
   sensitive: ['call_notes'],
   async register(app: FastifyInstance) {
+    await registerRecordRoutes(app);
+
     // Groups and statuses (with counts) for the left-hand list.
     app.get('/api/pipeline/groups', { preHandler: requireUser }, async (req) =>
       asUser(pool(), req.user!.id, async (tx) => {
@@ -58,7 +61,9 @@ export const pipelineModule: S1Module = {
         if (!cur) return null;
         const ok = (await tx.execute(sql`select 1 from pipeline.status where grp = ${b.grp} and name = ${b.status}`)).rows.length;
         if (!ok) throw Object.assign(new Error('unknown status'), { statusCode: 400 });
-        const attempts = b.status === 'Attempting' ? sql`call_attempts + 1` : sql`call_attempts`;
+        if (cur.grp === b.grp && cur.status === b.status) return { ...cur, same: true }; // nothing changed: no log entry
+        // Moving into Attempting counts as at least one try; "Log call attempt" adds the rest.
+        const attempts = b.status === 'Attempting' ? sql`greatest(call_attempts, 1)` : sql`call_attempts`;
         await tx.execute(sql`update pipeline.record set grp = ${b.grp}, status = ${b.status}, call_attempts = ${attempts}, updated_at = now() where id = ${id}`);
         await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
                              values (${id}, ${cur.grp}, ${cur.status}, ${b.grp}, ${b.status}, ${uid})`);
@@ -66,6 +71,7 @@ export const pipelineModule: S1Module = {
         return cur;
       });
       if (!out) return reply.code(404).send({ error: 'not_found' });
+      if (out.same) return { ok: true, changed: false };
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: out.contact_id, from: { grp: out.grp, status: out.status }, to: b }, req.log);
       return { ok: true };
     });

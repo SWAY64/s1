@@ -1,0 +1,13 @@
+import { useSyncExternalStore } from 'react';
+
+// Tiny hash router: #/pipeline, #/contacts, #/record/<id>. Each client has
+// their own address, so reload and back/forward keep your place.
+const subscribe = (cb: () => void) => { addEventListener('hashchange', cb); return () => removeEventListener('hashchange', cb); };
+const read = () => location.hash.replace(/^#\/?/, '') || 'pipeline';
+
+export function useRoute() {
+  const path = useSyncExternalStore(subscribe, read);
+  const [page, id] = path.split('/');
+  return { page: page || 'pipeline', id };
+}
+export const go = (path: string) => { location.hash = '#/' + path; };

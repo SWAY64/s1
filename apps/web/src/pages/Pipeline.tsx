@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';
+import { StatusPill } from '../components/StatusPill';
+import { toast } from '../toast';
+import { go } from '../router';
+import type { Sel } from '../wheel';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -12,9 +17,21 @@ export function Pipeline() {
   if (sel.grp) qs.set('grp', sel.grp);
   if (sel.status) qs.set('status', sel.status);
   const rows = useQuery({ queryKey: ['pipeline', sel], queryFn: () => api<Rec[]>(`/api/pipeline?${qs}`) });
-  const colour = (g: string, s: string) => groups.data?.find((x) => x.key === g)?.statuses.find((y) => y.name === s)?.colour ?? '#999';
   const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n, 0), 0) ?? 0;
   const all = sel.grp === null;
+  const qc = useQueryClient();
+
+  // Status change from the list: saves, refreshes the counts, and offers Undo.
+  const changeStatus = async (r: Rec, to: Sel, from: Sel, offerUndo = true) => {
+    try {
+      await api(`/api/pipeline/${r.id}/status`, { method: 'PATCH', json: to });
+    } catch { toast('Couldn’t save that. Check your connection and try again.'); return; }
+    finally { qc.invalidateQueries({ queryKey: ['pipeline'] }); qc.invalidateQueries({ queryKey: ['groups'] }); qc.invalidateQueries({ queryKey: ['record', r.id] }); qc.invalidateQueries({ queryKey: ['activity', r.id] }); }
+    if (offerUndo) {
+      const label = groups.data?.find((g) => g.key === to.grp)?.label ?? to.grp;
+      toast(to.grp !== from.grp ? `${r.name} moved to ${label} · ${to.status}` : `${r.name} moved to ${to.status}`, () => void changeStatus(r, from, to, false));
+    }
+  };
 
   return (
     <div className="pipe">
@@ -45,12 +62,11 @@ export function Pipeline() {
           <thead><tr><th>Received</th><th>Client</th>{all && <th>Group</th>}<th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
           <tbody>
             {rows.data?.length ? rows.data.map((r) => (
-              <tr key={r.id}>
+              <tr key={r.id} className="rowlink" tabIndex={0} onClick={() => go('record/' + r.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
                 <td className="num">{day(r.received_on)}</td>
                 <td className="name">{r.name}</td>
                 {all && <td className="muted">{groups.data?.find((g) => g.key === r.grp)?.label}</td>}
-                <td><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{r.status}
-                  {r.status === 'Attempting' && <b className="cnt"><span className="ink">{r.call_attempts || 1}</span></b>}</span></td>
+                <td><StatusPill grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>
                 <td>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>
                 <td className="r num">{money(r.value)}</td>
                 <td>{r.referrer ?? <span className="muted">None</span>}</td>

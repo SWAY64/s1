@@ -1,0 +1,160 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import pg from 'pg';
+import type { FastifyInstance } from 'fastify';
+import { buildServer } from '../src/server.js';
+import { closeAll } from '../src/core/db.js';
+import { score } from '../src/modules/pipeline/score.js';
+
+// Client record routes. Uses its own temporary contact and record, removed
+// afterwards, so the workshop data is left as it was.
+const env = process.env as Record<string, string>;
+const WEB = env.WEB_ORIGIN;
+let app: FastifyInstance;
+let cookie = '';
+let otherCookie = '';
+let uid = '';
+let contactId = '';
+let referrerId = '';
+let recordId = '';
+
+async function db(url: string, userId: string | null, q: string, params: unknown[] = []) {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query('begin');
+    if (userId) await c.query("select set_config('app.user_id', $1, true)", [userId]);
+    const r = await c.query(q, params);
+    await c.query('commit');
+    return r;
+  } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { await c.end(); }
+}
+const req = (method: string, url: string, payload?: unknown, who = cookie) =>
+  app.inject({ method: method as any, url, headers: { cookie: who, ...(method === 'GET' ? {} : { origin: WEB }) }, ...(payload !== undefined ? { payload: payload as any } : {}) });
+
+beforeAll(async () => {
+  app = await buildServer();
+  const r = await app.inject({ method: 'POST', url: '/api/dev/login', remoteAddress: '127.0.0.1' });
+  cookie = String(r.headers['set-cookie']).split(';')[0];
+  uid = (await req('GET', '/api/auth/me')).json().id;
+
+  contactId = (await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.contact (owner_id, first_name, last_name, mobile) values ($1, 'Zed', 'Testcase', '0400 000 000') returning id`, [uid])).rows[0].id;
+  referrerId = (await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.contact (owner_id, first_name, last_name, business) values ($1, 'Rita', 'Referrer', 'Test Realty') returning id`, [uid])).rows[0].id;
+  await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.badge values ($1, 'Lead'), ($2, 'Referrer')`, [contactId, referrerId]);
+  await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.relationship (from_id, to_id, label) values ($1, $2, 'Referred by')`, [contactId, referrerId]);
+  recordId = (await db(env.DATABASE_URL_PIPELINE, uid, `insert into pipeline.record (owner_id, contact_id, grp, status, bucket, value, referrer_contact_id, received_on)
+    values ($1, $2, 'Lead', 'TBC', 'Fast-Track', 1450000, $3, current_date - 4) returning id`, [uid, contactId, referrerId])).rows[0].id;
+
+  // A second, unrelated user with a genuinely signed session.
+  const other = (await db(env.DATABASE_URL_CORE, null, `insert into core.users (email, name) values ('other-test@s1.local', 'Other') on conflict (email) do update set name = excluded.name returning id`)).rows[0].id;
+  otherCookie = 's1_session=' + encodeURIComponent(app.signCookie(JSON.stringify({ uid: other, exp: Date.now() + 600_000, su: 0 })));
+});
+
+afterAll(async () => {
+  await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record where id = $1', [recordId]);
+  await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact where id = any($1::uuid[])', [[contactId, referrerId]]);
+  await app.close(); await closeAll();
+});
+
+describe('priority score', () => {
+  it('matches the agreed formula', () => {
+    expect(score({ days: 4, value: 1_450_000, bucket: 'Fast-Track', docsReturnedDays: 1, callAttempts: 1 })).toEqual({ age: 8, value: 13, bucket: 30, docs: 15, attempts: 0, total: 66 });
+    expect(score({ days: 40, value: null, bucket: null, docsReturnedDays: null, callAttempts: 4 }).total).toBe(30 - 15);
+    expect(score({ days: 0, value: 50_000_000, bucket: 'Early Stages', docsReturnedDays: 9, callAttempts: 0 })).toMatchObject({ age: 0, value: 25, bucket: 5, docs: 0 });
+  });
+});
+
+describe('record detail', () => {
+  it('returns the record with names and a score', async () => {
+    const r = await req('GET', `/api/pipeline/${recordId}`);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ name: 'Zed Testcase', referrer: 'Rita Referrer', grp: 'Lead', status: 'TBC', days: 4, has_call_notes: false });
+    expect(r.json().score.total).toBe(8 + 13 + 30);
+  });
+  it('404 for an unknown id, 400 for a malformed one', async () => {
+    expect((await req('GET', '/api/pipeline/00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+    expect((await req('GET', '/api/pipeline/not-an-id')).statusCode).toBe(400);
+  });
+  it('another signed-in user cannot read, edit, note or log calls on it', async () => {
+    expect((await req('GET', `/api/pipeline/${recordId}`, undefined, otherCookie)).statusCode).toBe(404);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { lender: 'X' }, otherCookie)).statusCode).toBe(404);
+    expect((await req('GET', `/api/pipeline/${recordId}/activity`, undefined, otherCookie)).statusCode).toBe(404);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x' }, otherCookie)).statusCode).toBe(404);
+    expect((await req('POST', `/api/pipeline/${recordId}/call-attempt`, undefined, otherCookie)).statusCode).toBe(404);
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Connected' }, otherCookie)).statusCode).toBe(404);
+    expect((await req('GET', `/api/contacts/${contactId}`, undefined, otherCookie)).statusCode).toBe(404);
+    expect((await req('PATCH', `/api/contacts/${contactId}`, { mobile: '1' }, otherCookie)).statusCode).toBe(404);
+  });
+});
+
+describe('editing (auto-save)', () => {
+  it('saves one field at a time', async () => {
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { lender: 'Macquarie' })).statusCode).toBe(200);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { value: 1_500_000, inEffi: true })).statusCode).toBe(200);
+    expect((await req('GET', `/api/pipeline/${recordId}`)).json()).toMatchObject({ lender: 'Macquarie', value: '1500000.00', in_effi: true });
+  });
+  it('clears a field with an empty value', async () => {
+    await req('PATCH', `/api/pipeline/${recordId}`, { lender: '  ' });
+    expect((await req('GET', `/api/pipeline/${recordId}`)).json().lender).toBeNull();
+  });
+  it('refuses unknown fields, bad values and empty edits', async () => {
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { owner_id: '00000000-0000-4000-8000-000000000000' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { grp: 'Deal' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { bucket: 'Whenever' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, { value: -5 })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/pipeline/${recordId}`, {})).statusCode).toBe(400);
+  });
+  it('the audit log records which fields changed, never the values', async () => {
+    await req('PATCH', `/api/pipeline/${recordId}`, { nextStep: 'Call about the secret thing' });
+    const a = await db(env.DATABASE_URL_CORE, null, `select detail from core.audit_log where entity_id = $1 and action = 'update' order by id desc limit 1`, [recordId]);
+    expect(a.rows[0].detail).toEqual({ fields: ['nextStep'] });
+    expect(JSON.stringify(a.rows[0].detail)).not.toContain('secret');
+  });
+});
+
+describe('status and call attempts', () => {
+  it('logging a call moves a Lead to Attempting and counts it', async () => {
+    const r = await req('POST', `/api/pipeline/${recordId}/call-attempt`);
+    expect(r.json()).toEqual({ attempts: 1, status: 'Attempting' });
+    expect((await req('POST', `/api/pipeline/${recordId}/call-attempt`)).json()).toEqual({ attempts: 2, status: 'Attempting' });
+  });
+  it('setting the same status again changes nothing and logs nothing', async () => {
+    const before = (await req('GET', `/api/pipeline/${recordId}/activity`)).json().length;
+    const r = await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Attempting' });
+    expect(r.json()).toEqual({ ok: true, changed: false });
+    expect((await req('GET', `/api/pipeline/${recordId}/activity`)).json().length).toBe(before);
+  });
+  it('moving between groups is dated in the activity', async () => {
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Deal', status: 'Docs Missing' })).statusCode).toBe(200);
+    const top = (await req('GET', `/api/pipeline/${recordId}/activity`)).json()[0];
+    expect(top).toMatchObject({ kind: 'status', from_grp: 'Lead', from_status: 'Attempting', to_grp: 'Deal', to_status: 'Docs Missing' });
+  });
+});
+
+describe('activity notes', () => {
+  it('adds a note, lists it, and can undo it', async () => {
+    const add = await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'Left a voicemail' });
+    expect(add.statusCode).toBe(201);
+    const list = (await req('GET', `/api/pipeline/${recordId}/activity`)).json() as any[];
+    expect(list.find((x) => x.kind === 'note' && x.body === 'Left a voicemail')).toBeTruthy();
+    expect((await req('DELETE', `/api/pipeline/${recordId}/activity/${add.json().id}`)).statusCode).toBe(200);
+    expect(((await req('GET', `/api/pipeline/${recordId}/activity`)).json() as any[]).some((x) => x.id === add.json().id)).toBe(false);
+  });
+  it('refuses empty or oversized notes', async () => {
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: '   ' })).statusCode).toBe(400);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x'.repeat(4001) })).statusCode).toBe(400);
+  });
+});
+
+describe('contact detail', () => {
+  it('returns details and badges; edits save; a bad email is refused', async () => {
+    expect((await req('GET', `/api/contacts/${contactId}`)).json()).toMatchObject({ first_name: 'Zed', badges: ['Lead'], referral_terms: null });
+    expect((await req('PATCH', `/api/contacts/${contactId}`, { mobile: '0411 111 111', email: 'zed@example.com' })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${contactId}`)).json()).toMatchObject({ mobile: '0411 111 111', email: 'zed@example.com' });
+    expect((await req('PATCH', `/api/contacts/${contactId}`, { email: 'not-an-email' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/contacts/${contactId}`, { owner_id: 'x' })).statusCode).toBe(400);
+  });
+  it('lists relationships in both directions', async () => {
+    expect((await req('GET', `/api/contacts/${contactId}/relationships`)).json()).toMatchObject([{ label: 'Referred by', direction: 'out', name: 'Rita Referrer', business: 'Test Realty' }]);
+    expect((await req('GET', `/api/contacts/${referrerId}/relationships`)).json()).toMatchObject([{ label: 'Referred by', direction: 'in', name: 'Zed Testcase' }]);
+  });
+});

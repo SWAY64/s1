@@ -25,3 +25,17 @@ export type Contact = {
   id: string; first_name: string; last_name: string; mobile: string | null; email: string | null;
   business: string | null; category: string | null; badges: string[]; email_consent: boolean;
 };
+
+export type Score = { age: number; value: number; bucket: number; docs: number; attempts: number; total: number };
+export type RecDetail = Rec & {
+  contact_id: string; referrer_contact_id: string | null; referral_fee: string | null; referral_fee_paid_on: string | null;
+  lender: string | null; in_effi: boolean; docs_returned_days: number | null; days: number; has_call_notes: boolean; score: Score;
+};
+export type Activity =
+  | { kind: 'note'; id: string; at: string; body: string }
+  | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string };
+export type ContactDetail = Contact & {
+  location: string | null;
+  referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null } | null;
+};
+export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null };

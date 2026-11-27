@@ -1,0 +1,75 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { config } from '../../config.js';
+import { asUser, poolFor, sql } from '../../core/db.js';
+import { audit } from '../../core/audit.js';
+import { requireUser } from '../../core/auth.js';
+
+// One contact: details, badges, referral terms, and who they're linked to.
+const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
+const Uuid = z.string().uuid();
+const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+
+const Patch = z.object({
+  firstName: z.string().trim().min(1).max(80),
+  lastName: z.string().trim().max(80),
+  mobile: text(30),
+  email: z.union([z.literal('').transform(() => null), z.string().trim().email().max(200)]).nullable(),
+  business: text(120),
+  category: text(80),
+  location: text(120),
+}).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
+
+const COLUMN: Record<string, string> = {
+  firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
+  business: 'business', category: 'category', location: 'location',
+};
+
+export async function registerContactDetail(app: FastifyInstance) {
+  app.get('/api/contacts/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const out = await asUser(pool(), req.user!.id, async (tx) => {
+      const c = (await tx.execute(sql`
+        select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
+               c.email_consent, c.consent_at, c.consent_source,
+               coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
+        from contacts.contact c where c.id = ${id}`)).rows[0] as any;
+      if (!c) return null;
+      const t = (await tx.execute(sql`select fee_type, rate_pct, amount, paid_when, gst, agreement, notes from contacts.referral_terms where contact_id = ${id}`)).rows[0] ?? null;
+      return { ...c, referral_terms: t };
+    });
+    return out ?? reply.code(404).send({ error: 'not_found' });
+  });
+
+  app.patch('/api/contacts/:id', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const b = Patch.parse(req.body);
+    const uid = req.user!.id;
+    const fields = Object.keys(b);
+    const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update contacts.contact set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning id`);
+      if (!r.rows.length) return false;
+      await audit(tx, { userId: uid, module: 'contacts', action: 'update', entity: 'contact', entityId: id, detail: { fields }, ip: req.ip });
+      return true;
+    });
+    return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Links in both directions: "out" is this contact's link to someone
+  // (Hartley → Accountant → Grace); "in" is someone's link to them.
+  app.get('/api/contacts/:id/relationships', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const rows = await asUser(pool(), req.user!.id, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
+      return (await tx.execute(sql`
+        select r.id, r.label, 'out' as direction, c.id as contact_id, trim(c.first_name || ' ' || c.last_name) as name, c.business
+          from contacts.relationship r join contacts.contact c on c.id = r.to_id where r.from_id = ${id}
+        union all
+        select r.id, r.label, 'in', c.id, trim(c.first_name || ' ' || c.last_name), c.business
+          from contacts.relationship r join contacts.contact c on c.id = r.from_id where r.to_id = ${id}
+        order by label, name`)).rows;
+    });
+    return rows ?? reply.code(404).send({ error: 'not_found' });
+  });
+}
