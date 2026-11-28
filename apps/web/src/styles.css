@@ -91,7 +91,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .chat-f { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
 .chat-f input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: 999px; background: var(--raised); font: inherit; color: var(--ink); }
 .chat-f input:disabled { background: var(--mist); }
-.menu { position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; min-width: 232px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--ink); animation: popin .12s both; }
+.menu { position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; min-width: 184px; padding: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); color: var(--ink); animation: popin .12s both; }
 .menu-h { padding: 6px 10px 4px; }
 .menu-who { display: grid; padding: 6px 10px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
 .menu-who b { font-weight: 500; }
