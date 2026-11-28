@@ -19,7 +19,7 @@ type ColKey = 'received' | 'client' | 'status' | 'bucket' | 'value' | 'referrer'
 type Layout = { order: ColKey[]; widths: Partial<Record<ColKey, number>> };
 const COLS: Record<ColKey, { label: string; w: number; r?: boolean }> = {
   received: { label: 'Received', w: 80 }, client: { label: 'Client', w: 160 }, status: { label: 'Status', w: 160 },
-  bucket: { label: 'Bucket', w: 100 }, value: { label: 'Value', w: 100, r: true }, referrer: { label: 'Referrer', w: 120 }, next: { label: 'Next step', w: 130 },
+  bucket: { label: 'Bucket', w: 100 }, value: { label: 'Value', w: 100, r: true }, referrer: { label: 'Referrer', w: 120 }, next: { label: 'Next Step', w: 130 },
 };
 const ORDER = Object.keys(COLS) as ColKey[];
 const fullOrder = (o?: ColKey[]) => { const k = (o ?? []).filter((c) => c in COLS); return [...k, ...ORDER.filter((c) => !k.includes(c))]; };

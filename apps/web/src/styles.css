@@ -203,7 +203,7 @@ body.cardmoving, body.cardmoving * { cursor: grabbing !important; user-select: n
 /* Pipeline columns: fixed widths you set; an empty last column takes any spare room. */
 table.cols { table-layout: fixed; }
 table.cols td { overflow: hidden; text-overflow: ellipsis; }
-table.cols th { position: relative; cursor: grab; user-select: none; touch-action: none; overflow: hidden; text-overflow: ellipsis; }
+table.cols th { text-transform: none; letter-spacing: 0; font-size: 12px; position: relative; cursor: grab; user-select: none; touch-action: none; overflow: hidden; text-overflow: ellipsis; }
 table.cols th.fill, table.cols td.fill { cursor: default; padding: 0; }
 table.cols th:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 table.cols th.dragging { opacity: .45; }
