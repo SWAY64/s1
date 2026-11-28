@@ -82,6 +82,7 @@ describe('download a copy, load a copy', () => {
   });
 
   it('downloads everything as one file, with notes and boards readable, and logs it', async () => {
+    const since = (await db(env.DATABASE_URL_CORE, null, 'select now() as t')).rows[0].t;   // the log is append-only: look only at this run's entries
     const r = await req('GET', '/api/backup', a.fresh);
     expect(r.statusCode).toBe(200);
     expect(r.headers['content-disposition']).toMatch(/^attachment; filename="s1-copy-\d{4}-\d{2}-\d{2}\.json"$/);
@@ -93,7 +94,7 @@ describe('download a copy, load a copy', () => {
     expect(file.pipeline.record).toHaveLength(2);
     expect(file.pipeline.call_notes).toEqual([{ record_id: expect.any(String), html: '<h4>Deal Summary</h4><ul><li>Salary <b>$185,000</b></li></ul>' }]);
     expect(file.workshop.board).toEqual([{ record_id: expect.any(String), board: BOARD }]);
-    const log = (await db(env.DATABASE_URL_CORE, null, `select module, detail from core.audit_log where user_id = $1 and action = 'export' order by id`, [a.id])).rows;
+    const log = (await db(env.DATABASE_URL_CORE, null, `select module, detail from core.audit_log where user_id = $1 and action = 'export' and at >= $2 order by id`, [a.id, since])).rows;
     expect(log.map((l: any) => l.module).sort()).toEqual(['contacts', 'pipeline', 'workshop']);
     expect(JSON.stringify(log)).not.toContain('Uqa');
   });
