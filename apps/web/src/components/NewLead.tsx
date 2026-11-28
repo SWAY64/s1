@@ -29,6 +29,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
   const saver = useAutoSave([f], async () => {
     if (!ids) {
       if (!f.existing && !f.firstName.trim()) return 'draft';
+      if (!f.existing && !finishing.current && !f.lastName.trim() && !f.mobile.trim() && !f.email.trim()) return 'draft';   // a first name alone waits (or Done)
       if (!looksLikeEmail(f.email)) throw new ApiError(400, 'email');
       let r: { id: string; contactId: string };
       try {
@@ -39,7 +40,8 @@ export function NewLead({ onClose }: { onClose: () => void }) {
       setDupes(null);
       let noteId: string | undefined;
       if (f.note.trim()) noteId = (await api<{ id: string }>(`/api/pipeline/${r.id}/activity`, { method: 'POST', json: { body: f.note.trim() } })).id;
-      d.setIds({ recordId: r.id, contactId: r.contactId, noteId, sent: { ...f } });
+      made.current = { recordId: r.id, contactId: r.contactId, noteId, sent: { ...f } };
+      d.setIds(made.current);
       refresh();
       return 'saved';
     }
@@ -104,10 +106,17 @@ export function NewLead({ onClose }: { onClose: () => void }) {
     return filledMsg(got);
   };
 
-  const done = () => { if (ids) { d.clear(); onClose(); go('record/' + ids.recordId); } else onClose(); };
+  // Done: a lead with just a first name is saved now; if it matches someone, the panel stays for your decision.
+  const finishing = useRef(false), made = useRef<Ids | null>(null), dupesNow = useRef<Match[] | null>(null);
+  dupesNow.current = dupes;
+  const done = async () => {
+    if (!ids && !f.existing && f.firstName.trim()) { finishing.current = true; await saver.flush(); finishing.current = false; }
+    const got = ids ?? made.current;
+    if (got) { d.clear(); onClose(); go('record/' + got.recordId); } else if (!dupesNow.current) onClose();
+  };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
-    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a first name' : dupes ? 'Draft · check the match below first' : 'Draft · add a first name to save'} onDone={done} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
+    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a name and a mobile, email or last name' : dupes ? 'Waiting for your decision before saving' : f.firstName.trim() ? 'Draft · add a last name, mobile or email to save (or press Done)' : 'Draft · add a first name to save'} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {f.existing ? (
         <p className="picked">A new lead for <b>{f.existing.name}</b>, who is already in S1. {!ids && <button type="button" className="linkbtn dark" onClick={() => d.setF({ ...f, existing: null })}>Someone else</button>}</p>
       ) : (
@@ -116,7 +125,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
             <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
             <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
           </div>
-          {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
+          {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} onDiscard={ids ? undefined : discard} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
           {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
             <div className="already"><span className="label">Already in S1?</span>
               {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => d.setF({ ...f, existing: { id: p.id, name: p.name } })}><b>{p.name}</b><span>{[...p.badges, p.business].filter(Boolean).join(' · ')}</span><em>Use</em></button>)}

@@ -28,7 +28,7 @@ export async function fillInto(m: Match, t: Typed, mergeFrom?: string) {
   if (Object.keys(patch).length) await api(`/api/contacts/${m.id}`, { method: 'PATCH', json: patch });
 }
 
-export function DupeCheck({ matches, onMerge, onNew, saved = false }: { matches: Match[]; onMerge: (m: Match) => void; onNew: () => void; saved?: boolean }) {
+export function DupeCheck({ matches, onMerge, onNew, onDiscard, saved = false }: { matches: Match[]; onMerge: (m: Match) => void; onNew: () => void; onDiscard?: () => void; saved?: boolean }) {
   return (
     <div className="dupecheck" role="alert">
       <b>Already in S1?</b>
@@ -42,7 +42,10 @@ export function DupeCheck({ matches, onMerge, onNew, saved = false }: { matches:
           </span>
         </div>
       ))}
-      <button type="button" className="linkbtn dark dc-new" onClick={onNew}>No, this is someone new</button>
+      <div className="dc-foot">
+        <button type="button" className="linkbtn dark" onClick={onNew}>No, this is someone new</button>
+        {onDiscard && <button type="button" className="linkbtn dark" onClick={onDiscard}>Discard</button>}
+      </div>
     </div>
   );
 }

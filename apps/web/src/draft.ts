@@ -6,8 +6,14 @@ import { ApiError } from './api';
 //     nothing is lost by closing the panel, changing module or refreshing.
 //  2. As soon as the minimum is there, it becomes a real record and every
 //     further change saves into it as you type (like editing anywhere else).
-//       Lead: a first name, or someone already in S1.
-//       Contact: a first name.  Company: the company name.
+//       Lead: a first name plus a last name, mobile or email (or someone
+//         already in S1). A first name alone saves only when Done is pressed,
+//         so a half-typed name can't be saved and turn out to be a duplicate.
+//       Contact: a first name plus a last name, mobile, email or company.
+//       Company: the company name plus a phone, email or category.
+//       (Done saves with just the name.)
+//     If it matches someone already in S1, nothing is saved until you choose:
+//     Merge into them, or "No, this is someone new". Discard throws it away.
 //       Call / Note: a client chosen, and some text.
 //  3. Below the minimum it stays a draft on this device only. Reopening that
 //     kind from the + menu picks it up again; Discard throws it away.

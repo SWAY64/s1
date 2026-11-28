@@ -5,7 +5,7 @@ import { CreatePanel } from './CreatePanel';
 import { AutoFill, filledMsg, useGlow } from './AutoFill';
 import { DupeCheck, dupesFrom, fillInto, type Match } from './DupeCheck';
 import { toast } from '../toast';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { openContact } from '../sheet';
@@ -31,6 +31,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
     if (!looksLikeEmail(f.email)) throw new ApiError(400, 'email');
     if (!ids) {
       if (!name) return 'draft';
+      // The name alone waits (or Done), so a half-typed name can't be saved and turn out to be a duplicate.
+      if (!finishing.current && !(company ? f.mobile.trim() || f.email.trim() || f.category.trim() : f.lastName.trim() || f.mobile.trim() || f.email.trim() || f.business.trim())) return 'draft';
       let r: { id: string };
       try {
         r = await api<{ id: string }>('/api/contacts', { method: 'POST', json: {
@@ -38,6 +40,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
           mobile: f.mobile.trim() || undefined, email: f.email.trim() || undefined, badges: f.badge ? [f.badge] : [], ...(f.confirmNew ? { confirmNew: true } : {}) } });
       } catch (e) { const m = dupesFrom(e); if (m) { setDupes(m); return 'draft'; } throw e; }
       setDupes(null);
+      made.current = r.id;
       d.setIds({ id: r.id, sent: { ...f } });
     } else {
       const was = ids.sent, patch: Record<string, string> = {};
@@ -82,11 +85,20 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
     d.clear(); onClose(); openContact(m.id);
   };
 
-  const done = () => { if (ids) { d.clear(); onClose(); openContact(ids.id); } else onClose(); };
+  const finishing = useRef(false), made = useRef<string | null>(null), dupesNow = useRef<Match[] | null>(null);
+  dupesNow.current = dupes;
+  const done = async () => {
+    if (!ids && name) { finishing.current = true; await saver.flush(); finishing.current = false; }
+    const got = ids?.id ?? made.current;
+    if (got) { d.clear(); onClose(); openContact(got); } else if (!dupesNow.current) onClose();
+  };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
     <CreatePanel empty={d.empty} title={company ? 'New company' : 'New contact'} status={saver.status} saved={!!ids}
-      hint={d.empty ? `Saves itself once there’s ${company ? 'a company name' : 'a first name'}` : dupes ? 'Draft · check the match below first' : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={done} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
+      hint={d.empty ? (company ? 'Saves itself once there’s a name and a phone, email or category' : 'Saves itself once there’s a name and one more detail')
+        : dupes ? 'Waiting for your decision before saving'
+        : name ? `Draft · add ${company ? 'a phone, email or category' : 'a last name, mobile, email or company'} to save (or press Done)`
+        : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {company ? (
         <label className="field"><span>Company name</span><input autoFocus className={g('business')} value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
       ) : (
@@ -95,7 +107,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
           <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
         </div>
       )}
-      {dupes && <DupeCheck matches={dupes} saved={!!ids} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
+      {dupes && <DupeCheck matches={dupes} saved={!!ids} onDiscard={ids ? undefined : discard} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
       {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
         <div className="already"><span className="label">Already in S1?</span>
           {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => { d.clear(); onClose(); openContact(p.id); }}><b>{p.name}</b><span>{[...p.badges, p.business].filter(Boolean).join(' · ')}</span><em>Open</em></button>)}
