@@ -114,16 +114,32 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .btn.primary { background: var(--action); border-color: var(--action); color: #fff; }
 
 /* Pipeline */
-.pipe { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 16px; align-items: start; }
-.stlist { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
-.stlist ul { list-style: none; margin: 0 0 12px; padding: 0; }
-.stlist button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; color: var(--text); }
-.stlist button:hover, .stlist button[aria-current="true"] { background: var(--mist); color: var(--ink); }
-.stlist button[aria-current="true"] { font-weight: 500; }
-.stlist .n { margin-left: auto; font-size: 12px; color: var(--muted); }
-.stlist .zero { color: var(--muted); }
-.stlist .grp { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 6px 8px; }
-.stlist .all { font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+/* Pipeline: one card on a soft grey page, like a sheet laid on the desk.
+   Header (the group switch), statuses in their own card on the left, the list on the right, a count at the foot. */
+.view.soft { background: var(--mist); }
+.pcard { display: flex; flex-direction: column; min-height: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(11, 27, 46, .04), 0 4px 16px rgba(11, 27, 46, .05); }
+.pcard-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
+.pcard-f { display: flex; align-items: center; padding: 10px 16px 14px; margin-top: auto; }
+.pcard-f .chip { height: 26px; font-weight: 500; }
+.gmenu { position: relative; }
+.gmenu-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 8px; margin: -4px -8px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+.gmenu-btn:hover, .gmenu-btn[aria-expanded="true"] { background: var(--mist); }
+.gmenu-btn svg { width: 18px; height: 18px; color: var(--muted); transition: transform .15s; }
+.gmenu-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.menu.left { left: -8px; right: auto; min-width: 220px; }
+.menu [role="menuitemradio"][aria-checked="true"] { background: var(--mist); }
+.menu [role="menuitemradio"][aria-checked="true"] b { font-weight: 600; }
+.pipe { display: grid; grid-template-columns: 192px minmax(0, 1fr); gap: 14px; align-items: start; padding: 0 16px; }
+.stcard { position: sticky; top: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px; font-size: 13px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; }
+.stcard ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.stcard button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 7px; background: none; cursor: pointer; text-align: left; color: var(--text); }
+.stcard button:hover, .stcard button[aria-current="true"] { background: var(--mist); color: var(--ink); }
+.stcard button[aria-current="true"] { font-weight: 500; }
+.stcard .n { margin-left: auto; font-size: 12px; color: var(--muted); }
+.stcard .zero { color: var(--muted); }
+.stcard .all { font-weight: 600; color: var(--ink); margin-bottom: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); border-radius: 7px 7px 0 0; }
+.pipe .tablewrap th, .pipe .tablewrap td { padding-left: 10px; padding-right: 10px; }
+.pipe .tablewrap td.wrap { white-space: normal; min-width: 104px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 
 .tablewrap { border: 1px solid var(--line); border-radius: var(--r-md); overflow: auto; background: var(--raised); }

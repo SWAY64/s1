@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';
@@ -34,49 +34,97 @@ export function Pipeline({ group }: { group?: string }) {
     }
   };
 
+  const label = all ? 'All' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
+  const current = groups.data?.find((g) => g.key === sel.grp);
+  const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
+  const shown = rows.data?.length ?? 0;
+  const noun = all ? 'records' : label.toLowerCase();
+
   return (
-    <div className="pipe">
-      <nav className="stlist" aria-label="Statuses">
-        <button className="all" aria-current={all} onClick={() => setSel({ grp: null, status: null })}>All <span className="n num">{total}</span></button>
-        {groups.data?.map((g) => {
-          const n = g.statuses.reduce((a, s) => a + s.n, 0);
-          return (
-            <div key={g.key}>
-              <button className="grp" aria-current={sel.grp === g.key && !sel.status} onClick={() => setSel({ grp: g.key, status: null })}>
-                {g.label}<span className="n num">{n}</span>
-              </button>
-              {sel.grp === g.key && (
-                <ul>{g.statuses.map((s) => (
-                  <li key={s.name}>
-                    <button className={s.n ? '' : 'zero'} aria-current={sel.status === s.name} onClick={() => setSel({ grp: g.key, status: s.name })}>
-                      <i className="dot" style={{ background: s.colour }} />{s.name}<span className="n num">{s.n || ''}</span>
-                    </button>
-                  </li>))}
-                </ul>
-              )}
-            </div>
-          );
-        })}
-      </nav>
-      <div className="tablewrap">
-        <table>
-          <thead><tr><th>Received</th><th>Client</th>{all && <th>Group</th>}<th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
-          <tbody>
-            {rows.data?.length ? rows.data.map((r) => (
-              <tr key={r.id} className="rowlink" tabIndex={0} onClick={() => go('record/' + r.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
-                <td className="num">{day(r.received_on)}</td>
-                <td className="name">{r.name}</td>
-                {all && <td className="muted">{groups.data?.find((g) => g.key === r.grp)?.label}</td>}
-                <td><StatusPill grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>
-                <td>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>
-                <td className="r num">{money(r.value)}</td>
-                <td>{r.referrer ?? <span className="muted">None</span>}</td>
-                <td>{r.next_step}</td>
-              </tr>
-            )) : <tr><td colSpan={8} className="empty">{rows.isLoading ? 'Loading…' : 'Nobody here yet.'}</td></tr>}
-          </tbody>
-        </table>
+    <div className="pcard">
+      <header className="pcard-h">
+        <GroupMenu label={label} groups={groups.data ?? []} total={total} current={sel.grp} onPick={(grp) => setSel({ grp, status: null })} />
+      </header>
+      <div className="pipe">
+        {/* The statuses of the chosen group, in their own card. On "All", the groups themselves. */}
+        <nav className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
+          {all ? (
+            <ul>{groups.data?.map((g) => (
+              <li key={g.key}><button className={groupN(g) ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button></li>
+            ))}</ul>
+          ) : (
+            <>
+              <button className="all" aria-current={!sel.status} onClick={() => setSel({ grp: sel.grp, status: null })}>All {noun}<span className="n num">{current ? groupN(current) : ''}</span></button>
+              <ul>{current?.statuses.map((s) => (
+                <li key={s.name}>
+                  <button className={s.n ? '' : 'zero'} aria-current={sel.status === s.name} onClick={() => setSel({ grp: sel.grp, status: s.name })}>
+                    <i className="dot" style={{ background: s.colour }} />{s.name}<span className="n num">{s.n || ''}</span>
+                  </button>
+                </li>))}
+              </ul>
+            </>
+          )}
+        </nav>
+        <div className="tablewrap">
+          <table>
+            <thead><tr><th>Received</th><th>Client</th><th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
+            <tbody>
+              {rows.data?.length ? rows.data.map((r) => (
+                <tr key={r.id} className="rowlink" tabIndex={0} onClick={() => go('record/' + r.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
+                  <td className="num">{day(r.received_on)}</td>
+                  <td className="name">{r.name}</td>
+                  <td><StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>
+                  <td>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>
+                  <td className="r num">{money(r.value)}</td>
+                  <td>{r.referrer ?? <span className="muted">None</span>}</td>
+                  <td className="wrap">{r.next_step}</td>
+                </tr>
+              )) : <tr><td colSpan={7} className="empty">{rows.isLoading ? 'Loading…' : 'Nobody here yet.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </div>
+      <footer className="pcard-f"><span className="chip num">{shown}{shown === 500 ? '+' : ''} {shown === 1 ? noun.replace(/s$/, '') : noun}</span></footer>
+    </div>
+  );
+}
+
+// The page title, which is also the switch between groups. No search: there are only seven.
+function GroupMenu({ label, groups, total, current, onPick }: { label: string; groups: Group[]; total: number; current: string | null; onPick: (grp: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); box.current?.querySelector<HTMLElement>('button')?.focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      }
+    };
+    addEventListener('mousedown', away); addEventListener('keydown', key);
+    return () => { removeEventListener('mousedown', away); removeEventListener('keydown', key); };
+  }, [open]);
+  const pick = (grp: string | null) => { setOpen(false); onPick(grp); };
+  const items: [string | null, string, number][] = [[null, 'All', total], ...groups.map((g): [string, string, number] => [g.key, g.label, g.statuses.reduce((a, s) => a + s.n, 0)])];
+  return (
+    <div className="gmenu" ref={box}>
+      <button type="button" className="gmenu-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <h1>{label}</h1>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <div className="menu left" role="menu" aria-label="Show">
+          {items.map(([k, l, n]) => (
+            <button key={k ?? 'all'} type="button" role="menuitemradio" aria-checked={current === k} autoFocus={current === k} onClick={() => pick(k)}>
+              <b>{l}</b><span className="num">{n || ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -119,7 +119,7 @@ export function App() {
         </nav>
       </aside>
       <div className="main">
-        <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
+        <main className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
