@@ -35,14 +35,17 @@ function useMenu() {
   return { open, setOpen, box };
 }
 
-export function TopActions({ name, email, onAdd, onSignOut }: { name: string; email: string; onAdd: (k: AddKind) => void; onSignOut: () => void }) {
+export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: { name: string; email: string; onAdd: (k: AddKind) => void; onChat: () => void; chatOpen: boolean; onSignOut: () => void }) {
   const add = useMenu();
+  const set = useMenu();
   const me = useMenu();
+  const [photo, setPhoto] = useState(true);            // falls back to initials if there is no picture
   const initials = name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const only = (m: { setOpen: (o: boolean) => void; open: boolean }) => { for (const x of [add, set, me]) if (x !== m) x.setOpen(false); m.setOpen(!m.open); };
   return (
     <div className="topacts">
       <div className="menubox" ref={add.box}>
-        <button type="button" className="addbtn" aria-haspopup="menu" aria-expanded={add.open} aria-label="Add" title="Add" onClick={() => { me.setOpen(false); add.setOpen(!add.open); }}>
+        <button type="button" className="addbtn" aria-haspopup="menu" aria-expanded={add.open} aria-label="Add" title="Add" onClick={() => only(add)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
         {add.open && (
@@ -56,9 +59,24 @@ export function TopActions({ name, email, onAdd, onSignOut }: { name: string; em
           </div>
         )}
       </div>
+      <button type="button" className="topicon" aria-pressed={chatOpen} aria-label="Assistant" title="Assistant" onClick={onChat}>
+        <I><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I>
+      </button>
+      <div className="menubox" ref={set.box}>
+        <button type="button" className="topicon" aria-haspopup="menu" aria-expanded={set.open} aria-label="Settings" title="Settings" onClick={() => only(set)}>
+          <I><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></I>
+        </button>
+        {set.open && (
+          <div className="menu" role="menu" aria-label="Settings">
+            <div className="menu-h label">Settings</div>
+            <p className="menu-note">Nothing to set yet. Statuses, team and the rest will live here.</p>
+          </div>
+        )}
+      </div>
       <div className="menubox" ref={me.box}>
-        <button type="button" className="mebtn" aria-haspopup="menu" aria-expanded={me.open} aria-label={`Account: ${name}`} title={name} onClick={() => { add.setOpen(false); me.setOpen(!me.open); }}>
-          <span className="ink">{initials}</span>
+        <button type="button" className="mebtn" aria-haspopup="menu" aria-expanded={me.open} aria-label={`Account: ${name}`} onClick={() => only(me)}>
+          <span className="face">{photo ? <img src="/avatar.jpg" alt="" onError={() => setPhoto(false)} /> : <span className="ink">{initials}</span>}</span>
+          <span className="who">{name}</span>
         </button>
         {me.open && (
           <div className="menu" role="menu" aria-label="Account">

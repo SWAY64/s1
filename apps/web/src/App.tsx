@@ -14,6 +14,7 @@ import { ContactSheet } from './components/ContactSheet';
 import { TopActions, type AddKind } from './components/TopActions';
 import { NewContact } from './components/NewContact';
 import { NewNote } from './components/NewNote';
+import { Assistant } from './components/Assistant';
 import { useRoute, go } from './router';
 
 const NAV = [
@@ -63,6 +64,7 @@ export function App() {
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
   const [adding, setAdding] = useState<AddKind | null>(null);
+  const [chat, setChat] = useState(false);
   const onClient = route.page === 'record' || route.page === 'call' || route.page === 'workshop';
   const [railOpen, toggleRail] = useRail();
 
@@ -99,7 +101,7 @@ export function App() {
           <div className="bt"><b>S1</b><small>Way Group</small></div>
         </div>
         <Search />
-        <TopActions name={me.data?.name ?? ''} email={me.data?.email ?? ''} onAdd={setAdding}
+        <TopActions name={me.data?.name ?? ''} email={me.data?.email ?? ''} onAdd={setAdding} onChat={() => setChat((c) => !c)} chatOpen={chat}
           onSignOut={async () => { await api('/api/auth/logout', { method: 'POST' }); qc.clear(); location.href = '/'; }} />
       </header>
       {/* Sits on the panel's edge at a fixed height, so it never moves up or down when the panel folds. */}
@@ -122,6 +124,7 @@ export function App() {
         </main>
       </div>
       <ContactSheet />
+      {chat && <Assistant onClose={() => setChat(false)} />}
       {adding === 'lead' && <NewLead onClose={() => setAdding(null)} />}
       {(adding === 'contact' || adding === 'company') && <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />}
       {adding === 'note' && <NewNote recordId={onClient ? route.id : undefined} onClose={() => setAdding(null)} />}
