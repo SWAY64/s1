@@ -83,17 +83,54 @@ export function parseMessage(raw: string): Found {
   };
   tryPattern(new RegExp(`(?:name|client|buyer|purchaser|vendor|customer)s?(?: name)?\\s*(?:is|:|-|–)\\s*(${WORD}(?: ${WORD}){0,2})`, 'g'));
   tryPattern(new RegExp(`(?:refer(?:ring|red)?|introduc(?:e|ing)|intro|meet|call|contact|ring|speak (?:to|with)|chat (?:to|with)|in touch with|details for|number for|this is)\\s+(?:you\\s+(?:to\\s+)?)?(?:my\\s+|our\\s+|a\\s+)?(?:(?:client|buyer|purchaser|friend|customer)s?,?\\s+)?(${WORD}(?:\\s+(?:and|&)\\s+${WORD})?(?: ${WORD}){0,2})`, 'g'));
+  if (!name.length) {
+    // A name written next to the phone or email on the same line.
+    for (const l of lines) if ((mobile && /\d{3}/.test(l) && /4\d/.test(l)) || (email && l.toLowerCase().includes(email))) {
+      // Only capitalised words that sit together ("Mike from the Bondi…" gives Mike, not Mike Bondi).
+      const run: string[] = [];
+      for (const w of l.split(/\s+/).map((x) => x.replace(/[,;:.!?]+$/, ''))) {
+        if (isName(w)) { run.push(w); if (run.length === 2) break; }
+        else if (run.length) break;
+      }
+      if (run.length) { name = run; break; }
+    }
+  }
+  // Only when no name is written in the message: a guess from the email address
+  // (john.smith@… gives John Smith; a single word like jsmith@… gives nothing).
   if (!name.length && email) {
     const parts = email.split('@')[0].split(/[._-]/).filter((p) => /^[a-z]{2,}$/.test(p));
     if (parts.length >= 2) name = parts.slice(0, 2).map((p) => p[0].toUpperCase() + p.slice(1));
   }
-  if (!name.length) {
-    // The words just before the phone or email on the same line.
-    for (const l of lines) if ((mobile && /\d{3}/.test(l) && /4\d/.test(l)) || (email && l.toLowerCase().includes(email))) {
-      const words = l.split(/[\s,;:]+/).filter(isName);
-      if (words.length) { name = words.slice(0, 2); break; }
-    }
-  }
 
-  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, email, note: text };
+  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, email, note: noteFrom(lines, name, mobile, email) };
+}
+
+// The note keeps only what the message says beyond the contact details: the
+// name, mobile and email (and lines like "Mob: …") are left out, as are
+// greetings, sign-offs, the sender's name at the top and short replies.
+const FILLER = new Set(('hi hey hello dear thanks thank you cheers regards kind best warm mate sam name client clients buyer buyers purchaser vendor customer ' +
+  'mobile mob phone ph tel cell number no email e m is are on at and or the my his her their our a an to for of please can could would you me him them it ' +
+  'call ring give contact details below here his hers new one lead from re fwd fw s').split(' '));
+function noteFrom(lines: string[], name: string[], mobile: string, email: string): string {
+  const own = new Set(name.map((n) => n.toLowerCase()));
+  const digits = mobile.replace(/\D/g, '');
+  // The sender's name shown at the top of a phone screenshot: a short line of only capitalised words.
+  const body = lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l)));
+  // Sentences, also broken where a phone number or email sits (messages often run on without full stops).
+  const sentences = body.join(' ')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:\+?61[\s-]?|0)4(?:[\s-]?[\dOo]){8}/g, '\n')
+    .split(/(?<=[.!?])\s+|\s*\n\s*/).map((x) => x.replace(/^[\s,;:–-]+/, ''));
+  const keep: string[] = [];
+  for (let s of sentences) {
+    s = s.replace(/^(hi|hey|hello|dear|morning|afternoon)\b[^,.!?]*[,!]\s*/i, '');   // "Hi Sam, …"
+    const plain = s
+      .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ' ')
+      .replace(/(?:\+?61[\s-]?|0)4(?:[\s-]?[\dOo]){8}/g, (m) => (digits && m.replace(/\D/g, '').replace(/^61/, '0').length >= 9 ? ' ' : m));
+    const words = plain.toLowerCase().replace(/[’']s\b/g, '').match(/[a-z][a-z-]+/g) ?? [];
+    const meaning = words.filter((w) => !FILLER.has(w) && !own.has(w));
+    if (meaning.length < 2) continue;                                                     // just contact details or a label
+    if (/^(thanks|thank you|cheers|regards|kind regards|talk soon|speak soon)\b/i.test(s) && words.length <= 6) continue;   // sign-off or a short reply
+    keep.push(s.trim());
+  }
+  return keep.join(' ').trim();
 }
