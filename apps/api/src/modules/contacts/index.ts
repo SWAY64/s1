@@ -45,6 +45,15 @@ export const contactsModule: S1Module = {
       });
     });
 
+    // Published lookup: referrers' fee terms by id (used by Reports to work out fees owed).
+    provide('contacts.referralTerms', async (userId: string, ids: string[]) => {
+      if (!ids.length) return {};
+      return asUser(pool(), userId, async (tx) => {
+        const r = await tx.execute(sql`select contact_id, fee_type, rate_pct, amount from contacts.referral_terms where contact_id in ${ids}`);
+        return Object.fromEntries((r.rows as any[]).map((t) => [t.contact_id, { fee_type: t.fee_type, rate_pct: t.rate_pct, amount: t.amount }]));
+      });
+    });
+
     // Published lookup: find people by name, business, email or phone number.
     provide('contacts.search', async (userId: string, arg: { q: string; limit?: number; badge?: string }) => {
       const q = literal(arg.q.trim());

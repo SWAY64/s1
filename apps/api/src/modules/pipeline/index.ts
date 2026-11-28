@@ -11,6 +11,7 @@ import { sanitizeNotes } from '../../core/sanitize.js';
 import type { S1Module } from '../../core/module.js';
 import { registerRecordRoutes } from './record.js';
 import { registerPipelineImport } from './import.js';
+import { registerReportRoutes } from './report.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -23,6 +24,7 @@ export const pipelineModule: S1Module = {
   async register(app: FastifyInstance) {
     await registerRecordRoutes(app);
     await registerPipelineImport(app);
+    await registerReportRoutes(app);
 
     // Published lookup: a person's records, newest first (used by search).
     provide('pipeline.recordsFor', async (userId: string, ids: string[]) => {
