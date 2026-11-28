@@ -10,9 +10,23 @@ import type { Sel } from '../wheel';
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 
-// `group` opens the list on that group (used after an import: #/pipeline/Lead).
+// Where you were, so coming back to Pipeline from another module lands you in
+// the same place: the stage and status, and how far each side was scrolled.
+// Kept for this browser tab (sessionStorage).
+type Place = { grp: string | null; status: string | null; list: number; table: number };
+const PLACE = 's1.pipe.place';
+const readPlace = (): Place | null => { try { return JSON.parse(sessionStorage.getItem(PLACE) ?? 'null'); } catch { return null; } };
+const savePlace = (p: Place) => { try { sessionStorage.setItem(PLACE, JSON.stringify(p)); } catch { /* fine */ } };
+
+// `group` opens the list on that stage (used after an import: #/pipeline/Lead).
 export function Pipeline({ group }: { group?: string }) {
-  const [sel, setSel] = useState<{ grp: string | null; status: string | null }>({ grp: group || 'Deal', status: null });
+  const [start] = useState(() => (group ? null : readPlace()));
+  const [sel, setSelRaw] = useState<{ grp: string | null; status: string | null }>(() => (start ? { grp: start.grp, status: start.status } : { grp: group || 'Deal', status: null }));
+  const listRef = useRef<HTMLElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const pending = useRef(start ? { list: start.list, table: start.table } : null);   // scroll to put back once the rows are in
+  // Choosing another stage or status starts both sides at the top.
+  const setSel = (next: { grp: string | null; status: string | null }) => { setSelRaw(next); if (tableRef.current) tableRef.current.scrollTop = 0; };
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const qs = new URLSearchParams();
   if (sel.grp) qs.set('grp', sel.grp);
@@ -37,6 +51,20 @@ export function Pipeline({ group }: { group?: string }) {
   // On All, each stage can be folded away. Remembered on this device.
   const [shut, setShut] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('s1.pipe.shut') ?? '[]')); } catch { return new Set(); } });
   const fold = (k: string) => setShut((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem('s1.pipe.shut', JSON.stringify([...n])); } catch { /* fine */ } return n; });
+  // Remember the place on every change and on leaving.
+  // (Scroll is read as it happens: on leaving, the elements are already gone.)
+  const scroll = useRef({ list: start?.list ?? 0, table: start?.table ?? 0 });
+  const remember = () => {
+    if (!pending.current) scroll.current = { list: listRef.current?.scrollTop ?? scroll.current.list, table: tableRef.current?.scrollTop ?? scroll.current.table };
+    savePlace({ ...sel, ...scroll.current });
+  };
+  useEffect(() => { remember(); }, [sel.grp, sel.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!pending.current || !rows.data || !groups.data) return;
+    const p = pending.current; pending.current = null;
+    requestAnimationFrame(() => { if (listRef.current) listRef.current.scrollTop = p.list; if (tableRef.current) tableRef.current.scrollTop = p.table; });
+  }, [rows.data, groups.data]);
+
   const label = all ? 'All Stages' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
   const current = groups.data?.find((g) => g.key === sel.grp);
   const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
@@ -50,7 +78,7 @@ export function Pipeline({ group }: { group?: string }) {
       </header>
       <div className={'pipe' + (all ? ' allv' : '')}>
         {/* The statuses of the chosen group, in their own card. On "All", the groups themselves. */}
-        <nav className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
+        <nav ref={listRef} onScroll={remember} className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
           {all ? (
             <>
               <button className="all" aria-current onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
@@ -84,7 +112,7 @@ export function Pipeline({ group }: { group?: string }) {
             </>
           )}
         </nav>
-        <div className="tablewrap">
+        <div ref={tableRef} onScroll={remember} className="tablewrap">
           <table>
             <thead><tr><th>Received</th><th>Client</th><th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
             <tbody>
