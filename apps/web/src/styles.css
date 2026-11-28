@@ -41,10 +41,11 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .rail { grid-row: 2; color: var(--on-rail-body); display: flex; flex-direction: column; padding: 23px 12px 16px; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .nav .lbl { transition: opacity .15s; min-width: 0; }
 .collapsed .nav .lbl { opacity: 0; pointer-events: none; }
-.railtog { position: absolute; z-index: 30; top: 87px; left: 221px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); color: var(--muted); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(11, 27, 46, .12); transition: left .2s cubic-bezier(.2, 0, .2, 1); }
+/* The fold button sits on the page window's rounded top-left corner: centred on the middle of the curve. */
+.railtog { position: absolute; z-index: 30; top: 49px; left: 225px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); color: var(--muted); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(11, 27, 46, .12); transition: left .2s cubic-bezier(.2, 0, .2, 1); }
 .railtog:hover { color: var(--ink); border-color: var(--line-control); }
 .railtog svg { width: 12px; height: 12px; transition: transform .2s; }
-.collapsed .railtog { left: 51px; }
+.collapsed .railtog { left: 55px; }
 .collapsed .railtog svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .app, .topbar, .railtog, .railtog svg, .nav .lbl, .brand .bt { transition: none; } }
 .logo { position: relative; width: 34px; height: 34px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; flex: none;
