@@ -59,7 +59,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .nav button:hover, .nav button[aria-current="page"] { background: var(--rail-raised); color: var(--on-rail); }
 /* The page: a light window set into the frame, with a rounded corner where the bar and the panel meet. */
 .main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); border-top-left-radius: 14px; }
-.view { flex: 1; overflow: auto; padding: 16px 20px 20px; }
+.view { flex: 1; overflow: auto; padding: 16px; }   /* the same gap on all four sides */
 /* Search: on the bar, always there. Quiet until you use it, then a white field. */
 .search { width: 100%; min-width: 0; height: 36px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .08) no-repeat 12px 50% / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3B0BE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E"); padding: 0 12px 0 37px; color: var(--on-rail); }
 .search::placeholder { color: var(--on-rail-muted); }
@@ -118,8 +118,8 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
    Header (the group switch), statuses in their own card on the left, the list on the right, a count at the foot. */
 .view.soft { background: var(--mist); }
 .pcard { display: flex; flex-direction: column; min-height: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(11, 27, 46, .04), 0 4px 16px rgba(11, 27, 46, .05); }
-.pcard-h { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
-.pcard-f { display: flex; align-items: center; padding: 10px 16px 14px; margin-top: auto; }
+.pcard-h { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; }   /* 16px inside the card on every side */
+.pcard-f { display: flex; align-items: center; padding: 12px 16px 16px; margin-top: auto; }
 .pcard-f .chip { height: 26px; font-weight: 500; }
 .gmenu { position: relative; }
 .gmenu-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 8px; margin: -4px -8px; border-radius: 8px; cursor: pointer; color: var(--ink); }
@@ -369,8 +369,8 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 @media (max-width: 800px) { .rgrid { grid-template-columns: 1fr; } }
 
 /* ---- Search ---- */
-.searchbox { position: relative; min-width: 0; display: flex; padding-left: 20px; }
-.searchbox .results { left: 20px; }
+.searchbox { position: relative; min-width: 0; display: flex; padding-left: 16px; }
+.searchbox .results { left: 16px; }
 .results { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); max-height: min(60vh, 420px); overflow: auto; }
 .results li { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); }
 .results li b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
