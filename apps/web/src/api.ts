@@ -1,6 +1,6 @@
 // Thin client for the S1 API. Cookies carry the session; nothing sensitive
 // is kept in browser storage.
-export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+export class ApiError extends Error { constructor(public status: number, msg: string, public body: any = {}) { super(msg); } }
 
 export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const res = await fetch(path, {
@@ -9,7 +9,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
     headers: { ...(init?.json !== undefined ? { 'content-type': 'application/json' } : {}), ...(init?.headers ?? {}) },
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   });
-  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? res.statusText);
+  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new ApiError(res.status, b.error ?? res.statusText, b); }
   return res.json() as Promise<T>;
 }
 

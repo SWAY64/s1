@@ -10,6 +10,7 @@ import { provide } from '../../core/services.js';
 import type { S1Module } from '../../core/module.js';
 import { registerContactDetail } from './detail.js';
 import { registerContactImport, setBadge } from './import.js';
+import { findMatches, registerDuplicates } from './dupes.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -27,6 +28,7 @@ const NewContact = z.object({
   badges: z.array(z.enum(BADGES)).default([]),
   emailConsent: z.boolean().default(false),
   consentSource: z.string().trim().max(120).optional(),
+  confirmNew: z.boolean().default(false),       // "yes, this is someone new" after being shown likely matches
 });
 
 export const contactsModule: S1Module = {
@@ -36,6 +38,7 @@ export const contactsModule: S1Module = {
   async register(app: FastifyInstance) {
     await registerContactDetail(app);
     await registerContactImport(app);
+    await registerDuplicates(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
@@ -134,6 +137,10 @@ export const contactsModule: S1Module = {
     app.post('/api/contacts', { preHandler: requireUser }, async (req, reply) => {
       const b = NewContact.parse(req.body);
       const uid = req.user!.id;
+      if (!b.confirmNew) {
+        const matches = await asUser(pool(), uid, (tx) => findMatches(tx, b));
+        if (matches.length) return reply.code(409).send({ error: 'possible_duplicate', matches });
+      }
       const id = await asUser(pool(), uid, async (tx) => {
         const r = await tx.execute(sql`
           insert into contacts.contact (owner_id, first_name, last_name, mobile, email, business, category, email_consent, consent_at, consent_source)

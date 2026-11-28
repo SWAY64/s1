@@ -82,6 +82,14 @@ export const pipelineModule: S1Module = {
       }));
 
     // Published lookup: is this record the user's? (Used by Workshop, whose boards hang off records.)
+    // Merging two contacts: their loans (and loans they referred) move to the one kept.
+    provide('pipeline.reassignContact', async (userId: string, arg: { from: string; to: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        const a = await tx.execute(sql`update pipeline.record set contact_id = ${arg.to} where contact_id = ${arg.from}`);
+        await tx.execute(sql`update pipeline.record set referrer_contact_id = ${arg.to} where referrer_contact_id = ${arg.from}`);
+        return a.rowCount ?? 0;
+      }));
+
     provide('pipeline.ownsRecord', async (userId: string, id: string) =>
       asUser(pool(), userId, async (tx) => (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length > 0));
 
@@ -93,11 +101,18 @@ export const pipelineModule: S1Module = {
         firstName: short(80), lastName: short(80), mobile: short(30),
         email: z.union([z.literal('').transform(() => undefined), z.string().trim().email().max(200)]).optional(),
         source: short(80), referrerId: Uuid.optional(), note: short(4000),
+        confirmNew: z.boolean().optional(),          // "yes, this is someone new" after being shown likely matches
       }).strict().refine((o) => o.contactId || o.firstName, 'a name is needed').parse(req.body);
       const uid = req.user!.id;
       if (b.referrerId) {
         const known = await call<Record<string, string>>('contacts.names', uid, [b.referrerId], {});
         if (!known[b.referrerId]) return reply.code(400).send({ error: 'unknown_referrer' });
+      }
+      // A new person: stop if they look like someone already in S1, unless confirmed.
+      if (!b.contactId && !b.confirmNew) {
+        const matches = await call<unknown[] | null>('contacts.matches', uid, { firstName: b.firstName, lastName: b.lastName, mobile: b.mobile, email: b.email }, null);
+        if (matches === null) return reply.code(503).send({ error: 'contacts_unavailable' });
+        if (matches.length) return reply.code(409).send({ error: 'possible_duplicate', matches });
       }
       const person = await call<{ id: string; created: boolean } | null | undefined>('contacts.ensurePerson', uid,
         { contactId: b.contactId, firstName: b.firstName, lastName: b.lastName, mobile: b.mobile, email: b.email, badge: 'Lead' }, undefined);

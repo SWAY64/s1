@@ -10,19 +10,24 @@ const place = (c: Contact) => [c.suburb, c.state].filter(Boolean).join(', ') || 
 // Everyone is a contact; badges say what they are. Click a row to open the person.
 export function Contacts() {
   const [badge, setBadge] = usePlace<string | null>('s1.contacts.badge', null);
-  const q = useQuery({ queryKey: ['contacts', badge], queryFn: () => api<Contact[]>(`/api/contacts${badge ? `?badge=${badge}` : ''}`) });
+  const dupes = badge === 'dupes';
+  const q = useQuery({ queryKey: ['contacts', dupes ? null : badge], queryFn: () => api<Contact[]>(`/api/contacts${badge && !dupes ? `?badge=${badge}` : ''}`) });
+  // People who look like someone else in S1 (same name, mobile or email).
+  const dupeIds = useQuery({ queryKey: ['dupe-ids'], queryFn: () => api<string[]>('/api/contacts/duplicates') });
+  const rows = dupes ? q.data?.filter((c) => dupeIds.data?.includes(c.id)).sort((a, b) => `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) : q.data;
   return (
     <div className="contacts">
       <div className="filters" role="group" aria-label="Show">
         <button type="button" className="seg" aria-pressed={badge === null} onClick={() => setBadge(null)}>Everyone</button>
         {BADGES.map((b) => <button key={b} type="button" className="seg" aria-pressed={badge === b} onClick={() => setBadge(b)}>{b === 'Network' ? b : b + 's'}</button>)}
-        <span className="muted num count">{q.data ? `${q.data.length}${q.data.length === 500 ? '+' : ''}` : ''}</span>
+        {!!dupeIds.data?.length && <button type="button" className="seg warn" aria-pressed={dupes} onClick={() => setBadge('dupes')}>Duplicates <span className="num">{dupeIds.data.length}</span></button>}
+        <span className="muted num count">{rows ? `${rows.length}${rows.length === 500 ? '+' : ''}` : ''}</span>
       </div>
       <div className="tablewrap">
         <table>
           <thead><tr><th>Name</th><th>Badges</th><th>Company</th><th>Category</th><th>Mobile</th><th>Email</th><th>Where</th></tr></thead>
           <tbody>
-            {q.data?.length ? q.data.map((c) => (
+            {rows?.length ? rows.map((c) => (
               <tr key={c.id} className="rowlink" tabIndex={0} {...opens('contact/' + c.id, () => openContact(c.id))} onKeyDown={(e) => { if (e.key === 'Enter') openContact(c.id); }}>
                 <td className="name">{c.first_name} {c.last_name}</td>
                 <td><span style={{ display: 'inline-flex', gap: 4 }}>{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</span></td>

@@ -503,6 +503,21 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pickedchip { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--mist); color: var(--ink); font-size: 14px; white-space: nowrap; overflow: hidden; }
 .pickedchip button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; flex: none; }
 .pickedchip button:hover { background: var(--line); color: var(--ink); }
+.dupebanner { display: grid; gap: 6px; padding: 12px; margin-bottom: 12px; border-radius: 12px; background: #FFF6E5; border: 1px solid #F2D49B; }
+.dupebanner > b { font-size: 13px; color: #6B4300; }
+.dupebanner .dc-who .linkbtn { margin: 0; justify-self: start; }
+.dc-confirm { display: inline-flex; gap: 6px; flex: none; }
+.seg.warn { color: #6B4300; border-color: #F2D49B; background: #FFF6E5; }
+.seg.warn[aria-pressed="true"] { background: #6B4300; border-color: #6B4300; color: #fff; }
+.dupecheck { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #FFF6E5; border: 1px solid #F2D49B; }
+.dupecheck > b { font-size: 13px; color: #6B4300; }
+.dc-sub { font-size: 12px; color: #6B4300; }
+.dc-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--raised); }
+.dc-who { display: grid; gap: 1px; min-width: 0; flex: 1; font-size: 13px; }
+.dc-who b { font-weight: 600; color: var(--ink); }
+.dc-who span, .dc-who em { font-size: 12px; color: var(--muted); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-who em { color: #6B4300; }
+.dc-new { justify-self: start; margin: 2px 0 0; font-size: 12px; }
 .already { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: #FFF6E5; }
 .already .label { color: #6B4300; }
 .already button { display: flex; align-items: baseline; gap: 8px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; font-size: 13px; color: var(--ink); }

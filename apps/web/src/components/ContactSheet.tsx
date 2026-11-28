@@ -5,6 +5,7 @@ import { Editable, EditableArea } from './Editable';
 import { closeSheet, openContact, sheetBack, useSheet } from '../sheet';
 import { go, opens } from '../router';
 import { toast } from '../toast';
+import { DupeBanner } from './DupeBanner';
 
 // One person: their details (edit in place, saved as you go), their loans,
 // who they've referred, and who they're linked to.
@@ -87,6 +88,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
       <div className="sheet-b">
         {contact.isError ? <p className="empty">That person isn’t here.</p> : !c ? null : (
           <>
+            <DupeBanner id={id} name={name} />
             {c.badges.length > 0 && <div className="sheet-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
 
             <dl className="kv wide">
