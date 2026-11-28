@@ -26,7 +26,7 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 export const googleEnabled = () => Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET && config.ALLOWED_EMAILS.length);
 const redirectUri = () => `${config.WEB_ORIGIN}${FLOW_PATH}/callback`;
 
-type Flow = { state: string; verifier: string; nonce: string; stepUp: boolean; exp: number };
+type Flow = { state: string; verifier: string; nonce: string; stepUp: boolean; next?: 'backup'; exp: number };
 
 function fail(reply: FastifyReply, reason: string) {
   reply.clearCookie(FLOW_COOKIE, { path: FLOW_PATH });
@@ -43,7 +43,9 @@ export async function registerGoogle(app: FastifyInstance) {
 
   app.get(FLOW_PATH, { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const stepUp = (req.query as Record<string, string>).stepup === '1';
-    const flow: Flow = { state: b64url(randomBytes(24)), verifier: b64url(randomBytes(48)), nonce: b64url(randomBytes(24)), stepUp, exp: Date.now() + 10 * 60_000 };
+    // After a passkey check, go back to where it was asked for. Only places on this short list.
+    const next = (req.query as Record<string, string>).next === 'backup' ? 'backup' : undefined;
+    const flow: Flow = { state: b64url(randomBytes(24)), verifier: b64url(randomBytes(48)), nonce: b64url(randomBytes(24)), stepUp, next, exp: Date.now() + 10 * 60_000 };
     // SameSite=Lax: Google sends you back with a top-level navigation, which Strict would block.
     reply.setCookie(FLOW_COOKIE, JSON.stringify(flow), { path: FLOW_PATH, httpOnly: true, sameSite: 'lax', secure: !isDev, signed: true, maxAge: 600 });
     const p = new URLSearchParams({
@@ -113,7 +115,7 @@ export async function registerGoogle(app: FastifyInstance) {
     setSession(reply, { uid: user.id, exp: Date.now() + SESSION_TTL_MS, su: authAt });
     await core.execute(sql`insert into core.audit_log (user_id, module, action, ip, detail)
       values (${user.id}, 'core', ${flow.stepUp ? 'step_up' : 'sign_in'}, ${req.ip}, ${JSON.stringify({ method: 'google' })}::jsonb)`);
-    return reply.redirect(`${config.WEB_ORIGIN}/`);
+    return reply.redirect(`${config.WEB_ORIGIN}/${flow.next === 'backup' ? '#/import/backup' : ''}`);
   });
 }
 

@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import { z, ZodError } from 'zod';
 import { config, isDev } from './config.js';
 import { registerAuth, requireUser } from './core/auth.js';
+import { registerBackup } from './core/backup.js';
 import { inspectFile, importKinds } from './core/inspect.js';
 import { poolFor } from './core/db.js';
 import type { S1Module } from './core/module.js';
@@ -76,6 +77,8 @@ export async function buildServer() {
       app.log.error({ err, module: m.name }, 'module failed to load (skipped)');
     }
   }
+
+  await registerBackup(app);
 
   // Search: people from Contacts, each with their records from the Pipeline.
   // The core only joins the two answers; each module searches its own data.

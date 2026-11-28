@@ -47,7 +47,8 @@ export async function registerAuth(app: FastifyInstance) {
   });
 
   // Tells the sign-in screen which buttons to show.
-  app.get('/api/auth/options', async () => ({ google: googleEnabled(), dev: isDev && !googleEnabled() }));
+  // preview: this is a copy on Sam's Mac, not the live site (it may load a downloaded copy of the data).
+  app.get('/api/auth/options', async () => ({ google: googleEnabled(), dev: isDev && !googleEnabled(), preview: isDev }));
 
   await registerGoogle(app);
 

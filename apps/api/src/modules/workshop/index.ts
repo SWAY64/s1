@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { config } from '../../config.js';
+import { config, isDev } from '../../config.js';
+import type { Part } from '../../core/backup.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { call } from '../../core/services.js';
+import { call, provide } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import { sanitizeNotes } from '../../core/sanitize.js';
 import type { S1Module } from '../../core/module.js';
@@ -41,6 +42,33 @@ export const workshopModule: S1Module = {
   dbUrl: config.DATABASE_URL_WORKSHOP,
   sensitive: ['board'],
   async register(app: FastifyInstance) {
+    // A complete copy of the user's boards, for "Download a copy" (decrypted into the file).
+    provide('workshop.export', async (userId: string, arg: { ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        const sealed = (await tx.execute(sql`select record_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.board`)).rows as any[];
+        const board = [];
+        for (const b of sealed) board.push({ record_id: b.record_id, board: JSON.parse(await open(b, bind(b.record_id))) });
+        await audit(tx, { userId, module: 'workshop', action: 'export', detail: { boards: board.length }, ip: arg.ip });
+        return { board } as Part;
+      }));
+
+    // PREVIEW ONLY: replace the user's boards with those in a downloaded copy.
+    if (isDev) provide('workshop.restore', async (userId: string, arg: { data: Part; records: Record<string, string>; ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        await tx.execute(sql`delete from workshop.board`);
+        let n = 0;
+        for (const b of arg.data.board ?? []) {
+          const id = arg.records[String(b.record_id)];
+          const ok = Board.safeParse(b.board);
+          if (!id || !ok.success) continue;                                        // only a proper board, for a record that came across
+          const s = await seal(JSON.stringify(ok.data), bind(id));
+          await tx.execute(sql`insert into workshop.board (record_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${userId}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
+          n++;
+        }
+        await audit(tx, { userId, module: 'workshop', action: 'restore', detail: { boards: n }, ip: arg.ip });
+        return n;
+      }));
+
     // A board belongs to a pipeline record. Pipeline says whether it is the user's.
     const mine = async (uid: string, id: string) => call<boolean | undefined>('pipeline.ownsRecord', uid, id, undefined);
 

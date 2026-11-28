@@ -3,6 +3,8 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { api, ApiError, type Group, type ImportResult, type Inspection, type ImportKind, type ImportPart } from '../api';
 import { go } from '../router';
 import { NotesImport } from './NotesImport';
+import { Backup } from './Backup';
+import { useRoute } from '../router';
 
 // Import: drop a spreadsheet file, check what S1 found, then import it.
 // The file is read in the browser and sent only to S1's own server. One file
@@ -26,14 +28,16 @@ const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString
 
 // Import has two parts: a spreadsheet of people and loans, and a batch of call-note documents.
 export function ImportPage() {
-  const [what, setWhat] = useState<'sheet' | 'notes'>('sheet');
+  const route = useRoute();            // #/import/backup opens the Backup tab (where Google returns you after its check)
+  const [what, setWhat] = useState<'sheet' | 'notes' | 'backup'>(route.id === 'backup' ? 'backup' : 'sheet');
   return (
     <div className="imp-hub">
       <div className="filters" role="group" aria-label="What to import">
         <button type="button" className="seg" aria-pressed={what === 'sheet'} onClick={() => setWhat('sheet')}>Spreadsheet</button>
         <button type="button" className="seg" aria-pressed={what === 'notes'} onClick={() => setWhat('notes')}>Call notes</button>
+        <button type="button" className="seg" aria-pressed={what === 'backup'} onClick={() => setWhat('backup')}>Backup</button>
       </div>
-      {what === 'sheet' ? <SheetImport /> : <NotesImport />}
+      {what === 'sheet' ? <SheetImport /> : what === 'notes' ? <NotesImport /> : <Backup />}
     </div>
   );
 }

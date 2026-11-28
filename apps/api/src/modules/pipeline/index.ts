@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { config } from '../../config.js';
+import { config, isDev } from '../../config.js';
+import { dump, load, remap, type Part } from '../../core/backup.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
@@ -40,6 +41,43 @@ export const pipelineModule: S1Module = {
         return out;
       });
     });
+
+    // A complete copy of the user's pipeline, for "Download a copy". Initial
+    // Call notes are decrypted into the file: it is the user's own copy.
+    provide('pipeline.export', async (userId: string, arg: { ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        const sealed = (await tx.execute(sql`select record_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from pipeline.call_notes`)).rows as any[];
+        const notes = [];
+        for (const n of sealed) notes.push({ record_id: n.record_id, html: await open(n, n.record_id) });
+        const data: Part = {
+          record: await dump(tx, sql`pipeline.record`), status_change: await dump(tx, sql`pipeline.status_change`),
+          note: await dump(tx, sql`pipeline.note`), call_notes: notes,
+        };
+        await audit(tx, { userId, module: 'pipeline', action: 'export', detail: { records: data.record.length, notes: notes.length }, ip: arg.ip });
+        return data;
+      }));
+
+    // PREVIEW ONLY: replace the user's pipeline with the one in a downloaded copy.
+    if (isDev) provide('pipeline.restore', async (userId: string, arg: { data: Part; people: Record<string, string>; ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        await tx.execute(sql`delete from pipeline.record`);
+        const d = arg.data;
+        const person = (v: unknown) => arg.people[String(v)];
+        const kept = (d.record ?? []).filter((r) => person(r.contact_id));       // a record needs its client
+        const ids = remap(kept.map((r) => r.id));
+        const to = (v: unknown) => ids.get(String(v));
+        await load(tx, 'pipeline', 'record', kept.map((r) => ({ ...r, id: to(r.id), owner_id: userId, contact_id: person(r.contact_id), referrer_contact_id: r.referrer_contact_id ? person(r.referrer_contact_id) ?? null : null })));
+        await load(tx, 'pipeline', 'status_change', (d.status_change ?? []).filter((s) => to(s.record_id)).map((s) => ({ ...s, record_id: to(s.record_id), by_user: userId })), ['id']);
+        await load(tx, 'pipeline', 'note', (d.note ?? []).filter((n) => to(n.record_id)).map((n) => ({ ...n, record_id: to(n.record_id), by_user: userId })), ['id']);
+        for (const n of d.call_notes ?? []) {
+          const id = to(n.record_id);
+          if (!id || typeof n.html !== 'string') continue;
+          const s = await seal(sanitizeNotes(n.html), id);                         // encrypted again, for its new record
+          await tx.execute(sql`insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
+        }
+        await audit(tx, { userId, module: 'pipeline', action: 'restore', detail: { records: ids.size }, ip: arg.ip });
+        return Object.fromEntries(ids);
+      }));
 
     // Published lookup: is this record the user's? (Used by Workshop, whose boards hang off records.)
     provide('pipeline.ownsRecord', async (userId: string, id: string) =>

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { config } from '../../config.js';
+import { config, isDev } from '../../config.js';
+import { dump, load, remap, type Part } from '../../core/backup.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
@@ -44,6 +45,33 @@ export const contactsModule: S1Module = {
         return Object.fromEntries((r.rows as any[]).map((c) => [c.id, `${c.first_name} ${c.last_name}`.trim()]));
       });
     });
+
+    // A complete copy of the user's contacts, for "Download a copy".
+    provide('contacts.export', async (userId: string, arg: { ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        const data: Part = {
+          contact: await dump(tx, sql`contacts.contact`), badge: await dump(tx, sql`contacts.badge`),
+          referral_terms: await dump(tx, sql`contacts.referral_terms`), relationship: await dump(tx, sql`contacts.relationship`),
+        };
+        await audit(tx, { userId, module: 'contacts', action: 'export', detail: { contacts: data.contact.length }, ip: arg.ip });
+        return data;
+      }));
+
+    // PREVIEW ONLY: replace the user's contacts with those in a downloaded copy.
+    // Returns old id -> new id, so the pipeline can point its records at the right people.
+    if (isDev) provide('contacts.restore', async (userId: string, arg: { data: Part; ip?: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        await tx.execute(sql`delete from contacts.contact`);
+        const d = arg.data;
+        const ids = remap((d.contact ?? []).map((c) => c.id));
+        const to = (v: unknown) => ids.get(String(v));
+        await load(tx, 'contacts', 'contact', (d.contact ?? []).filter((c) => to(c.id)).map((c) => ({ ...c, id: to(c.id), owner_id: userId })));
+        await load(tx, 'contacts', 'badge', (d.badge ?? []).filter((b) => to(b.contact_id)).map((b) => ({ ...b, contact_id: to(b.contact_id) })));
+        await load(tx, 'contacts', 'referral_terms', (d.referral_terms ?? []).filter((t) => to(t.contact_id)).map((t) => ({ ...t, contact_id: to(t.contact_id) })));
+        await load(tx, 'contacts', 'relationship', (d.relationship ?? []).filter((r) => to(r.from_id) && to(r.to_id)).map((r) => ({ ...r, from_id: to(r.from_id), to_id: to(r.to_id) })), ['id']);
+        await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });
+        return Object.fromEntries(ids);
+      }));
 
     // Published lookup: referrers' fee terms by id (used by Reports to work out fees owed).
     provide('contacts.referralTerms', async (userId: string, ids: string[]) => {
