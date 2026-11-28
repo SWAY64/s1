@@ -45,9 +45,9 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
     <CreatePanel empty={d.empty} title={company ? 'New company' : 'New contact'} status={saver.status} saved={!!ids}
-      hint={d.empty ? `Saves itself once there’s ${company ? 'a business name' : 'a first name'}` : `Draft · add ${company ? 'the business name' : 'a first name'} to save`} onDone={done} onDiscard={discard}>
+      hint={d.empty ? `Saves itself once there’s ${company ? 'a company name' : 'a first name'}` : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={done} onDiscard={discard}>
       {company ? (
-        <label className="field"><span>Business name</span><input autoFocus value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
+        <label className="field"><span>Company name</span><input autoFocus value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
       ) : (
         <div className="two">
           <label className="field"><span>First name</span><input autoFocus value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
@@ -65,7 +65,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       </div>
       <div className="two">
         {company ? <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, conveyancer…" autoComplete="off" /></label>
-          : <label className="field"><span>Business</span><input value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
+          : <label className="field"><span>Company</span><input value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
         <label className="field"><span>They are a</span>
           <select value={f.badge} onChange={set('badge')}><option value="">Just a contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>

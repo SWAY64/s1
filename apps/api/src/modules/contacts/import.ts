@@ -18,7 +18,7 @@ const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const KINDS: Record<string, 'Referrer' | 'Service' | 'Network'> = { referrers: 'Referrer', services: 'Service', network: 'Network' };
 
 const FIELDS: Field[] = [
-  { key: 'business', label: 'Business', aliases: ['Company', 'Agency', 'Business Name', 'Organisation'] },
+  { key: 'business', label: 'Company', aliases: ['Business', 'Company', 'Agency', 'Business Name', 'Company Name', 'Organisation'] },
   { key: 'firstName', label: 'First name', aliases: ['First', 'Given Name'] },
   { key: 'lastName', label: 'Last name', aliases: ['Surname', 'Last', 'Family Name'] },
   { key: 'fullName', label: 'Full name (one column)', aliases: ['Name', 'Full Name', 'Contact', 'Contact Name'] },

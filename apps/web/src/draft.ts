@@ -7,7 +7,7 @@ import { ApiError } from './api';
 //  2. As soon as the minimum is there, it becomes a real record and every
 //     further change saves into it as you type (like editing anywhere else).
 //       Lead: a first name, or someone already in S1.
-//       Contact: a first name.  Company: the business name.
+//       Contact: a first name.  Company: the company name.
 //       Call / Note: a client chosen, and some text.
 //  3. Below the minimum it stays a draft on this device only. Reopening that
 //     kind from the + menu picks it up again; Discard throws it away.

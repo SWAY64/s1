@@ -93,7 +93,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
               {text('Mobile', 'mobile', 'mobile', { kind: 'tel', num: true })}
               {text('Phone', 'phone', 'phone', { kind: 'tel', num: true })}
               {text('Email', 'email', 'email', { kind: 'email' })}
-              {text('Business', 'business', 'business')}
+              {text('Company', 'business', 'business')}
               {text('Category', 'category', 'category')}
               {text('Industry', 'industry', 'industry')}
               {text('Suburb', 'suburb', 'suburb')}

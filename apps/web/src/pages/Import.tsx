@@ -309,7 +309,7 @@ function PartCard({ part, rev, kinds, groups, set, dayFirst, locked, alone, rang
                   {p.rows.length > 0 && (
                     <div className="imp-scroll">
                       <table>
-                        <thead><tr><th className="r">Row</th><th>Name</th><th>What happens</th><th>{k.to === 'contacts' ? 'Business' : 'Where'}</th></tr></thead>
+                        <thead><tr><th className="r">Row</th><th>Name</th><th>What happens</th><th>{k.to === 'contacts' ? 'Company' : 'Where'}</th></tr></thead>
                         <tbody>{p.rows.map((r) => <tr key={r.line}><td className="r num muted">{r.line}</td><td className="name">{r.name}</td><td>{r.action}</td><td className="muted wrap">{r.detail}</td></tr>)}</tbody>
                       </table>
                     </div>

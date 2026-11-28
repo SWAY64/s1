@@ -58,6 +58,15 @@ export function NewLead({ onClose }: { onClose: () => void }) {
 
   // Auto-Fill only fills empty fields; the note gets only what the message adds.
   // The fields it filled glow for a moment, so you can see what changed.
+  // Picking a referrer fills Source with their company, unless you've typed your own source.
+  const srcFrom = useRef('');
+  const pickReferrer = (p: Picked | null, company: string | null) => {
+    const mine = f.source.trim() !== '' && f.source !== srcFrom.current;   // a source you typed yourself stays
+    const next = mine ? f.source : company?.trim() || '';
+    srcFrom.current = mine ? srcFrom.current : next;
+    d.setF({ ...f, referrer: p, source: next });
+    if (!mine && next) { setGlow(new Set(['source'])); clearTimeout(glowT.current); glowT.current = window.setTimeout(() => setGlow(new Set()), 1800); }
+  };
   const [glow, setGlow] = useState<Set<string>>(new Set());
   const glowT = useRef(0);
   const g = (k: string) => (glow.has(k) ? 'glow' : undefined);
@@ -96,9 +105,9 @@ export function NewLead({ onClose }: { onClose: () => void }) {
       )}
       <div className="two">
         <div className="field"><span id="nl-ref">Referrer</span>
-          <PersonPicker value={f.referrer} onPick={(p) => d.setF({ ...f, referrer: p })} onClear={() => d.setF({ ...f, referrer: null })} badge="Referrer" labelledBy="nl-ref" none="No referrer by that name." />
+          <PersonPicker value={f.referrer} onPick={(p, hit) => pickReferrer(p, hit.business)} onClear={() => pickReferrer(null, null)} badge="Referrer" labelledBy="nl-ref" none="No referrer by that name." />
         </div>
-        <label className="field"><span>Source</span><input value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
+        <label className="field"><span>Source</span><input className={g('source')} value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
       </div>
       <label className="field"><span>Note</span><textarea rows={4} className={g('note')} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
     </CreatePanel>
