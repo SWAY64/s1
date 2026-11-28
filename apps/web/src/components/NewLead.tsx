@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { Preset } from '../create';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
@@ -17,10 +18,12 @@ type F = { firstName: string; lastName: string; mobile: string; email: string; s
 type Ids = { recordId: string; contactId: string; noteId?: string; sent: Partial<F> };
 const INIT: F = { firstName: '', lastName: '', mobile: '', email: '', source: '', note: '', existing: null, referrer: null };
 
-export function NewLead({ onClose }: { onClose: () => void }) {
+export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Preset }) {
   const qc = useQueryClient();
   const d = useDraft<F, Ids>('lead', INIT);
   const { f, ids } = d;
+  // Opened from someone's page: a new lead for them (unless a draft is waiting).
+  useEffect(() => { if (preset?.person && d.empty) d.setF({ ...INIT, existing: { id: preset.person.id, name: preset.person.name } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => d.setF({ ...f, [k]: e.target.value });
   const nameQ = useDebounced(`${f.firstName} ${f.lastName}`.trim());
   const same = useQuery({ queryKey: ['search', nameQ, ''], queryFn: () => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(nameQ)}`), enabled: !ids && !f.existing && nameQ.length >= 3, staleTime: 10_000 });
@@ -30,6 +33,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
     if (!ids) {
       if (!f.existing && !f.firstName.trim()) return 'draft';
       if (!f.existing && !finishing.current && !f.lastName.trim() && !f.mobile.trim() && !f.email.trim()) return 'draft';   // a first name alone waits (or Done)
+      if (f.existing && !finishing.current && !f.source.trim() && !f.note.trim() && !f.referrer) return 'draft';            // someone already in S1: waits for Done, or a source, referrer or note
       if (!looksLikeEmail(f.email)) throw new ApiError(400, 'email');
       let r: { id: string; contactId: string };
       try {
@@ -110,13 +114,13 @@ export function NewLead({ onClose }: { onClose: () => void }) {
   const finishing = useRef(false), made = useRef<Ids | null>(null), dupesNow = useRef<Match[] | null>(null);
   dupesNow.current = dupes;
   const done = async () => {
-    if (!ids && !f.existing && f.firstName.trim()) { finishing.current = true; await saver.flush(); finishing.current = false; }
+    if (!ids && (f.existing || f.firstName.trim())) { finishing.current = true; await saver.flush(); finishing.current = false; }
     const got = ids ?? made.current;
     if (got) { d.clear(); onClose(); go('record/' + got.recordId); } else if (!dupesNow.current) onClose();
   };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
-    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a name and a mobile, email or last name' : dupes ? 'Waiting for your decision before saving' : f.firstName.trim() ? 'Draft · add a last name, mobile or email to save (or press Done)' : 'Draft · add a first name to save'} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
+    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a name and a mobile, email or last name' : dupes ? 'Waiting for your decision before saving' : f.existing ? 'Press Done to add the lead (or add a source, referrer or note)' : f.firstName.trim() ? 'Draft · add a last name, mobile or email to save (or press Done)' : 'Draft · add a first name to save'} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {f.existing ? (
         <p className="picked">A new lead for <b>{f.existing.name}</b>, who is already in S1. {!ids && <button type="button" className="linkbtn dark" onClick={() => d.setF({ ...f, existing: null })}>Someone else</button>}</p>
       ) : (

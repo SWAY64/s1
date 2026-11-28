@@ -15,6 +15,7 @@ export function DupeBanner({ id, name }: { id: string; name: string }) {
   const q = useQuery({ queryKey: ['dupes', id], queryFn: () => api<Match[]>(`/api/contacts/${id}/duplicates`) });
   const [asking, setAsking] = useState<Match | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);   // one line until you choose to review
   if (!q.data?.length) return null;
   const merge = async (m: Match) => {
     setBusy(true);
@@ -27,8 +28,12 @@ export function DupeBanner({ id, name }: { id: string; name: string }) {
   };
   return (
     <div className="dupebanner" role="status">
-      <b>Possible duplicate{q.data.length > 1 ? 's' : ''}</b>
-      {q.data.map((m) => (
+      <div className="db-line">
+        <b>{q.data.length > 1 ? `${q.data.length} possible duplicates` : `Possible duplicate: ${q.data[0].name}`}</b>
+        {q.data.length === 1 && <span className="dc-sub">{q.data[0].why.map((w) => WHY[w]).join(', ')}</span>}
+        <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Review'}</button>
+      </div>
+      {open && q.data.map((m) => (
         <div key={m.id} className="dc-row">
           <div className="dc-who">
             <button type="button" className="linkbtn dark" {...opens('contact/' + m.id, () => go('contact/' + m.id))}><b>{m.name}</b></button>
@@ -42,7 +47,7 @@ export function DupeBanner({ id, name }: { id: string; name: string }) {
           ) : <button type="button" className="btn sm" onClick={() => setAsking(m)}>Merge into this one</button>}
         </div>
       ))}
-      {asking && <span className="dc-sub">The other record’s loans, links, badges and any details missing here move onto this contact, then the other record is removed. This can’t be undone.</span>}
+      {open && asking && <span className="dc-sub">The other record’s loans, links, badges and any details missing here move onto this contact, then the other record is removed. This can’t be undone.</span>}
     </div>
   );
 }

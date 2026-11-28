@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { Preset } from '../create';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type RecDetail, type SearchHit } from '../api';
 import { PersonPicker, type Picked } from './PersonPicker';
@@ -15,11 +16,13 @@ type F = { person: Picked | null; recs: Rec[]; rec: string; body: string };
 type Ids = { rec: string; noteId: string };
 const INIT: F = { person: null, recs: [], rec: '', body: '' };
 
-export function NewNote({ recordId, onClose }: { recordId?: string; onClose: () => void }) {
+export function NewNote({ recordId, onClose, preset }: { recordId?: string; onClose: () => void; preset?: Preset }) {
   const qc = useQueryClient();
   const d = useDraft<F, Ids>('note', INIT);
   const { f, ids } = d;
   const here = useQuery({ queryKey: ['record', recordId], queryFn: () => api<RecDetail>(`/api/pipeline/${recordId}`), enabled: !!recordId && !d.resumed });
+  // Opened from someone's page with no draft waiting: start pointed at them.
+  useEffect(() => { const p = preset?.person; if (p && !d.resumed && !f.person) d.setF({ ...f, person: { id: p.id, name: p.name }, recs: p.recs ?? [], rec: p.recs?.[0]?.id ?? '' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // On a client's page with no draft waiting: start pointed at them.
   useEffect(() => {
     if (here.data && !f.person) d.setF({ ...f, person: { id: here.data.contact_id, name: here.data.name }, recs: [{ id: here.data.id, where: here.data.status }], rec: here.data.id });

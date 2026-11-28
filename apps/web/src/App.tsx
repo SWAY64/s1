@@ -14,6 +14,7 @@ import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
 import { ContactSheet } from './components/ContactSheet';
 import { TopActions, type AddKind } from './components/TopActions';
+import { startCreate, useCreate } from './create';
 import { NewContact } from './components/NewContact';
 import { NewNote } from './components/NewNote';
 import { Assistant } from './components/Assistant';
@@ -65,7 +66,9 @@ export function App() {
   const route = useRoute();
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
-  const [adding, setAdding] = useState<AddKind | null>(null);
+  const create = useCreate();
+  const adding = create.kind;
+  const setAdding = (k: AddKind | null) => startCreate(k);
   const [chat, setChat] = useState(false);
   const view = useRef<HTMLElement>(null);
   // Each page's scroll is kept and put back when you return (Pipeline keeps its own two panes).
@@ -124,15 +127,15 @@ export function App() {
         </nav>
       </aside>
       <div className="main">
-        <main ref={view} className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : '')}>
+        <main ref={view} className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : route.page === 'contact' ? ' tint' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contact' && route.id ? <ContactPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />
       {chat && <Assistant onClose={() => setChat(false)} />}
-      {adding === 'lead' && <NewLead onClose={() => setAdding(null)} />}
+      {adding === 'lead' && <NewLead key={create.n} preset={create.preset} onClose={() => setAdding(null)} />}
       {(adding === 'contact' || adding === 'company') && <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />}
-      {adding === 'note' && <NewNote recordId={onClient ? route.id : undefined} onClose={() => setAdding(null)} />}
+      {adding === 'note' && <NewNote key={create.n} preset={create.preset} recordId={onClient ? route.id : undefined} onClose={() => setAdding(null)} />}
     </div>
   );
 }
