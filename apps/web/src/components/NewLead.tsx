@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
+import { AutoFill } from './AutoFill';
+import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { go } from '../router';
 
@@ -53,10 +55,20 @@ export function NewLead({ onClose }: { onClose: () => void }) {
     return 'saved';
   });
 
+  // Auto-Fill only fills empty fields, and keeps the whole message in the note.
+  const autoFill = (x: Found) => {
+    const next = { ...f }, got: string[] = [];
+    if (!f.existing) for (const [k, label] of [['firstName', 'first name'], ['lastName', 'last name'], ['mobile', 'mobile'], ['email', 'email']] as const)
+      if (x[k] && !f[k].trim()) { next[k] = x[k]; got.push(label); }
+    if (x.note) { next.note = f.note.trim() ? `${f.note.trim()}\n\n${x.note}` : x.note; got.push('the note'); }
+    d.setF(next);
+    return got.length ? `Filled ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got.at(-1) : got[0]}. Check them over.` : 'Nothing new to fill in.';
+  };
+
   const done = () => { if (ids) { d.clear(); onClose(); go('record/' + ids.recordId); } else onClose(); };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
-    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a first name' : 'Draft · add a first name to save'} onDone={done} onDiscard={discard}>
+    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a first name' : 'Draft · add a first name to save'} onDone={done} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {f.existing ? (
         <p className="picked">A new lead for <b>{f.existing.name}</b>, who is already in S1. {!ids && <button type="button" className="linkbtn dark" onClick={() => d.setF({ ...f, existing: null })}>Someone else</button>}</p>
       ) : (

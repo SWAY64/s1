@@ -9,8 +9,10 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.105.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "react": "19.1.10",
-    "react-dom": "19.1.10"
+    "react-dom": "19.1.10",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

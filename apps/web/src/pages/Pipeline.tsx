@@ -10,6 +10,19 @@ import type { Sel } from '../wheel';
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 
+// The list's columns. Their order and widths can be changed (drag a heading to
+// move it, drag its right edge to resize) and are saved per stage: change them
+// on any Leads view and every Leads view uses it, but Deals keep their own.
+// Saved on the server, so the layout follows you to any device.
+type ColKey = 'received' | 'client' | 'status' | 'bucket' | 'value' | 'referrer' | 'next';
+type Layout = { order: ColKey[]; widths: Partial<Record<ColKey, number>> };
+const COLS: Record<ColKey, { label: string; w: number; r?: boolean }> = {
+  received: { label: 'Received', w: 80 }, client: { label: 'Client', w: 160 }, status: { label: 'Status', w: 160 },
+  bucket: { label: 'Bucket', w: 100 }, value: { label: 'Value', w: 100, r: true }, referrer: { label: 'Referrer', w: 120 }, next: { label: 'Next step', w: 130 },
+};
+const ORDER = Object.keys(COLS) as ColKey[];
+const fullOrder = (o?: ColKey[]) => { const k = (o ?? []).filter((c) => c in COLS); return [...k, ...ORDER.filter((c) => !k.includes(c))]; };
+
 // Where you were, so coming back to Pipeline from another module lands you in
 // the same place: the stage and status, and how far each side was scrolled.
 // Kept for this browser tab (sessionStorage).
@@ -38,6 +51,27 @@ export function Pipeline({ group }: { group?: string }) {
   const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n, 0), 0) ?? 0;
   const all = sel.grp === null;
   const qc = useQueryClient();
+  const layoutKey = sel.grp ?? 'all';
+  const layouts = useQuery({ queryKey: ['layouts'], queryFn: () => api<Record<string, Layout>>('/api/pipeline/layouts'), staleTime: 60_000 });
+  const saved = layouts.data?.[layoutKey];
+  const order = fullOrder(saved?.order);
+  const width = (c: ColKey) => saved?.widths[c] ?? (c === 'status' && all ? 200 : COLS[c].w);
+  const saveLayout = async (next: Layout | null) => {
+    qc.setQueryData<Record<string, Layout>>(['layouts'], (old) => { const n = { ...old }; if (next) n[layoutKey] = next; else delete n[layoutKey]; return n; });
+    try { await api(`/api/pipeline/layouts/${layoutKey}`, next ? { method: 'PUT', json: next } : { method: 'DELETE' }); }
+    catch { toast('Couldn’t save the column layout. Check your connection.'); qc.invalidateQueries({ queryKey: ['layouts'] }); }
+  };
+  const cell = (c: ColKey, r: Rec) => {
+    switch (c) {
+      case 'received': return <td key={c} className="num">{day(r.received_on)}</td>;
+      case 'client': return <td key={c} className="name">{r.name}</td>;
+      case 'status': return <td key={c}><StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>;
+      case 'bucket': return <td key={c}>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>;
+      case 'value': return <td key={c} className="r num">{money(r.value)}</td>;
+      case 'referrer': return <td key={c}>{r.referrer ?? <span className="muted">None</span>}</td>;
+      case 'next': return <td key={c} className="wrap">{r.next_step}</td>;
+    }
+  };
 
   // Status change from the list: saves, refreshes the counts, and offers Undo.
   const changeStatus = async (r: Rec, to: Sel, from: Sel, offerUndo = true) => {
@@ -116,26 +150,99 @@ export function Pipeline({ group }: { group?: string }) {
           )}
         </nav>
         <div ref={tableRef} onScroll={remember} className="tablewrap">
-          <table>
-            <thead><tr><th>Received</th><th>Client</th><th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
+          <table className="cols" style={{ minWidth: order.reduce((a, c) => a + width(c), 0) }}>
+            <colgroup>{order.map((c) => <col key={c} style={{ width: width(c) }} />)}<col /></colgroup>
+            <ColumnHeads order={order} width={width} onSave={(o, w) => void saveLayout({ order: o, widths: w })} />
             <tbody>
               {rows.data?.length ? rows.data.map((r) => (
                 <tr key={r.id} className="rowlink" tabIndex={0} {...opens('record/' + r.id, () => go('record/' + r.id))} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
-                  <td className="num">{day(r.received_on)}</td>
-                  <td className="name">{r.name}</td>
-                  <td><StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>
-                  <td>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>
-                  <td className="r num">{money(r.value)}</td>
-                  <td>{r.referrer ?? <span className="muted">None</span>}</td>
-                  <td className="wrap">{r.next_step}</td>
+                  {order.map((c) => cell(c, r))}<td className="fill" />
                 </tr>
-              )) : <tr><td colSpan={7} className="empty">{rows.isLoading ? 'Loading…' : 'Nobody here yet.'}</td></tr>}
+              )) : <tr><td colSpan={order.length + 1} className="empty">{rows.isLoading ? 'Loading…' : 'Nobody here yet.'}</td></tr>}
             </tbody>
           </table>
         </div>
       </div>
-      <footer className="pcard-f"><span className="chip num">{shown}{shown === 500 ? '+' : ''} {shown === 1 ? noun.replace(/s$/, '') : noun}</span></footer>
+      <footer className="pcard-f">
+        <span className="chip num">{shown}{shown === 500 ? '+' : ''} {shown === 1 ? noun.replace(/s$/, '') : noun}</span>
+        {saved && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
+      </footer>
     </div>
+  );
+}
+
+// Column headings: drag one sideways to move it; drag its right edge to resize.
+// Arrow keys do the same for keyboard users (Alt+arrows resizes).
+function ColumnHeads({ order, width, onSave }: { order: ColKey[]; width: (c: ColKey) => number; onSave: (order: ColKey[], widths: Partial<Record<ColKey, number>>) => void }) {
+  const [drag, setDrag] = useState<ColKey | null>(null);
+  const [over, setOver] = useState<{ c: ColKey; after: boolean } | null>(null);
+  const widths = () => Object.fromEntries(order.map((c) => [c, width(c)])) as Partial<Record<ColKey, number>>;
+  const move = (c: ColKey, to: ColKey, after: boolean) => {
+    if (c === to) return;
+    const o = order.filter((x) => x !== c);
+    o.splice(o.indexOf(to) + (after ? 1 : 0), 0, c);
+    onSave(o, widths());
+  };
+  const resize = (c: ColKey, e: React.PointerEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, w0 = width(c), el = e.currentTarget as HTMLElement;
+    // While dragging, the column is resized directly on the page (smooth); it's saved on letting go.
+    const table = el.closest('table')!, col = table.querySelectorAll('col')[order.indexOf(c)], sum = order.reduce((a, x) => a + width(x), 0);
+    el.setPointerCapture(e.pointerId);
+    document.body.classList.add('colresizing');
+    let w = w0;
+    const mv = (ev: PointerEvent) => { w = Math.max(48, Math.min(1200, Math.round(w0 + ev.clientX - x0))); col.style.width = w + 'px'; table.style.minWidth = sum - w0 + w + 'px'; };
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); document.body.classList.remove('colresizing'); if (w !== w0) onSave(order, { ...widths(), [c]: w }); };
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+  };
+  // Moving: press on a heading and slide it sideways; a blue line shows where it will land.
+  const grab = (c: ColKey, e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const th = e.currentTarget, x0 = e.clientX;
+    const heads = [...th.parentElement!.querySelectorAll<HTMLElement>('th[data-col]')];
+    let moving = false, target: { c: ColKey; after: boolean } | null = null;
+    th.setPointerCapture(e.pointerId);
+    const mv = (ev: PointerEvent) => {
+      if (!moving && Math.abs(ev.clientX - x0) < 5) return;
+      if (!moving) { moving = true; setDrag(c); document.body.classList.add('colmoving'); }
+      const h = heads.find((x) => { const r = x.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; })
+        ?? (ev.clientX < heads[0].getBoundingClientRect().left ? heads[0] : heads[heads.length - 1]);
+      const r = h.getBoundingClientRect();
+      target = { c: h.dataset.col as ColKey, after: ev.clientX > r.left + r.width / 2 };
+      setOver(target.c === c ? null : target);
+    };
+    const up = () => {
+      th.removeEventListener('pointermove', mv); th.removeEventListener('pointerup', up); th.removeEventListener('pointercancel', up);
+      document.body.classList.remove('colmoving');
+      if (moving && target) move(c, target.c, target.after);
+      setDrag(null); setOver(null);
+    };
+    th.addEventListener('pointermove', mv); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up);
+  };
+  const keys = (c: ColKey, e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const right = e.key === 'ArrowRight';
+    if (e.altKey) { onSave(order, { ...widths(), [c]: Math.max(48, Math.min(1200, width(c) + (right ? 20 : -20))) }); return; }
+    const i = order.indexOf(c), j = i + (right ? 1 : -1);
+    if (j >= 0 && j < order.length) move(c, order[j], right);
+  };
+  return (
+    <thead>
+      <tr>
+        {order.map((c) => (
+          <th key={c} className={[COLS[c].r && 'r', drag === c && 'dragging', over?.c === c && (over.after ? 'dropafter' : 'dropbefore')].filter(Boolean).join(' ')}
+            data-col={c} tabIndex={0} aria-label={`${COLS[c].label}. Drag, or use arrow keys, to move. Alt and arrow keys to resize.`}
+            onKeyDown={(e) => keys(c, e)}
+            onPointerDown={(e) => grab(c, e)}>
+            <span className="thl">{COLS[c].label}</span>
+            <span className="colsize" aria-hidden="true" onPointerDown={(e) => resize(c, e)} onDoubleClick={() => onSave(order, { ...widths(), [c]: COLS[c].w })} />
+          </th>
+        ))}
+        <th className="fill" aria-hidden="true" />
+      </tr>
+    </thead>
   );
 }
 

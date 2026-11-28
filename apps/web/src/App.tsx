@@ -98,7 +98,7 @@ export function App() {
   }
 
   return (
-    <div className={'app' + (railOpen ? '' : ' collapsed')}>
+    <div className={'app' + (railOpen ? '' : ' collapsed') + (adding ? ' paneled' : '')}>
       {/* The top row is its own bar across the whole window: brand, search, actions. It never changes. */}
       <header className="topbar">
         <div className="brand">

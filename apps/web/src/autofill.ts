@@ -1,0 +1,99 @@
+// Auto-Fill: turn a screenshot (or pasted text) of an agent's message into
+// lead fields. Everything happens on this device: the screenshot is read by
+// Tesseract running in the browser, from files S1 serves itself (see
+// vite.config.ts). Nothing is sent to any outside service.
+
+export type Found = { firstName: string; lastName: string; mobile: string; email: string; note: string };
+
+// ---- Reading the screenshot ----
+export async function readImage(file: Blob, onProgress?: (p: number) => void): Promise<string> {
+  const { createWorker } = await import('tesseract.js');
+  const base = `${location.origin}/ocr`;
+  const worker = await createWorker('eng', 1, {
+    workerPath: `${base}/worker.min.js`, corePath: `${base}/`, langPath: base,
+    workerBlobURL: false, gzip: true,
+    logger: (m: { status: string; progress: number }) => { if (m.status === 'recognizing text') onProgress?.(m.progress); },
+  });
+  try {
+    const { data } = await worker.recognize(await prepare(file));
+    return data.text;
+  } finally { await worker.terminate(); }
+}
+
+// Phone screenshots read better larger and in plain grey; light text on a
+// coloured message bubble is flipped to dark-on-light so it reads too.
+async function prepare(file: Blob): Promise<HTMLCanvasElement> {
+  const img = await createImageBitmap(file);
+  const scale = img.width < 1200 ? 2 : 1;
+  const c = document.createElement('canvas');
+  c.width = img.width * scale; c.height = img.height * scale;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const px = g.getImageData(0, 0, c.width, c.height);
+  const d = px.data;
+  // Work in rows of 8px bands: a band whose background is dark gets flipped.
+  const W = c.width, band = 8 * scale;
+  for (let y0 = 0; y0 < c.height; y0 += band) {
+    const y1 = Math.min(c.height, y0 + band);
+    let sum = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = 0; x < W; x += 4) { const i = (y * W + x) * 4; sum += lum(d, i); n++; }
+    const flip = sum / n < 110;
+    for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; let v = lum(d, i); if (flip) v = 255 - v;
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+  }
+  g.putImageData(px, 0, 0);
+  return c;
+}
+const lum = (d: Uint8ClampedArray, i: number) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+
+// ---- Picking out the details ----
+// Phone-screen clutter that isn't part of the message.
+const CLUTTER = /^(today|yesterday|delivered|read|seen|imessage|text message|sms|mms|edited|reply|copy|\d{1,2}:\d{2}\s*(am|pm)?|(today|yesterday|mon|tue|wed|thu|fri|sat|sun)\w*,?\s*(at\s*)?\d{1,2}:\d{2}.*|\d{1,2}\s+\w{3}\s+\d{4}.*|[<>«»|•·\-–—_=+*#~^%()[\]{}\s]*)$/i;
+const NOT_NAMES = new Set(('hi hey hello dear thanks thank cheers regards kind best warm mate team sam samuel way group broker finance loan home mobile phone email ' +
+  'email: mob tel ph name client buyer buyers vendor purchaser today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may june july august ' +
+  'september october november december street st road rd avenue ave drive dr court ct place pl lane crescent parade unit level suite nsw vic qld wa sa tas act nt australia ' +
+  'please could can would will just also they he she we i the a an and or to for of re fwd ok yes no new lead referral pre approval preapproval property house apartment auction contract sold').split(' '));
+
+const WORD = "[A-Z][a-zA-Z'’-]+";
+const isName = (w: string) => /^[A-Z][a-zA-Z'’-]+$/.test(w) && !NOT_NAMES.has(w.toLowerCase()) && w.length > 1;
+
+export function parseMessage(raw: string): Found {
+  const lines = raw.replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && !CLUTTER.test(l));
+  const text = lines.join('\n');
+
+  // Email and Australian mobile.
+  const email = (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) ?? [''])[0].replace(/[.,;]+$/, '').toLowerCase();
+  let mobile = '';
+  const m = text.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0').match(/(?:\+?61[\s-]?|0)4(?:[\s-]?\d){8}/);
+  if (m) { const digits = m[0].replace(/\D/g, '').replace(/^61/, '0'); mobile = `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`; }
+
+  // The client's name, from the strongest clue to the weakest.
+  let name: string[] = [];
+  const tryPattern = (re: RegExp) => {
+    if (name.length) return;
+    for (const hit of text.matchAll(re)) {
+      const words = hit[1].split(/\s+/).filter(isName);
+      // A couple ("John and Mary Smith"): the first person, with the shared surname.
+      if (/\s(and|&)\s/.test(hit[1]) && words.length >= 3) { name = [words[0], words[words.length - 1]]; return; }
+      if (words.length) { name = words.slice(0, 3); return; }
+    }
+  };
+  tryPattern(new RegExp(`(?:name|client|buyer|purchaser|vendor|customer)s?(?: name)?\\s*(?:is|:|-|–)\\s*(${WORD}(?: ${WORD}){0,2})`, 'g'));
+  tryPattern(new RegExp(`(?:refer(?:ring|red)?|introduc(?:e|ing)|intro|meet|call|contact|ring|speak (?:to|with)|chat (?:to|with)|in touch with|details for|number for|this is)\\s+(?:you\\s+(?:to\\s+)?)?(?:my\\s+|our\\s+|a\\s+)?(?:(?:client|buyer|purchaser|friend|customer)s?,?\\s+)?(${WORD}(?:\\s+(?:and|&)\\s+${WORD})?(?: ${WORD}){0,2})`, 'g'));
+  if (!name.length && email) {
+    const parts = email.split('@')[0].split(/[._-]/).filter((p) => /^[a-z]{2,}$/.test(p));
+    if (parts.length >= 2) name = parts.slice(0, 2).map((p) => p[0].toUpperCase() + p.slice(1));
+  }
+  if (!name.length) {
+    // The words just before the phone or email on the same line.
+    for (const l of lines) if ((mobile && /\d{3}/.test(l) && /4\d/.test(l)) || (email && l.toLowerCase().includes(email))) {
+      const words = l.split(/[\s,;:]+/).filter(isName);
+      if (words.length) { name = words.slice(0, 2); break; }
+    }
+  }
+
+  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, email, note: text };
+}

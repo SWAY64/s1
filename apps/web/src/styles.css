@@ -26,8 +26,8 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
    icons: its icons stay on one vertical line (31px from the left edge, the
    same line as the logo), and the fold button sits on the panel's edge at a
    fixed height, so nothing shifts when it folds. */
-.app { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); height: 100%; background: var(--rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
-.app.collapsed { grid-template-columns: 62px minmax(0, 1fr); }
+.app { --railw: 232px; --panew: 0px; position: relative; display: grid; grid-template-columns: var(--railw) minmax(0, 1fr) var(--panew); grid-template-rows: 56px minmax(0, 1fr); height: 100%; background: var(--rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
+.app.collapsed { --railw: 62px; }
 .topbar { grid-column: 1 / -1; display: grid; grid-template-columns: 218px minmax(0, 580px) minmax(max-content, 1fr); align-items: center; padding: 0 14px; color: var(--on-rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
 .collapsed .topbar { grid-template-columns: 48px minmax(0, 580px) minmax(max-content, 1fr); }
 /* The brand sits over the left panel and folds with it: logo only when the panel is folded. */
@@ -38,7 +38,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .brand small { display: block; color: var(--on-rail-muted); font-size: 11px; line-height: 14px; }
 /* The gap from the logo square across to the search bar (34px, seen when the panel is folded) is also
    the gap from the logo square down to the first menu square: 45 (logo bottom) + 34 = 79 = 56 (bar) + 23. */
-.rail { grid-row: 2; color: var(--on-rail-body); display: flex; flex-direction: column; padding: 23px 12px 16px; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.rail { grid-column: 1; grid-row: 2; color: var(--on-rail-body); display: flex; flex-direction: column; padding: 23px 12px 16px; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .nav .lbl { transition: opacity .15s; min-width: 0; }
 .collapsed .nav .lbl { opacity: 0; pointer-events: none; }
 /* The fold button sits on the page window's rounded top-left corner: centred on the middle of the curve. */
@@ -58,7 +58,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .nav button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; overflow: hidden; border: 0; border-radius: 10px; background: none; color: var(--on-rail-body); cursor: pointer; text-align: left; font-size: 14px; }
 .nav button:hover, .nav button[aria-current="page"] { background: var(--rail-raised); color: var(--on-rail); }
 /* The page: a light window set into the frame, with a rounded corner where the bar and the panel meet. */
-.main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); border-top-left-radius: 14px; }
+.main { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); border-top-left-radius: 14px; }
 .view { flex: 1; overflow: auto; padding: 16px; }   /* the same gap on all four sides */
 /* Search: on the bar, always there. Quiet until you use it, then a white field. */
 .search { width: 100%; min-width: 0; height: 36px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .08) no-repeat right 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3B0BE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E"); padding: 0 37px 0 12px; color: var(--on-rail); }
@@ -158,6 +158,22 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .pipe.allv .tablewrap th, .pipe.allv .tablewrap td { padding-left: 8px; padding-right: 8px; }   /* All Stages has the wider split pill */
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 
+/* Pipeline columns: fixed widths you set; an empty last column takes any spare room. */
+table.cols { table-layout: fixed; }
+table.cols td { overflow: hidden; text-overflow: ellipsis; }
+table.cols th { position: relative; cursor: grab; user-select: none; touch-action: none; overflow: hidden; text-overflow: ellipsis; }
+table.cols th.fill, table.cols td.fill { cursor: default; padding: 0; }
+table.cols th:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+table.cols th.dragging { opacity: .45; }
+table.cols th.dropbefore { box-shadow: inset 2px 0 0 var(--focus); }
+table.cols th.dropafter { box-shadow: inset -2px 0 0 var(--focus); }
+.colsize { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
+.colsize::after { content: ''; position: absolute; top: 8px; bottom: 8px; right: 3px; width: 2px; border-radius: 1px; background: transparent; }
+th:hover .colsize::after { background: var(--line-control); }
+.colsize:hover::after, .colsize:active::after { background: var(--focus); }
+body.colresizing, body.colresizing * { cursor: col-resize !important; }
+body.colmoving, body.colmoving * { cursor: grabbing !important; user-select: none; }
+.resetcols { margin: 0 0 0 auto; font-size: 12px; }
 .tablewrap { border: 1px solid var(--line); border-radius: var(--r-md); overflow: auto; background: var(--raised); }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -459,10 +475,27 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .cpage { max-width: 760px; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .cpage .sheet-b { overflow: visible; }
 
-/* "Create new" panels: from the right, saving as you type. */
-.sheet.cpanel { width: min(460px, 96vw); }
-.cpanel-b { display: grid; gap: 12px; align-content: start; padding: 16px; }
-.sheet-scrim.light { background: rgba(11, 27, 46, .16); }
+/* "Create new" panels: a column on the right that sits beside the page, so the
+   rest of S1 stays usable until the panel is closed. On narrower screens it
+   floats over the page edge instead (still no dimming, still usable). */
+.app.paneled { --panew: 460px; }
+.cpanel { grid-column: 3; grid-row: 2; min-width: 0; overflow: hidden; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.cpanel > * { width: 460px; }
+.cpanel .sheet-h, .cpanel .modal-f { flex: none; }
+.cpanel-b { flex: 1; overflow: auto; display: grid; gap: 12px; align-content: start; padding: 16px; }
+.cpanel-b .two { grid-template-columns: 1fr; gap: 12px; }
+@media (max-width: 1199px) {
+  .app.paneled { --panew: 0px; }
+  .cpanel { position: fixed; z-index: 40; top: 56px; right: 0; bottom: 0; width: min(460px, 100vw); border-top-left-radius: 14px; box-shadow: -12px 0 32px rgba(11, 27, 46, .18); animation: slidein .18s cubic-bezier(.2, 0, .2, 1) both; }
+  .cpanel > * { width: auto; }
+}
+.autofill { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line-control); border-radius: 10px; background: var(--mist); cursor: text; }
+.autofill:focus-visible, .autofill:focus { outline: none; border: 2px solid var(--focus); padding: 9px 11px; }
+.autofill > svg { width: 20px; height: 20px; flex: none; color: var(--action); }
+.autofill .af-t { display: grid; gap: 1px; min-width: 0; flex: 1; font-size: 12px; color: var(--muted); }
+.autofill .af-t b { font-size: 13px; font-weight: 600; color: var(--ink); }
+.autofill .linkbtn { flex: none; margin: 0; }
+.autofill.busy > svg { animation: pulse 1.2s infinite; }
 .saved.draftstate { color: var(--muted); }
 .cpanel .modal-f { border-top: 1px solid var(--line); padding: 12px 16px; }
 .drafttag { margin-left: auto; font-size: 11px; font-weight: 600; color: #6B4300; background: #FFF6E5; border-radius: 999px; padding: 1px 8px; }

@@ -13,6 +13,7 @@ import type { S1Module } from '../../core/module.js';
 import { registerRecordRoutes } from './record.js';
 import { registerPipelineImport } from './import.js';
 import { registerReportRoutes } from './report.js';
+import { registerLayoutRoutes } from './layout.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -24,6 +25,7 @@ export const pipelineModule: S1Module = {
   sensitive: ['call_notes'],
   async register(app: FastifyInstance) {
     await registerRecordRoutes(app);
+    await registerLayoutRoutes(app);
     await registerPipelineImport(app);
     await registerReportRoutes(app);
 
