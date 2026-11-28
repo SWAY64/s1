@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { useDebounced } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
+import { AutoFill, filledMsg, useGlow } from './AutoFill';
+import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { openContact } from '../sheet';
 
@@ -41,17 +43,30 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
     return 'saved';
   });
 
+  // Auto-Fill: only empty fields are filled. A company takes the firm named in
+  // the message; a person takes their name, mobile, email and company.
+  const { g, flash } = useGlow();
+  const autoFill = (x: Found) => {
+    const next = { ...f }, got: string[] = [], keys: string[] = [];
+    const fields: [keyof F, keyof Found, string][] = company
+      ? [['business', 'company', 'company name'], ['mobile', 'phone', 'phone'], ['email', 'email', 'email']]
+      : [['firstName', 'firstName', 'first name'], ['lastName', 'lastName', 'last name'], ['mobile', 'mobile', 'mobile'], ['email', 'email', 'email'], ['business', 'company', 'company']];
+    for (const [k, from, label] of fields) if (x[from] && !f[k].trim()) { next[k] = x[from]; got.push(label); keys.push(k); }
+    d.setF(next); flash(keys);
+    return filledMsg(got);
+  };
+
   const done = () => { if (ids) { d.clear(); onClose(); openContact(ids.id); } else onClose(); };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
     <CreatePanel empty={d.empty} title={company ? 'New company' : 'New contact'} status={saver.status} saved={!!ids}
-      hint={d.empty ? `Saves itself once there’s ${company ? 'a company name' : 'a first name'}` : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={done} onDiscard={discard}>
+      hint={d.empty ? `Saves itself once there’s ${company ? 'a company name' : 'a first name'}` : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={done} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {company ? (
-        <label className="field"><span>Company name</span><input autoFocus value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
+        <label className="field"><span>Company name</span><input autoFocus className={g('business')} value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
       ) : (
         <div className="two">
-          <label className="field"><span>First name</span><input autoFocus value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
-          <label className="field"><span>Last name</span><input value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
+          <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
+          <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
         </div>
       )}
       {!ids && !!same.data?.length && (
@@ -60,12 +75,12 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
         </div>
       )}
       <div className="two">
-        <label className="field"><span>{company ? 'Phone' : 'Mobile'}</span><input type="tel" value={f.mobile} onChange={set('mobile')} maxLength={30} autoComplete="off" /></label>
-        <label className="field"><span>Email</span><input inputMode="email" value={f.email} onChange={set('email')} maxLength={200} autoComplete="off" /></label>
+        <label className="field"><span>{company ? 'Phone' : 'Mobile'}</span><input type="tel" className={g('mobile')} value={f.mobile} onChange={set('mobile')} maxLength={30} autoComplete="off" /></label>
+        <label className="field"><span>Email</span><input inputMode="email" className={g('email')} value={f.email} onChange={set('email')} maxLength={200} autoComplete="off" /></label>
       </div>
       <div className="two">
         {company ? <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, conveyancer…" autoComplete="off" /></label>
-          : <label className="field"><span>Company</span><input value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
+          : <label className="field"><span>Company</span><input className={g('business')} value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
         <label className="field"><span>They are a</span>
           <select value={f.badge} onChange={set('badge')}><option value="">Just a contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
-import { AutoFill } from './AutoFill';
+import { AutoFill, filledMsg, useGlow } from './AutoFill';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { go } from '../router';
@@ -65,19 +65,17 @@ export function NewLead({ onClose }: { onClose: () => void }) {
     const next = mine ? f.source : company?.trim() || '';
     srcFrom.current = mine ? srcFrom.current : next;
     d.setF({ ...f, referrer: p, source: next });
-    if (!mine && next) { setGlow(new Set(['source'])); clearTimeout(glowT.current); glowT.current = window.setTimeout(() => setGlow(new Set()), 1800); }
+    if (!mine && next) flash(['source']);
   };
-  const [glow, setGlow] = useState<Set<string>>(new Set());
-  const glowT = useRef(0);
-  const g = (k: string) => (glow.has(k) ? 'glow' : undefined);
+  const { g, flash } = useGlow();
   const autoFill = (x: Found) => {
     const next = { ...f }, got: string[] = [], keys: string[] = [];
     if (!f.existing) for (const [k, label] of [['firstName', 'first name'], ['lastName', 'last name'], ['mobile', 'mobile'], ['email', 'email']] as const)
       if (x[k] && !f[k].trim()) { next[k] = x[k]; got.push(label); keys.push(k); }
     if (x.note) { next.note = f.note.trim() ? `${f.note.trim()}\n\n${x.note}` : x.note; got.push('the note'); keys.push('note'); }
     d.setF(next);
-    setGlow(new Set(keys)); clearTimeout(glowT.current); glowT.current = window.setTimeout(() => setGlow(new Set()), 1800);
-    return got.length ? `Filled ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got.at(-1) : got[0]}. Check them over.` : 'Nothing new to fill in.';
+    flash(keys);
+    return filledMsg(got);
   };
 
   const done = () => { if (ids) { d.clear(); onClose(); go('record/' + ids.recordId); } else onClose(); };

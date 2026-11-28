@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type RecDetail, type SearchHit } from '../api';
 import { PersonPicker, type Picked } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
+import { AutoFill, useGlow } from './AutoFill';
+import { nameCandidates, type Found } from '../autofill';
 import { useAutoSave, useDraft } from '../draft';
 import { toast } from '../toast';
 
@@ -48,14 +50,36 @@ export function NewNote({ recordId, onClose }: { recordId?: string; onClose: () 
     toast(r ? `Call attempt ${r.attempts} logged for ${f.person?.name}` : 'Couldn’t log that. Try again.');
   };
 
+  // Auto-Fill: the message becomes the note (added below anything already
+  // written), and if no client is chosen yet, the person it names is looked
+  // up in S1 and picked when there's exactly one match.
+  const { g, flash } = useGlow();
+  const autoFill = (x: Found): string | { now: string; later: Promise<string> } => {
+    const body = f.body.trim() ? `${f.body.trim()}\n\n${x.text}` : x.text;
+    d.setF({ ...f, body }); flash(['body']);
+    if (f.person) return 'Added the message to the note. Check it over.';
+    const names = nameCandidates(x.text, x);
+    if (!names.length) return 'Added the message to the note. Choose the client.';
+    const later = Promise.all(names.map((n) => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(n)}`).then((hits) => hits.filter((h) => h.name.toLowerCase().startsWith(n.toLowerCase()))).catch(() => [] as SearchHit[])))
+      .then((lists) => {
+        const all = [...new Map(lists.flat().map((h) => [h.id, h])).values()];
+        if (all.length === 1) { pickLatest.current(all[0]); flash(['body', 'person']); return `Added the note for ${all[0].name}. Change the client if that’s wrong.`; }
+        return all.length ? 'Added the message to the note. More than one possible client, so choose who it’s for.' : 'Added the message to the note. Nobody it names is in S1 yet, so choose the client.';
+      });
+    return { now: 'Added the message to the note. Looking for the client…', later };
+  };
+  // The lookup finishes after the note is filled in, so pick into the latest fields.
+  const pickLatest = useRef<(h: SearchHit) => void>(() => {});
+  pickLatest.current = (h) => pick({ id: h.id, name: h.name }, h);
+
   const done = () => { if (ids) d.clear(); onClose(); };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   const noLoan = f.person && !f.recs.length;
   return (
     <CreatePanel empty={d.empty} title="Call / Note" status={saver.status} saved={!!ids}
-      hint={!f.person ? (d.empty ? 'Saves itself once there’s a client and some text' : 'Draft · choose the client to save') : noLoan ? 'Draft · they aren’t in the Pipeline yet' : 'Draft · write the note to save'} onDone={done} onDiscard={discard}>
+      hint={!f.person ? (d.empty ? 'Saves itself once there’s a client and some text' : 'Draft · choose the client to save') : noLoan ? 'Draft · they aren’t in the Pipeline yet' : 'Draft · write the note to save'} onDone={done} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       <div className="two">
-        <div className="field"><span id="nn-who">Client</span>
+        <div className={'field' + (g('person') ? ' glowwrap' : '')}><span id="nn-who">Client</span>
           <PersonPicker value={f.person} onPick={pick} onClear={() => d.setF({ ...f, person: null, recs: [], rec: '' })} labelledBy="nn-who" placeholder="Type a client’s name" />
         </div>
         {f.recs.length > 1 && (
@@ -65,7 +89,7 @@ export function NewNote({ recordId, onClose }: { recordId?: string; onClose: () 
         )}
       </div>
       {noLoan && <p className="imp-problem" style={{ margin: 0 }}>{f.person!.name} isn’t in the Pipeline yet, so there’s nowhere to keep the note. It stays a draft until they are.</p>}
-      <label className="field"><span>Note</span><textarea rows={8} autoFocus={!!recordId} value={f.body} onChange={(e) => d.setF({ ...f, body: e.target.value })} maxLength={4000} placeholder="What was said, what’s next" /></label>
+      <label className="field"><span>Note</span><textarea rows={8} autoFocus={!!recordId} className={g('body')} value={f.body} onChange={(e) => d.setF({ ...f, body: e.target.value })} maxLength={4000} placeholder="What was said, what’s next" /></label>
       <div><button type="button" className="btn sm" disabled={!f.rec} onClick={() => void attempt()}>Log a call attempt</button></div>
     </CreatePanel>
   );

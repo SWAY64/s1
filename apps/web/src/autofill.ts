@@ -3,7 +3,10 @@
 // Tesseract running in the browser, from files S1 serves itself (see
 // vite.config.ts). Nothing is sent to any outside service.
 
-export type Found = { firstName: string; lastName: string; mobile: string; email: string; note: string };
+// note: only what the message adds beyond the contact details (for a new lead).
+// text: the whole message, tidied (for a call note, where the message is the note).
+// company: an agency or firm named in the message, if one is.
+export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string };
 
 // ---- Reading the screenshot ----
 export async function readImage(file: Blob, onProgress?: (p: number) => void): Promise<string> {
@@ -102,7 +105,22 @@ export function parseMessage(raw: string): Found {
     if (parts.length >= 2) name = parts.slice(0, 2).map((p) => p[0].toUpperCase() + p.slice(1));
   }
 
-  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, email, note: noteFrom(lines, name, mobile, email) };
+  // A business number for companies: the mobile, or else a landline or 13/1300/1800 number.
+  let phone = mobile;
+  const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
+  if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+}
+
+// An agency or firm: capitalised words ending in a business word ("Harbour
+// Property Co", "Ray White Bondi Real Estate"), or a known agency brand.
+const BIZ_END = "Real Estate|Realty|Property(?: Co| Group)?|Properties|Estate Agents|Agents|Agency|Group|Partners|Finance|Financial|Legal|Lawyers|Law|Conveyancing|Accounting|Accountants|Advisory|Pty Ltd|Co";
+const BRANDS = /\b(Ray ?White|LJ ?Hooker|McGrath|Belle Property|Harcourts|Century 21|Raine (?:&|and) Horne|First National|PRD|Place Estate Agents|Coronis|Remax|RE\/MAX)(?:[ -–]+[A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?)?/;
+function companyFrom(text: string): string {
+  const brand = text.match(BRANDS);
+  if (brand) return brand[0].trim();
+  const m = text.match(new RegExp(`\\b((?:[A-Z][\\w&'’-]*\\s+){1,4}(?:${BIZ_END}))\\b`));
+  return m ? m[1].replace(/^(Hi|Hey|From|At|With|The)\s+/, '').trim() : '';
 }
 
 // The note keeps only what the message says beyond the contact details: the
@@ -133,4 +151,14 @@ function noteFrom(lines: string[], name: string[], mobile: string, email: string
     keep.push(s.trim());
   }
   return keep.join(' ').trim();
+}
+
+// For a call note: every pair of capitalised words that could be a person's
+// name ("Chloe Bennett called back…"), to look up in S1. At most five.
+export function nameCandidates(text: string, found?: Found): string[] {
+  const out = new Set<string>();
+  if (found?.firstName && found.lastName) out.add(`${found.firstName} ${found.lastName}`);
+  const words = text.split(/\s+/).map((w) => w.replace(/[,;:.!?)(]+$|^[("']+/g, '').replace(/[’']s$/, ''));
+  for (let i = 0; i < words.length - 1 && out.size < 5; i++) if (isName(words[i]) && isName(words[i + 1])) out.add(`${words[i]} ${words[i + 1]}`);
+  return [...out];
 }

@@ -8,10 +8,23 @@ import { parseMessage, readImage, type Found } from '../autofill';
 // So a paste feels like it landed: the screenshot appears in the box straight
 // away, a light sweeps over it while it's read, the box turns green with a tick
 // when done, and the fields that were filled glow briefly.
+// The fields Auto-Fill just filled glow for a moment, so you can see what changed.
+export function useGlow() {
+  const [on, setOn] = useState<Set<string>>(new Set());
+  const t = useRef(0);
+  return {
+    g: (k: string) => (on.has(k) ? 'glow' : undefined),
+    flash: (keys: string[]) => { setOn(new Set(keys)); clearTimeout(t.current); t.current = window.setTimeout(() => setOn(new Set()), 1800); },
+  };
+}
+// "Filled first name, mobile and email."
+export const filledMsg = (got: string[], extra = 'Check them over.') =>
+  got.length ? `Filled ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got.at(-1) : got[0]}. ${extra}` : 'Nothing new to fill in.';
+
 type St = { s: 'idle' | 'reading' | 'done' | 'error'; msg?: string; p?: number; thumb?: string; text?: boolean };
 const asDataUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(b); });
 
-export function AutoFill({ onFound }: { onFound: (f: Found) => string }) {
+export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: string; later: Promise<string> } }) {
   const [state, setState] = useState<St>({ s: 'idle' });
   const [over, setOver] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -21,7 +34,11 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string }) {
 
   const fromText = (t: string, thumb?: string) => {
     if (!t.trim()) { setState({ s: 'error', msg: 'No text found in that.', thumb }); return; }
-    setState({ s: 'done', msg: latest.current(parseMessage(t)), thumb, text: !thumb });
+    const r = latest.current(parseMessage(t));
+    if (typeof r === 'string') { setState({ s: 'done', msg: r, thumb, text: !thumb }); return; }
+    // Some panels finish in two steps (a call note looks up the client in S1 afterwards).
+    setState({ s: 'done', msg: r.now, thumb, text: !thumb });
+    void r.later.then((msg) => setState((st) => (st.s === 'done' ? { ...st, msg } : st)));
   };
   const fromImage = async (img: Blob) => {
     let thumb: string | undefined;
@@ -58,9 +75,9 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string }) {
       onDrop={(e) => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/')); if (f) void fromImage(f); else fromText(e.dataTransfer.getData('text/plain')); }}>
       {state.thumb ? (
         <span className="af-thumb" aria-hidden="true"><img src={state.thumb} alt="" />{busy && <i className="af-scan" />}{state.s === 'done' && <b className="af-tick">{icon}</b>}</span>
-      ) : <span className="af-ic" key={state.s}>{icon}</span>}
+      ) : null}
       <div className="af-t">
-        <b>{over ? 'Drop to fill' : 'Auto-Fill'}</b>
+        <b className="af-h"><span className="af-ic" key={state.s}>{icon}</span>{over ? 'Drop to fill' : 'Auto-Fill'}</b>
         <span role="status" aria-live="polite">
           {state.s === 'reading' ? `Reading the screenshot… ${Math.round((state.p ?? 0) * 100)}%`
             : state.s === 'idle' ? 'Paste a screenshot or drop an image'
@@ -68,8 +85,9 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string }) {
         </span>
         {busy && <span className="af-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, Math.round((state.p ?? 0) * 100))}%` }} /></span>}
       </div>
-      <button type="button" className="iconbtn af-pick" disabled={busy} aria-label="Choose an image" title="Choose an image" onClick={(e) => { e.stopPropagation(); file.current?.click(); }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-9 9" /></svg>
+      <button type="button" className="af-pick" disabled={busy} title="Choose an image from this computer" onClick={(e) => { e.stopPropagation(); file.current?.click(); }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V4" /><path d="m7.5 8.5 4.5-4.5 4.5 4.5" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
+        Upload
       </button>
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fromImage(f); }} />
     </div>
