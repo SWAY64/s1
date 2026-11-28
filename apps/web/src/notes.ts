@@ -18,14 +18,14 @@ export function template(today: Date): string {
     `<h4>Call Notes: ${d}</h4>`,
     '<ul><li><br></li></ul>',
     '<h4>Property Assets</h4>',
-    `<ul><li><b>(1) PPR</b><ul>${li('Address')}${li('(Val) Client Estimate', ': $')}${li('Lender')}${li('Loan Balance', ': $')}${li('Rental Income', ': $ p.w.')}${li('Title Ownership')}</ul></li></ul>`,
+    `<ul><li><b>(1) PPR</b><ul><li>Address</li>${li('(Val) Client Estimate', ':')}${li('Lender', ':')}${li('Loan Balance', ': $')}${li('Rental Income', ': $ p.w.')}${li('Title Ownership', ':')}</ul></li></ul>`,
     '<h4>Income/Employment</h4>',
-    '<ul><li><b>Name</b>: <ul><li>$ + Super</li></ul></li></ul>',
+    '<ul><li><b>Name</b>: Occupation<ul><li>$ + Super</li></ul></li></ul>',
     '<p><i>*Anything interesting about your payslip? Deductions.. etc</i><br><i>Sole Traders: Tax Returns &amp; NOA</i><br><i>Company: ITR, CTR, Financials? Any Trust Structures? Liabilities?</i></p>',
     '<p><b>Other income</b>: <br><i>Payments, Tax Benefits, Significant Assets, Recreational Vehicles, Shares, Managed Funds, Additional Super Contributions.</i></p>',
-    '<p><b>Current Banking</b>: <br><b>Australian Citizens</b>: <br><b>Hold a DL &amp; Passport</b>: <br><b>Net Cash Position</b>: $<br><b>Desired Purchase Price</b>: $<br><b>Guarantor (Gov / Family)</b>: </p>',
+    '<p><b>Current Banking</b>: <br><b>Australian Citizens</b>: <br><b>Hold a DL &amp; Passport</b>: <br><b>Net Cash Position</b>: $<br><b>Desired Purchase Price</b>: $<br><b>Guarantor</b>: Gov / Family</p>',
     '<h4>Debts &amp; Liabilities</h4>',
-    `<ul>${li('Vehicle Loans', ': $ (Monthly Repayment: )')}${li('Credit Card', ': $ Limit (Balance: )')}${li('Study Debt/HECS')}${li('Tax Debt')}${li('Child Support')}${li('School Fees')}${li('Private Health Care')}<li><b>Dependants</b>:<ul><li><b>Name</b> (DOB: )</li></ul></li></ul>`,
+    `<ul>${li('Vehicle Loans', ': $ (Monthly Repayment: )')}${li('Credit Card', ': $ Limit (Balance: )')}${li('Study Debt/HECS')}${li('Tax Debt')}${li('Child Support')}${li('School Fees')}${li('Private Health Care')}<li><b>Dependants</b>:<ul><li>X (DOB: )</li></ul></li></ul>`,
     `<p>${hl('<i>*Confirm Meeting, and Doc Completion</i>')}</p>`,
   ].join('');
 }

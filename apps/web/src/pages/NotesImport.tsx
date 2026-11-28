@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker } from '../components/PersonPicker';
-import { collectDocs, docxToHtml } from '../docx';
+import { collectDocs, readDocx, renderParas, splitClients } from '../docx';
 import { go } from '../router';
 
 // Import call notes: drop the Word files (or the .zip Google Drive gives you),
 // check which client each one goes to, then import. Each document becomes that
 // client's Initial Call notes. Notes a client already has are never replaced.
 type Target = { name: string; recordId: string | null; where: string; hasNotes: boolean };
-type Doc = { key: string; file: string; firstLine: string; html: string; error?: string; target: Target | null; exact: boolean; include: boolean; picking?: boolean };
+// One row in the checker: a whole document, or one client's section of a big document.
+type Doc = { key: string; file: string; firstLine: string; html: string; error?: string; skip?: string; names: string[]; target: Target | null; exact: boolean; include: boolean; picking?: boolean };
 type Outcome = { doc: Doc; state: 'done' | 'skipped' | 'failed'; why?: string };
 
 const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9&]+/g, ' ').trim();
@@ -23,7 +24,7 @@ const toTarget = (p: SearchHit): Target => {
   const r = p.records.find((x) => !x.hasNotes) ?? p.records[0];
   return { name: p.name, recordId: r?.id ?? null, where: r ? `${r.grpLabel} · ${r.status}` : 'Not in the Pipeline', hasNotes: !!r?.hasNotes };
 };
-const canGo = (d: Doc) => !d.error && !!d.target?.recordId && !d.target.hasNotes && !!d.html;
+const canGo = (d: Doc) => !d.error && !d.skip && !!d.target?.recordId && !d.target.hasNotes && !!d.html;
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -51,19 +52,31 @@ export function NotesImport() {
       if (!found.length) { setError('No Word documents (.docx) were found in that. In Google Drive, select the notes, right-click and choose Download: that gives a .zip you can drop here.'); return; }
       const read: Doc[] = [];
       for (const [i, f] of found.entries()) {
-        const base = { key: `${i}-${f.name}`, file: f.name, target: null, exact: false, include: false };
-        try { const d = await docxToHtml(f.data); read.push({ ...base, firstLine: d.firstLine, html: d.html, ...(d.html ? {} : { error: 'This document is empty.' }) }); }
-        catch { read.push({ ...base, firstLine: '', html: '', error: 'This file couldn’t be read as a Word document.' }); }
+        const base = { target: null, exact: false, include: false };
+        try {
+          // One document may hold many clients' notes: each client's section becomes its own row.
+          const sections = splitClients(await readDocx(f.data));
+          if (!sections.length) { read.push({ ...base, key: `${i}`, file: f.name, firstLine: '', html: '', names: [], error: 'This document is empty.' }); continue; }
+          sections.forEach((sec, n) => {
+            const many = sections.length > 1;
+            const blank = nameKey(sec.name) === 'name';     // the untouched template ("Name – OO Purchase – TBD")
+            read.push({
+              ...base, key: `${i}-${n}`, file: many ? sec.name || `Section ${n + 1}` : f.name, firstLine: many ? `${sec.title} · in ${f.name}` : sec.title,
+              html: renderParas(sec.paras), names: many ? [sec.name] : [fromFile(f.name), fromLine(sec.title), sec.name],
+              ...(blank ? { skip: 'The blank template. Left out.' } : {}),
+            });
+          });
+        } catch { read.push({ ...base, key: `${i}`, file: f.name, firstLine: '', html: '', names: [], error: 'This file couldn’t be read as a Word document.' }); }
       }
       setBusy('Matching each document to a client…');
       // Asked for each document: the name from its file name, the name on its first line, and (as a fallback) just the surname.
       const surname = (n: string) => nameKey(n).split(' ').pop() ?? '';
-      const wanted = [...new Set(read.flatMap((d) => [fromFile(d.file), fromLine(d.firstLine)]).flatMap((n) => [n, surname(n).length >= 3 ? surname(n) : '']).filter((n) => n.length >= 2))];
+      const wanted = [...new Set(read.flatMap((d) => d.names).flatMap((n) => [n, surname(n).length >= 3 ? surname(n) : '']).filter((n) => n.length >= 2))];
       const hits: Record<string, SearchHit[]> = {};
       for (let i = 0; i < wanted.length; i += 300) Object.assign(hits, await api<Record<string, SearchHit[]>>('/api/search/match', { method: 'POST', json: { names: wanted.slice(i, i + 300) } }));
       for (const d of read) {
-        if (d.error) continue;
-        const tries = [fromFile(d.file), fromLine(d.firstLine)].filter((n) => n.length >= 2);
+        if (d.error || d.skip) continue;
+        const tries = [...new Set(d.names)].filter((n) => n.length >= 2);
         // The same name exactly, from the file name or the document's first line; failing that, the closest suggestion.
         const exact = tries.map((n) => (hits[n] ?? []).find((p) => nameKey(p.name) === nameKey(n))).find(Boolean);
         // Otherwise suggest someone: a near name, or the one person with that surname who shares the first name
@@ -81,7 +94,12 @@ export function NotesImport() {
   const set = (key: string, patch: Partial<Doc>) => setDocs((all) => all && all.map((d) => (d.key === key ? { ...d, ...patch } : d)));
 
   const run = async () => {
-    const queue = (docs ?? []).filter((d) => d.include && canGo(d));
+    // Two sections for the same client (a second call, say) are joined into one set of notes, in document order.
+    const queue: Doc[] = [];
+    for (const d of (docs ?? []).filter((x) => x.include && canGo(x))) {
+      const first = queue.find((x) => x.target!.recordId === d.target!.recordId);
+      if (first) first.html += d.html; else queue.push({ ...d });
+    }
     const done: Outcome[] = [];
     for (const [i, d] of queue.entries()) {
       setBusy(`Importing ${i + 1} of ${queue.length}…`);
@@ -111,7 +129,7 @@ export function NotesImport() {
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
           <b>{busy || 'Drop your call notes here'}</b>
           <button type="button" className="btn" disabled={!!busy} onClick={() => picker.current?.click()}>or choose files</button>
-          <p className="imp-hint">Word documents (.docx), or the .zip Google Drive gives you when you download a folder. Each one is matched to a client by name, and you check the list before anything is saved.</p>
+          <p className="imp-hint">A Word document (.docx), several, or a .zip of them. One big document holding many clients’ notes is fine: it’s split at each client’s title line. You check the list before anything is saved.</p>
         </div>
         {error && <p className="imp-problem" role="alert">{error}</p>}
       </div>
@@ -136,15 +154,15 @@ export function NotesImport() {
     );
   }
 
-  const going = docs.filter((d) => d.include && canGo(d)).length;
+  const going = new Set(docs.filter((d) => d.include && canGo(d)).map((d) => d.target!.recordId)).size;
   const toCheck = docs.filter((d) => canGo(d) && !d.include).length;
-  const stuck = docs.length - going - toCheck;
+  const stuck = docs.filter((d) => !canGo(d) && !d.skip && !d.target?.hasNotes).length;
   return (
     <div className="imp">
       <section className="panel">
         <div className="imp-row">
           <span className="label">Check</span>
-          <b className="imp-file">{plural(docs.length, 'document')}</b>
+          <b className="imp-file">{plural(docs.length, 'set')} of notes found</b>
           <span className="imp-hint">{going} matched and ready{toCheck ? ` · ${toCheck} to check` : ''}{stuck ? ` · ${stuck} can’t go in yet` : ''}. Tick the ones to import. Nothing is saved until you press Import.</span>
           {toCheck > 0 && <button type="button" className="btn sm" disabled={!!busy} onClick={() => setDocs(docs.map((d) => (canGo(d) ? { ...d, include: true } : d)))}>Tick all {toCheck} to check</button>}
           <button type="button" className="btn" disabled={!!busy} onClick={() => setDocs(null)}>Use different files</button>
@@ -153,21 +171,24 @@ export function NotesImport() {
 
       <div className="tablewrap notes-check">
         <table>
-          <thead><tr><th style={{ width: 44 }}>Import</th><th>Document</th><th>Goes to</th><th>Status</th></tr></thead>
+          <thead><tr><th style={{ width: 44 }}>Import</th><th>Notes</th><th>Goes to</th><th>Status</th></tr></thead>
           <tbody>
             {docs.map((d) => {
               const ok = canGo(d);
+              const twin = ok && d.include && docs.some((x) => x !== d && x.include && canGo(x) && x.target!.recordId === d.target!.recordId);
               const state = d.error ? ['bad', d.error]
+                : d.skip ? ['plain', d.skip]
                 : !d.target ? ['bad', 'No client found by that name. Choose one.']
                 : !d.target.recordId ? ['bad', 'In Contacts, but not in the Pipeline. Add a lead for them first.']
                 : d.target.hasNotes ? ['plain', 'Already has notes. Left alone.']
-                : d.exact ? ['good', 'Ready'] : ['warn', 'Closest match. Check it’s the right person.'];
+                : !d.exact ? ['warn', 'Closest match. Check it’s the right person.']
+                : twin ? ['good', 'Ready. Joined with their other section.'] : ['good', 'Ready'];
               return (
                 <tr key={d.key} className={ok && d.include ? '' : 'dim'}>
                   <td><input type="checkbox" aria-label={`Import ${d.file}`} checked={ok && d.include} disabled={!ok || !!busy} onChange={(e) => set(d.key, { include: e.target.checked })} /></td>
                   <td><b>{d.file.replace(/\.docx$/i, '')}</b>{d.firstLine && <span className="sub">{d.firstLine}</span>}</td>
                   <td className="goes">
-                    {d.picking || (!d.target && !d.error) ? (
+                    {d.skip ? <span className="muted">–</span> : d.picking || (!d.target && !d.error) ? (
                       <PersonPicker value={null} onClear={() => {}} placeholder="Type the client’s name"
                         onPick={(_p, hit) => { const t = toTarget(hit); set(d.key, { target: t, exact: true, picking: false, include: !!t.recordId && !t.hasNotes }); }} />
                     ) : d.target ? (
