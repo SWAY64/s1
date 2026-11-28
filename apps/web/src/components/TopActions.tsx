@@ -72,6 +72,7 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
           </div>
         )}
       </div>
+      <span className="topsep" aria-hidden="true" />
       <div className="menubox" ref={me.box}>
         <button type="button" className="mebtn" aria-haspopup="menu" aria-expanded={me.open} aria-label={`Account: ${name}`} onClick={() => only(me)}>
           <span className="face">{photo ? <img src="/avatar.jpg" alt="" onError={() => setPhoto(false)} /> : <span className="ink">{initials}</span>}</span>
