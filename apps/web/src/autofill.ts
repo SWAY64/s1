@@ -164,12 +164,12 @@ function cardCompany(lines: string[], nameLine: number): string {
 
 // An agency or firm: capitalised words ending in a business word ("Harbour
 // Property Co", "Ray White Bondi Real Estate"), or a known agency brand.
-const BIZ_END = "Real Estate|Realty|Property(?: Co| Group)?|Properties|Estate Agents|Agents|Agency|Group|Partners|Finance|Financial|Legal|Lawyers|Law|Conveyancing|Accounting|Accountants|Advisory|Pty Ltd|Co";
+const BIZ_END = "Real Estate|Realty|Property(?: Co| Group)?|Properties|Estate Agents|Agents|Agency|Group|Partners|Finance|Financial|Legal|Lawyers|Law|Conveyancing|Accounting|Accountants|Advisory|Homes|Builders|Constructions?|Developments|Mortgages?|Brokers|Pty Ltd|Co";
 const BRANDS = /\b(Ray ?White|LJ ?Hooker|McGrath|Belle Property|Harcourts|Century 21|Raine (?:&|and) Horne|First National|PRD|Place Estate Agents|Coronis|Remax|RE\/MAX)(?:[ -–]+[A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?)?/;
 function companyFrom(text: string): string {
   const brand = text.match(BRANDS);
   if (brand) return brand[0].trim();
-  const m = text.match(new RegExp(`\\b((?:[A-Z][\\w&'’-]*\\s+){1,4}(?:${BIZ_END}))\\b`));
+  const m = text.match(new RegExp(`\\b((?:[A-Z][\\w&'’-]*[ \\t]+){1,4}(?:${BIZ_END}))\\b`));   // within one line
   return m ? m[1].replace(/^(Hi|Hey|From|At|With|The)\s+/, '').trim() : '';
 }
 

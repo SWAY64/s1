@@ -4,7 +4,7 @@ import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
 import { AutoFill, filledMsg, useGlow } from './AutoFill';
-import { DupeCheck, dupesFrom, type Match } from './DupeCheck';
+import { DupeCheck, dupesFrom, fillInto, type Match } from './DupeCheck';
 import { useState } from 'react';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
@@ -70,14 +70,15 @@ export function NewLead({ onClose }: { onClose: () => void }) {
   }
   // "Use them": fold the person just made into the one already in S1. The new lead moves with them.
   const useExisting = async (m: Match) => {
-    setDupes(null);
-    if (!ids) { d.setF({ ...f, existing: { id: m.id, name: m.name } }); return; }
     try {
-      await api(`/api/contacts/${m.id}/merge`, { method: 'POST', json: { from: ids.contactId } });
-      d.setIds({ ...ids, contactId: m.id, sent: { ...ids.sent, existing: { id: m.id, name: m.name } } });
-      d.setF({ ...f, existing: { id: m.id, name: m.name } });
-      refresh();
-    } catch { toast('Couldn’t switch to them. Try again.'); }
+      await fillInto(m, { firstName: f.firstName, lastName: f.lastName, mobile: f.mobile, email: f.email }, ids?.contactId);
+      const name = !m.why.includes('name') && f.firstName.trim() ? `${f.firstName} ${f.lastName}`.trim() : m.name;
+      setDupes(null);
+      if (ids) d.setIds({ ...ids, contactId: m.id, sent: { ...ids.sent, existing: { id: m.id, name } } });
+      d.setF({ ...f, existing: { id: m.id, name } });      // not saved yet: the lead is made for them on the next save
+      refresh(); qc.invalidateQueries({ queryKey: ['contact', m.id] }); qc.invalidateQueries({ queryKey: ['dupe-ids'] });
+      toast(`Merged into ${name}`);
+    } catch { toast('Couldn’t merge. Try again.'); }
   };
 
   // Auto-Fill only fills empty fields; the note gets only what the message adds.
@@ -115,7 +116,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
             <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
             <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
           </div>
-          {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} useLabel="Use" onUse={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
+          {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
           {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
             <div className="already"><span className="label">Already in S1?</span>
               {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => d.setF({ ...f, existing: { id: p.id, name: p.name } })}><b>{p.name}</b><span>{[...p.badges, p.business].filter(Boolean).join(' · ')}</span><em>Use</em></button>)}

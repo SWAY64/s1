@@ -3,7 +3,8 @@ import { api, ApiError, type SearchHit } from '../api';
 import { useDebounced } from './PersonPicker';
 import { CreatePanel } from './CreatePanel';
 import { AutoFill, filledMsg, useGlow } from './AutoFill';
-import { DupeCheck, dupesFrom, type Match } from './DupeCheck';
+import { DupeCheck, dupesFrom, fillInto, type Match } from './DupeCheck';
+import { toast } from '../toast';
 import { useState } from 'react';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
@@ -68,7 +69,12 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
 
   // "Use them": anything already saved here is folded into the existing person, then they open.
   const useExisting = async (m: Match) => {
-    if (ids) { try { await api(`/api/contacts/${m.id}/merge`, { method: 'POST', json: { from: ids.id } }); } catch { return; } }
+    try {
+      await fillInto(m, company ? { firstName: f.business, mobile: f.mobile, email: f.email, business: f.business, category: f.category }
+        : { firstName: f.firstName, lastName: f.lastName, mobile: f.mobile, email: f.email, business: f.business, category: f.category }, ids?.id);
+      if (f.badge && !m.badges.includes(f.badge)) await api(`/api/contacts/${m.id}/badges`, { method: 'POST', json: { add: [f.badge], remove: [] } });
+      toast(`Merged into ${m.why.includes('name') ? m.name : (company ? f.business : `${f.firstName} ${f.lastName}`).trim()}`);
+    } catch { toast('Couldn’t merge. Try again.'); return; }
     for (const k of ['contacts', 'search', 'contact', 'dupe-ids']) qc.invalidateQueries({ queryKey: [k] });
     d.clear(); onClose(); openContact(m.id);
   };
@@ -86,7 +92,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
           <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
         </div>
       )}
-      {dupes && <DupeCheck matches={dupes} saved={!!ids} useLabel={ids ? 'Use them' : 'Open'} onUse={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
+      {dupes && <DupeCheck matches={dupes} saved={!!ids} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
       {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
         <div className="already"><span className="label">Already in S1?</span>
           {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => { d.clear(); onClose(); openContact(p.id); }}><b>{p.name}</b><span>{[...p.badges, p.business].filter(Boolean).join(' · ')}</span><em>Open</em></button>)}
