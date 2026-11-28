@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 export type AddKind = 'lead' | 'contact' | 'company' | 'note';
 
 const I = ({ children }: { children: React.ReactNode }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
-const ADD: { kind: AddKind | 'task'; label: string; hint: string; icon: React.ReactNode }[] = [
-  { kind: 'lead', label: 'Lead', hint: 'A new enquiry', icon: <I><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></I> },
-  { kind: 'note', label: 'Call / Note', hint: 'On a client', icon: <I><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></I> },
-  { kind: 'contact', label: 'Contact', hint: 'A person', icon: <I><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></I> },
-  { kind: 'company', label: 'Company', hint: 'A business', icon: <I><path d="M4 20V6l8-3v17M12 9l8 2v9M3 20h18M8 9v.01M8 13v.01M8 17v.01M16 14v.01M16 17v.01" /></I> },
-  { kind: 'task', label: 'Task', hint: 'Coming later', icon: <I><path d="m5 12 4.5 4.5L19 7" /></I> },
+const ADD: { kind: AddKind | 'task'; label: string; icon: React.ReactNode }[] = [
+  { kind: 'lead', label: 'Lead', icon: <I><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></I> },
+  { kind: 'note', label: 'Call / Note', icon: <I><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></I> },
+  { kind: 'contact', label: 'Contact', icon: <I><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></I> },
+  { kind: 'company', label: 'Company', icon: <I><path d="M4 20V6l8-3v17M12 9l8 2v9M3 20h18M8 9v.01M8 13v.01M8 17v.01M16 14v.01M16 17v.01" /></I> },
+  { kind: 'task', label: 'Task', icon: <I><path d="m5 12 4.5 4.5L19 7" /></I> },
 ];
 
 // A button that opens a small menu under it. Arrow keys move, Enter picks, Esc closes.
@@ -45,15 +45,14 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
   return (
     <div className="topacts">
       <div className="menubox" ref={add.box}>
-        <button type="button" className="addbtn" aria-haspopup="menu" aria-expanded={add.open} aria-label="Add" title="Add" onClick={() => only(add)}>
+        <button type="button" className="addbtn" aria-haspopup="menu" aria-expanded={add.open} aria-label="Create new" title="Create new" onClick={() => only(add)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
         {add.open && (
-          <div className="menu" role="menu" aria-label="Add">
-            <div className="menu-h label">Add</div>
+          <div className="menu" role="menu" aria-label="Create new">
             {ADD.map((a) => (
-              <button key={a.kind} type="button" role="menuitem" disabled={a.kind === 'task'} onClick={() => { add.setOpen(false); if (a.kind !== 'task') onAdd(a.kind); }}>
-                {a.icon}<b>{a.label}</b><span>{a.hint}</span>
+              <button key={a.kind} type="button" role="menuitem" disabled={a.kind === 'task'} title={a.kind === 'task' ? 'Coming later' : undefined} onClick={() => { add.setOpen(false); if (a.kind !== 'task') onAdd(a.kind); }}>
+                {a.icon}<b>{a.label}</b>
               </button>
             ))}
           </div>
