@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { PersonPicker, useDebounced, type Picked } from './PersonPicker';
@@ -55,13 +56,18 @@ export function NewLead({ onClose }: { onClose: () => void }) {
     return 'saved';
   });
 
-  // Auto-Fill only fills empty fields, and keeps the whole message in the note.
+  // Auto-Fill only fills empty fields; the note gets only what the message adds.
+  // The fields it filled glow for a moment, so you can see what changed.
+  const [glow, setGlow] = useState<Set<string>>(new Set());
+  const glowT = useRef(0);
+  const g = (k: string) => (glow.has(k) ? 'glow' : undefined);
   const autoFill = (x: Found) => {
-    const next = { ...f }, got: string[] = [];
+    const next = { ...f }, got: string[] = [], keys: string[] = [];
     if (!f.existing) for (const [k, label] of [['firstName', 'first name'], ['lastName', 'last name'], ['mobile', 'mobile'], ['email', 'email']] as const)
-      if (x[k] && !f[k].trim()) { next[k] = x[k]; got.push(label); }
-    if (x.note) { next.note = f.note.trim() ? `${f.note.trim()}\n\n${x.note}` : x.note; got.push('the note'); }
+      if (x[k] && !f[k].trim()) { next[k] = x[k]; got.push(label); keys.push(k); }
+    if (x.note) { next.note = f.note.trim() ? `${f.note.trim()}\n\n${x.note}` : x.note; got.push('the note'); keys.push('note'); }
     d.setF(next);
+    setGlow(new Set(keys)); clearTimeout(glowT.current); glowT.current = window.setTimeout(() => setGlow(new Set()), 1800);
     return got.length ? `Filled ${got.length > 1 ? got.slice(0, -1).join(', ') + ' and ' + got.at(-1) : got[0]}. Check them over.` : 'Nothing new to fill in.';
   };
 
@@ -74,8 +80,8 @@ export function NewLead({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <div className="two">
-            <label className="field"><span>First name</span><input autoFocus value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
-            <label className="field"><span>Last name</span><input value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
+            <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
+            <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
           </div>
           {!ids && !!same.data?.length && (
             <div className="already"><span className="label">Already in S1?</span>
@@ -83,8 +89,8 @@ export function NewLead({ onClose }: { onClose: () => void }) {
             </div>
           )}
           <div className="two">
-            <label className="field"><span>Mobile</span><input type="tel" value={f.mobile} onChange={set('mobile')} maxLength={30} autoComplete="off" /></label>
-            <label className="field"><span>Email</span><input inputMode="email" value={f.email} onChange={set('email')} maxLength={200} autoComplete="off" /></label>
+            <label className="field"><span>Mobile</span><input type="tel" className={g('mobile')} value={f.mobile} onChange={set('mobile')} maxLength={30} autoComplete="off" /></label>
+            <label className="field"><span>Email</span><input inputMode="email" className={g('email')} value={f.email} onChange={set('email')} maxLength={200} autoComplete="off" /></label>
           </div>
         </>
       )}
@@ -94,7 +100,7 @@ export function NewLead({ onClose }: { onClose: () => void }) {
         </div>
         <label className="field"><span>Source</span><input value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
       </div>
-      <label className="field"><span>Note</span><textarea rows={4} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
+      <label className="field"><span>Note</span><textarea rows={4} className={g('note')} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
     </CreatePanel>
   );
 }
