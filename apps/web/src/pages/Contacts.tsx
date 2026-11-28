@@ -1,14 +1,14 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact } from '../api';
 import { openContact } from '../sheet';
+import { usePlace } from '../place';
 
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'];
 const place = (c: Contact) => [c.suburb, c.state].filter(Boolean).join(', ') || c.location || '';
 
 // Everyone is a contact; badges say what they are. Click a row to open the person.
 export function Contacts() {
-  const [badge, setBadge] = useState<string | null>(null);
+  const [badge, setBadge] = usePlace<string | null>('s1.contacts.badge', null);
   const q = useQuery({ queryKey: ['contacts', badge], queryFn: () => api<Contact[]>(`/api/contacts${badge ? `?badge=${badge}` : ''}`) });
   return (
     <div className="contacts">

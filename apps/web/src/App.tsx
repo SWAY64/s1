@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useViewScroll } from './place';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from './api';
 import { Pipeline } from './pages/Pipeline';
@@ -65,6 +66,9 @@ export function App() {
   const signinError = new URLSearchParams(location.search).get('signin');
   const [adding, setAdding] = useState<AddKind | null>(null);
   const [chat, setChat] = useState(false);
+  const view = useRef<HTMLElement>(null);
+  // Each page's scroll is kept and put back when you return (Pipeline keeps its own two panes).
+  useViewScroll(view, route.page === 'record' || route.page === 'call' || route.page === 'workshop' ? `${route.page}/${route.id}` : route.page);
   const onClient = route.page === 'record' || route.page === 'call' || route.page === 'workshop';
   const [railOpen, toggleRail] = useRail();
 
@@ -119,7 +123,7 @@ export function App() {
         </nav>
       </aside>
       <div className="main">
-        <main className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : '')}>
+        <main ref={view} className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>

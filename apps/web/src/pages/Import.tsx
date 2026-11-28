@@ -5,6 +5,7 @@ import { go } from '../router';
 import { NotesImport } from './NotesImport';
 import { Backup } from './Backup';
 import { useRoute } from '../router';
+import { usePlace } from '../place';
 
 // Import: drop a spreadsheet file, check what S1 found, then import it.
 // The file is read in the browser and sent only to S1's own server. One file
@@ -29,12 +30,13 @@ const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString
 // Import has two parts: a spreadsheet of people and loans, and a batch of call-note documents.
 export function ImportPage() {
   const route = useRoute();            // #/import/backup opens the Backup tab (where Google returns you after its check)
-  const [what, setWhat] = useState<'sheet' | 'notes' | 'backup'>(route.id === 'backup' ? 'backup' : 'sheet');
+  const [kept, setWhat] = usePlace<'sheet' | 'notes' | 'backup'>('s1.import.tab', 'sheet');
+  const what = route.id === 'backup' ? 'backup' : kept;
   return (
     <div className="imp-hub">
       <div className="filters" role="group" aria-label="What to import">
-        <button type="button" className="seg" aria-pressed={what === 'sheet'} onClick={() => setWhat('sheet')}>Spreadsheet</button>
-        <button type="button" className="seg" aria-pressed={what === 'notes'} onClick={() => setWhat('notes')}>Call notes</button>
+        <button type="button" className="seg" aria-pressed={what === 'sheet'} onClick={() => { setWhat('sheet'); if (route.id) go('import'); }}>Spreadsheet</button>
+        <button type="button" className="seg" aria-pressed={what === 'notes'} onClick={() => { setWhat('notes'); if (route.id) go('import'); }}>Call notes</button>
         <button type="button" className="seg" aria-pressed={what === 'backup'} onClick={() => setWhat('backup')}>Backup</button>
       </div>
       {what === 'sheet' ? <SheetImport /> : what === 'notes' ? <NotesImport /> : <Backup />}

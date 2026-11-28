@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Group } from '../api';
 import { openContact } from '../sheet';
+import { usePlace } from '../place';
 import { go } from '../router';
 
 // Reports: the month-by-month sheet. Financial year July to June; each
@@ -37,9 +38,11 @@ const ROWS: { label: string; sec: 'pipe' | 'lodge' | 'settle'; first?: boolean; 
 ];
 
 export function Reports() {
-  const [fy, setFy] = useState<number | null>(null);
+  const [fy, setFy] = usePlace<number | null>('s1.reports.fy', null);
   const q = useQuery({ queryKey: ['report', fy], queryFn: () => api<Report>(`/api/pipeline/report${fy ? `?fy=${fy}` : ''}`) });
-  const [open, setOpen] = useState<Set<number> | null>(null);   // which quarters show their months
+  const [openList, setOpenList] = usePlace<number[] | null>('s1.reports.quarters', null);   // which quarters show their months
+  const open = openList ? new Set(openList) : null;
+  const setOpen = (q: Set<number> | null) => setOpenList(q ? [...q] : null);
   const [drill, setDrill] = useState<Drill | null>(null);
   const r = q.data;
   if (!r) return q.isError ? <p className="empty">Couldn’t load the report. Refresh to try again.</p> : null;
