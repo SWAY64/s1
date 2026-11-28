@@ -98,15 +98,18 @@ describe('pipeline', () => {
   });
 
   it('a status change is dated and audited; an unknown status is refused', async () => {
-    const rows = (await app.inject({ url: '/api/pipeline?grp=Lead&status=TBC', headers: { cookie } })).json() as any[];
-    const id = rows[0].id;
+    // Its own lead, so it doesn't depend on (or change) the workshop data.
+    const made = (await app.inject({ method: 'POST', url: '/api/pipeline/leads', headers: { cookie, origin: WEB }, payload: { firstName: 'Tqstatus', lastName: 'Check' } })).json();
+    const id = made.id;
     const bad = await app.inject({ method: 'PATCH', url: `/api/pipeline/${id}/status`, headers: { cookie, origin: WEB }, payload: { grp: 'Lead', status: 'Nope' } });
     expect(bad.statusCode).toBe(400);
     const ok = await app.inject({ method: 'PATCH', url: `/api/pipeline/${id}/status`, headers: { cookie, origin: WEB }, payload: { grp: 'Lead', status: 'Connected' } });
     expect(ok.statusCode).toBe(200);
     const audit = await as(env.DATABASE_URL_CORE, null, "select count(*)::int n from core.audit_log where entity_id = $1 and action = 'status_change'", [id]);
     expect(audit.rows[0].n).toBeGreaterThan(0);
-    await app.inject({ method: 'PATCH', url: `/api/pipeline/${id}/status`, headers: { cookie, origin: WEB }, payload: { grp: 'Lead', status: 'TBC' } });
+    const uid = (await app.inject({ url: '/api/auth/me', headers: { cookie } })).json().id;
+    await as(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record where id = $1', [id]);
+    await as(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact where id = $1', [made.contactId]);
   });
 });
 

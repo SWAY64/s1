@@ -87,6 +87,22 @@ export async function registerContactDetail(app: FastifyInstance) {
     return rows ?? reply.code(404).send({ error: 'not_found' });
   });
 
+  // Add or remove badges (Referrer, Service, Network...). Lead, Deal and Client follow the pipeline.
+  app.post('/api/contacts/:id/badges', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const kinds = z.enum(['Referrer', 'Service', 'Network']);
+    const b = z.object({ add: z.array(kinds).max(3).default([]), remove: z.array(kinds).max(3).default([]) }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return false;
+      for (const k of b.remove) await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge = ${k}`);
+      for (const k of b.add) await tx.execute(sql`insert into contacts.badge (contact_id, badge) values (${id}, ${k}) on conflict do nothing`);
+      await audit(tx, { userId: uid, module: 'contacts', action: 'badges', entity: 'contact', entityId: id, detail: { add: b.add, remove: b.remove }, ip: req.ip });
+      return true;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
   // Link this contact to another person (for example a co-applicant). The
   // other person is either someone already in Contacts (toId) or new, in
   // which case they are added and linked in one go.

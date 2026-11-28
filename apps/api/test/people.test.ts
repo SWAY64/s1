@@ -143,6 +143,25 @@ describe('search', () => {
 });
 
 describe('the contact itself', () => {
+  it('adds and removes badges, only the kinds that are set by hand', async () => {
+    expect((await req('POST', `/api/contacts/${referrer}/badges`, { add: ['Service', 'Network'] })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${referrer}`)).json().badges).toEqual(['Network', 'Referrer', 'Service']);
+    expect((await req('POST', `/api/contacts/${referrer}/badges`, { remove: ['Service', 'Network'] })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${referrer}`)).json().badges).toEqual(['Referrer']);
+    expect((await req('POST', `/api/contacts/${referrer}/badges`, { add: ['Client'] })).statusCode).toBe(400);
+    expect((await req('POST', `/api/contacts/${referrer}/badges`, { add: ['Service'] }, otherCookie)).statusCode).toBe(404);
+  });
+
+  it('a note can be edited after it is added', async () => {
+    const rec = (await req('GET', `/api/pipeline?referrer=${referrer}`)).json()[0].id;
+    const n = (await req('POST', `/api/pipeline/${rec}/activity`, { body: 'Rang' })).json();
+    expect((await req('PATCH', `/api/pipeline/${rec}/activity/${n.id}`, { body: 'Rang back, payslips Friday' })).statusCode).toBe(200);
+    const act = (await req('GET', `/api/pipeline/${rec}/activity`)).json();
+    expect(act.find((x: any) => x.id === n.id).body).toBe('Rang back, payslips Friday');
+    expect((await req('PATCH', `/api/pipeline/${rec}/activity/${n.id}`, { body: '' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/pipeline/${rec}/activity/${n.id}`, { body: 'x' }, otherCookie)).statusCode).toBe(404);
+  });
+
   it('saves the extra details, one field at a time', async () => {
     for (const patch of [{ phone: '02 9000 0000' }, { suburb: 'Manly' }, { state: 'NSW' }, { industry: 'Real estate' }, { status: 'Active' }, { notes: 'Prefers a text first' }, { inEffi: true }]) {
       expect((await req('PATCH', `/api/contacts/${referrer}`, patch)).statusCode).toBe(200);

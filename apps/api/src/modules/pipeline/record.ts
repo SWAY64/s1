@@ -134,6 +134,20 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     return note ? reply.code(201).send(note) : reply.code(404).send({ error: 'not_found' });
   });
 
+  // Edit a note (the Call / Note panel saves as you type).
+  app.patch('/api/pipeline/:id/activity/:noteId', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const { body } = z.object({ body: z.string().trim().min(1).max(4000) }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update pipeline.note set body = ${body} where id = ${noteId} and record_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'edit_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
   // Undo for a note just added.
   app.delete('/api/pipeline/:id/activity/:noteId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);

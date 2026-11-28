@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { hasDraft } from '../draft';
 
 // The buttons at the right of the top row: Add (+) and the account.
 export type AddKind = 'lead' | 'contact' | 'company' | 'note';
@@ -52,7 +53,7 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
           <div className="menu" role="menu" aria-label="Create new">
             {ADD.map((a) => (
               <button key={a.kind} type="button" role="menuitem" disabled={a.kind === 'task'} title={a.kind === 'task' ? 'Coming later' : undefined} onClick={() => { add.setOpen(false); if (a.kind !== 'task') onAdd(a.kind); }}>
-                {a.icon}<b>{a.label}</b>
+                {a.icon}<b>{a.label}</b>{a.kind !== 'task' && hasDraft(a.kind) && <span className="drafttag">Draft</span>}
               </button>
             ))}
           </div>
