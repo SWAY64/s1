@@ -11,6 +11,9 @@ import { Reports } from './pages/Reports';
 import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
 import { ContactSheet } from './components/ContactSheet';
+import { TopActions, type AddKind } from './components/TopActions';
+import { NewContact } from './components/NewContact';
+import { NewNote } from './components/NewNote';
 import { useRoute, go } from './router';
 
 const NAV = [
@@ -27,7 +30,6 @@ const ICON: Record<string, React.ReactNode> = {
   reports: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   import: <><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
 };
-const initials = (n: string) => n.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 // The left panel folds to icons only. The choice is remembered on this device;
 // a narrow window starts folded. ⌘\ toggles it.
@@ -60,7 +62,8 @@ export function App() {
   const route = useRoute();
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
-  const [newLead, setNewLead] = useState(false);
+  const [adding, setAdding] = useState<AddKind | null>(null);
+  const onClient = route.page === 'record' || route.page === 'call' || route.page === 'workshop';
   const [railOpen, toggleRail] = useRail();
 
   if (me.isLoading) return null;
@@ -89,42 +92,39 @@ export function App() {
 
   return (
     <div className={'app' + (railOpen ? '' : ' collapsed')}>
+      {/* The top row is its own bar across the whole window: brand, search, actions. It never changes. */}
+      <header className="topbar">
+        <div className="brand">
+          <div className="logo"><img src="/logo.png" alt="" /></div>
+          <div className="bt"><b>S1</b><small>Way Group</small></div>
+        </div>
+        <Search />
+        <TopActions name={me.data?.name ?? ''} email={me.data?.email ?? ''} onAdd={setAdding}
+          onSignOut={async () => { await api('/api/auth/logout', { method: 'POST' }); qc.clear(); location.href = '/'; }} />
+      </header>
       {/* Sits on the panel's edge at a fixed height, so it never moves up or down when the panel folds. */}
       <button type="button" className="railtog" aria-expanded={railOpen} aria-label={railOpen ? 'Fold the menu' : 'Open the menu'} title={railOpen ? 'Fold the menu (⌘\\)' : 'Open the menu (⌘\\)'} onClick={toggleRail}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
       </button>
       <aside className="rail" aria-label="Main">
-        <div className="brand">
-          <div className="logo"><img src="/logo.png" alt="" /></div>
-          <div className="bt"><b>S1</b><small>Way Group</small></div>
-        </div>
         <nav className="nav">
           {NAV.map(([r, label]) => (
-            <button key={r} aria-current={route.page === r || (r === 'pipeline' && (route.page === 'record' || route.page === 'call' || route.page === 'workshop')) ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
+            <button key={r} aria-current={route.page === r || (r === 'pipeline' && onClient) ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[r]}</svg>
               <span className="lbl">{label}</span>
             </button>
           ))}
         </nav>
-        <div className="rail-foot">
-          <div className="me" title={railOpen ? undefined : me.data?.name}><span className="ink">{initials(me.data?.name ?? '')}</span></div>
-          <div className="who">
-            <div>{me.data?.name}</div>
-            <button className="linkbtn" tabIndex={railOpen ? 0 : -1} onClick={async () => { await api('/api/auth/logout', { method: 'POST' }); qc.clear(); location.href = '/'; }}>Sign out</button>
-          </div>
-        </div>
       </aside>
       <div className="main">
-        <header className="topbar">
-          <Search />
-          <button type="button" className="btn primary" onClick={() => setNewLead(true)}>+ New lead</button>
-        </header>
         <main className={'view' + (route.page === 'record' ? ' flush' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />
-      {newLead && <NewLead onClose={() => setNewLead(false)} />}
+      {adding === 'lead' && <NewLead onClose={() => setAdding(null)} />}
+      {(adding === 'contact' || adding === 'company') && <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />}
+      {adding === 'note' && <NewNote recordId={onClient ? route.id : undefined} onClose={() => setAdding(null)} />}
     </div>
   );
 }
