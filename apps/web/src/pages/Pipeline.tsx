@@ -37,7 +37,7 @@ export function Pipeline({ group }: { group?: string }) {
   // On All, each stage can be folded away. Remembered on this device.
   const [shut, setShut] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('s1.pipe.shut') ?? '[]')); } catch { return new Set(); } });
   const fold = (k: string) => setShut((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem('s1.pipe.shut', JSON.stringify([...n])); } catch { /* fine */ } return n; });
-  const label = all ? 'All' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
+  const label = all ? 'All Stages' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
   const current = groups.data?.find((g) => g.key === sel.grp);
   const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
   const shown = rows.data?.length ?? 0;
@@ -48,7 +48,7 @@ export function Pipeline({ group }: { group?: string }) {
       <header className="pcard-h">
         <GroupMenu label={label} groups={groups.data ?? []} total={total} current={sel.grp} onPick={(grp) => setSel({ grp, status: null })} />
       </header>
-      <div className="pipe">
+      <div className={'pipe' + (all ? ' allv' : '')}>
         {/* The statuses of the chosen group, in their own card. On "All", the groups themselves. */}
         <nav className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
           {all ? (
@@ -56,12 +56,11 @@ export function Pipeline({ group }: { group?: string }) {
               <button className="all" aria-current onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
               {groups.data?.map((g) => (
                 <div key={g.key} className="stgroup">
-                  <div className="grp-row">
-                    <button className="fold" aria-expanded={!shut.has(g.key)} aria-label={`${shut.has(g.key) ? 'Show' : 'Hide'} ${g.label} statuses`} onClick={() => fold(g.key)}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                    </button>
-                    <button className="grp" onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button>
-                  </div>
+                  {/* The heading only opens and closes its statuses. To show one stage on its own, use the title's dropdown. */}
+                  <button className="grp" aria-expanded={!shut.has(g.key)} onClick={() => fold(g.key)}>
+                    <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    {g.label}<span className="n num">{groupN(g) || ''}</span>
+                  </button>
                   {!shut.has(g.key) && <ul>{g.statuses.map((st) => (
                     <li key={st.name}>
                       <button className={st.n ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: st.name })}>
@@ -129,7 +128,7 @@ function GroupMenu({ label, groups, total, current, onPick }: { label: string; g
     return () => { removeEventListener('mousedown', away); removeEventListener('keydown', key); };
   }, [open]);
   const pick = (grp: string | null) => { setOpen(false); onPick(grp); };
-  const items: [string | null, string, number][] = [[null, 'All', total], ...groups.map((g): [string, string, number] => [g.key, g.label, g.statuses.reduce((a, s) => a + s.n, 0)])];
+  const items: [string | null, string, number][] = [[null, 'All Stages', total], ...groups.map((g): [string, string, number] => [g.key, g.label, g.statuses.reduce((a, s) => a + s.n, 0)])];
   return (
     <div className="gmenu" ref={box}>
       <button type="button" className="gmenu-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>

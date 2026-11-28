@@ -130,7 +130,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .menu [role="menuitemradio"][aria-checked="true"] { background: var(--mist); }
 .menu [role="menuitemradio"][aria-checked="true"] b { font-weight: 600; }
 /* The stage list and the records scroll separately, each with its own scrollbar. */
-.pipe { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 14px; align-items: stretch; padding: 0 16px; flex: 1; min-height: 0; }
+.pipe { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 14px; align-items: stretch; padding: 0 16px; flex: 1; min-height: 0; }
 .pipe .tablewrap { min-height: 0; align-self: start; max-height: 100%; }
 .pipe .tablewrap thead th { position: sticky; top: 0; z-index: 2; background: var(--raised); }
 .stcard { min-height: 0; overflow-y: auto; align-self: start; max-height: 100%; display: flex; flex-direction: column; gap: 1px; padding: 8px; font-size: 13px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; }
@@ -141,18 +141,19 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .stcard .n { margin-left: auto; font-size: 12px; color: var(--muted); }
 .stcard .zero { color: var(--muted); }
 .stcard .all { font-weight: 600; color: var(--ink); margin-bottom: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); border-radius: 7px 7px 0 0; }
-.stcard .stgroup { padding-top: 10px; }
-.stcard .stgroup + .stgroup { margin-top: 10px; border-top: 1px solid var(--line-soft); }
-.stcard .grp-row { display: flex; align-items: center; margin-bottom: 4px; }
-.stcard .fold { width: 22px; flex: none; padding: 6px 0; justify-content: center; color: var(--muted); }
-.stcard .fold svg { width: 14px; height: 14px; transition: transform .15s; }
-.stcard .fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
-.stcard .grp { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding-left: 4px; }
-.stcard .stgroup ul { padding-left: 4px; }
+/* On All Stages, each stage is its own small container inside the list. */
+.stcard .stgroup { margin-top: 8px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.stcard .grp { gap: 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 7px 8px; }
+.stcard .grp:hover { color: var(--ink); }
+.stcard .grp .chev { width: 14px; height: 14px; flex: none; margin-left: -2px; transition: transform .15s; }
+.stcard .grp[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.stcard .stgroup ul { padding: 0 0 2px; }
 .stcard li button { white-space: nowrap; }
-.stcard { scrollbar-width: thin; }
+/* Never a sideways scroll, and a fixed width: wide enough for the longest status name. */
+.stcard { scrollbar-width: thin; overflow-x: hidden; scrollbar-gutter: stable; }
 .pipe .tablewrap th, .pipe .tablewrap td { padding-left: 10px; padding-right: 10px; }
 .pipe .tablewrap td.wrap { white-space: normal; min-width: 92px; }
+.pipe.allv .tablewrap th, .pipe.allv .tablewrap td { padding-left: 8px; padding-right: 8px; }   /* All Stages has the wider split pill */
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 
 .tablewrap { border: 1px solid var(--line); border-radius: var(--r-md); overflow: auto; background: var(--raised); }
