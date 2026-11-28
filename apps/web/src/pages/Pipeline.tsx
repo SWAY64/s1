@@ -49,9 +49,21 @@ export function Pipeline({ group }: { group?: string }) {
         {/* The statuses of the chosen group, in their own card. On "All", the groups themselves. */}
         <nav className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
           {all ? (
-            <ul>{groups.data?.map((g) => (
-              <li key={g.key}><button className={groupN(g) ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button></li>
-            ))}</ul>
+            <>
+              <button className="all" aria-current onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
+              {groups.data?.map((g) => (
+                <div key={g.key} className="stgroup">
+                  <button className="grp" onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button>
+                  <ul>{g.statuses.map((st) => (
+                    <li key={st.name}>
+                      <button className={st.n ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: st.name })}>
+                        <i className="dot" style={{ background: st.colour }} />{st.name}<span className="n num">{st.n || ''}</span>
+                      </button>
+                    </li>))}
+                  </ul>
+                </div>
+              ))}
+            </>
           ) : (
             <>
               <button className="all" aria-current={!sel.status} onClick={() => setSel({ grp: sel.grp, status: null })}>All {noun}<span className="n num">{current ? groupN(current) : ''}</span></button>
