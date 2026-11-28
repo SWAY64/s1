@@ -37,7 +37,7 @@ export function Search() {
 
   return (
     <div className="searchbox">
-      <input ref={input} className="search" placeholder="Search clients and contacts" aria-label="Search clients and contacts" autoComplete="off" spellCheck={false}
+      <input ref={input} className={'search' + (q ? ' has' : '')} placeholder="Search clients and contacts" aria-label="Search clients and contacts" autoComplete="off" spellCheck={false}
         role="combobox" aria-expanded={show} aria-controls="search-results" aria-activedescendant={show && items[sel] ? 'sr-' + items[sel].key : undefined}
         value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
@@ -46,6 +46,13 @@ export function Search() {
           if (e.key === 'Enter' && show && items[sel]) { e.preventDefault(); choose(items[sel]); }
           if (e.key === 'Escape') { setOpen(false); input.current?.blur(); }
         }} />
+      {/* With anything typed, the magnifying glass becomes a clear button. */}
+      {q && (
+        <button type="button" className="searchclear" aria-label="Clear search" title="Clear"
+          onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(''); setDq(''); setSel(0); input.current?.focus(); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+        </button>
+      )}
       {show && (
         <ul id="search-results" className="results" role="listbox" aria-label="Search results">
           {items.map((i, k) => (
