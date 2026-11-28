@@ -50,7 +50,7 @@ export function Search() {
       {q && (
         <button type="button" className="searchclear" aria-label="Clear search" title="Clear"
           onMouseDown={(e) => e.preventDefault()} onClick={() => { setQ(''); setDq(''); setSel(0); input.current?.focus(); }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       )}
       {show && (
