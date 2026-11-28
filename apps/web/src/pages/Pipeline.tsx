@@ -34,6 +34,9 @@ export function Pipeline({ group }: { group?: string }) {
     }
   };
 
+  // On All, each stage can be folded away. Remembered on this device.
+  const [shut, setShut] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('s1.pipe.shut') ?? '[]')); } catch { return new Set(); } });
+  const fold = (k: string) => setShut((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem('s1.pipe.shut', JSON.stringify([...n])); } catch { /* fine */ } return n; });
   const label = all ? 'All' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
   const current = groups.data?.find((g) => g.key === sel.grp);
   const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
@@ -53,14 +56,19 @@ export function Pipeline({ group }: { group?: string }) {
               <button className="all" aria-current onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
               {groups.data?.map((g) => (
                 <div key={g.key} className="stgroup">
-                  <button className="grp" onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button>
-                  <ul>{g.statuses.map((st) => (
+                  <div className="grp-row">
+                    <button className="fold" aria-expanded={!shut.has(g.key)} aria-label={`${shut.has(g.key) ? 'Show' : 'Hide'} ${g.label} statuses`} onClick={() => fold(g.key)}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                    <button className="grp" onClick={() => setSel({ grp: g.key, status: null })}>{g.label}<span className="n num">{groupN(g) || ''}</span></button>
+                  </div>
+                  {!shut.has(g.key) && <ul>{g.statuses.map((st) => (
                     <li key={st.name}>
                       <button className={st.n ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: st.name })}>
                         <i className="dot" style={{ background: st.colour }} />{st.name}<span className="n num">{st.n || ''}</span>
                       </button>
                     </li>))}
-                  </ul>
+                  </ul>}
                 </div>
               ))}
             </>
