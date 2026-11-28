@@ -13,7 +13,10 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numer
 // Where you were, so coming back to Pipeline from another module lands you in
 // the same place: the stage and status, and how far each side was scrolled.
 // Kept for this browser tab (sessionStorage).
-type Place = { grp: string | null; status: string | null; list: number; table: number };
+// grp: the stage being shown (null = All Stages). sg: on All Stages, the stage of the chosen status
+// (status names repeat across stages, e.g. On Hold).
+type View = { grp: string | null; status: string | null; sg?: string | null };
+type Place = View & { list: number; table: number };
 const PLACE = 's1.pipe.place';
 const readPlace = (): Place | null => { try { return JSON.parse(sessionStorage.getItem(PLACE) ?? 'null'); } catch { return null; } };
 const savePlace = (p: Place) => { try { sessionStorage.setItem(PLACE, JSON.stringify(p)); } catch { /* fine */ } };
@@ -21,15 +24,15 @@ const savePlace = (p: Place) => { try { sessionStorage.setItem(PLACE, JSON.strin
 // `group` opens the list on that stage (used after an import: #/pipeline/Lead).
 export function Pipeline({ group }: { group?: string }) {
   const [start] = useState(() => (group ? null : readPlace()));
-  const [sel, setSelRaw] = useState<{ grp: string | null; status: string | null }>(() => (start ? { grp: start.grp, status: start.status } : { grp: group || 'Deal', status: null }));
+  const [sel, setSelRaw] = useState<View>(() => (start ? { grp: start.grp, status: start.status, sg: start.sg ?? null } : { grp: group || 'Deal', status: null }));
   const listRef = useRef<HTMLElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const pending = useRef(start ? { list: start.list, table: start.table } : null);   // scroll to put back once the rows are in
   // Choosing another stage or status starts both sides at the top.
-  const setSel = (next: { grp: string | null; status: string | null }) => { setSelRaw(next); if (tableRef.current) tableRef.current.scrollTop = 0; };
+  const setSel = (next: View) => { setSelRaw(next); if (tableRef.current) tableRef.current.scrollTop = 0; };
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const qs = new URLSearchParams();
-  if (sel.grp) qs.set('grp', sel.grp);
+  if (sel.grp ?? sel.sg) qs.set('grp', (sel.grp ?? sel.sg)!);
   if (sel.status) qs.set('status', sel.status);
   const rows = useQuery({ queryKey: ['pipeline', sel], queryFn: () => api<Rec[]>(`/api/pipeline?${qs}`) });
   const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n, 0), 0) ?? 0;
@@ -58,7 +61,7 @@ export function Pipeline({ group }: { group?: string }) {
     if (!pending.current) scroll.current = { list: listRef.current?.scrollTop ?? scroll.current.list, table: tableRef.current?.scrollTop ?? scroll.current.table };
     savePlace({ ...sel, ...scroll.current });
   };
-  useEffect(() => { remember(); }, [sel.grp, sel.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { remember(); }, [sel.grp, sel.status, sel.sg]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!pending.current || !rows.data || !groups.data) return;
     const p = pending.current; pending.current = null;
@@ -81,7 +84,7 @@ export function Pipeline({ group }: { group?: string }) {
         <nav ref={listRef} onScroll={remember} className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
           {all ? (
             <>
-              <button className="all" aria-current onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
+              <button className="all" aria-current={!sel.status} onClick={() => setSel({ grp: null, status: null })}>All records<span className="n num">{total}</span></button>
               {groups.data?.map((g) => (
                 <div key={g.key} className="stgroup">
                   {/* The heading only opens and closes its statuses. To show one stage on its own, use the title's dropdown. */}
@@ -91,7 +94,7 @@ export function Pipeline({ group }: { group?: string }) {
                   </button>
                   {!shut.has(g.key) && <ul>{g.statuses.map((st) => (
                     <li key={st.name}>
-                      <button className={st.n ? '' : 'zero'} onClick={() => setSel({ grp: g.key, status: st.name })}>
+                      <button className={st.n ? '' : 'zero'} aria-current={sel.sg === g.key && sel.status === st.name} onClick={() => setSel({ grp: null, status: st.name, sg: g.key })}>
                         <i className="dot" style={{ background: st.colour }} />{st.name}<span className="n num">{st.n || ''}</span>
                       </button>
                     </li>))}
