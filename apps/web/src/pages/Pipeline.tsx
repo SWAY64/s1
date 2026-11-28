@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';
 import { StatusPill } from '../components/StatusPill';
+import { Kanban } from '../components/Kanban';
 import { toast } from '../toast';
 import { go, opens } from '../router';
 import type { Sel } from '../wheel';
@@ -43,11 +44,15 @@ export function Pipeline({ group }: { group?: string }) {
   const pending = useRef(start ? { list: start.list, table: start.table } : null);   // scroll to put back once the rows are in
   // Choosing another stage or status starts both sides at the top.
   const setSel = (next: View) => { setSelRaw(next); if (tableRef.current) tableRef.current.scrollTop = 0; };
+  // List or Kanban. Remembered on this device.
+  const [mode, setModeRaw] = useState<'list' | 'kanban'>(() => { try { return localStorage.getItem('s1.pipe.mode') === 'kanban' ? 'kanban' : 'list'; } catch { return 'list'; } });
+  const setMode = (m: 'list' | 'kanban') => { setModeRaw(m); try { localStorage.setItem('s1.pipe.mode', m); } catch { /* fine */ } };
+  const kanban = mode === 'kanban';
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const qs = new URLSearchParams();
   if (sel.grp ?? sel.sg) qs.set('grp', (sel.grp ?? sel.sg)!);
-  if (sel.status) qs.set('status', sel.status);
-  const rows = useQuery({ queryKey: ['pipeline', sel], queryFn: () => api<Rec[]>(`/api/pipeline?${qs}`) });
+  if (sel.status && !kanban) qs.set('status', sel.status);
+  const rows = useQuery({ queryKey: ['pipeline', kanban ? { grp: sel.grp, kanban } : sel], queryFn: () => api<Rec[]>(`/api/pipeline?${qs}`) });
   const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n, 0), 0) ?? 0;
   const all = sel.grp === null;
   const qc = useQueryClient();
@@ -112,7 +117,13 @@ export function Pipeline({ group }: { group?: string }) {
     <div className="pcard">
       <header className="pcard-h">
         <GroupMenu label={label} groups={groups.data ?? []} total={total} current={sel.grp} onPick={(grp) => setSel({ grp, status: null })} />
+        <ViewSwitch mode={mode} onChange={setMode} />
       </header>
+      {kanban ? (
+        <div className="pipe kanv">
+          {rows.data && groups.data ? <Kanban rows={rows.data} groups={groups.data} stage={sel.grp} onMove={(r, to, from) => void changeStatus(r, to, from)} /> : <p className="muted">Loading…</p>}
+        </div>
+      ) : (
       <div className={'pipe' + (all ? ' allv' : '')}>
         {/* The statuses of the chosen group, in their own card. On "All", the groups themselves. */}
         <nav ref={listRef} onScroll={remember} className="stcard" aria-label={all ? 'Groups' : `${label} statuses`}>
@@ -163,10 +174,29 @@ export function Pipeline({ group }: { group?: string }) {
           </table>
         </div>
       </div>
+      )}
       <footer className="pcard-f">
         <span className="chip num">{shown}{shown === 500 ? '+' : ''} {shown === 1 ? noun.replace(/s$/, '') : noun}</span>
-        {saved && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
+        {saved && !kanban && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
       </footer>
+    </div>
+  );
+}
+
+// The List / Kanban slider in the header.
+function ViewSwitch({ mode, onChange }: { mode: 'list' | 'kanban'; onChange: (m: 'list' | 'kanban') => void }) {
+  const opt = (m: 'list' | 'kanban', label: string, icon: React.ReactNode) => (
+    <button type="button" role="radio" aria-checked={mode === m} onClick={() => onChange(m)}
+      onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const n = mode === 'list' ? 'kanban' : 'list'; onChange(n); (e.currentTarget.parentElement?.querySelector(`[data-m="${n}"]`) as HTMLElement | null)?.focus(); } }}
+      data-m={m} tabIndex={mode === m ? 0 : -1}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>{label}
+    </button>
+  );
+  return (
+    <div className={'vswitch on-' + mode} role="radiogroup" aria-label="View">
+      <span className="thumb" aria-hidden="true" />
+      {opt('list', 'List', <><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>)}
+      {opt('kanban', 'Kanban', <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>)}
     </div>
   );
 }

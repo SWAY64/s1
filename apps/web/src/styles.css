@@ -158,6 +158,41 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .pipe.allv .tablewrap th, .pipe.allv .tablewrap td { padding-left: 8px; padding-right: 8px; }   /* All Stages has the wider split pill */
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 
+/* List / Kanban slider: a pill with a thumb that slides to the chosen side. */
+.vswitch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin-left: auto; padding: 3px; border-radius: 999px; background: var(--mist); border: 1px solid var(--line); }
+.vswitch .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--raised); box-shadow: 0 1px 2px rgba(11, 27, 46, .12), 0 1px 6px rgba(11, 27, 46, .06); transition: transform .2s cubic-bezier(.2, 0, .2, 1); }
+.vswitch.on-kanban .thumb { transform: translateX(100%); }
+.vswitch button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: color .2s; }
+.vswitch button[aria-checked="true"] { color: var(--ink); }
+.vswitch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.vswitch svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .vswitch .thumb { transition: none; } }
+
+/* Kanban: columns side by side that scroll sideways; each column scrolls on its own. */
+.pipe.kanv { display: flex; grid-template-columns: none; }
+.kanban { display: flex; gap: 12px; flex: 1; min-width: 0; min-height: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; scrollbar-width: thin; }
+.kcol { flex: 0 0 272px; display: flex; flex-direction: column; min-height: 0; max-height: 100%; align-self: flex-start; background: var(--mist); border: 1px solid var(--line); border-radius: 12px; transition: box-shadow .12s, background .12s; }
+.kcol.over { background: #EAF3F8; box-shadow: inset 0 0 0 2px var(--focus); }
+.kcol-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; color: var(--ink); }
+.kcol-h b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kcol-h .n { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kcol-h .sum { margin-left: auto; font-size: 12px; color: var(--muted); }
+.kcol-b { display: grid; gap: 8px; align-content: start; padding: 0 8px 8px; overflow-y: auto; min-height: 48px; scrollbar-width: thin; }
+.kcard { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(11, 27, 46, .05); cursor: grab; touch-action: none; user-select: none; font-size: 13px; }
+.kcard:hover { border-color: var(--line-control); }
+.kcard:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.kcard.ghost { opacity: .35; }
+.kcard.lifted { position: fixed; z-index: 60; pointer-events: none; transform: rotate(1.5deg); box-shadow: 0 12px 28px rgba(11, 27, 46, .22); cursor: grabbing; }
+.kc-top { display: flex; align-items: baseline; gap: 8px; }
+.kc-top b { font-weight: 600; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kc-top span { margin-left: auto; color: var(--ink); white-space: nowrap; }
+.kc-st { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
+.kc-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.kc-meta .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kc-next { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.kempty { margin: 0; padding: 14px 0; text-align: center; font-size: 12px; color: var(--muted); border: 1px dashed var(--line-control); border-radius: 10px; }
+body.cardmoving, body.cardmoving * { cursor: grabbing !important; user-select: none; }
+
 /* Pipeline columns: fixed widths you set; an empty last column takes any spare room. */
 table.cols { table-layout: fixed; }
 table.cols td { overflow: hidden; text-overflow: ellipsis; }
