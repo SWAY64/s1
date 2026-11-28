@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';
 import { StatusPill } from '../components/StatusPill';
 import { toast } from '../toast';
-import { go } from '../router';
+import { go, opens } from '../router';
 import type { Sel } from '../wheel';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
@@ -117,7 +117,7 @@ export function Pipeline({ group }: { group?: string }) {
             <thead><tr><th>Received</th><th>Client</th><th>Status</th><th>Bucket</th><th className="r">Value</th><th>Referrer</th><th>Next step</th></tr></thead>
             <tbody>
               {rows.data?.length ? rows.data.map((r) => (
-                <tr key={r.id} className="rowlink" tabIndex={0} onClick={() => go('record/' + r.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
+                <tr key={r.id} className="rowlink" tabIndex={0} {...opens('record/' + r.id, () => go('record/' + r.id))} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
                   <td className="num">{day(r.received_on)}</td>
                   <td className="name">{r.name}</td>
                   <td><StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>

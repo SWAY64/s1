@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, type SearchHit } from '../api';
-import { go } from '../router';
+import { go, newTab } from '../router';
 import { openContact } from '../sheet';
 
 // The search bar: always there. Type a name, business, email or phone number;
 // arrow keys move, Enter opens. A client opens their record; anyone else
 // opens in the contact panel. ⌘K jumps here from anywhere.
-type Item = { key: string; title: string; sub: string; open: () => void };
+type Item = { key: string; title: string; sub: string; open: () => void; path: string };
 const OTHER = ['Referrer', 'Service', 'Network'];
 
 export function Search() {
@@ -26,9 +26,9 @@ export function Search() {
   const res = useQuery({ queryKey: ['search', dq], queryFn: () => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(dq)}`), enabled: ready, placeholderData: keepPreviousData, staleTime: 10_000 });
 
   const items: Item[] = !ready ? [] : (res.data ?? []).flatMap((p) => {
-    const out: Item[] = p.records.map((r) => ({ key: r.id, title: p.name, sub: `${r.grpLabel} · ${r.status}`, open: () => go('record/' + r.id) }));
+    const out: Item[] = p.records.map((r) => ({ key: r.id, title: p.name, sub: `${r.grpLabel} · ${r.status}`, open: () => go('record/' + r.id), path: 'record/' + r.id }));
     const other = p.badges.filter((b) => OTHER.includes(b));
-    if (!out.length || other.length) out.push({ key: p.id, title: p.name, sub: [...(other.length ? other : p.badges), p.business].filter(Boolean).join(' · ') || 'Contact', open: () => openContact(p.id) });
+    if (!out.length || other.length) out.push({ key: p.id, title: p.name, sub: [...(other.length ? other : p.badges), p.business].filter(Boolean).join(' · ') || 'Contact', open: () => openContact(p.id), path: 'contact/' + p.id });
     return out;
   });
   useEffect(() => { setSel(0); }, [dq]);
@@ -50,7 +50,7 @@ export function Search() {
         <ul id="search-results" className="results" role="listbox" aria-label="Search results">
           {items.map((i, k) => (
             <li key={i.key} id={'sr-' + i.key} role="option" aria-selected={k === sel} onMouseEnter={() => setSel(k)}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => choose(i)}>
+              onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (e.metaKey || e.ctrlKey) { newTab(i.path); return; } choose(i); }} onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); newTab(i.path); } }}>
               <b>{i.title}</b><span>{i.sub}</span>
             </li>
           ))}

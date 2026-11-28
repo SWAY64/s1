@@ -5,7 +5,7 @@ import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
 import { cleanHtml, template, toPlainText } from '../notes';
 import { openContact } from '../sheet';
-import { go } from '../router';
+import { go, opens } from '../router';
 import { toast } from '../toast';
 
 // Initial Call: Sam's call template as one document. The top part (who they
@@ -222,7 +222,7 @@ export function CallPage({ id }: { id: string }) {
               value={r.referrer_contact_id && r.referrer ? { id: r.referrer_contact_id, name: [r.referrer, referrer.data?.business].filter(Boolean).join(', ') } : null}
               onPick={(p) => patchRec({ referrerId: p.id }, { referrer_contact_id: p.id, referrer: p.name })}
               onClear={() => patchRec({ referrerId: null }, { referrer_contact_id: null, referrer: null })} />
-            {r.referrer_contact_id && <button type="button" className="linkbtn dark" onClick={() => openContact(r.referrer_contact_id!)}>Open</button>}
+            {r.referrer_contact_id && <button type="button" className="linkbtn dark" {...opens('contact/' + r.referrer_contact_id, () => openContact(r.referrer_contact_id!))}>Open</button>}
           </div>
           {r.referrer_contact_id && (
             <div className={'feebox' + (r.referral_fee_payable ? '' : ' off')}>
@@ -235,7 +235,7 @@ export function CallPage({ id }: { id: string }) {
           <ul className="applicants">
             {applicants.map((a) => (
               <li key={a.id}>
-                <button type="button" className="linkbtn dark" onClick={() => openContact(a.contact_id)}>{a.name}</button>
+                <button type="button" className="linkbtn dark" {...opens('contact/' + a.contact_id, () => openContact(a.contact_id))}>{a.name}</button>
                 {a.label.includes('(') && <span className="muted"> {a.label.slice(a.label.indexOf('('))}</span>}
                 <button type="button" className="x" aria-label={`Remove ${a.name} as a co-applicant`} onClick={() => void unlink(a)}>×</button>
               </li>

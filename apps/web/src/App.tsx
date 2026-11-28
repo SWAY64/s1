@@ -9,6 +9,7 @@ import { ImportPage } from './pages/Import';
 import { CallPage } from './pages/Call';
 import { WorkshopPage } from './pages/Workshop';
 import { Reports } from './pages/Reports';
+import { ContactPage } from './pages/ContactPage';
 import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
 import { ContactSheet } from './components/ContactSheet';
@@ -115,7 +116,7 @@ export function App() {
       <aside className="rail" aria-label="Main">
         <nav className="nav">
           {NAV.map(([r, label]) => (
-            <button key={r} aria-current={route.page === r || (r === 'pipeline' && onClient) ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
+            <button key={r} aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && route.page === 'contact') ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[r]}</svg>
               <span className="lbl">{label}</span>
             </button>
@@ -124,7 +125,7 @@ export function App() {
       </aside>
       <div className="main">
         <main ref={view} className={'view' + (route.page === 'record' ? ' flush' : route.page === 'pipeline' ? ' soft' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contact' && route.id ? <ContactPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />

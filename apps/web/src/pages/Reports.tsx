@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type Group } from '../api';
 import { openContact } from '../sheet';
 import { usePlace } from '../place';
-import { go } from '../router';
+import { go, opens } from '../router';
 
 // Reports: the month-by-month sheet. Financial year July to June; each
 // quarter folds away to its subtotal; click any count to see the loans behind it.
@@ -122,7 +122,7 @@ export function Reports() {
             <thead><tr><th>Referrer</th><th className="r">Leads</th><th className="r">Settled</th><th className="r">Volume</th></tr></thead>
             <tbody>
               {r.referrers.map((x) => (
-                <tr key={x.id} className="rowlink" tabIndex={0} onClick={() => openContact(x.id)} onKeyDown={(e) => { if (e.key === 'Enter') openContact(x.id); }}>
+                <tr key={x.id} className="rowlink" tabIndex={0} {...opens('contact/' + x.id, () => openContact(x.id))} onKeyDown={(e) => { if (e.key === 'Enter') openContact(x.id); }}>
                   <td className="name">{x.name}</td><td className="r num">{x.leads}</td><td className="r num">{x.settled}</td><td className="r num">{big(x.volume)}</td>
                 </tr>
               ))}
@@ -157,7 +157,7 @@ function Behind({ drill, onClose }: { drill: Drill; onClose: () => void }) {
           {rows.data && (
             <ul className="rows">
               {rows.data.map((x) => (
-                <li key={x.id}><button type="button" onClick={() => { onClose(); go('record/' + x.id); }}>
+                <li key={x.id}><button type="button" {...opens('record/' + x.id, () => { onClose(); go('record/' + x.id); })}>
                   <b>{x.name}</b>
                   <span className="chip"><i className="dot" style={{ background: colour(x.grp, x.status) }} />{label(x.grp)} · {x.status}</span>
                   <span className="num end">{x.value ? big(Number(x.value)) + ' · ' : ''}{day(x.date)}</span>

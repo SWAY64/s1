@@ -5,7 +5,7 @@ import { Editable, EditableSelect } from '../components/Editable';
 import { openContact } from '../sheet';
 import { StatusPill } from '../components/StatusPill';
 import { toast } from '../toast';
-import { go } from '../router';
+import { go, opens } from '../router';
 import type { Sel } from '../wheel';
 
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
@@ -198,7 +198,7 @@ export function RecordPage({ id }: { id: string }) {
             <summary><Chevron /><span className="label">Relationships</span><span className="count num">{out.length || ''}</span></summary>
             <ul className="assoc">
               {out.map((x) => (
-                <li key={x.id}><button type="button" className="asbtn" onClick={() => openContact(x.contact_id)}><div className="avatar"><span className="ink">{initials(x.name)}</span></div><span className="who">{x.name}</span><span className="l">{x.label}</span></button></li>
+                <li key={x.id}><button type="button" className="asbtn" {...opens('contact/' + x.contact_id, () => openContact(x.contact_id))}><div className="avatar"><span className="ink">{initials(x.name)}</span></div><span className="who">{x.name}</span><span className="l">{x.label}</span></button></li>
               ))}
               {rels.isSuccess && out.length === 0 && <li className="none">No links yet.</li>}
             </ul>

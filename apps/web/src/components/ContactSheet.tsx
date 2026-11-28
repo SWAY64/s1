@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea } from './Editable';
 import { closeSheet, openContact, sheetBack, useSheet } from '../sheet';
-import { go } from '../router';
+import { go, opens } from '../router';
 import { toast } from '../toast';
 
 // One person: their details (edit in place, saved as you go), their loans,
@@ -30,13 +30,13 @@ export function ContactSheet() {
     <div className="sheet-wrap">
       <div className="sheet-scrim" onClick={closeSheet} />
       <aside className="sheet" role="dialog" aria-modal="true" aria-label="Contact">
-        <Body key={id} id={id} canBack={stack.length > 1} />
+        <ContactBody key={id} id={id} canBack={stack.length > 1} />
       </aside>
     </div>
   );
 }
 
-function Body({ id, canBack }: { id: string; canBack: boolean }) {
+export function ContactBody({ id, canBack = false, page = false }: { id: string; canBack?: boolean; page?: boolean }) {
   const qc = useQueryClient();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
@@ -57,7 +57,8 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
   );
   const label = (grp: string) => groups.data?.find((g) => g.key === grp)?.label ?? grp;
   const colour = (grp: string, status: string) => groups.data?.find((g) => g.key === grp)?.statuses.find((s) => s.name === status)?.colour ?? '#999';
-  const openRecord = (rid: string) => { closeSheet(); go('record/' + rid); };
+  const openRecord = (rid: string) => opens('record/' + rid, () => { closeSheet(); go('record/' + rid); });
+  const openPerson = (cid: string) => opens('contact/' + cid, () => (page ? go('contact/' + cid) : openContact(cid)));
   // People this person referred are listed with their loans above, so they aren't repeated as links.
   const links = (rels.data ?? []).filter((x) => !(x.direction === 'in' && x.label === 'Referred by'));
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
@@ -69,6 +70,7 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
     <>
       <header className="sheet-h">
         {canBack && <button type="button" className="iconbtn" aria-label="Back" onClick={sheetBack}>←</button>}
+        {page && <button type="button" className="iconbtn" aria-label="Back to Contacts" title="Contacts" onClick={() => go('contacts')}>←</button>}
         <div className="avatar lg"><span className="ink">{initials(name || '?')}</span></div>
         {c && (
           <h1 className="sheet-title">
@@ -77,7 +79,10 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
           </h1>
         )}
         <span className="spacer" />
-        <button type="button" className="iconbtn" aria-label="Close" autoFocus onClick={closeSheet}>×</button>
+        {!page && <button type="button" className="iconbtn" aria-label="Open full page" title="Open full page" {...opens('contact/' + id, () => { closeSheet(); go('contact/' + id); })}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+        </button>}
+        {!page && <button type="button" className="iconbtn" aria-label="Close" autoFocus onClick={closeSheet}>×</button>}
       </header>
       <div className="sheet-b">
         {contact.isError ? <p className="empty">That person isn’t here.</p> : !c ? null : (
@@ -109,7 +114,7 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
               <section className="sheet-sec">
                 <h2 className="label">Their loans <span className="num">{own.data.length}</span></h2>
                 <ul className="rows">{own.data.map((r) => (
-                  <li key={r.id}><button type="button" onClick={() => openRecord(r.id)}>
+                  <li key={r.id}><button type="button" {...openRecord(r.id)}>
                     <span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{label(r.grp)} · {r.status}</span>
                     <span className="num">{money(r.value)}</span>
                     <span className="num muted end">{day(r.received_on)}</span>
@@ -122,7 +127,7 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
               <section className="sheet-sec">
                 <h2 className="label">People they’ve referred <span className="num">{referred.data.length}</span></h2>
                 <ul className="rows">{referred.data.map((r) => (
-                  <li key={r.id}><button type="button" onClick={() => openRecord(r.id)}>
+                  <li key={r.id}><button type="button" {...openRecord(r.id)}>
                     <b>{r.name}</b>
                     <span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{label(r.grp)} · {r.status}</span>
                     <span className="num end">{money(r.value)}</span>
@@ -135,7 +140,7 @@ function Body({ id, canBack }: { id: string; canBack: boolean }) {
               <section className="sheet-sec">
                 <h2 className="label">Linked people <span className="num">{links.length}</span></h2>
                 <ul className="rows">{links.map((x) => (
-                  <li key={x.id + x.direction}><button type="button" onClick={() => openContact(x.contact_id)}>
+                  <li key={x.id + x.direction}><button type="button" {...openPerson(x.contact_id)}>
                     <div className="avatar"><span className="ink">{initials(x.name)}</span></div>
                     <b>{x.name}</b>
                     <span className="muted end">{x.label}{x.business ? ` · ${x.business}` : ''}</span>

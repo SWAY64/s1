@@ -455,6 +455,10 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .picked { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--mist); font-size: 13px; }
 .picked .linkbtn { margin: 0 0 0 6px; }
 
+/* A contact's own page: the panel's contents, in a card. */
+.cpage { max-width: 760px; background: var(--raised); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.cpage .sheet-b { overflow: visible; }
+
 /* ---- Contacts ---- */
 .seg { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-control); background: var(--raised); cursor: pointer; font-size: 13px; color: var(--ink); }
 .seg:hover { background: var(--mist); }

@@ -11,3 +11,14 @@ export function useRoute() {
   return { page: page || 'pipeline', id };
 }
 export const go = (path: string) => { location.hash = '#/' + path; };
+
+// Opening something in a new browser tab: the wheel (middle) click, or ⌘/Ctrl-click,
+// on anything that has a page of its own. A normal click does what it always did.
+export const newTab = (path: string) => { window.open(`${location.origin}${location.pathname}#/${path}`, '_blank', 'noopener'); };
+export function opens(path: string, normal: () => void) {
+  return {
+    onClick: (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); e.stopPropagation(); newTab(path); } else normal(); },
+    onAuxClick: (e: React.MouseEvent) => { if (e.button === 1) { e.preventDefault(); e.stopPropagation(); newTab(path); } },
+    onMouseDown: (e: React.MouseEvent) => { if (e.button === 1) e.preventDefault(); },   // no auto-scroll cursor on a wheel click
+  };
+}
