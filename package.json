@@ -16,6 +16,7 @@
     "seed": "npm -w apps/api run seed",
     "api": "npm -w apps/api run dev",
     "web": "npm -w apps/web run dev",
+    "preview": "node tools/preview.mjs",
     "check": "node tools/check-boundaries.mjs && npm -w apps/api run typecheck && npm -w apps/web run typecheck",
     "test": "npm -w apps/api run test",
     "release": "node tools/build-release.mjs",
