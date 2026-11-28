@@ -577,7 +577,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 @keyframes afdrop { from { transform: scale(.6) translateY(-6px); opacity: 0; } }
 @keyframes afpop { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
 /* Fields Auto-Fill just filled glow for a moment. */
-.field input.glow, .field textarea.glow, .field.glowwrap .pickedchip { animation: fieldglow 1.8s ease-out; }
+.field input.glow, .field textarea.glow, .field select.glow, .field.glowwrap .pickedchip { animation: fieldglow 1.8s ease-out; }
 @keyframes fieldglow { 0%, 25% { background: #E3F4EA; border-color: #5FB98A; box-shadow: 0 0 0 3px rgba(95, 185, 138, .22); } }
 @media (prefers-reduced-motion: reduce) { .autofill, .af-ic, .af-thumb, .af-tick, .af-scan, .field .glow { animation: none !important; } }
 .saved.draftstate { color: var(--muted); }

@@ -54,7 +54,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
   });
 
   // Auto-Fill: only empty fields are filled. A company takes the firm named in
-  // the message; a person takes their name, mobile, email and company.
+  // the message; a person takes their name, mobile, email and company. If a
+  // company is found, "They are a" is set to Referrer (unless already chosen).
   const { g, flash } = useGlow();
   const [dupes, setDupes] = useState<Match[] | null>(null);
   const autoFill = (x: Found) => {
@@ -63,6 +64,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       ? [['business', 'company', 'company name'], ['mobile', 'phone', 'phone'], ['email', 'email', 'email']]
       : [['firstName', 'firstName', 'first name'], ['lastName', 'lastName', 'last name'], ['mobile', 'mobile', 'mobile'], ['email', 'email', 'email'], ['business', 'company', 'company']];
     for (const [k, from, label] of fields) if (x[from] && !f[k].trim()) { next[k] = x[from]; got.push(label); keys.push(k); }
+    // A company in the message means this is almost always an agent or firm: mark them a Referrer.
+    if (x.company && !f.badge) { next.badge = 'Referrer'; got.push('Referrer'); keys.push('badge'); }
     d.setF(next); flash(keys);
     return filledMsg(got);
   };
@@ -106,7 +109,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
         {company ? <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, conveyancer…" autoComplete="off" /></label>
           : <label className="field"><span>Company</span><input className={g('business')} value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
         <label className="field"><span>They are a</span>
-          <select value={f.badge} onChange={set('badge')}><option value="">Just a contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+          <select className={g('badge')} value={f.badge} onChange={set('badge')}><option value="">Just a contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>
       </div>
       {!company && <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, accountant, building & pest…" autoComplete="off" /></label>}
