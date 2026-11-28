@@ -28,8 +28,8 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
    fixed height, so nothing shifts when it folds. */
 .app { position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); height: 100%; background: var(--rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
 .app.collapsed { grid-template-columns: 62px minmax(0, 1fr); }
-.topbar { grid-column: 1 / -1; display: grid; grid-template-columns: 218px minmax(0, 580px) minmax(0, 1fr); align-items: center; padding: 0 14px; color: var(--on-rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
-.collapsed .topbar { grid-template-columns: 48px minmax(0, 580px) minmax(0, 1fr); }
+.topbar { grid-column: 1 / -1; display: grid; grid-template-columns: 218px minmax(0, 580px) minmax(max-content, 1fr); align-items: center; padding: 0 14px; color: var(--on-rail); transition: grid-template-columns .2s cubic-bezier(.2, 0, .2, 1); }
+.collapsed .topbar { grid-template-columns: 48px minmax(0, 580px) minmax(max-content, 1fr); }
 /* The brand sits over the left panel and folds with it: logo only when the panel is folded. */
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; overflow: hidden; padding: 10px 0 10px 14px; margin: -10px 0 -10px -14px; }   /* room for the logo's glow inside the clip */
 .brand .bt { transition: opacity .15s; }
@@ -61,10 +61,10 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); border-top-left-radius: 14px; }
 .view { flex: 1; overflow: auto; padding: 16px; }   /* the same gap on all four sides */
 /* Search: on the bar, always there. Quiet until you use it, then a white field. */
-.search { width: 100%; min-width: 0; height: 36px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .08) no-repeat 12px 50% / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3B0BE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E"); padding: 0 12px 0 37px; color: var(--on-rail); }
+.search { width: 100%; min-width: 0; height: 36px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .08) no-repeat right 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3B0BE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E"); padding: 0 37px 0 12px; color: var(--on-rail); }
 .search::placeholder { color: var(--on-rail-muted); }
 .search:hover { background-color: rgba(255, 255, 255, .12); }
-.search:focus { outline: none; border: 2px solid var(--focus); padding: 0 11px 0 36px; background-color: #fff; color: var(--ink); background-position: 11px 50%; }
+.search:focus { outline: none; border: 2px solid var(--focus); padding: 0 36px 0 11px; background-color: #fff; color: var(--ink); background-position: right 11px center; }
 .search:focus::placeholder { color: var(--muted); }
 /* Top right: Add, the assistant, settings, then the account at the far end. */
 .topacts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-left: 16px; }
