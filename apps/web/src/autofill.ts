@@ -9,48 +9,80 @@
 export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string };
 
 // ---- Reading the screenshot ----
+// Read twice: once tuned for dark text on a light background, once for light
+// text on a dark or coloured one (message bubbles, contact cards over a
+// photo). Both readings go to the parser.
 export async function readImage(file: Blob, onProgress?: (p: number) => void): Promise<string> {
   const { createWorker } = await import('tesseract.js');
   const base = `${location.origin}/ocr`;
+  let pass = 0;
   const worker = await createWorker('eng', 1, {
     workerPath: `${base}/worker.min.js`, corePath: `${base}/`, langPath: base,
     workerBlobURL: false, gzip: true,
-    logger: (m: { status: string; progress: number }) => { if (m.status === 'recognizing text') onProgress?.(m.progress); },
+    logger: (m: { status: string; progress: number }) => { if (m.status === 'recognizing text') onProgress?.((pass + m.progress) / 2); },
   });
   try {
-    const { data } = await worker.recognize(await prepare(file));
-    return data.text;
+    // "Sparse text": find text wherever it sits (contact cards, app screens), not just in paragraphs.
+    await worker.setParameters({ tessedit_pageseg_mode: '11' as any });
+    const [dark, light] = await prepare(file);
+    const a = (await worker.recognize(dark)).data;
+    pass = 1;
+    const b = (await worker.recognize(light)).data;
+    // The more confident reading leads; the other only adds lines it doesn't already have.
+    return a.confidence >= b.confidence ? mergeReadings(a.text, b.text) : mergeReadings(b.text, a.text);
   } finally { await worker.terminate(); }
 }
 
-// Phone screenshots read better larger and in plain grey; light text on a
-// coloured message bubble is flipped to dark-on-light so it reads too.
-async function prepare(file: Blob): Promise<HTMLCanvasElement> {
+// Lines from both readings: all of the first, then any line of the second
+// that isn't a misreading of one already there (one sharing a longer word or
+// a run of digits with it, e.g. "Surlp Agrawal" beside "Suri Agrawal").
+export function mergeReadings(first: string, second: string): string {
+  const key = (l: string) => l.toLowerCase().replace(/[^a-z0-9@]/g, '');
+  const tokens = (l: string) => (l.toLowerCase().match(/[a-z]{5,}|\d{3,}|[\w.+-]+@[\w.-]+/g) ?? []);
+  const keep = first.split('\n').filter((l) => key(l).length >= 2);
+  const seenKeys = new Set(keep.map(key)), seenTok = new Set(keep.flatMap(tokens));
+  for (const l of second.split('\n')) {
+    const k = key(l);
+    if (k.length < 2 || seenKeys.has(k) || tokens(l).some((t) => seenTok.has(t))) continue;
+    keep.push(l); seenKeys.add(k); tokens(l).forEach((t) => seenTok.add(t));
+  }
+  return keep.join('\n');
+}
+
+// Grey, enlarged if small, and each pixel compared with its surroundings
+// (local contrast), so faint text on a gradient or photo still stands out.
+export async function prepare(file: Blob): Promise<[HTMLCanvasElement, HTMLCanvasElement]> {
   const img = await createImageBitmap(file);
   const scale = img.width < 1200 ? 2 : 1;
-  const c = document.createElement('canvas');
-  c.width = img.width * scale; c.height = img.height * scale;
+  const W = img.width * scale, H = img.height * scale;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(img, 0, 0, c.width, c.height);
-  const px = g.getImageData(0, 0, c.width, c.height);
-  const d = px.data;
-  // Work in rows of 8px bands: a band whose background is dark gets flipped.
-  const W = c.width, band = 8 * scale;
-  for (let y0 = 0; y0 < c.height; y0 += band) {
-    const y1 = Math.min(c.height, y0 + band);
-    let sum = 0, n = 0;
-    for (let y = y0; y < y1; y++) for (let x = 0; x < W; x += 4) { const i = (y * W + x) * 4; sum += lum(d, i); n++; }
-    const flip = sum / n < 110;
-    for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4; let v = lum(d, i); if (flip) v = 255 - v;
-      d[i] = d[i + 1] = d[i + 2] = v;
+  g.drawImage(img, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data;
+  const grey = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) grey[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  // Local average over a square window, via a summed-area table.
+  const sum = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += grey[y * W + x]; sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + row; } }
+  const r = 24 * scale, K = 4;
+  const mk = (sign: 1 | -1) => {
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const og = out.getContext('2d')!; const im = og.createImageData(W, H); const d = im.data;
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+        const mean = (sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+        const v = Math.max(0, Math.min(255, 255 + sign * (grey[y * W + x] - mean) * K));
+        const i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
     }
-  }
-  g.putImageData(px, 0, 0);
-  return c;
+    og.putImageData(im, 0, 0);
+    return out;
+  };
+  return [mk(1), mk(-1)];   // dark text becomes black on white; light text becomes black on white
 }
-const lum = (d: Uint8ClampedArray, i: number) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
 
 // ---- Picking out the details ----
 // Phone-screen clutter that isn't part of the message.
@@ -58,7 +90,8 @@ const CLUTTER = /^(today|yesterday|delivered|read|seen|imessage|text message|sms
 const NOT_NAMES = new Set(('hi hey hello dear thanks thank cheers regards kind best warm mate team sam samuel way group broker finance loan home mobile phone email ' +
   'email: mob tel ph name client buyer buyers vendor purchaser today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may june july august ' +
   'september october november december street st road rd avenue ave drive dr court ct place pl lane crescent parade unit level suite nsw vic qld wa sa tas act nt australia ' +
-  'please could can would will just also they he she we i the a an and or to for of re fwd ok yes no new lead referral pre approval preapproval property house apartment auction contract sold').split(' '));
+  'please could can would will just also they he she we i the a an and or to for of re fwd ok yes no new lead referral pre approval preapproval property house apartment auction contract sold ' +
+  'contact contacts photo poster notes note message video mail edit share add favourites favorites ringtone directions').split(' '));
 
 const WORD = "[A-Z][a-zA-Z'’-]+";
 const isName = (w: string) => /^[A-Z][a-zA-Z'’-]+$/.test(w) && !NOT_NAMES.has(w.toLowerCase()) && w.length > 1;
@@ -98,6 +131,15 @@ export function parseMessage(raw: string): Found {
       if (run.length) { name = run; break; }
     }
   }
+  // A contact card or signature: a line that is just a name ("Suri 👔 Agrawal").
+  let nameLine = -1;
+  if (!name.length) {
+    lines.forEach((l, i) => {
+      if (name.length) return;
+      const words = l.split(/\s+/).map((w) => w.replace(/^[^A-Za-z]+|[^A-Za-z'’-]+$/g, '')).filter(Boolean);
+      if (words.length >= 2 && words.length <= 3 && words.every(isName) && l !== l.toUpperCase()) { name = words; nameLine = i; }
+    });
+  } else nameLine = lines.findIndex((l) => l.includes(name[0]) && (!name[1] || l.includes(name[1])));
   // Only when no name is written in the message: a guess from the email address
   // (john.smith@… gives John Smith; a single word like jsmith@… gives nothing).
   if (!name.length && email) {
@@ -109,7 +151,15 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+}
+
+// On a phone contact card the company sits just above the name in capitals
+// ("BUY BUILD HOMES"). Shown in normal case: "Buy Build Homes".
+function cardCompany(lines: string[], nameLine: number): string {
+  const l = nameLine > 0 ? lines[nameLine - 1].replace(/[^A-Za-z0-9&' -]/g, '').trim() : '';
+  if (!l || l !== l.toUpperCase() || !/[A-Z]{2}/.test(l) || l.split(/\s+/).length > 6) return '';
+  return l.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\bPty Ltd\b/i, 'Pty Ltd');
 }
 
 // An agency or firm: capitalised words ending in a business word ("Harbour
@@ -128,7 +178,7 @@ function companyFrom(text: string): string {
 // greetings, sign-offs, the sender's name at the top and short replies.
 const FILLER = new Set(('hi hey hello dear thanks thank you cheers regards kind best warm mate sam name client clients buyer buyers purchaser vendor customer ' +
   'mobile mob phone ph tel cell number no email e m is are on at and or the my his her their our a an to for of please can could would you me him them it ' +
-  'call ring give contact details below here his hers new one lead from re fwd fw s').split(' '));
+  'call ring give contact contacts details below here his hers new one lead from re fwd fw s photo poster notes sa message video mail favourites').split(' '));
 function noteFrom(lines: string[], name: string[], mobile: string, email: string): string {
   const own = new Set(name.map((n) => n.toLowerCase()));
   const digits = mobile.replace(/\D/g, '');
