@@ -143,8 +143,10 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .stcard .all { font-weight: 600; color: var(--ink); margin-bottom: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); border-radius: 7px 7px 0 0; }
 /* On All Stages, each stage is its own small container inside the list. */
 .stcard .stgroup { margin-top: 8px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
-.stcard .grp { gap: 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 7px 8px; }
-.stcard .grp:hover { color: var(--ink); }
+.stcard .grp { gap: 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); font-weight: 700; padding: 7px 8px; }
+.stcard .grp .n { color: var(--ink); font-weight: 600; }
+.stcard .grp .chev { color: var(--ink); }
+.stcard .grp:hover { background: var(--mist); }
 .stcard .grp .chev { width: 14px; height: 14px; flex: none; margin-left: -2px; transition: transform .15s; }
 .stcard .grp[aria-expanded="false"] .chev { transform: rotate(-90deg); }
 .stcard .stgroup ul { padding: 0 0 2px; }
