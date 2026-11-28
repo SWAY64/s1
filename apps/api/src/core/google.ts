@@ -11,8 +11,10 @@ import { setSession, SESSION_TTL_MS, STEP_UP_MS } from './auth.js';
 //  - the ID token comes straight from Google's token endpoint over TLS, and its
 //    issuer, audience, expiry and nonce are all checked
 //  - only verified emails on ALLOWED_EMAILS get in, whatever Google says
-//  - step-up: owner actions re-run sign-in with prompt=login and max_age=0, so
-//    Google asks for your passkey again; auth_time must be within 5 minutes
+//  - step-up ("check it's you"): owner actions send you through Google again.
+//    You pick your account there, and Google confirms it to S1 afresh. Google
+//    doesn't tell an ordinary app when you last typed a password or used a
+//    passkey, so that part can't be demanded here; if it ever is sent, it is checked.
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
@@ -57,8 +59,7 @@ export async function registerGoogle(app: FastifyInstance) {
       nonce: flow.nonce,
       code_challenge: b64url(sha256(flow.verifier)),
       code_challenge_method: 'S256',
-      prompt: stepUp ? 'login' : 'select_account',
-      ...(stepUp ? { max_age: '0' } : {}),
+      prompt: 'select_account',   // always ask which account: an explicit choice, never a silent pass-through
     });
     return reply.redirect(`${AUTH_URL}?${p}`);
   });
@@ -102,7 +103,12 @@ export async function registerGoogle(app: FastifyInstance) {
       req.log.warn({ reason: 'email_not_allowed' }, 'sign-in refused');
       return fail(reply, 'not_allowed');
     }
-    if (flow.stepUp && !(typeof claims.auth_time === 'number' && now - claims.auth_time < STEP_UP_MS / 1000)) return fail(reply, 'stepup_failed');
+    // The "check it's you" step. Google does not tell an ordinary app WHEN the
+    // person last proved who they are (the auth_time claim is an opt-in extra),
+    // so the check that can always be made is this one: Google has just now
+    // confirmed, in this browser, the allowed account. If Google does send
+    // auth_time, it must be recent as well.
+    if (flow.stepUp && typeof claims.auth_time === 'number' && now - claims.auth_time > STEP_UP_MS / 1000) return fail(reply, 'stepup_failed');
 
     const r = await core.execute(sql`
       insert into core.users (email, name) values (${email}, ${String(claims.name ?? email)})
@@ -111,7 +117,8 @@ export async function registerGoogle(app: FastifyInstance) {
     const user = r.rows[0] as { id: string; disabled_at: string | null };
     if (user.disabled_at) return fail(reply, 'not_allowed');
 
-    const authAt = typeof claims.auth_time === 'number' ? claims.auth_time * 1000 : Date.now();
+    // When the 5-minute window for owner actions starts: now, for a check that was asked for.
+    const authAt = flow.stepUp || typeof claims.auth_time !== 'number' ? Date.now() : claims.auth_time * 1000;
     setSession(reply, { uid: user.id, exp: Date.now() + SESSION_TTL_MS, su: authAt });
     await core.execute(sql`insert into core.audit_log (user_id, module, action, ip, detail)
       values (${user.id}, 'core', ${flow.stepUp ? 'step_up' : 'sign_in'}, ${req.ip}, ${JSON.stringify({ method: 'google' })}::jsonb)`);

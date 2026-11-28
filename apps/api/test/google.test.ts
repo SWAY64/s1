@@ -21,8 +21,8 @@ function googleReplies(claims: Record<string, unknown>) {
   }) as typeof fetch;
 }
 
-async function start(stepUp = false) {
-  const r = await app.inject({ url: `/api/auth/google${stepUp ? '?stepup=1' : ''}` });
+async function start(stepUp = false, next = '') {
+  const r = await app.inject({ url: `/api/auth/google${stepUp ? '?stepup=1' : ''}${next ? `&next=${next}` : ''}` });
   expect(r.statusCode).toBe(302);
   const to = new URL(String(r.headers.location));
   expect(to.origin).toBe('https://accounts.google.com');
@@ -33,12 +33,13 @@ async function start(stepUp = false) {
 
 const goodClaims = (nonce: string, extra: Record<string, unknown> = {}) => ({
   iss: 'https://accounts.google.com', aud: config.GOOGLE_CLIENT_ID, exp: Math.floor(Date.now() / 1000) + 300,
-  nonce, email: config.ALLOWED_EMAILS[0], email_verified: true, name: 'Test', auth_time: Math.floor(Date.now() / 1000), ...extra,
+  nonce, email: config.ALLOWED_EMAILS[0], email_verified: true, name: 'Test', ...extra,   // like the real thing: no auth_time
 });
 
 async function finish(f: { state: string; cookie: string }, state = f.state) {
   const r = await app.inject({ url: `/api/auth/google/callback?state=${encodeURIComponent(state)}&code=abc`, headers: { cookie: f.cookie } });
-  return { location: String(r.headers.location ?? ''), session: /s1_session=[^;]{20,}/.test(String(r.headers['set-cookie'] ?? '')) };
+  const set = [r.headers['set-cookie'] ?? []].flat().map(String);
+  return { location: String(r.headers.location ?? ''), session: /s1_session=[^;]{20,}/.test(set.join(';')), cookie: set.find((c) => c.startsWith('s1_session='))?.split(';')[0] ?? '' };
 }
 
 beforeAll(async () => { app = await buildServer(); });
@@ -91,7 +92,23 @@ describe.skipIf(!googleEnabled())('Google sign-in', () => {
     expect(String(r.headers.location)).toContain('signin=expired');
   });
 
-  it('step-up needs a fresh passkey check', async () => {
+  it('the "check it is you" step works with what Google really sends, and returns to where it was asked for', async () => {
+    const f = await start(true, 'backup');
+    googleReplies(goodClaims(f.nonce));                       // no auth_time, as Google sends it
+    const done = await finish(f);
+    expect(done.location).toBe(`${config.WEB_ORIGIN}/#/import/backup`);
+    expect(done.session).toBe(true);
+    // The fresh check opens the 5-minute window for owner actions such as downloading a copy.
+    expect((await app.inject({ url: '/api/backup/ready', headers: { cookie: done.cookie } })).statusCode).toBe(200);
+  });
+
+  it('only returns to places on its own short list', async () => {
+    const f = await start(true, 'https://evil.example');
+    googleReplies(goodClaims(f.nonce));
+    expect((await finish(f)).location).toBe(`${config.WEB_ORIGIN}/`);
+  });
+
+  it('if Google does say when the person last signed in, an old sign-in fails the check', async () => {
     const f = await start(true);
     googleReplies(goodClaims(f.nonce, { auth_time: Math.floor(Date.now() / 1000) - 3600 }));
     expect((await finish(f)).location).toContain('signin=stepup_failed');
