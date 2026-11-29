@@ -248,7 +248,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
         </aside>
 
         {/* Middle: what's happened, newest first. */}
-        <ActivityFeed items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+        <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
           />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
@@ -629,16 +629,16 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
 
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
-type Tab = 'all' | 'note' | 'status' | 'ref';
-function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top }: {
-  items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
+type Tab = 'all' | 'note' | 'email' | 'call' | 'task' | 'meeting' | 'status' | 'ref';
+function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first }: {
+  first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
   const hasRefs = items.some((x) => x.ref);
-  const tabs: [Tab, string][] = [['all', 'All activity'], ['note', 'Notes'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && x.a.kind === t);
-  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
+  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
   const months: [string, Item[]][] = [];
   for (const x of shown) {
@@ -666,10 +666,12 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top 
           {xs.map(({ a, rec, ref }) => (
             <article key={a.kind + a.id} className="pf-card pf-ev">
               <header>
-                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
+                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
                 <span className="muted">{when(a.at)}</span>
               </header>
-              {a.kind === 'note'
+              {a.kind === 'call'
+                ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
+                : a.kind === 'note'
                 ? <p className="pf-note">{ref && rec && <><b>{rec.name}</b> · </>}{a.body}</p>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
               {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
@@ -677,7 +679,16 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top 
           ))}
         </section>
       )) : (
-        <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : tab === 'note' ? 'No notes yet.' : tab === 'status' ? 'No stage moves yet.' : tab === 'ref' ? 'Nothing on their referrals yet.' : 'Nothing has happened yet. Notes and stage moves on their opportunities show here.'}</p>
+        <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : {
+          note: 'No notes yet.',
+          email: `Emails aren’t connected to S1 yet. Once they are, emails with ${first} will show here.`,
+          call: 'No calls logged yet. Log call attempt on one of their opportunities adds them here.',
+          task: `Tasks are coming. Follow-ups you set for ${first} will show here.`,
+          meeting: `Meetings will show here once S1 is connected to your calendar.`,
+          status: 'No stage moves yet.',
+          ref: 'Nothing on their referrals yet.',
+          all: 'Nothing has happened yet. Notes, calls and stage moves on their opportunities show here.',
+        }[tab]}</p>
       )}
     </main>
   );

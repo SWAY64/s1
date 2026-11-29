@@ -241,4 +241,14 @@ describe('notes on a person', () => {
     expect((await req('DELETE', `/api/pipeline/${rid}/applicants/${chris}`, a)).statusCode).toBe(200);
     expect((await req('GET', `/api/pipeline?contact=${chris}`, a)).json()).toEqual([]);
   });
+
+  it('shows each logged call attempt, dated, in the activity', async () => {
+    const a = cookies[0];
+    const who = await person(a, 'Callee');
+    const rid = (await req('POST', '/api/pipeline/leads', a, { contactId: who })).json().id;
+    await req('POST', `/api/pipeline/${rid}/call-attempt`, a);
+    await req('POST', `/api/pipeline/${rid}/call-attempt`, a);
+    const acts = (await req('GET', `/api/pipeline/${rid}/activity`, a)).json();
+    expect(acts.filter((x: any) => x.kind === 'call')).toHaveLength(2);
+  });
 });

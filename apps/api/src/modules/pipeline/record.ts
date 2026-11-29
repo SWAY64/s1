@@ -102,13 +102,14 @@ export async function registerRecordRoutes(app: FastifyInstance) {
         status = ${move ? 'Attempting' : cur.status}, updated_at = now() where id = ${id}`);
       if (move) await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
         values (${id}, ${cur.grp}, ${cur.status}, 'Lead', 'Attempting', ${uid})`);
+      await tx.execute(sql`insert into pipeline.call_log (record_id, by_user) values (${id}, ${uid})`);
       await audit(tx, { userId: uid, module: 'pipeline', action: 'call_attempt', entity: 'record', entityId: id, ip: req.ip });
       return { attempts: cur.call_attempts + 1, status: move ? 'Attempting' : cur.status };
     });
     return out ?? reply.code(404).send({ error: 'not_found' });
   });
 
-  // Activity timeline: notes and dated status changes, newest first.
+  // Activity timeline: notes, dated status changes and call attempts, newest first.
   app.get('/api/pipeline/:id/activity', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
@@ -119,6 +120,9 @@ export async function registerRecordRoutes(app: FastifyInstance) {
         union all
         select 'status', s.id::text, s.at, null, s.from_grp, s.from_status, s.to_grp, s.to_status
           from pipeline.status_change s where s.record_id = ${id}
+        union all
+        select 'call', c.id::text, c.at, null, null, null, null, null
+          from pipeline.call_log c where c.record_id = ${id}
         order by at desc limit 200`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });

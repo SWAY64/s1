@@ -36,7 +36,8 @@ export type RecDetail = Rec & {
 };
 export type Activity =
   | { kind: 'note'; id: string; at: string; body: string }
-  | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string };
+  | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string }
+  | { kind: 'call'; id: string; at: string };
 export type Method = { id: string; kind: 'email' | 'phone'; label: string; value: string };
 export type ContactDetail = Contact & {
   location: string | null; phone: string | null; suburb: string | null; state: string | null; industry: string | null;

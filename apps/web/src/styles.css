@@ -1151,3 +1151,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .lc.compact .lc-kv div { grid-template-columns: 104px minmax(0, 1fr); }
 .lc.compact .lc-apps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .lc.compact .lc-btns .btn { padding: 0 12px; }
+.pf-kind.call::before { background: #2F8F5B; }
+.pf-tabs button { padding: 0 7px; gap: 4px; }
+.pf-tabs button.on::after { left: 7px; right: 7px; }
