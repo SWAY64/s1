@@ -14,6 +14,7 @@ import { findMatches, registerDuplicates } from './dupes.js';
 import { registerContactNotes } from './notes.js';
 import { registerContactRemove } from './remove.js';
 import { registerCardSettings } from './cards.js';
+import { registerContactMethods } from './methods.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -45,6 +46,7 @@ export const contactsModule: S1Module = {
     await registerContactNotes(app);
     await registerContactRemove(app);
     await registerCardSettings(app);
+    await registerContactMethods(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
@@ -61,7 +63,7 @@ export const contactsModule: S1Module = {
         const data: Part = {
           contact: await dump(tx, sql`contacts.contact`), badge: await dump(tx, sql`contacts.badge`),
           referral_terms: await dump(tx, sql`contacts.referral_terms`), relationship: await dump(tx, sql`contacts.relationship`),
-          note: await dump(tx, sql`contacts.note`),
+          note: await dump(tx, sql`contacts.note`), method: await dump(tx, sql`contacts.method`),
         };
         await audit(tx, { userId, module: 'contacts', action: 'export', detail: { contacts: data.contact.length }, ip: arg.ip });
         return data;
@@ -79,6 +81,7 @@ export const contactsModule: S1Module = {
         await load(tx, 'contacts', 'badge', (d.badge ?? []).filter((b) => to(b.contact_id)).map((b) => ({ ...b, contact_id: to(b.contact_id) })));
         await load(tx, 'contacts', 'referral_terms', (d.referral_terms ?? []).filter((t) => to(t.contact_id)).map((t) => ({ ...t, contact_id: to(t.contact_id) })));
         await load(tx, 'contacts', 'relationship', (d.relationship ?? []).filter((r) => to(r.from_id) && to(r.to_id)).map((r) => ({ ...r, from_id: to(r.from_id), to_id: to(r.to_id) })), ['id']);
+        await load(tx, 'contacts', 'method', (d.method ?? []).filter((m) => to(m.contact_id)).map((m) => ({ ...m, contact_id: to(m.contact_id) })), ['id']);
         await load(tx, 'contacts', 'note', (d.note ?? []).filter((n) => to(n.contact_id)).map((n) => ({ ...n, contact_id: to(n.contact_id), by_user: userId })), ['id']);
         await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });
         return Object.fromEntries(ids);
@@ -103,7 +106,9 @@ export const contactsModule: S1Module = {
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
         from contacts.contact c
         where ((c.first_name || ' ' || c.last_name) ilike '%' || ${q} || '%' or c.business ilike '%' || ${q} || '%' or c.email ilike '%' || ${q} || '%'
-               or (${phone}::text is not null and regexp_replace(coalesce(c.mobile, '') || ' ' || coalesce(c.phone, ''), '[^0-9]', '', 'g') like '%' || ${phone} || '%'))
+               or (${phone}::text is not null and regexp_replace(coalesce(c.mobile, '') || ' ' || coalesce(c.phone, ''), '[^0-9]', '', 'g') like '%' || ${phone} || '%')
+               or exists (select 1 from contacts.method x where x.contact_id = c.id and (x.value ilike '%' || ${q} || '%'
+                 or (${phone}::text is not null and x.kind = 'phone' and regexp_replace(x.value, '[^0-9]', '', 'g') like '%' || ${phone} || '%'))))
           and (${arg.badge ?? null}::text is null or exists (select 1 from contacts.badge b where b.contact_id = c.id and b.badge = ${arg.badge ?? null}))
         order by ((c.first_name || ' ' || c.last_name) ilike ${q} || '%') desc, (c.last_name ilike ${q} || '%') desc, lower(c.first_name), lower(c.last_name)
         limit ${Math.min(arg.limit ?? 8, 20)}`)).rows);

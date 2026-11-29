@@ -36,9 +36,11 @@ export type RecDetail = Rec & {
 export type Activity =
   | { kind: 'note'; id: string; at: string; body: string }
   | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string };
+export type Method = { id: string; kind: 'email' | 'phone'; label: string; value: string };
 export type ContactDetail = Contact & {
   location: string | null; phone: string | null; suburb: string | null; state: string | null; industry: string | null;
-  status: string | null; birthday: string | null; notes: string | null; in_effi: boolean; consent_at: string | null; consent_source: string | null;
+  status: string | null; birthday: string | null; notes: string | null;
+  mobile_label: string | null; phone_label: string | null; email_label: string | null; methods: Method[]; in_effi: boolean; consent_at: string | null; consent_source: string | null;
   referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null; agreement?: boolean; notes?: string | null } | null;
 };
 export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null };

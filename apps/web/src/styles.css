@@ -1017,3 +1017,21 @@ select.edit-select, .imp select.pick { background-position: right 9px center !im
 select.edit-select:focus, .imp select.pick:focus { background-position: right 8px center !important; padding-right: 27px !important; }
 .field select, .pf-link select { padding-left: 10px; }
 .field select:focus, .pf-link select:focus { padding-left: 9px; }
+/* Labelled emails and phones on the Details card: the label sits under the
+   field name, so the value keeps the full width. */
+.pf-kv .way-row { align-items: start; padding: 8px 0; }
+.pf-kv .way-row dt { display: grid; justify-items: start; gap: 2px; }
+.pf-kv .way-row dt .edit-select { height: 20px; font-size: 11px; padding-left: 7px; margin-left: -1px; color: var(--text); border-color: var(--line); }
+.pf-kv .way-row dt .edit-select.unset { color: var(--muted); }
+.pf-kv .way-row dd { position: relative; display: grid; gap: 4px; justify-items: start; }
+.pf-kv .way-row dd > .editable { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.way-acts { position: absolute; top: -3px; right: -4px; display: flex; background: var(--raised); border-radius: 6px; box-shadow: -8px 0 8px var(--raised); opacity: 0; transition: opacity .12s; }
+.way-row.extra:hover .way-acts, .way-acts:focus-within { opacity: 1; }
+.way-more { margin: 0; font-size: 12px; }
+.way-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px; border-radius: 8px; background: var(--mist); width: 100%; }
+.way-add input { min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: 6px; background: var(--raised); font: inherit; font-size: 13px; color: var(--ink); }
+.way-add input:focus { outline: none; border: 2px solid var(--focus); padding: 0 7px; }
+.way-add .edit-select { height: 30px; align-self: center; }
+.way-add-btns { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+.pf-kv .way-row:has(.way-add) { grid-template-columns: minmax(0, 1fr); }
+.pf-kv .way-row:has(.way-add) dt { display: none; }

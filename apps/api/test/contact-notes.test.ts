@@ -119,4 +119,40 @@ describe('notes on a person', () => {
     expect((await req('DELETE', '/api/contacts/card-settings/details', a)).statusCode).toBe(200);
     expect((await req('GET', '/api/contacts/card-settings', a)).json().details).toBeUndefined();
   });
+
+  it('keeps labelled extra emails and phones, and can make one the main', async () => {
+    const [a, b] = cookies;
+    const id = await person(a, 'Methods');
+    await req('PATCH', `/api/contacts/${id}`, a, { email: 'work@example.com', emailLabel: 'Work' });
+    const add = await req('POST', `/api/contacts/${id}/methods`, a, { kind: 'email', label: 'Personal', value: 'Me@Gmail.com' });
+    expect(add.statusCode).toBe(201);
+    const mid = add.json().id;
+    expect((await req('POST', `/api/contacts/${id}/methods`, a, { kind: 'email', label: 'Home', value: 'x@y.com' })).statusCode).toBe(400);
+    expect((await req('POST', `/api/contacts/${id}/methods`, a, { kind: 'phone', label: 'Work', value: 'not a number' })).statusCode).toBe(400);
+    expect((await req('POST', `/api/contacts/${id}/methods`, b, { kind: 'phone', label: 'Work', value: '02 9999 0000' })).statusCode).toBe(404);
+    let c = (await req('GET', `/api/contacts/${id}`, a)).json();
+    expect(c.methods).toEqual([{ id: mid, kind: 'email', label: 'Personal', value: 'me@gmail.com' }]);
+    expect((await req('POST', `/api/contacts/${id}/methods/${mid}/main`, a)).statusCode).toBe(200);
+    c = (await req('GET', `/api/contacts/${id}`, a)).json();
+    expect([c.email, c.email_label, c.methods[0].value, c.methods[0].label]).toEqual(['me@gmail.com', 'Personal', 'work@example.com', 'Work']);
+    expect((await req('PATCH', `/api/contacts/${id}/methods/${mid}`, a, { label: 'Other' })).statusCode).toBe(200);
+    expect((await req('DELETE', `/api/contacts/${id}/methods/${mid}`, b)).statusCode).toBe(404);
+    expect((await req('DELETE', `/api/contacts/${id}/methods/${mid}`, a)).statusCode).toBe(200);
+  });
+
+  it('spots duplicates on extra emails, and a merge keeps the email not chosen', async () => {
+    const a = cookies[0];
+    const keep = await person(a, 'Agent'), dupe = await person(a, 'Agentdupe');
+    await req('PATCH', `/api/contacts/${keep}`, a, { email: 'agent@realty.com' });
+    await req('POST', `/api/contacts/${keep}/methods`, a, { kind: 'email', label: 'Personal', value: 'agent.home@gmail.com' });
+    await req('PATCH', `/api/contacts/${dupe}`, a, { email: 'agent.home@gmail.com', mobile: '0411 222 333' });
+    const d = (await req('GET', `/api/contacts/${dupe}/duplicates`, a)).json();
+    expect(d.map((x: any) => x.id)).toContain(keep);
+    expect((await req('GET', '/api/contacts/duplicates', a)).json()).toEqual(expect.arrayContaining([keep, dupe]));
+    expect((await req('POST', `/api/contacts/${keep}/merge`, a, { from: dupe, set: { email: 'agent.home@gmail.com' } })).statusCode).toBe(200);
+    const c = (await req('GET', `/api/contacts/${keep}`, a)).json();
+    expect(c.email).toBe('agent.home@gmail.com');
+    expect(c.mobile).toBe('0411 222 333');
+    expect(c.methods.map((m: any) => m.value)).toEqual(['agent@realty.com']);
+  });
 });

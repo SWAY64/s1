@@ -43,14 +43,14 @@ export async function findMatches(tx: Tx, p: Person, exclude?: string): Promise<
       coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges,
       (${n} <> '' and regexp_replace(lower(trim(c.first_name || ' ' || c.last_name)), '\\s+', ' ', 'g') = ${n}
         and not (${m} <> '' and length(right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9)) = 9 and right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) <> ${m})) as by_name,
-      (${m} <> '' and right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) = ${m}) as by_mobile,
-      (${e} <> '' and lower(trim(coalesce(c.email, ''))) = ${e}) as by_email
+      (${m} <> '' and (right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) = ${m} or right(regexp_replace(coalesce(c.phone, ''), '\\D', '', 'g'), 9) = ${m} or exists (select 1 from contacts.method x where x.contact_id = c.id and x.kind = 'phone' and right(regexp_replace(x.value, '\\D', '', 'g'), 9) = ${m}))) as by_mobile,
+      (${e} <> '' and (lower(trim(coalesce(c.email, ''))) = ${e} or exists (select 1 from contacts.method x where x.contact_id = c.id and x.kind = 'email' and lower(trim(x.value)) = ${e}))) as by_email
     from contacts.contact c
     where (${exclude ?? null}::uuid is null or c.id <> ${exclude ?? null}::uuid)
       and ((${n} <> '' and regexp_replace(lower(trim(c.first_name || ' ' || c.last_name)), '\\s+', ' ', 'g') = ${n}
              and not (${m} <> '' and length(right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9)) = 9 and right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) <> ${m}))
-        or (${m} <> '' and right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) = ${m})
-        or (${e} <> '' and lower(trim(coalesce(c.email, ''))) = ${e}))
+        or (${m} <> '' and (right(regexp_replace(coalesce(c.mobile, ''), '\\D', '', 'g'), 9) = ${m} or right(regexp_replace(coalesce(c.phone, ''), '\\D', '', 'g'), 9) = ${m} or exists (select 1 from contacts.method x where x.contact_id = c.id and x.kind = 'phone' and right(regexp_replace(x.value, '\\D', '', 'g'), 9) = ${m})))
+        or (${e} <> '' and (lower(trim(coalesce(c.email, ''))) = ${e} or exists (select 1 from contacts.method x where x.contact_id = c.id and x.kind = 'email' and lower(trim(x.value)) = ${e}))))
     order by c.created_at limit 5`);
   return (r.rows as any[]).map((x) => ({ id: x.id, name: x.name, business: x.business, badges: x.badges,
     why: [x.by_name && 'name', x.by_mobile && 'mobile', x.by_email && 'email'].filter(Boolean) as Match['why'] }));
@@ -80,7 +80,21 @@ export async function registerDuplicates(app: FastifyInstance) {
           from contacts.contact)
         select distinct a.id from k a join k b on a.id <> b.id
           and ((a.n = b.n and not coalesce(length(a.m) = 9 and length(b.m) = 9 and a.m <> b.m, false))
-            or coalesce(length(a.m) = 9 and a.m = b.m, false) or coalesce(a.e = b.e, false))`);
+            or coalesce(length(a.m) = 9 and a.m = b.m, false) or coalesce(a.e = b.e, false))
+        union
+        select distinct a.id from (
+          select id, 'p' as t, right(regexp_replace(coalesce(mobile, ''), '\\D', '', 'g'), 9) as v from contacts.contact
+          union all select id, 'p', right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 9) from contacts.contact
+          union all select contact_id, 'p', right(regexp_replace(value, '\\D', '', 'g'), 9) from contacts.method where kind = 'phone'
+          union all select id, 'e', lower(trim(email)) from contacts.contact where email is not null
+          union all select contact_id, 'e', lower(trim(value)) from contacts.method where kind = 'email') a
+        join (
+          select id, 'p' as t, right(regexp_replace(coalesce(mobile, ''), '\\D', '', 'g'), 9) as v from contacts.contact
+          union all select id, 'p', right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 9) from contacts.contact
+          union all select contact_id, 'p', right(regexp_replace(value, '\\D', '', 'g'), 9) from contacts.method where kind = 'phone'
+          union all select id, 'e', lower(trim(email)) from contacts.contact where email is not null
+          union all select contact_id, 'e', lower(trim(value)) from contacts.method where kind = 'email') b
+        on a.id <> b.id and a.t = b.t and a.v = b.v and a.v <> '' and (a.t = 'e' or length(a.v) = 9)`);
       return (r.rows as any[]).map((x) => x.id as string);
     }));
 
@@ -101,6 +115,9 @@ export async function registerDuplicates(app: FastifyInstance) {
     if (moved === null) return reply.code(503).send({ error: 'pipeline_unavailable' });
 
     await asUser(pool(), uid, async (tx) => {
+      // Every email and phone either record had, so none is lost (the ones not kept as main become extras).
+      const before = (await tx.execute(sql`select email, email_label, mobile, mobile_label, phone, phone_label from contacts.contact where id in (${id}, ${from})`)).rows as any[];
+      await tx.execute(sql`update contacts.method set contact_id = ${id} where contact_id = ${from}`);
       await tx.execute(sql`insert into contacts.badge (contact_id, badge) select ${id}, badge from contacts.badge where contact_id = ${from} on conflict do nothing`);
       // Links: point them at the kept contact; drop any that would now link it to itself or repeat one it has.
       await tx.execute(sql`delete from contacts.relationship r where (r.from_id = ${from} and r.to_id = ${id}) or (r.from_id = ${id} and r.to_id = ${from})`);
@@ -128,6 +145,28 @@ export async function registerDuplicates(app: FastifyInstance) {
       // Then the values chosen in the merge box, where the person picked them.
       const chosen = Object.entries(set ?? {});
       if (chosen.length) await tx.execute(sql`update contacts.contact set ${sql.join(chosen.map(([k, v]) => sql`${sql.identifier(COLUMN[k])} = ${v}`), sql`, `)} where id = ${id}`);
+      const now = (await tx.execute(sql`select email, mobile, phone from contacts.contact where id = ${id}`)).rows[0] as any;
+      // Extras that now repeat the main email/phone, or each other, go.
+      await tx.execute(sql`delete from contacts.method x where x.contact_id = ${id} and (
+          (x.kind = 'email' and lower(trim(x.value)) = lower(trim(coalesce(${now.email}::text, ''))))
+          or (x.kind = 'phone' and right(regexp_replace(x.value, '\\D', '', 'g'), 9) in (right(regexp_replace(coalesce(${now.mobile}::text, ''), '\\D', '', 'g'), 9), right(regexp_replace(coalesce(${now.phone}::text, ''), '\\D', '', 'g'), 9)))
+          or exists (select 1 from contacts.method y where y.contact_id = x.contact_id and y.kind = x.kind and y.created_at < x.created_at
+                     and (case when x.kind = 'email' then lower(trim(y.value)) = lower(trim(x.value)) else right(regexp_replace(y.value, '\\D', '', 'g'), 9) = right(regexp_replace(x.value, '\\D', '', 'g'), 9) end)))`);
+      const have = (await tx.execute(sql`select kind, value from contacts.method where contact_id = ${id}`)).rows as any[];
+      const digits = (v: string) => v.replace(/\D/g, '').slice(-9);
+      const held = (kind: string, v: string) => kind === 'email'
+        ? [now.email, ...have.filter((h) => h.kind === 'email').map((h) => h.value)].some((x) => x && x.toLowerCase() === v.toLowerCase())
+        : [now.mobile, now.phone, ...have.filter((h) => h.kind === 'phone').map((h) => h.value)].some((x) => x && digits(x) === digits(v));
+      const keepAs = async (kind: 'email' | 'phone', v: string | null, label: string | null, fallback: string) => {
+        if (!v || held(kind, v)) return;
+        await tx.execute(sql`insert into contacts.method (contact_id, kind, label, value) values (${id}, ${kind}, ${label ?? fallback}, ${v})`);
+        have.push({ kind, value: v });
+      };
+      for (const b of before) {
+        await keepAs('email', b.email, b.email_label, 'Other');
+        await keepAs('phone', b.mobile, b.mobile_label, 'Mobile');
+        await keepAs('phone', b.phone, b.phone_label, 'Other');
+      }
       await tx.execute(sql`delete from contacts.contact where id = ${from}`);
       await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved, chose: chosen.map(([k]) => k) }, ip: req.ip });
     });

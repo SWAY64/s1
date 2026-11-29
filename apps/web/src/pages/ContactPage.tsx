@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
-import { Editable, EditableArea } from '../components/Editable';
+import { api, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
+import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { go, opens } from '../router';
@@ -130,9 +130,9 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   </>);
   const about = (<>
           <DetailsCard rows={[
-            { k: 'mobile', label: 'Mobile', empty: !c.mobile, node: field('Mobile', 'mobile', 'mobile', 'tel') },
-            { k: 'phone', label: 'Phone', empty: !c.phone, node: field('Phone', 'phone', 'phone', 'tel') },
-            { k: 'email', label: 'Email', empty: !c.email, node: field('Email', 'email', 'email', 'email') },
+            { k: 'mobile', label: 'Mobile', empty: !c.mobile && !c.methods.some((m) => m.kind === 'phone'), node: <Ways c={c} kind="phone" main="mobile" patch={patch} /> },
+            { k: 'phone', label: 'Phone', empty: !c.phone, node: <Ways c={c} kind="phone" main="phone" patch={patch} /> },
+            { k: 'email', label: 'Email', empty: !c.email && !c.methods.some((m) => m.kind === 'email'), node: <Ways c={c} kind="email" main="email" patch={patch} /> },
             { k: 'business', label: 'Company', empty: !c.business, node: field('Company', 'business', 'business') },
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
@@ -322,6 +322,60 @@ function useCols(): 1 | 2 | 3 {
     ro.observe(view); return () => ro.disconnect();
   }, []);
   return cols;
+}
+
+// Mobile, Phone and Email rows: the main one with its label, then any extras
+// (each labelled, with Make main and Remove), and + Add to put in another.
+const PHONE_LABELS = ['Mobile', 'Work', 'Personal', 'Home', 'Other'];
+const EMAIL_LABELS = ['Work', 'Personal', 'Other'];
+function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'phone'; main: 'mobile' | 'phone' | 'email'; patch: (f: Record<string, unknown>, l: Partial<ContactDetail>) => Promise<void> }) {
+  const qc = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState(kind === 'email' ? 'Personal' : 'Mobile');
+  const [value, setValue] = useState('');
+  const labels = kind === 'email' ? EMAIL_LABELS : PHONE_LABELS;
+  const title = main === 'mobile' ? 'Mobile' : main === 'phone' ? 'Phone' : 'Email';
+  const labelKey = `${main}_label` as 'mobile_label' | 'phone_label' | 'email_label';
+  const extras = main === 'phone' ? [] : c.methods.filter((m) => m.kind === kind);   // extra phones sit under Mobile
+  const refresh = () => { for (const k of [['contact', c.id], ['contacts'], ['search'], ['dupes', c.id], ['dupe-ids']]) qc.invalidateQueries({ queryKey: k }); };
+  const run = async (work: () => Promise<unknown>, fail: string) => { try { await work(); refresh(); return true; } catch { toast(fail); return false; } };
+  const add = async () => {
+    const v = value.trim(); if (!v) return;
+    if (await run(() => api(`/api/contacts/${c.id}/methods`, { method: 'POST', json: { kind, label, value: v } }), kind === 'email' ? 'That doesn’t look like an email address.' : 'That doesn’t look like a phone number.')) { setAdding(false); setValue(''); }
+  };
+  const edit = (m: Method, f: { label?: string; value?: string }) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'PATCH', json: f }), 'Couldn’t save that.');
+  const mainOf = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}/main`, { method: 'POST' }), 'Couldn’t change the main one.').then((ok) => ok && toast(`${m.value} is now the main ${kind === 'email' ? 'email' : 'mobile'}`));
+  const remove = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'DELETE' }), 'Couldn’t remove that.').then((ok) => ok && toast(`${m.value} removed`));
+  const mainValue = c[main];
+  const vKind = kind === 'phone' ? 'tel' : 'email';
+  const addLink = main !== 'phone' && !adding && (mainValue || extras.length > 0)
+    ? <button type="button" className="linkbtn dark way-more" onClick={() => setAdding(true)}>+ Add {kind === 'email' ? 'email' : 'phone'}</button> : null;
+  return (<>
+    <div className="way-row"><dt>{title}{mainValue && <EditableSelect label={`${title} label`} value={c[labelKey]} options={labels} placeholder="Add label" onSave={(v) => patch({ [`${main}Label`]: v }, { [labelKey]: v } as Partial<ContactDetail>)} />}</dt>
+      <dd title={mainValue ?? undefined}><Editable className={kind === 'phone' ? 'num' : ''} kind={vKind} label={title} value={mainValue} onSave={(v) => patch({ [main]: v }, { [main]: v || null } as Partial<ContactDetail>)} />
+        {!extras.length && addLink}</dd></div>
+    {extras.map((m, i) => (
+      <div key={m.id} className="way-row extra"><dt>{title}<EditableSelect label={`${m.value} label`} value={m.label} options={labels} onSave={(v) => { if (v) void edit(m, { label: v }); }} /></dt>
+        <dd title={m.value}><Editable className={kind === 'phone' ? 'num' : ''} kind={vKind} label={`${m.label} ${kind}`} value={m.value} onSave={(v) => { if (v) void edit(m, { value: v }); else void remove(m); }} />
+          <span className="way-acts">
+            <button type="button" className="pf-copy" aria-label={`Make ${m.value} the main ${kind === 'email' ? 'email' : 'mobile'}`} title={`Make main ${kind === 'email' ? 'email' : 'mobile'}`} onClick={() => void mainOf(m)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></button>
+            <button type="button" className="pf-copy" aria-label={`Remove ${m.value}`} title="Remove" onClick={() => void remove(m)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </span>
+          {i === extras.length - 1 && addLink}</dd></div>
+    ))}
+    {adding && (
+      <div className="way-row"><dt /><dd>
+        <form className="way-add" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+          <input autoFocus type={vKind} value={value} onChange={(e) => setValue(e.target.value)} placeholder={kind === 'email' ? 'name@example.com' : '0400 000 000'} aria-label={`New ${kind}`}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setAdding(false); setValue(''); } }} />
+          <select className="edit-select" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Label">{labels.map((l) => <option key={l}>{l}</option>)}</select>
+          <span className="way-add-btns"><button type="button" className="btn sm" onClick={() => { setAdding(false); setValue(''); }}>Cancel</button><button type="submit" className="btn sm primary" disabled={!value.trim()}>Add</button></span>
+        </form>
+      </dd></div>
+    )}
+  </>);
 }
 
 // The Details card. The eye shows or hides empty fields; the cog opens Edit
