@@ -11,6 +11,7 @@ import type { S1Module } from '../../core/module.js';
 import { registerContactDetail } from './detail.js';
 import { registerContactImport, setBadge } from './import.js';
 import { findMatches, registerDuplicates } from './dupes.js';
+import { registerContactNotes } from './notes.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -39,6 +40,7 @@ export const contactsModule: S1Module = {
     await registerContactDetail(app);
     await registerContactImport(app);
     await registerDuplicates(app);
+    await registerContactNotes(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
@@ -55,6 +57,7 @@ export const contactsModule: S1Module = {
         const data: Part = {
           contact: await dump(tx, sql`contacts.contact`), badge: await dump(tx, sql`contacts.badge`),
           referral_terms: await dump(tx, sql`contacts.referral_terms`), relationship: await dump(tx, sql`contacts.relationship`),
+          note: await dump(tx, sql`contacts.note`),
         };
         await audit(tx, { userId, module: 'contacts', action: 'export', detail: { contacts: data.contact.length }, ip: arg.ip });
         return data;
@@ -72,6 +75,7 @@ export const contactsModule: S1Module = {
         await load(tx, 'contacts', 'badge', (d.badge ?? []).filter((b) => to(b.contact_id)).map((b) => ({ ...b, contact_id: to(b.contact_id) })));
         await load(tx, 'contacts', 'referral_terms', (d.referral_terms ?? []).filter((t) => to(t.contact_id)).map((t) => ({ ...t, contact_id: to(t.contact_id) })));
         await load(tx, 'contacts', 'relationship', (d.relationship ?? []).filter((r) => to(r.from_id) && to(r.to_id)).map((r) => ({ ...r, from_id: to(r.from_id), to_id: to(r.to_id) })), ['id']);
+        await load(tx, 'contacts', 'note', (d.note ?? []).filter((n) => to(n.contact_id)).map((n) => ({ ...n, contact_id: to(n.contact_id), by_user: userId })), ['id']);
         await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });
         return Object.fromEntries(ids);
       }));

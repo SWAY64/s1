@@ -75,7 +75,7 @@ export async function registerDuplicates(app: FastifyInstance) {
     }));
 
   // Merge: `from` is folded into `id`. Its loans, links, badges and referral
-  // terms move across; any detail `id` is missing is taken from `from`; then
+  // terms and notes move across; any detail `id` is missing is taken from `from`; then
   // `from` is removed. Logged. Nothing is lost except the duplicate itself.
   app.post('/api/contacts/:id/merge', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
@@ -98,6 +98,7 @@ export async function registerDuplicates(app: FastifyInstance) {
       await tx.execute(sql`delete from contacts.relationship r where r.to_id = ${from} and exists (select 1 from contacts.relationship x where x.to_id = ${id} and x.from_id = r.from_id and x.label = r.label)`);
       await tx.execute(sql`update contacts.relationship set from_id = ${id} where from_id = ${from}`);
       await tx.execute(sql`update contacts.relationship set to_id = ${id} where to_id = ${from}`);
+      await tx.execute(sql`update contacts.note set contact_id = ${id} where contact_id = ${from}`);
       await tx.execute(sql`update contacts.referral_terms set contact_id = ${id} where contact_id = ${from} and not exists (select 1 from contacts.referral_terms where contact_id = ${id})`);
       // Fill in what the kept contact is missing; notes from both are kept.
       await tx.execute(sql`

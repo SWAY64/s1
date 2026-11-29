@@ -28,6 +28,7 @@ export function ContactPage({ id }: { id: string }) {
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const acts = useQueries({ queries: (own.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
+  const cnotes = useQuery({ queryKey: ['cnotes', id], queryFn: () => api<Activity[]>(`/api/contacts/${id}/notes`) });
   const refActs = useQueries({ queries: (referred.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const c = contact.data;
 
@@ -64,10 +65,11 @@ export function ContactPage({ id }: { id: string }) {
 
   // Everything that's happened: on their own loans, and on loans they've referred.
   const feed: Item[] = [
+    ...(cnotes.data ?? []).map((a) => ({ a, rec: null, ref: false })),
     ...acts.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: own.data![i], ref: false }))),
     ...refActs.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: referred.data![i], ref: true }))),
   ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
-  const feedLoading = [...acts, ...refActs].some((q) => q.isLoading);
+  const feedLoading = cnotes.isLoading || [...acts, ...refActs].some((q) => q.isLoading);
   const tel = c.mobile?.replace(/\s/g, '');
 
   const linked = (<>
@@ -160,7 +162,7 @@ export function ContactPage({ id }: { id: string }) {
               </div>
             )}
             <div className="pf-actions">
-              <button type="button" className="pf-act" disabled={!recs.length} title={recs.length ? 'Add a call or note to one of their loans' : 'They have no loans yet'} onClick={() => startCreate('note', { person: { id, name, recs } })}>
+              <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} onClick={() => startCreate('note', { person: { id, name, recs } })}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></i>Note</button>
               <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `tel:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
@@ -221,7 +223,7 @@ function Box({ k, title, count, add, children }: { k: string; title: string; cou
 }
 
 // The activity column: tabs by kind, a search, grouped by month.
-type Item = { a: Activity; rec: Rec; ref: boolean };
+type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
 type Tab = 'all' | 'note' | 'status' | 'ref';
 function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
   items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; manyLoans: boolean;
@@ -231,7 +233,7 @@ function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
   const hasRefs = items.some((x) => x.ref);
   const tabs: [Tab, string][] = [['all', 'All activity'], ['note', 'Notes'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && x.a.kind === t);
-  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + x.rec.name;
+  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
   const months: [string, Item[]][] = [];
   for (const x of shown) {
@@ -262,9 +264,9 @@ function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
                 <span className="muted">{when(a.at)}</span>
               </header>
               {a.kind === 'note'
-                ? <p className="pf-note">{ref && <><b>{rec.name}</b> · </>}{a.body}</p>
-                : <p className="pf-move">{ref ? <><b>{rec.name}</b> moved to </> : 'Moved to '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
-              {(ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...openRecord(rec.id)}>Open {ref ? 'their loan' : `${stage(rec.grp)} loan`}</button>}
+                ? <p className="pf-note">{ref && rec && <><b>{rec.name}</b> · </>}{a.body}</p>
+                : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> moved to </> : 'Moved to '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
+              {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...openRecord(rec.id)}>Open {ref ? 'their loan' : `${stage(rec.grp)} loan`}</button>}
             </article>
           ))}
         </section>
