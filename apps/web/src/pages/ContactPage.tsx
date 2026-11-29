@@ -688,10 +688,15 @@ function Connections({ id, first, links, openPerson }: {
       {links.length ? (
         <ul className="pf-people">
           {links.map((x) => (
-            <li key={x.id + x.direction}>
+            <li key={x.id + x.direction} className="pf-tile">
               <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
                 <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
-                <span className="pf-pw"><b>{x.name}</b>{editing !== x.id && <span>{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}{x.business ? ` · ${x.business}` : ''}</span>}</span>
+                <span className="pf-pw"><b>{x.name}</b>
+                  <span className="pf-relline">
+                    {editing !== x.id && <i className="pf-rel">{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}</i>}
+                    {x.business && <span>{x.business}</span>}
+                  </span>
+                </span>
               </button>
               {editing === x.id ? (
                 <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={x.label}
@@ -737,7 +742,7 @@ function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: 
     } finally { setBusy(false); }
   };
   const person = (p: Contact) => (
-    <li key={p.id}>
+    <li key={p.id} className="pf-tile">
       <button type="button" className="pf-person" {...openPerson(p.id)}>
         <span className="avatar"><span className="ink">{initials(`${p.first_name} ${p.last_name}`)}</span></span>
         <span className="pf-pw"><b>{`${p.first_name} ${p.last_name}`.trim()}</b><span>{[p.category, ...p.badges].filter(Boolean).join(' · ') || 'Contact'}</span></span>

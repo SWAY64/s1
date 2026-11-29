@@ -1073,3 +1073,18 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-grip:hover { color: var(--ink); }
 .pf-grip:focus-visible { outline: 2px solid var(--focus); }
 .pf-backpill span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Connection tiles: outlined like the Opportunities tiles, with the link as a label. */
+.pf-people:has(.pf-tile) { gap: 8px; }
+.pf-tile { position: relative; display: block !important; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.pf-tile:hover { border-color: var(--line-control); }
+.pf-tile .pf-person { width: 100%; margin: 0; padding: 12px; border-radius: 9px; align-items: flex-start; }
+.pf-tile .pf-person:hover { background: var(--mist); }
+.pf-tile .pf-pw { gap: 4px; }
+.pf-relline { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.pf-relline > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.pf-rel { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: #E3EEF4; color: var(--action); font-style: normal; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pf-tile .pf-rowacts, .pf-tile .pf-relabel { position: absolute; top: 8px; right: 8px; }
+.pf-tile .pf-rowacts { background: var(--mist); border-radius: 6px; }
+.pf-co { margin: 0; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); align-items: center; }
+.pf-co:hover { border-color: var(--line-control); background: var(--mist); }
+.pf-co.none:hover { border-color: var(--line); background: var(--raised); }
