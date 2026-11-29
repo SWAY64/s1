@@ -18,7 +18,7 @@ const FIELDS: [key: string, col: keyof ContactDetail, label: string][] = [
 ];
 const val = (c: ContactDetail | undefined, col: keyof ContactDetail) => ((c?.[col] as string | null) ?? '').trim();
 const full = (c?: ContactDetail) => (c ? `${c.first_name} ${c.last_name}`.trim() : '');
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n: number, w: string) => `${n} ${n === 1 ? w : w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + 's'}`;
 
 function useCounts(id?: string) {
   const on = { enabled: !!id };
@@ -62,7 +62,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
     const set = Object.fromEntries(differ.map(([key, col]) => [key, result(col, key) || null]));
     try {
       const r = await api<{ loans: number }>(`/api/contacts/${keepId}/merge`, { method: 'POST', json: { from: fromId, set } });
-      toast(`Merged into ${set.firstName ?? rec(keep)!.first_name} ${set.lastName ?? rec(keep)!.last_name}${r.loans ? ` · ${plural(r.loans, 'loan')} moved` : ''}`.trim());
+      toast(`Merged into ${set.firstName ?? rec(keep)!.first_name} ${set.lastName ?? rec(keep)!.last_name}${r.loans ? ` · ${plural(r.loans, 'opportunity')} moved` : ''}`.trim());
       for (const k of ['dupes', 'contact', 'contacts', 'pipeline', 'groups', 'search', 'rels', 'dupe-ids', 'cnotes', 'record']) qc.invalidateQueries({ queryKey: [k] });
       onClose();
       if (keepId !== id) go('contact/' + keepId);
@@ -85,7 +85,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
           <b>{full(c) || '…'}</b>
           <span>{c?.email || c?.mobile || 'No email or mobile'}</span>
           {!!c?.badges.length && <span className="mg-badges">{c.badges.map((x) => <i key={x} className="chip">{x}</i>)}</span>}
-          <span className="mg-n">{[plural(n.loans, 'loan'), n.referred && `${n.referred} referred`, plural(n.notes, 'note'), plural(n.links, 'link')].filter(Boolean).join(' · ')}</span>
+          <span className="mg-n">{[plural(n.loans, 'opportunity'), n.referred && `${n.referred} referred`, plural(n.notes, 'note'), plural(n.links, 'link')].filter(Boolean).join(' · ')}</span>
           <em>{keep === s ? 'Stays' : 'Removed after merging'}</em>
         </span>
         {s === 'b' && !withId && <button type="button" className="linkbtn dark mg-change" onClick={(e) => { e.preventDefault(); setOther(null); setKeep('a'); }}>Change</button>}
@@ -151,7 +151,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
                   <div><dt>OK to email</dt><dd>{A?.email_consent || B?.email_consent ? 'Yes' : 'No'}</dd></div>
                   <div><dt>In EFFI</dt><dd>{A?.in_effi || B?.in_effi ? 'Yes' : 'No'}</dd></div>
                 </dl>
-                <p className="mg-also"><b>Also comes across</b>{[plural(all.loans, 'loan'), all.referred && `${all.referred} referred`, plural(all.notes, 'note'), plural(all.links, 'link')].filter(Boolean).join(' · ')}.</p>
+                <p className="mg-also"><b>Also comes across</b>{[plural(all.loans, 'opportunity'), all.referred && `${all.referred} referred`, plural(all.notes, 'note'), plural(all.links, 'link')].filter(Boolean).join(' · ')}.</p>
               </div>
             ) : <p className="pf-empty">Choose the duplicate to see the result.</p>}
           </aside>

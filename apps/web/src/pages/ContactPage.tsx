@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
+import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
@@ -70,9 +70,10 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const sel = (picked && own.data?.some((r) => r.id === picked) ? picked : own.data?.[0]?.id);
   const pick = (rid: string) => { setPicked(rid); document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'smooth' }); };
   const isReferrer = c.badges.includes('Referrer');
+  // A company record: just a name (no last name) that matches its own Company.
+  const isCompanyRecord = !c.last_name.trim() && !!c.business && c.business.trim().toLowerCase() === c.first_name.trim().toLowerCase();
   const links = (rels.data ?? []).filter((x) => !(x.direction === 'in' && x.label === 'Referred by'));
   const company = c.business?.trim();
-  const sameCompany = company ? (everyone.data ?? []).filter((p) => p.id !== id && p.business?.trim().toLowerCase() === company.toLowerCase() && !links.some((l) => l.contact_id === p.id)) : [];
   const where = [c.suburb, c.state].filter(Boolean).join(', ') || c.location || '';
   const t = c.referral_terms;
   const terms = !t ? null : t.fee_type === 'pct' ? `${Number(t.rate_pct)}% of the loan` : t.fee_type === 'flat' ? `${money(t.amount)} flat` : t.fee_type === 'none' ? 'No fee' : 'To be confirmed';
@@ -93,7 +94,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const meetUrl = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: `Meeting with ${name}`, ...(c.email ? { add: c.email } : {}) }).toString();
 
   const linked = (<>
-          <Box k="loans" title="Loans" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
+          <Box k="loans" title="Opportunities" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => (
                 <button key={r.id} type="button" className={'pf-loan' + (r.id === sel ? ' on' : '')} aria-pressed={r.id === sel} onClick={() => pick(r.id)}>
@@ -102,7 +103,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                   <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
                 </button>))}
               </div>
-            ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No loans yet.'}</p>}
+            ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No opportunities yet.'}</p>}
           </Box>
 
           {(isReferrer || !!referred.data?.length) && (
@@ -126,7 +127,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
             </Box>
           )}
 
-          <Connections id={id} first={c.first_name} links={links} company={company} sameCompany={sameCompany} openPerson={openPerson} />
+          <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} />
+          <Connections id={id} first={c.first_name} links={links} openPerson={openPerson} />
   </>);
   const about = (<>
           <DetailsCard rows={[
@@ -193,7 +195,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
               <div className="pf-who">
                 <h1 className="pf-name">
                   <Editable label="First name" value={c.first_name} onSave={(v) => { if (v) void patch({ firstName: v }, { first_name: v }); }} />{' '}
-                  <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />
+                  {!isCompanyRecord && <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />}
                 </h1>
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
                 {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
@@ -292,13 +294,13 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
   };
   const blocked = own + referred > 0;
   if (kind === 'merge') return <MergeBox id={id} onClose={onClose} />;
-  const loansText = [own && `${own} loan${own > 1 ? 's' : ''} of their own`, referred && `referred ${referred} loan${referred > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+  const loansText = [own && `${own} opportunit${own > 1 ? 'ies' : 'y'} of their own`, referred && `referred ${referred} opportunit${referred > 1 ? 'ies' : 'y'}`].filter(Boolean).join(' and ');
   return (
     <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} className="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="pfd-h">
         {blocked ? (<>
           <h2 id="pfd-h">{name} can’t be deleted</h2>
-          <p>{first} has {loansText}. Deleting them would leave {own + referred > 1 ? 'those loans' : 'that loan'} with nobody attached. If this is a duplicate, merge it into the right contact instead.</p>
+          <p>{first} has {loansText}. Deleting them would leave {own + referred > 1 ? 'those opportunities' : 'that opportunity'} with nobody attached. If this is a duplicate, merge it into the right contact instead.</p>
           <footer><button type="button" className="btn" onClick={onClose}>Close</button><button type="button" className="btn primary" onClick={() => onKind('merge')}>Merge instead</button></footer>
         </>) : (<>
           <h2 id="pfd-h">Delete {name}?</h2>
@@ -563,18 +565,18 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top 
           {xs.map(({ a, rec, ref }) => (
             <article key={a.kind + a.id} className="pf-card pf-ev">
               <header>
-                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.from_status ? 'Stage move' : 'New loan'}</span>
+                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
                 <span className="muted">{when(a.at)}</span>
               </header>
               {a.kind === 'note'
                 ? <p className="pf-note">{ref && rec && <><b>{rec.name}</b> · </>}{a.body}</p>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
-              {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} loan`}</button>}
+              {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
             </article>
           ))}
         </section>
       )) : (
-        <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : tab === 'note' ? 'No notes yet.' : tab === 'status' ? 'No stage moves yet.' : tab === 'ref' ? 'Nothing on their referrals yet.' : 'Nothing has happened yet. Notes and stage moves on their loans show here.'}</p>
+        <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : tab === 'note' ? 'No notes yet.' : tab === 'status' ? 'No stage moves yet.' : tab === 'ref' ? 'Nothing on their referrals yet.' : 'Nothing has happened yet. Notes and stage moves on their opportunities show here.'}</p>
       )}
     </main>
   );
@@ -587,11 +589,12 @@ const when = (d: string) => {
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
-function Connections({ id, first, links, company, sameCompany, openPerson }: {
-  id: string; first: string; links: Relationship[]; company?: string; sameCompany: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens>;
+function Connections({ id, first, links, openPerson }: {
+  id: string; first: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>;
 }) {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [who, setWho] = useState<Picked | null>(null);
   const [label, setLabel] = useState(LINKS[0]);
   const refresh = () => { qc.invalidateQueries({ queryKey: ['rels'] }); };
@@ -600,12 +603,18 @@ function Connections({ id, first, links, company, sameCompany, openPerson }: {
     try { await api(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(false); setWho(null); refresh(); }
     catch { toast('Couldn’t add that link. Try again.'); }
   };
+  const relabel = async (x: Relationship, next: string) => {
+    setEditing(null);
+    if (next === x.label) return;
+    try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next } }); refresh(); toast(`${x.name}: ${next}`); }
+    catch { toast('Couldn’t change that link. They may already be linked that way.'); }
+  };
   const remove = async (x: Relationship) => {
     try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh(); toast(`Link to ${x.name} removed`); }
     catch { toast('Couldn’t remove that link.'); }
   };
   return (
-    <Box k="links" title="Connections" count={links.length + sameCompany.length} add={adding ? undefined : { label: 'Link someone', on: () => setAdding(true) }}>
+    <Box k="links" title="Connections" count={links.length} add={adding ? undefined : { label: 'Link someone', on: () => setAdding(true) }}>
       {adding && (
         <div className="pf-link">
           <PersonPicker value={who} onPick={(p) => setWho(p)} onClear={() => setWho(null)} placeholder="Who?" />
@@ -613,27 +622,83 @@ function Connections({ id, first, links, company, sameCompany, openPerson }: {
           <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(false); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
         </div>
       )}
-      {links.length || sameCompany.length ? (
+      {links.length ? (
         <ul className="pf-people">
           {links.map((x) => (
             <li key={x.id + x.direction}>
               <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
                 <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
-                <span className="pf-pw"><b>{x.name}</b><span>{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}{x.business ? ` · ${x.business}` : ''}</span></span>
+                <span className="pf-pw"><b>{x.name}</b>{editing !== x.id && <span>{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}{x.business ? ` · ${x.business}` : ''}</span>}</span>
               </button>
-              {x.direction === 'out' && <button type="button" className="iconbtn pf-x" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>×</button>}
-            </li>
-          ))}
-          {sameCompany.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="pf-person" {...openPerson(p.id)}>
-                <span className="avatar"><span className="ink">{initials(`${p.first_name} ${p.last_name}`)}</span></span>
-                <span className="pf-pw"><b>{`${p.first_name} ${p.last_name}`.trim()}</b><span>Also at {company}{p.badges.length ? ` · ${p.badges.join(', ')}` : ''}</span></span>
-              </button>
+              {editing === x.id ? (
+                <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={x.label}
+                  onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
+                  {[...new Set([x.label, ...LINKS])].map((l) => <option key={l}>{l}</option>)}
+                </select>
+              ) : (
+                <span className="pf-rowacts">
+                  <button type="button" className="pf-copy" aria-label={`Change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
+                  <button type="button" className="pf-copy" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
       ) : !adding && <p className="pf-empty">No connections yet.</p>}
+    </Box>
+  );
+}
+
+// The company they work at: its record, or a button to make one. Colleagues
+// are found on the company's own page, where this card lists the people at it.
+function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens> }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const company = c.business?.trim() ?? '';
+  const key = company.toLowerCase();
+  const isCompany = !!company && !c.last_name.trim() && c.first_name.trim().toLowerCase() === key;
+  const record = !company || isCompany ? undefined : everyone.find((p) => p.id !== c.id && !p.last_name.trim() && p.first_name.trim().toLowerCase() === key);
+  const people = !isCompany ? [] : everyone.filter((p) => p.id !== c.id && p.id !== record?.id && p.last_name.trim() && p.business?.trim().toLowerCase() === key);
+  const make = async () => {
+    setBusy(true);
+    try {
+      await api('/api/contacts', { method: 'POST', json: { firstName: company, lastName: '', business: company } });
+      for (const k of [['contacts'], ['search']]) qc.invalidateQueries({ queryKey: k });
+      toast(`${company} added as a company`);
+    } catch (e) {
+      const m = e instanceof ApiError ? (e.body as { matches?: { id: string; name: string }[] } | undefined)?.matches : undefined;
+      if (m?.length) toast(`${m[0].name} is already in S1. Open it from Contacts or merge them.`);
+      else toast('Couldn’t add the company. Try again.');
+    } finally { setBusy(false); }
+  };
+  const person = (p: Contact) => (
+    <li key={p.id}>
+      <button type="button" className="pf-person" {...openPerson(p.id)}>
+        <span className="avatar"><span className="ink">{initials(`${p.first_name} ${p.last_name}`)}</span></span>
+        <span className="pf-pw"><b>{`${p.first_name} ${p.last_name}`.trim()}</b><span>{[p.category, ...p.badges].filter(Boolean).join(' · ') || 'Contact'}</span></span>
+      </button>
+    </li>
+  );
+  return (
+    <Box k="company" title={isCompany ? 'People' : 'Company'} count={isCompany ? people.length : undefined}>
+      {!company ? <p className="pf-empty">No company yet. Add one in Details.</p> : (<>
+        {!isCompany && (record ? (
+          <button type="button" className="pf-co" {...openPerson(record.id)}>
+            <span className="pf-co-mark" aria-hidden="true">{initials(record.first_name)}</span>
+            <span className="pf-pw"><b>{record.first_name}</b><span>{[record.category, record.mobile, record.email].filter(Boolean).join(' · ') || 'Company'}</span></span>
+          </button>
+        ) : (
+          <div className="pf-co none">
+            <span className="pf-co-mark" aria-hidden="true">{initials(company)}</span>
+            <span className="pf-pw"><b>{company}</b><span>No company record yet</span></span>
+            <button type="button" className="btn sm" disabled={busy} onClick={() => void make()}>{busy ? 'Adding…' : 'Create'}</button>
+          </div>
+        ))}
+        {isCompany && people.length > 0 && <ul className="pf-people">{people.map(person)}</ul>}
+        {isCompany && !people.length && <p className="pf-empty">Nobody at {company} yet.</p>}
+      </>)}
     </Box>
   );
 }

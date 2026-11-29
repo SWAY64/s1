@@ -1052,3 +1052,13 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .results li.pp-new b { font-weight: 500; }
 .results li.pp-new q { quotes: '“' '”'; }
 .results li.pp-new span { color: var(--muted); }
+.pf-rowacts { display: flex; flex: none; opacity: 0; transition: opacity .12s; }
+.pf-people li:hover .pf-rowacts, .pf-rowacts:focus-within { opacity: 1; }
+.pf-relabel { flex: none; }
+.pf-co { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; margin: -8px -8px 0; width: calc(100% + 16px); border: 0; border-radius: 8px; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.pf-co:hover { background: var(--mist); }
+.pf-co.none { cursor: default; }
+.pf-co.none:hover { background: none; }
+.pf-co .pf-pw { flex: 1; }
+.pf-co-mark { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; background: #E3EEF4; color: var(--action); font-size: 12px; font-weight: 600; }
+.pf-sub-h { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }

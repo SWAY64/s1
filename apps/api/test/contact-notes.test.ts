@@ -163,4 +163,15 @@ describe('notes on a person', () => {
     expect((await req('POST', '/api/pipeline/leads', a, { contactId: client, referrerId: ref })).statusCode).toBe(201);
     expect((await req('GET', `/api/contacts/${ref}`, a)).json().badges).toContain('Referrer');
   });
+
+  it('changes or removes a link from either person’s page', async () => {
+    const [a, b] = cookies;
+    const x = await person(a, 'Linkfrom'), y = await person(a, 'Linkto');
+    const rel = (await req('POST', `/api/contacts/${x}/relationships`, a, { toId: y, label: 'Partner' })).json().id;
+    expect((await req('PATCH', `/api/contacts/${y}/relationships/${rel}`, a, { label: 'Accountant' })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${x}/relationships`, a)).json()[0].label).toBe('Accountant');
+    expect((await req('PATCH', `/api/contacts/${y}/relationships/${rel}`, b, { label: 'Other' })).statusCode).toBe(404);
+    expect((await req('DELETE', `/api/contacts/${y}/relationships/${rel}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${x}/relationships`, a)).json()).toEqual([]);
+  });
 });

@@ -31,7 +31,7 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
   const colour = (g: string, s: string) => groups?.find((x) => x.key === g)?.statuses.find((x) => x.name === s)?.colour ?? '#999';
 
   const tabs = loans.length > 1 && (
-    <div className="lc-tabs" role="tablist" aria-label="Their loans">
+    <div className="lc-tabs" role="tablist" aria-label="Their opportunities">
       {loans.map((l) => (
         <button key={l.id} type="button" role="tab" aria-selected={l.id === id} className={l.id === id ? 'on' : ''} onClick={() => onPick(l.id)}>
           <i className="dot" style={{ background: colour(l.grp, l.status) }} />{stage(l.grp)}{l.value ? <span className="num">{short(l.value)}</span> : null}
@@ -39,7 +39,7 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
       ))}
     </div>
   );
-  if (!rec.data) return <section className="pf-card lc">{tabs}<p className="pf-empty">{rec.isError ? 'Couldn’t load this loan.' : 'Loading…'}</p></section>;
+  if (!rec.data) return <section className="pf-card lc">{tabs}<p className="pf-empty">{rec.isError ? 'Couldn’t load this opportunity.' : 'Loading…'}</p></section>;
   const r = rec.data;
 
   const run = async (work: () => Promise<unknown>) => {
@@ -75,7 +75,7 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
     : terms?.fee_type === 'none' ? 'No fee' : 'Not agreed yet';
 
   return (
-    <section className="pf-card lc" aria-label="Loan">
+    <section className="pf-card lc" aria-label="Opportunity">
       {tabs}
       <div className="lc-top">
         <StatusPill full grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups} onChange={changeStatus} />

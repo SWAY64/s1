@@ -10,7 +10,7 @@ export function RecordPage({ id }: { id: string }) {
   if (rec.isLoading) return null;
   if (rec.error || !rec.data) {
     const gone = rec.error instanceof ApiError && (rec.error.status === 404 || rec.error.status === 400);
-    return <div className="empty">{gone ? 'That loan isn’t here.' : 'Couldn’t load this loan.'} <button className="linkbtn dark" onClick={() => go('pipeline')}>Back to Pipeline</button></div>;
+    return <div className="empty">{gone ? 'That opportunity isn’t here.' : 'Couldn’t load this opportunity.'} <button className="linkbtn dark" onClick={() => go('pipeline')}>Back to Pipeline</button></div>;
   }
   return <ContactPage key={rec.data.contact_id} id={rec.data.contact_id} loan={id} />;
 }

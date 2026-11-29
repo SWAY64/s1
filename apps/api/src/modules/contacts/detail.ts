@@ -143,6 +143,23 @@ export async function registerContactDetail(app: FastifyInstance) {
     return out ? reply.code(201).send(out) : reply.code(404).send({ error: 'not_found' });
   });
 
+  // Change how two people are linked (Partner, Accountant…), from either person's page.
+  app.patch('/api/contacts/:id/relationships/:relId', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const relId = Uuid.parse((req.params as any).relId);
+    const { label } = z.object({ label: z.string().trim().min(1).max(60) }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const out = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update contacts.relationship x set label = ${label}
+        where x.id = ${relId} and (x.from_id = ${id} or x.to_id = ${id})
+          and not exists (select 1 from contacts.relationship y where y.from_id = x.from_id and y.to_id = x.to_id and y.label = ${label} and y.id <> x.id)
+        returning id`);
+      if (r.rows.length) { await audit(tx, { userId: uid, module: 'contacts', action: 'relabel', entity: 'contact', entityId: id, ip: req.ip }); return 'ok'; }
+      return (await tx.execute(sql`select 1 from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id})`)).rows.length ? 'taken' : null;
+    });
+    return out === 'ok' ? { ok: true } : out === 'taken' ? reply.code(409).send({ error: 'already_linked' }) : reply.code(404).send({ error: 'not_found' });
+  });
+
   // Remove a link. The people themselves stay in Contacts.
   app.delete('/api/contacts/:id/relationships/:relId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);

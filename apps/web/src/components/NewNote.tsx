@@ -93,8 +93,8 @@ export function NewNote({ recordId, onClose, preset }: { recordId?: string; onCl
         {f.person && f.recs.length > 0 && (
           <label className="field"><span>Save to</span>
             <select value={f.rec} onChange={(e) => d.setF({ ...f, rec: e.target.value })}>
-              {f.recs.map((r) => <option key={r.id} value={r.id}>Loan: {r.where}</option>)}
-              <option value={PERSON}>Just {f.person.name.split(' ')[0]}, not a loan</option>
+              {f.recs.map((r) => <option key={r.id} value={r.id}>Opportunity: {r.where}</option>)}
+              <option value={PERSON}>Just {f.person.name.split(' ')[0]}, not an opportunity</option>
             </select>
           </label>
         )}

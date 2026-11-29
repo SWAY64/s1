@@ -114,7 +114,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
 
             {!!own.data?.length && (
               <section className="sheet-sec">
-                <h2 className="label">Their loans <span className="num">{own.data.length}</span></h2>
+                <h2 className="label">Their opportunities <span className="num">{own.data.length}</span></h2>
                 <ul className="rows">{own.data.map((r) => (
                   <li key={r.id}><button type="button" {...openRecord(r.id)}>
                     <span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{label(r.grp)} · {r.status}</span>
