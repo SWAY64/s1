@@ -3,6 +3,7 @@ import { useViewScroll } from './place';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from './api';
 import { Pipeline } from './pages/Pipeline';
+import { BinPage } from './pages/Bin';
 import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
 import { ImportPage } from './pages/Import';
@@ -127,8 +128,8 @@ export function App() {
         </nav>
       </aside>
       <div className="main">
-        <main ref={view} className={'view' + (route.page === 'pipeline' ? ' soft' : route.page === 'contact' || route.page === 'record' ? ' tint' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contact' && route.id ? <ContactPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : <Pipeline key={route.id ?? ''} group={route.id} />}
+        <main ref={view} className={'view' + (route.page === 'pipeline' ? ' soft' : route.page === 'contact' || route.page === 'record' || route.page === 'bin' ? ' tint' : '')}>
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : route.page === 'call' && route.id ? <CallPage key={route.id} id={route.id} /> : route.page === 'workshop' && route.id ? <WorkshopPage key={route.id} id={route.id} /> : route.page === 'contact' && route.id ? <ContactPage key={route.id} id={route.id} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />

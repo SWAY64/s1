@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ContactDetail, type Group, type RecDetail } from '../api';
 import { Editable, EditableSelect } from './Editable';
@@ -25,6 +26,7 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
   const qc = useQueryClient();
   const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ state: 'idle' });
   const [prio, setPrio] = useState(false);
+  const [ask, setAsk] = useState(false);
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const rid = rec.data?.referrer_contact_id;
   const referrer = useQuery({ queryKey: ['contact', rid], queryFn: () => api<ContactDetail>(`/api/contacts/${rid}`), enabled: !!rid });
@@ -77,8 +79,26 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
   const feeText = !r.referrer ? 'None' : !r.referral_fee_payable ? 'Not payable on this one' : fee ? `${fee} · ${r.referral_fee_paid_on ? 'paid ' + day(r.referral_fee_paid_on) : 'at settlement'}`
     : terms?.fee_type === 'none' ? 'No fee' : 'Not agreed yet';
 
+  const remove = async () => {
+    setAsk(false);
+    try {
+      await api(`/api/pipeline/${id}`, { method: 'DELETE' });
+      refresh(['pipeline'], ['groups'], ['record', id], ['activity', id]);
+      toast(`${stage(r.grp)} opportunity moved to Recently deleted`, async () => { await api(`/api/pipeline/${id}/restore`, { method: 'POST' }); refresh(['pipeline'], ['groups'], ['record', id]); });
+    } catch { toast('Couldn’t delete it. Nothing was changed.'); }
+  };
+
   return (
     <section className="pf-card lc" aria-label="Opportunity">
+      {ask && createPortal(
+        <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsk(false); }}>
+          <div className="pf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lcd-h">
+            <h2 id="lcd-h">Delete this opportunity?</h2>
+            <p><b>{stage(r.grp)} · {r.status}</b>{r.value ? ` · ${money(r.value)}` : ''} for {r.name}. Its notes, stage history and Initial Call notes go with it.</p>
+            <p>It moves to Recently deleted, where you can restore it for 30 days. After that it’s removed for good.</p>
+            <footer><button type="button" className="btn" autoFocus onClick={() => setAsk(false)}>Cancel</button><button type="button" className="btn dangerbtn" onClick={() => void remove()}>Delete</button></footer>
+          </div>
+        </div>, document.body)}
       {tabs}
       <div className="lc-top">
         <StatusPill full grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups} onChange={changeStatus} />
@@ -87,6 +107,9 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
           onSave={(v) => patchRec({ value: v === '' ? null : Number(v) }, { value: v === '' ? null : v })} />
         <Editable className="pillish" label="Purpose" placeholder="Purpose" value={r.purpose} onSave={(v) => patchRec({ purpose: v }, { purpose: v || null })} />
         <span className="spacer" />
+        <button type="button" className="pf-cog sm lc-del" aria-label="Delete this opportunity" title="Delete opportunity" onClick={() => setAsk(true)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+        </button>
         <span className={'saved ' + save.state} role="status" aria-live="polite">
           {save.state !== 'idle' && <><i />{save.state === 'saving' ? 'Saving…' : save.state === 'error' ? 'Not saved' : `Saved ${save.at!.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}`}</>}
         </span>

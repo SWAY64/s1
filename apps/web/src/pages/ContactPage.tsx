@@ -310,7 +310,8 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
     setBusy(true);
     try {
       await api(`/api/contacts/${id}`, { method: 'DELETE' });
-      toast(`${name} deleted`); refresh(); go('contacts');
+      toast(`${name} moved to Recently deleted`, async () => { await api(`/api/contacts/${id}/restore`, { method: 'POST' }); refresh(); go('contact/' + id); });
+      refresh(); go('contacts');
     } catch { toast('Couldn’t delete. Nothing was changed.'); setBusy(false); }
   };
   const blocked = own + referred > 0;
@@ -325,7 +326,7 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
           <footer><button type="button" className="btn" onClick={onClose}>Close</button><button type="button" className="btn primary" onClick={() => onKind('merge')}>Merge instead</button></footer>
         </>) : (<>
           <h2 id="pfd-h">Delete {name}?</h2>
-          <p>Their details, notes, links and badges are removed for good. This can’t be undone.</p>
+          <p>{first} moves to Recently deleted, where you can restore them for 30 days. After that they’re removed for good.</p>
           <footer><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn dangerbtn" disabled={busy} onClick={() => void remove()}>{busy ? 'Deleting…' : 'Delete'}</button></footer>
         </>)}
       </div>

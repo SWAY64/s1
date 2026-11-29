@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { go } from '../router';
 import { hasDraft } from '../draft';
 
 // The buttons at the right of the top row: Add (+) and the account.
@@ -69,7 +70,9 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
         {set.open && (
           <div className="menu" role="menu" aria-label="Settings">
             <div className="menu-h label">Settings</div>
-            <p className="menu-note">Nothing to set yet. Statuses, team and the rest will live here.</p>
+            <button type="button" role="menuitem" onClick={() => { set.setOpen(false); go('bin'); }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Recently deleted</button>
+            <p className="menu-note">Statuses, team and the rest will live here.</p>
           </div>
         )}
       </div>

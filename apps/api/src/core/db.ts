@@ -37,6 +37,9 @@ export async function asUser<T>(pool: pg.Pool, userId: string, work: (tx: Tx) =>
 
 export { sql };
 
+// Lets this transaction see deleted rows (only the Recently deleted screens and their actions use it).
+export const showBin = (tx: Tx) => tx.execute(sql`select set_config('app.bin', 'on', true)`);
+
 export async function closeAll() {
   await Promise.all([...pools.values()].map((p) => p.end()));
   pools.clear();

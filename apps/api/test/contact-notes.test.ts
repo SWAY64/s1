@@ -38,7 +38,7 @@ afterAll(async () => {
   for (const u of uids) for (const [url, table] of [[env.DATABASE_URL_PIPELINE, 'pipeline.record'], [env.DATABASE_URL_CONTACTS, 'contacts.contact']]) {
     const c = new pg.Client({ connectionString: url });
     await c.connect();
-    try { await c.query('begin'); await c.query("select set_config('app.user_id', $1, true)", [u]); await c.query(`delete from ${table}`); await c.query('commit'); } finally { await c.end(); }
+    try { await c.query('begin'); await c.query("select set_config('app.user_id', $1, true)", [u]); await c.query("select set_config('app.bin', 'on', true)"); await c.query(`delete from ${table}`); await c.query('commit'); } finally { await c.end(); }
   }
   await app.close(); await closeAll();
 });
@@ -193,5 +193,33 @@ describe('notes on a person', () => {
     expect((await req('PATCH', `/api/contacts/${mia}/relationships/${rel}`, a, { label: 'Partner', mine: true })).statusCode).toBe(200);
     onMia = (await req('GET', `/api/contacts/${mia}/relationships`, a)).json();
     expect(onMia[0]).toMatchObject({ direction: 'out', label: 'Partner', contact_id: chris });
+  });
+
+  it('deletes an opportunity to Recently deleted, restores it, or removes it for good', async () => {
+    const [a, b] = cookies;
+    const who = await person(a, 'Binclient');
+    const rid = (await req('POST', '/api/pipeline/leads', a, { contactId: who })).json().id;
+    expect((await req('DELETE', `/api/pipeline/${rid}`, b)).statusCode).toBe(404);
+    expect((await req('DELETE', `/api/pipeline/${rid}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/pipeline/${rid}`, a)).statusCode).toBe(404);
+    expect((await req('GET', `/api/pipeline?contact=${who}`, a)).json()).toEqual([]);
+    const bin = (await req('GET', '/api/pipeline/bin', a)).json();
+    expect(bin.find((x: any) => x.id === rid)).toMatchObject({ name: expect.stringContaining('Binclient') });
+    expect((await req('GET', '/api/pipeline/bin', b)).json().some((x: any) => x.id === rid)).toBe(false);
+    expect((await req('POST', `/api/pipeline/${rid}/restore`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/pipeline/${rid}`, a)).statusCode).toBe(200);
+    await req('DELETE', `/api/pipeline/${rid}`, a);
+    expect((await req('DELETE', `/api/pipeline/${rid}/forever`, a)).statusCode).toBe(200);
+    expect((await req('GET', '/api/pipeline/bin', a)).json().some((x: any) => x.id === rid)).toBe(false);
+  });
+
+  it('deletes a contact to Recently deleted and restores them', async () => {
+    const a = cookies[0];
+    const id = await person(a, 'Bincontact');
+    expect((await req('DELETE', `/api/contacts/${id}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${id}`, a)).statusCode).toBe(404);
+    expect((await req('GET', '/api/contacts/bin', a)).json().some((x: any) => x.id === id)).toBe(true);
+    expect((await req('POST', `/api/contacts/${id}/restore`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${id}`, a)).statusCode).toBe(200);
   });
 });

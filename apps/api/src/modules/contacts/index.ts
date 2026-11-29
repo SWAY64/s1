@@ -15,6 +15,7 @@ import { registerContactNotes } from './notes.js';
 import { registerContactRemove } from './remove.js';
 import { registerCardSettings } from './cards.js';
 import { registerContactMethods } from './methods.js';
+import { registerContactBin } from './bin.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -47,6 +48,7 @@ export const contactsModule: S1Module = {
     await registerContactRemove(app);
     await registerCardSettings(app);
     await registerContactMethods(app);
+    await registerContactBin(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
