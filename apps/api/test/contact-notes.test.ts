@@ -174,4 +174,13 @@ describe('notes on a person', () => {
     expect((await req('DELETE', `/api/contacts/${y}/relationships/${rel}`, a)).statusCode).toBe(200);
     expect((await req('GET', `/api/contacts/${x}/relationships`, a)).json()).toEqual([]);
   });
+
+  it('saves the order of the side cards for contacts', async () => {
+    const a = cookies[0];
+    expect((await req('PUT', '/api/contacts/card-settings/side', a, { order: ['links', 'loans', 'refs', 'company'] })).statusCode).toBe(200);
+    expect((await req('GET', '/api/contacts/card-settings', a)).json().side.order[0]).toBe('links');
+    expect((await req('PUT', '/api/contacts/card-settings/side', a, { order: ['links', 'links'] })).statusCode).toBe(400);
+    expect((await req('PUT', '/api/contacts/card-settings/side', a, { order: ['details'] })).statusCode).toBe(400);
+    expect((await req('DELETE', '/api/contacts/card-settings/side', a)).statusCode).toBe(200);
+  });
 });

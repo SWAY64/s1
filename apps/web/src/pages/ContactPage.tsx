@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
@@ -93,8 +93,9 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   // Meeting: opens a new event in Google Calendar with them invited (nothing is saved until you save it there).
   const meetUrl = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: `Meeting with ${name}`, ...(c.email ? { add: c.email } : {}) }).toString();
 
-  const linked = (<>
-          <Box k="loans" title="Opportunities" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
+  // The cards down the side, in the order saved for contacts (company pages keep the standard order).
+  const linked = <SideCards fixed={isCompanyRecord} items={[
+    { k: 'loans', node: <Box k="loans" title="Opportunities" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => (
                 <button key={r.id} type="button" className={'pf-loan' + (r.id === sel ? ' on' : '')} aria-pressed={r.id === sel} onClick={() => pick(r.id)}>
@@ -104,10 +105,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                 </button>))}
               </div>
             ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No opportunities yet.'}</p>}
-          </Box>
-
-          {(isReferrer || !!referred.data?.length) && (
-            <Box k="refs" title="Referrals" count={referred.data?.length}>
+          </Box> },
+    ...((isReferrer || !!referred.data?.length) ? [{ k: 'refs', node: <Box k="refs" title="Referrals" count={referred.data?.length}>
               {!!referred.data?.length && (
                 <div className="pf-stats">
                   <div><b className="num">{referred.data.length}</b><span>referred</span></div>
@@ -124,12 +123,10 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                   </button></li>))}
                 </ul>
               ) : <p className="pf-empty">Nobody referred yet.</p>}
-            </Box>
-          )}
-
-          <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} />
-          <Connections id={id} first={c.first_name} links={links} openPerson={openPerson} />
-  </>);
+            </Box> }] : []),
+    { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} /> },
+    { k: 'links', node: <Connections id={id} first={c.first_name} links={links} openPerson={openPerson} /> },
+  ]} />;
   const about = (<>
           <DetailsCard rows={[
             { k: 'mobile', label: 'Mobile', empty: !c.mobile && !c.methods.some((m) => m.kind === 'phone'), node: <Ways c={c} kind="phone" main="mobile" patch={patch} /> },
@@ -497,10 +494,62 @@ function EditProperties({ current, custom, onClose }: { current: DSettings; cust
   );
 }
 
+// Side cards you can drag into your own order. The order is saved to the
+// account and used on every contact's page. Company pages aren't changed.
+const SIDE = ['loans', 'refs', 'company', 'links'];
+const GripCtx = createContext<((k: string, title: string) => React.ReactNode) | null>(null);
+function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode }[]; fixed: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<{ side?: { order: string[] } }>('/api/contacts/card-settings'), staleTime: 60_000 });
+  const saved = fixed ? SIDE : [...(q.data?.side?.order ?? []).filter((k) => SIDE.includes(k)), ...SIDE.filter((k) => !(q.data?.side?.order ?? []).includes(k))];
+  const [live, setLive] = useState<string[] | null>(null);   // the order while dragging
+  const [drag, setDrag] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const full = live ?? saved;
+  const shown = full.map((k) => items.find((x) => x.k === k)).filter((x): x is { k: string; node: React.ReactNode } => !!x);
+  // Put the visible cards back into the full order, leaving any hidden ones (like Referrals) where they were.
+  const merge = (visible: string[]) => { const out = [...full]; const at = out.map((k, i) => (visible.includes(k) ? i : -1)).filter((i) => i >= 0); at.forEach((i, n) => { out[i] = visible[n]; }); return out; };
+  const save = async (order: string[]) => {
+    qc.setQueryData(['card-settings'], (old: object | undefined) => ({ ...old, side: { order } }));
+    setLive(null);
+    try { await api('/api/contacts/card-settings/side', { method: 'PUT', json: { order } }); }
+    catch { toast('Couldn’t save the card order.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
+  };
+  const move = (k: string, to: number) => {
+    const vis = shown.map((x) => x.k); const from = vis.indexOf(k);
+    if (from < 0 || to < 0 || to >= vis.length || to === from) return null;
+    vis.splice(from, 1); vis.splice(to, 0, k); return merge(vis);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag || !box.current) return;
+    const slots = [...box.current.children] as HTMLElement[];
+    let to = slots.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    const from = shown.findIndex((x) => x.k === drag);
+    if (to < 0) to = slots.length - 1; else if (to > from) to -= 1;
+    const next = move(drag, to); if (next) setLive(next);
+  };
+  const end = () => { if (drag) { const order = live ?? full; setDrag(null); if (live) void save(order); } };
+  const grip = (k: string, title: string) => fixed ? null : (
+    <button type="button" className="pf-grip" aria-label={`Move the ${title} card (arrow keys)`} title="Drag to reorder (applies to every contact)"
+      onPointerDown={(e) => { e.preventDefault(); box.current?.setPointerCapture(e.pointerId); setDrag(k); }}
+      onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const at = shown.findIndex((x) => x.k === k); const next = move(k, at + (e.key === 'ArrowUp' ? -1 : 1)); if (next) { void save(next); requestAnimationFrame(() => (box.current?.querySelector(`[data-k="${k}"] .pf-grip`) as HTMLElement | null)?.focus()); } } }}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+    </button>
+  );
+  return (
+    <GripCtx.Provider value={grip}>
+      <div ref={box} className={'pf-sidecards' + (drag ? ' dragging' : '')} onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}>
+        {shown.map((x) => <div key={x.k} data-k={x.k} className={'pf-slot' + (drag === x.k ? ' moving' : '')}>{x.node}</div>)}
+      </div>
+    </GripCtx.Provider>
+  );
+}
+
 // A card whose body folds away. Which ones are folded is remembered on this device.
 const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
 function Box({ k, title, count, add, tools, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
+  const grip = useContext(GripCtx)?.(k, title);
   const [open, setOpen] = useState(() => !folded().includes(k));
   const flip = () => {
     const next = !open; setOpen(next);
@@ -509,6 +558,7 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
   return (
     <section className={'pf-card pf-box' + (open ? '' : ' shut')}>
       <h2 className="pf-h">
+        {grip}
         <button type="button" className="pf-fold" aria-expanded={open} onClick={flip}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           {title}{count ? <span className="num">{count}</span> : null}

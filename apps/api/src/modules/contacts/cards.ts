@@ -17,8 +17,11 @@ const Details = z.object({
   hidden: z.array(Prop).max(PROPS.length).refine(unique, 'repeated property'),
   hideEmpty: z.boolean(),
 }).strict();
-const SCHEMAS = { details: Details } as const;
-const Key = z.enum(['details']);
+// The cards down the side of a contact's page (not company pages), in order.
+export const SIDE = ['loans', 'refs', 'company', 'links'] as const;
+const Side = z.object({ order: z.array(z.enum(SIDE)).max(SIDE.length).refine(unique, 'repeated card') }).strict();
+const SCHEMAS = { details: Details, side: Side } as const;
+const Key = z.enum(['details', 'side']);
 
 export async function registerCardSettings(app: FastifyInstance) {
   app.get('/api/contacts/card-settings', { preHandler: requireUser }, async (req) =>
@@ -29,7 +32,7 @@ export async function registerCardSettings(app: FastifyInstance) {
 
   app.put('/api/contacts/card-settings/:key', { preHandler: requireUser, bodyLimit: 4 * 1024 }, async (req) => {
     const key = Key.parse((req.params as any).key);
-    const settings = SCHEMAS[key].parse(req.body);
+    const settings = (SCHEMAS[key] as z.ZodTypeAny).parse(req.body);
     const uid = req.user!.id;
     await asUser(pool(), uid, async (tx) => {
       await tx.execute(sql`

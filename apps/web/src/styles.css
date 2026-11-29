@@ -1062,3 +1062,13 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-co .pf-pw { flex: 1; }
 .pf-co-mark { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; background: #E3EEF4; color: var(--action); font-size: 12px; font-weight: 600; }
 .pf-sub-h { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+/* Side cards you can reorder */
+.pf-sidecards { display: grid; gap: 16px; align-content: start; touch-action: pan-y; }
+.pf-sidecards.dragging { user-select: none; cursor: grabbing; }
+.pf-slot.moving .pf-card { border-color: var(--action); box-shadow: var(--shadow); }
+.pf-box .pf-h { position: relative; }
+.pf-grip { position: absolute; left: -15px; top: 50%; transform: translateY(-50%); width: 14px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; border-radius: 4px; opacity: 0; transition: opacity .12s; touch-action: none; }
+.pf-grip svg { width: 12px; height: 12px; }
+.pf-box:hover .pf-grip, .pf-grip:focus-visible, .pf-slot.moving .pf-grip { opacity: 1; }
+.pf-grip:hover { color: var(--ink); }
+.pf-grip:focus-visible { outline: 2px solid var(--focus); }
