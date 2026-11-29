@@ -113,6 +113,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
               <div className="pf-loans">{own.data.map((r) => (
                 <button key={r.id} type="button" className={'pf-loan' + (r.id === sel ? ' on' : '')} aria-pressed={r.id === sel} onClick={() => pick(r.id)}>
                   <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b></span>
+                  {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">Co-applicant with {r.applicant}</span>}
                   <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
                   <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
                 </button>))}
@@ -138,7 +139,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
               ) : <p className="pf-empty">Nobody referred yet.</p>}
             </Box> }] : []),
     { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} /> },
-    { k: 'links', node: <Connections id={id} first={c.first_name} links={links} openPerson={openPerson} /> },
+    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} openPerson={openPerson} stage={stage} /> },
   ]} />;
   const about = (<>
           <DetailsCard rows={[
@@ -676,9 +677,11 @@ const when = (d: string) => {
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
-function Connections({ id, first, links, openPerson }: {
-  id: string; first: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>;
+function Connections({ id, first, name, links, openPerson, stage }: {
+  id: string; first: string; name: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
+  // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
+  const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -689,6 +692,8 @@ function Connections({ id, first, links, openPerson }: {
     if (!who) return;
     try {
       const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(false); setWho(null); refresh();
+      if (label === 'Co-applicant') setOffer({ co: who, primary: { id, name } });
+      if (label === 'Primary applicant') setOffer({ co: { id, name }, primary: who });
       remember(`link to ${who.name}`, async () => { await api(`/api/contacts/${id}/relationships/${r.id}`, { method: 'DELETE' }); refresh(); });
     }
     catch { toast('Couldn’t add that link. Try again.'); }
@@ -712,6 +717,7 @@ function Connections({ id, first, links, openPerson }: {
   };
   return (
     <Box k="links" title="Connections" count={links.length} add={adding ? undefined : { label: 'Link someone', on: () => setAdding(true) }}>
+      {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {adding && (
         <div className="pf-link">
           <PersonPicker value={who} onPick={(p) => setWho(p)} onClear={() => setWho(null)} placeholder="Who?" />
@@ -749,6 +755,50 @@ function Connections({ id, first, links, openPerson }: {
         </ul>
       ) : !adding && <p className="pf-empty">No connections yet.</p>}
     </Box>
+  );
+}
+
+// "Add Mia to Chris's opportunities?": each of the primary's opportunities with a
+// tick box (active ones ticked to start). Not every opportunity is shared, so it's a choice.
+const DONE_GRPS = new Set(['Settled', 'Client', 'Discharged']);
+function ShareOpportunities({ co, primary, stage, onClose }: { co: { id: string; name: string }; primary: { id: string; name: string }; stage: (g: string) => string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['pipeline', { contact: primary.id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${primary.id}`) });
+  const theirs = (q.data ?? []).filter((r) => r.contact_id === primary.id && !(r.co ?? []).some((x) => x.id === co.id));
+  const [pick, setPick] = useState<Record<string, boolean>>({});
+  const ticked = (r: Rec) => pick[r.id] ?? !DONE_GRPS.has(r.grp);
+  const chosen = theirs.filter(ticked);
+  const [busy, setBusy] = useState(false);
+  const firstOf = (n: string) => n.split(' ')[0];
+  useEffect(() => { if (q.isSuccess && !theirs.length) onClose(); }, [q.isSuccess, theirs.length, onClose]);
+  const add = async () => {
+    setBusy(true);
+    try {
+      for (const r of chosen) await api(`/api/pipeline/${r.id}/applicants`, { method: 'POST', json: { contactId: co.id } });
+      for (const k of [['pipeline'], ['record']]) qc.invalidateQueries({ queryKey: k });
+      toast(`${firstOf(co.name)} added to ${chosen.length} opportunit${chosen.length > 1 ? 'ies' : 'y'}`, async () => {
+        for (const r of chosen) await api(`/api/pipeline/${r.id}/applicants/${co.id}`, { method: 'DELETE' });
+        for (const k of [['pipeline'], ['record']]) qc.invalidateQueries({ queryKey: k });
+      });
+      onClose();
+    } catch { toast('Couldn’t add them to every opportunity. Check the cards.'); setBusy(false); }
+  };
+  if (!q.isSuccess || !theirs.length) return null;
+  const n = chosen.length;
+  return (
+    <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <div className="pf-dialog share" role="dialog" aria-modal="true" aria-labelledby="sh-h">
+        <h2 id="sh-h">Add {firstOf(co.name)} to {firstOf(primary.name)}’s opportunities?</h2>
+        <p>{co.name} will show as a co-applicant on the ones you tick. Untick any they aren’t part of.</p>
+        <ul className="share-list">{theirs.map((r) => (
+          <li key={r.id}><label>
+            <input type="checkbox" checked={ticked(r)} onChange={(e) => setPick({ ...pick, [r.id]: e.target.checked })} />
+            <span><b>{stage(r.grp)} · {r.status}</b><span>{[r.value && '$' + Number(r.value).toLocaleString('en-AU', { maximumFractionDigits: 0 }), r.purpose, `received ${new Date(r.received_on).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`].filter(Boolean).join(' · ')}</span></span>
+          </label></li>))}
+        </ul>
+        <footer><button type="button" className="btn" onClick={onClose}>Not now</button><button type="button" className="btn primary" disabled={!n || busy} onClick={() => void add()}>{busy ? 'Adding…' : n ? `Add to ${n} opportunit${n === 1 ? 'y' : 'ies'}` : 'Add'}</button></footer>
+      </div>
+    </div>
   );
 }
 

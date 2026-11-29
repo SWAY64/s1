@@ -6,7 +6,8 @@ import { Editable, EditableSelect } from './Editable';
 import { StatusPill } from './StatusPill';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
-import { go } from '../router';
+import { go, opens } from '../router';
+import { PersonPicker } from './PersonPicker';
 import type { Sel } from '../wheel';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
@@ -115,6 +116,8 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
         </span>
       </div>
 
+      <Applicants r={r} onChange={() => refresh(['record', id], ['pipeline'], ['groups'])} />
+
       <div className="lc-btns">
         <button className="btn sm" type="button" onClick={() => go('call/' + id)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
@@ -158,5 +161,42 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
         </dd></div>
       </dl>
     </section>
+  );
+}
+
+// Who's applying: the primary applicant, then any co-applicants. Add someone,
+// remove them, or make a co-applicant the primary (they swap).
+function Applicants({ r, onChange }: { r: RecDetail; onChange: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const co = r.co ?? [];
+  const run = async (work: () => Promise<unknown>, fail: string) => { try { await work(); onChange(); return true; } catch { toast(fail); return false; } };
+  const add = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t add them.')
+    .then((ok) => { if (ok) { setAdding(false); toast(`${p.name} added as a co-applicant`, () => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}`, { method: 'DELETE' }), 'Couldn’t undo that.')); } });
+  const remove = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}`, { method: 'DELETE' }), 'Couldn’t remove them.')
+    .then((ok) => ok && toast(`${p.name} is no longer on this opportunity`, () => run(() => api(`/api/pipeline/${r.id}/applicants`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t undo that.')));
+  const primary = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}/primary`, { method: 'POST' }), 'Couldn’t change the primary applicant.')
+    .then((ok) => ok && toast(`${p.name} is now the primary applicant`, () => run(() => api(`/api/pipeline/${r.id}/applicants/${r.contact_id}/primary`, { method: 'POST' }), 'Couldn’t undo that.')));
+  return (
+    <div className="lc-apps">
+      <span className="lc-lab">Applicants</span>
+      <div className="lc-applist">
+        <span className="lc-app main"><button type="button" className="linkbtn dark" {...opens('contact/' + r.contact_id, () => go('contact/' + r.contact_id))}>{r.name}</button><i>Primary</i></span>
+        {co.map((p) => (
+          <span key={p.id} className="lc-app">
+            <button type="button" className="linkbtn dark" {...opens('contact/' + p.id, () => go('contact/' + p.id))}>{p.name}</button><i>Co-applicant</i>
+            <span className="lc-appacts">
+              <button type="button" className="pf-copy" aria-label={`Make ${p.name} the primary applicant`} title="Make primary" onClick={() => void primary(p)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></button>
+              <button type="button" className="pf-copy" aria-label={`Take ${p.name} off this opportunity`} title="Remove" onClick={() => void remove(p)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            </span>
+          </span>
+        ))}
+        {adding ? (
+          <span className="lc-appadd"><PersonPicker value={null} placeholder="Who’s applying with them?" onPick={(p) => void add(p)} onClear={() => {}} />
+            <button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></span>
+        ) : <button type="button" className="linkbtn dark lc-addapp" onClick={() => setAdding(true)}>+ Add co-applicant</button>}
+      </div>
+    </div>
   );
 }

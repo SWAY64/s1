@@ -1107,3 +1107,29 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .bin-back { justify-self: start; }
 @media (max-width: 720px) { .bin-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 .lc-del { margin-right: 2px; }
+/* Applicants on an opportunity */
+.lc-apps { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; }
+.lc-apps > .lc-lab { padding-top: 5px; }
+.lc-applist { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.lc-app { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); }
+.lc-app .linkbtn.dark { margin: 0 !important; padding: 0; font-weight: 500; }
+.lc-app .linkbtn.dark:hover { background: none; text-decoration: underline; }
+.lc-app i { font-style: normal; font-size: 11px; color: var(--muted); }
+.lc-app.main i { color: var(--action); font-weight: 600; }
+.lc-appacts { display: none; margin-right: -6px; }
+.lc-app:hover .lc-appacts, .lc-appacts:focus-within { display: inline-flex; }
+.lc-appacts .pf-copy { width: 22px; height: 22px; }
+.lc-addapp { font-size: 12px; }
+.lc-appadd { display: flex; gap: 6px; align-items: center; flex: 1 1 240px; min-width: 0; }
+.lc-appadd .typeahead { flex: 1; min-width: 0; }
+.lc-appadd input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; font: inherit; font-size: 13px; background: var(--raised); color: var(--ink); }
+.lc-appadd input:focus { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
+.pf-loan-co { font-size: 12px; font-weight: 500; color: var(--action); }
+.share { width: min(480px, 100%); }
+.share-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.share-list label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.share-list label:has(input:checked) { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+.share-list input { margin: 3px 0 0; accent-color: var(--action); width: 16px; height: 16px; }
+.share-list label > span { display: grid; gap: 2px; font-size: 14px; color: var(--ink); }
+.share-list label > span b { font-weight: 500; }
+.share-list label > span span { font-size: 12px; color: var(--muted); }

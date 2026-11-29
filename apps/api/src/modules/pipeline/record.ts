@@ -52,13 +52,15 @@ export async function registerRecordRoutes(app: FastifyInstance) {
                r.referral_fee, r.referral_fee_payable, r.referral_fee_paid_on::text as referral_fee_paid_on, r.lodged_on::text as lodged_on, r.settled_on::text as settled_on, r.loan_id, r.broker, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
                r.received_on, r.call_attempts, r.docs_returned_days, r.next_step, r.updated_at,
                (current_date - r.received_on)::int as days,
-               exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_call_notes
+               exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_call_notes,
+               coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
         from pipeline.record r where r.id = ${id}`)).rows[0] as any);
     if (!r) return reply.code(404).send({ error: 'not_found' });
-    const names = await call<Record<string, string>>('contacts.names', uid, [r.contact_id, r.referrer_contact_id].filter(Boolean), {});
+    const names = await call<Record<string, string>>('contacts.names', uid, [r.contact_id, r.referrer_contact_id, ...r.co_ids].filter(Boolean), {});
     return {
       ...r,
       name: names[r.contact_id] ?? '—',
+      co: (r.co_ids as string[]).map((c) => ({ id: c, name: names[c] ?? '—' })), co_ids: undefined,
       referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null,
       score: score({ days: r.days, value: r.value == null ? null : Number(r.value), bucket: r.bucket, docsReturnedDays: r.docs_returned_days, callAttempts: r.call_attempts }),
     };

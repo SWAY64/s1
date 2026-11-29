@@ -15,6 +15,7 @@ import { registerPipelineImport } from './import.js';
 import { registerReportRoutes } from './report.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
+import { registerApplicants } from './applicants.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -28,6 +29,7 @@ export const pipelineModule: S1Module = {
     await registerRecordRoutes(app);
     await registerLayoutRoutes(app);
     await registerPipelineBin(app);
+    await registerApplicants(app);
     await registerPipelineImport(app);
     await registerReportRoutes(app);
 
@@ -55,7 +57,7 @@ export const pipelineModule: S1Module = {
         for (const n of sealed) notes.push({ record_id: n.record_id, html: await open(n, n.record_id) });
         const data: Part = {
           record: await dump(tx, sql`pipeline.record`), status_change: await dump(tx, sql`pipeline.status_change`),
-          note: await dump(tx, sql`pipeline.note`), call_notes: notes,
+          note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`),
         };
         await audit(tx, { userId, module: 'pipeline', action: 'export', detail: { records: data.record.length, notes: notes.length }, ip: arg.ip });
         return data;
@@ -73,6 +75,7 @@ export const pipelineModule: S1Module = {
         await load(tx, 'pipeline', 'record', kept.map((r) => ({ ...r, id: to(r.id), owner_id: userId, contact_id: person(r.contact_id), referrer_contact_id: r.referrer_contact_id ? person(r.referrer_contact_id) ?? null : null })));
         await load(tx, 'pipeline', 'status_change', (d.status_change ?? []).filter((s) => to(s.record_id)).map((s) => ({ ...s, record_id: to(s.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'note', (d.note ?? []).filter((n) => to(n.record_id)).map((n) => ({ ...n, record_id: to(n.record_id), by_user: userId })), ['id']);
+        await load(tx, 'pipeline', 'co_applicant', (d.co_applicant ?? []).filter((a) => to(a.record_id) && person(a.contact_id)).map((a) => ({ ...a, record_id: to(a.record_id), contact_id: person(a.contact_id) })));
         for (const n of d.call_notes ?? []) {
           const id = to(n.record_id);
           if (!id || typeof n.html !== 'string') continue;
@@ -89,13 +92,16 @@ export const pipelineModule: S1Module = {
       asUser(pool(), userId, async (tx) => {
         const a = await tx.execute(sql`update pipeline.record set contact_id = ${arg.to} where contact_id = ${arg.from}`);
         await tx.execute(sql`update pipeline.record set referrer_contact_id = ${arg.to} where referrer_contact_id = ${arg.from}`);
+        await tx.execute(sql`delete from pipeline.co_applicant a where a.contact_id = ${arg.from} and (exists (select 1 from pipeline.co_applicant b where b.record_id = a.record_id and b.contact_id = ${arg.to})
+                               or exists (select 1 from pipeline.record r where r.id = a.record_id and r.contact_id = ${arg.to}))`);
+        await tx.execute(sql`update pipeline.co_applicant set contact_id = ${arg.to} where contact_id = ${arg.from}`);
         return a.rowCount ?? 0;
       }));
 
     // Before a contact is deleted: how many loans are theirs, and how many they referred.
     provide('pipeline.loansFor', async (userId: string, contactId: string) =>
       asUser(pool(), userId, async (tx) => {
-        const r = (await tx.execute(sql`select count(*) filter (where contact_id = ${contactId})::int as own, count(*) filter (where referrer_contact_id = ${contactId})::int as referred from pipeline.record`)).rows[0] as { own: number; referred: number };
+        const r = (await tx.execute(sql`select count(*) filter (where contact_id = ${contactId} or exists (select 1 from pipeline.co_applicant a where a.record_id = pipeline.record.id and a.contact_id = ${contactId}))::int as own, count(*) filter (where referrer_contact_id = ${contactId})::int as referred from pipeline.record`)).rows[0] as { own: number; referred: number };
         return r;
       }));
 
@@ -160,18 +166,26 @@ export const pipelineModule: S1Module = {
       const rows = await asUser(pool(), uid, async (tx) => {
         const r = await tx.execute(sql`
           select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
-                 r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step
+                 r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step,
+                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
           from pipeline.record r join pipeline.grp g on g.key = r.grp
           where (${q.grp ?? null}::text is null or r.grp = ${q.grp ?? null})
             and (${q.status ?? null}::text is null or r.status = ${q.status ?? null})
-            and (${q.contact ?? null}::uuid is null or r.contact_id = ${q.contact ?? null}::uuid)
+            and (${q.contact ?? null}::uuid is null or r.contact_id = ${q.contact ?? null}::uuid
+                 or exists (select 1 from pipeline.co_applicant a where a.record_id = r.id and a.contact_id = ${q.contact ?? null}::uuid))
             and (${q.referrer ?? null}::uuid is null or r.referrer_contact_id = ${q.referrer ?? null}::uuid)
           order by g.sort, r.received_on desc limit 500`);
         return r.rows as any[];
       });
-      const ids = [...new Set(rows.flatMap((r) => [r.contact_id, r.referrer_contact_id]).filter(Boolean))];
+      const ids = [...new Set(rows.flatMap((r) => [r.contact_id, r.referrer_contact_id, ...r.co_ids]).filter(Boolean))];
       const names = await call<Record<string, string>>('contacts.names', uid, ids, {});
-      return rows.map((r) => ({ ...r, name: names[r.contact_id] ?? '—', referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null }));
+      // "Chris Murphy & Mia": the primary applicant, then co-applicants by first name.
+      const first = (n?: string) => (n ?? '').split(' ')[0];
+      return rows.map(({ co_ids, ...r }) => ({
+        ...r, name: [names[r.contact_id] ?? '—', ...co_ids.map((c: string) => first(names[c])).filter(Boolean)].join(' & '),
+        applicant: names[r.contact_id] ?? '—', co: co_ids.map((c: string) => ({ id: c, name: names[c] ?? '—' })),
+        referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null,
+      }));
     });
 
     // Change status (and group). Dated in status_change for Reports, audited, announced.
