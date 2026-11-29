@@ -80,6 +80,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
   const feedLoading = cnotes.isLoading || [...acts, ...refActs].some((q) => q.isLoading);
   const tel = c.mobile?.replace(/\s/g, '');
+  // Meeting: opens a new event in Google Calendar with them invited (nothing is saved until you save it there).
+  const meetUrl = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: `Meeting with ${name}`, ...(c.email ? { add: c.email } : {}) }).toString();
 
   const linked = (<>
           <Box k="loans" title="Loans" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
@@ -155,6 +157,10 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
             <div className="pf-bar">
               <button type="button" className="pf-backpill" onClick={() => go('contacts')}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>Contacts</button>
+              <span className="spacer" />
+              <button type="button" className="pf-cog" aria-label="Copy contact details" title="Copy contact details (name, mobile, email)" onClick={() => void copyContact(name, c.mobile, c.email)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>
+              </button>
               <div className="menubox" ref={menu.box}>
                 <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -182,21 +188,21 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
             </div>
             {(c.email || c.mobile) && (
               <div className="pf-reach">
-                {c.mobile && <a className="num" href={`tel:${tel}`}>{c.mobile}</a>}
-                {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                {c.mobile && <span><a className="num" href={`tel:${tel}`}>{c.mobile}</a><CopyBtn text={c.mobile} what="Mobile" /></span>}
+                {c.email && <span><a href={`mailto:${c.email}`}>{c.email}</a><CopyBtn text={c.email} what="Email" /></span>}
               </div>
             )}
             <div className="pf-actions">
-              <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} onClick={() => startCreate('note', { person: { id, name, recs } })}>
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></i>Note</button>
+              <a className="pf-act" href={meetUrl} target="_blank" rel="noopener noreferrer" title="Set up a meeting in Google Calendar">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</a>
               <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `tel:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
               <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `sms:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></i>Text</a>
               <a className={'pf-act' + (c.email ? '' : ' off')} href={c.email ? `mailto:${c.email}` : undefined} aria-disabled={!c.email} title={c.email ?? 'No email yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
-              <button type="button" className="pf-act" onClick={() => startCreate('lead', { person: { id, name } })}>
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></i>Lead</button>
+              <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} onClick={() => startCreate('note', { person: { id, name, recs } })}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></i>Note</button>
             </div>
           </header>
 
@@ -215,6 +221,40 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
       </div>
     </div>
   );
+}
+
+// Copy to the clipboard, with a toast to say it worked.
+async function copy(plain: string, html?: string) {
+  try {
+    if (html && 'ClipboardItem' in window) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([plain], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]);
+    else await navigator.clipboard.writeText(plain);
+    return true;
+  } catch {
+    // Older browsers: copy from a hidden selection instead.
+    const d = document.createElement('div');
+    d.contentEditable = 'true'; d.style.cssText = 'position:fixed;left:-9999px;white-space:pre';
+    if (html) d.innerHTML = html; else d.textContent = plain;
+    document.body.appendChild(d);
+    const r = document.createRange(); r.selectNodeContents(d);
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ }
+    sel?.removeAllRanges(); d.remove();
+    return ok;
+  }
+}
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+function CopyBtn({ text, what }: { text: string; what: string }) {
+  return (
+    <button type="button" className="pf-copy" aria-label={`Copy ${what.toLowerCase()}`} title={`Copy ${what.toLowerCase()}`} onClick={async () => toast(await copy(text) ? `${what} copied` : 'Couldn’t copy. Try again.')}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+    </button>
+  );
+}
+// Name in bold, then mobile and email, ready to paste into an email or text.
+async function copyContact(name: string, mobile: string | null, email: string | null) {
+  const rest = [mobile, email].filter(Boolean) as string[];
+  const ok = await copy([name, ...rest].join('\n'), [`<b>${esc(name)}</b>`, ...rest.map(esc)].join('<br>'));
+  toast(ok ? 'Contact details copied' : 'Couldn’t copy. Try again.');
 }
 
 // Merge and Delete, from the cog on the person's card.

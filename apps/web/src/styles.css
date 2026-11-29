@@ -543,7 +543,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 @media (max-width: 860px) { .pf-cols { grid-template-columns: minmax(0, 1fr); } }
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
-.pf-bar { display: flex; align-items: center; justify-content: space-between; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
+.pf-bar { display: flex; align-items: center; gap: 2px; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
 .pf-backpill { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
 .pf-backpill svg { width: 16px; height: 16px; color: var(--muted); }
 .pf-backpill:hover { background: var(--mist); }
@@ -568,7 +568,12 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-sub { font-size: 13px; color: var(--muted); }
 .pf-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .pf-reach { display: grid; gap: 2px; font-size: 13px; }
+.pf-reach > span { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .pf-reach a { color: var(--action); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-copy { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.pf-copy svg { width: 14px; height: 14px; }
+.pf-copy:hover { background: var(--mist); color: var(--ink); }
+.pf-copy:focus-visible { outline: 2px solid var(--focus); }
 .pf-reach a:hover { text-decoration: underline; }
 .pf-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .pf-act { display: grid; justify-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; text-decoration: none; cursor: pointer; }
