@@ -247,7 +247,9 @@ td.r, th.r { text-align: right; }
 .btn:disabled { opacity: .5; cursor: default; }
 .panel { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; }
 .panel-h { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
-.linkbtn.dark { color: var(--action); }
+.linkbtn.dark { color: var(--action); text-decoration: none; font-weight: 500; padding: 2px 6px; margin-left: -6px; margin-right: -6px; border-radius: 6px; }
+.linkbtn.dark:hover:not(:disabled) { background: #E3EEF4; }
+.linkbtn.dark:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 tr.rowlink { cursor: pointer; }
 tr.rowlink:hover td { background: var(--mist); }
 tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -623,7 +625,6 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-rw b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .pf-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .pf-h .num { font-size: 12px; color: var(--muted); font-weight: 600; }
-.pf-hbtn { margin: 0 0 0 auto; font-size: 12px; font-weight: 500; }
 .pf-empty { margin: 0; font-size: 13px; color: var(--muted); }
 .pf-empty .linkbtn { margin: 0 0 0 6px; }
 .pf-loans { display: grid; gap: 8px; }
@@ -977,9 +978,9 @@ a.btn { text-decoration: none; }
 .afu-v b { font-weight: 500; color: var(--ink); }
 .afu-v small { font-size: 12px; color: var(--muted); }
 .afu-note { font-size: 13px; color: var(--text); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.pf-tools { margin-left: auto; margin-right: -4px; gap: 2px; }
+.pf-tools { display: flex; align-items: center; margin-left: auto; margin-right: -4px; gap: 2px; }
+.pf-toolset { display: flex; gap: 2px; }
 .pf-cog.on { color: var(--action); }
-.pf-hbtn + .pf-tools { margin-left: 4px; }
 /* Card header icons match the icons at the top of the contact card: same size, same gap. */
 .pf-cog.sm { width: 30px; height: 30px; margin: -6px 0; }
 .pf-cog.sm svg { width: 18px; height: 18px; }
@@ -1035,3 +1036,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .way-add-btns { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
 .pf-kv .way-row:has(.way-add) { grid-template-columns: minmax(0, 1fr); }
 .pf-kv .way-row:has(.way-add) dt { display: none; }
+/* Soft link buttons: the hover pad sits outside the text, so the words line up with what's around them. */
+.linkbtn.dark { margin-left: -6px !important; margin-right: -6px !important; }
+.picked .linkbtn.dark, .pf-empty .linkbtn.dark { margin-left: 2px !important; margin-right: 0 !important; }
+.mg-change.linkbtn.dark { margin-right: 0 !important; }
+.ep-reset.linkbtn.dark { margin-right: auto !important; }

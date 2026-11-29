@@ -407,7 +407,7 @@ function DetailsCard({ rows }: { rows: Row[] }) {
   const shown = set.hideEmpty ? chosen.filter((r) => !r.empty) : chosen;
   const blanks = chosen.filter((r) => r.empty).length;
   const tools = (
-    <div className="menubox pf-tools" ref={menu.box}>
+    <div className="menubox pf-toolset" ref={menu.box}>
       <button type="button" className={'pf-cog sm' + (set.hideEmpty ? ' on' : '')} aria-pressed={set.hideEmpty} aria-label={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} title={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} onClick={() => void toggleEmpty()}>
         {set.hideEmpty
           ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" /></svg>
@@ -511,8 +511,13 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           {title}{count ? <span className="num">{count}</span> : null}
         </button>
-        {add && <button type="button" className="linkbtn dark pf-hbtn" onClick={add.on}>+ {add.label}</button>}
-        {tools}
+        {(add || tools) && (
+          <span className="pf-tools">
+            {add && <button type="button" className="pf-cog sm" aria-label={add.label} title={add.label} onClick={add.on}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>}
+            {tools}
+          </span>
+        )}
       </h2>
       {open && <div className="pf-box-b">{children}</div>}
     </section>
