@@ -691,11 +691,10 @@ function Connections({ id, first, links, openPerson }: {
             <li key={x.id + x.direction} className="pf-tile">
               <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
                 <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
-                <span className="pf-pw"><b>{x.name}</b>
-                  <span className="pf-relline">
-                    {editing !== x.id && <i className="pf-rel">{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}</i>}
-                    {x.business && <span>{x.business}</span>}
-                  </span>
+                <span className="pf-pw">
+                  {editing !== x.id && <i className="pf-rel">{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}</i>}
+                  <b>{x.name}</b>
+                  {x.business && <span>{x.business}</span>}
                 </span>
               </button>
               {editing === x.id ? (

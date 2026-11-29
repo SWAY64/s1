@@ -1088,3 +1088,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-co { margin: 0; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); align-items: center; }
 .pf-co:hover { border-color: var(--line-control); background: var(--mist); }
 .pf-co.none:hover { border-color: var(--line); background: var(--raised); }
+.pf-tile .pf-rel { justify-self: start; margin-bottom: 2px; }
+.pf-tile .pf-pw { gap: 2px; }
+.pf-tile .pf-person { align-items: center; }
