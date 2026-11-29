@@ -147,12 +147,16 @@ export async function registerContactDetail(app: FastifyInstance) {
   app.patch('/api/contacts/:id/relationships/:relId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const relId = Uuid.parse((req.params as any).relId);
-    const { label } = z.object({ label: z.string().trim().min(1).max(60) }).strict().parse(req.body);
+    // mine: the label is what the other person is to this contact, so the link is turned to run from this contact.
+    const { label, mine } = z.object({ label: z.string().trim().min(1).max(60), mine: z.boolean().optional() }).strict().parse(req.body);
     const uid = req.user!.id;
     const out = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update contacts.relationship x set label = ${label}
-        where x.id = ${relId} and (x.from_id = ${id} or x.to_id = ${id})
-          and not exists (select 1 from contacts.relationship y where y.from_id = x.from_id and y.to_id = x.to_id and y.label = ${label} and y.id <> x.id)
+      const cur = (await tx.execute(sql`select from_id, to_id from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id})`)).rows[0] as { from_id: string; to_id: string } | undefined;
+      if (!cur) return null;
+      const from = mine ? id : cur.from_id, to = mine ? (cur.from_id === id ? cur.to_id : cur.from_id) : cur.to_id;
+      const r = await tx.execute(sql`update contacts.relationship x set label = ${label}, from_id = ${from}, to_id = ${to}
+        where x.id = ${relId}
+          and not exists (select 1 from contacts.relationship y where y.from_id = ${from} and y.to_id = ${to} and y.label = ${label} and y.id <> x.id)
         returning id`);
       if (r.rows.length) { await audit(tx, { userId: uid, module: 'contacts', action: 'relabel', entity: 'contact', entityId: id, ip: req.ip }); return 'ok'; }
       return (await tx.execute(sql`select 1 from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id})`)).rows.length ? 'taken' : null;

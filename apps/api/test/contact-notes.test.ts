@@ -183,4 +183,15 @@ describe('notes on a person', () => {
     expect((await req('PUT', '/api/contacts/card-settings/side', a, { order: ['details'] })).statusCode).toBe(400);
     expect((await req('DELETE', '/api/contacts/card-settings/side', a)).statusCode).toBe(200);
   });
+
+  it('edits a link as seen from the other person’s page', async () => {
+    const a = cookies[0];
+    const chris = await person(a, 'Chrisapp'), mia = await person(a, 'Miaapp');
+    const rel = (await req('POST', `/api/contacts/${chris}/relationships`, a, { toId: mia, label: 'Co-applicant' })).json().id;
+    let onMia = (await req('GET', `/api/contacts/${mia}/relationships`, a)).json();
+    expect(onMia[0]).toMatchObject({ direction: 'in', label: 'Co-applicant' });   // shown on Mia's page as Chris: Primary applicant
+    expect((await req('PATCH', `/api/contacts/${mia}/relationships/${rel}`, a, { label: 'Partner', mine: true })).statusCode).toBe(200);
+    onMia = (await req('GET', `/api/contacts/${mia}/relationships`, a)).json();
+    expect(onMia[0]).toMatchObject({ direction: 'out', label: 'Partner', contact_id: chris });
+  });
 });

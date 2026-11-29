@@ -27,7 +27,15 @@ export const bday = (d: string) => {
   return `${b.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })} · ${age}`;
 };
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const LINKS = ['Partner', 'Co-applicant', 'Works at', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Family', 'Referred by', 'Other'];
+// How someone is linked, as seen from this person's page ("Grace: Accountant").
+const LINKS = ['Partner', 'Primary applicant', 'Co-applicant', 'Works at', 'Employee', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Client', 'Family', 'Referred by', 'Referral', 'Other'];
+// The same link seen from the other side: if Mia is Chris's co-applicant, Chris is Mia's primary applicant.
+const REVERSE: Record<string, string> = {
+  'Partner': 'Partner', 'Primary applicant': 'Co-applicant', 'Co-applicant': 'Primary applicant', 'Works at': 'Employee', 'Employee': 'Works at',
+  'Accountant': 'Client', 'Solicitor': 'Client', 'Conveyancer': 'Client', 'Financial planner': 'Client', 'Family': 'Family',
+  'Referred by': 'Referral', 'Referral': 'Referred by', 'Other': 'Other',
+};
+const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
 
 export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const qc = useQueryClient();
@@ -668,8 +676,8 @@ function Connections({ id, first, links, openPerson }: {
   };
   const relabel = async (x: Relationship, next: string) => {
     setEditing(null);
-    if (next === x.label) return;
-    try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next } }); refresh(); toast(`${x.name}: ${next}`); }
+    if (next === seenAs(x, first)) return;
+    try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next, mine: true } }); refresh(); toast(`${x.name}: ${next}`); }
     catch { toast('Couldn’t change that link. They may already be linked that way.'); }
   };
   const remove = async (x: Relationship) => {
@@ -692,15 +700,15 @@ function Connections({ id, first, links, openPerson }: {
               <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
                 <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
                 <span className="pf-pw">
-                  {editing !== x.id && <i className="pf-rel">{x.direction === 'in' ? `${first} is their ${x.label.toLowerCase()}` : x.label}</i>}
+                  {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
                   <b>{x.name}</b>
                   {x.business && <span>{x.business}</span>}
                 </span>
               </button>
               {editing === x.id ? (
-                <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={x.label}
+                <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
                   onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
-                  {[...new Set([x.label, ...LINKS])].map((l) => <option key={l}>{l}</option>)}
+                  {[...new Set([seenAs(x, first), ...LINKS])].map((l) => <option key={l}>{l}</option>)}
                 </select>
               ) : (
                 <span className="pf-rowacts">
