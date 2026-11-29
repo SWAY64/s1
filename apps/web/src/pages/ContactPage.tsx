@@ -5,7 +5,7 @@ import { api, ApiError, type Method, type Activity, type Contact, type ContactDe
 import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
-import { go, opens } from '../router';
+import { cameFrom, go, goBack, opens } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
 import { LoanCard } from '../components/LoanCard';
@@ -69,6 +69,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   // The loan shown in the card: the one you came from, or picked, else their first.
   const sel = (picked && own.data?.some((r) => r.id === picked) ? picked : own.data?.[0]?.id);
   const pick = (rid: string) => { setPicked(rid); document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // Back goes where you came from, and says where that is.
+  const back = backLabel(cameFrom(), qc);
   const isReferrer = c.badges.includes('Referrer');
   // A company record: just a name (no last name) that matches its own Company.
   const isCompanyRecord = !c.last_name.trim() && !!c.business && c.business.trim().toLowerCase() === c.first_name.trim().toLowerCase();
@@ -165,8 +167,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
         <aside className="pf-left">
           <header className="pf-card pf-head">
             <div className="pf-bar">
-              <button type="button" className="pf-backpill" onClick={() => go('contacts')}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>Contacts</button>
+              <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
               <span className="spacer" />
               <button type="button" className="pf-cog" aria-label="Copy contact details" title="Copy contact details (name, mobile, email)" onClick={() => void copyContact(name, c.mobile, c.email)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>
@@ -233,6 +235,17 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
       </div>
     </div>
   );
+}
+
+// "Pipeline", "Leads", "Mark Ellison"… for the page you came from (Contacts if you opened this directly).
+const PAGES: Record<string, string> = { pipeline: 'Pipeline', contacts: 'Contacts', reports: 'Reports', import: 'Import', call: 'Initial Call', workshop: 'Workshop' };
+function backLabel(path: string | null, qc: ReturnType<typeof useQueryClient>): string {
+  if (!path) return 'Contacts';
+  const [page, pid] = path.split('/');
+  if (page === 'contact' && pid) { const p = qc.getQueryData<ContactDetail>(['contact', pid]); if (p) return `${p.first_name} ${p.last_name}`.trim(); }
+  if (page === 'record' && pid) { const r = qc.getQueryData<{ name: string }>(['record', pid]); if (r) return r.name; }
+  if (page === 'pipeline' && pid) { const g = qc.getQueryData<Group[]>(['groups'])?.find((x) => x.key === pid); if (g) return g.label; }
+  return PAGES[page] ?? 'Back';
 }
 
 // Copy to the clipboard, with a toast to say it worked.

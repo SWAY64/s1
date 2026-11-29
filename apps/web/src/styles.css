@@ -1072,3 +1072,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-box:hover .pf-grip, .pf-grip:focus-visible, .pf-slot.moving .pf-grip { opacity: 1; }
 .pf-grip:hover { color: var(--ink); }
 .pf-grip:focus-visible { outline: 2px solid var(--focus); }
+.pf-backpill span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

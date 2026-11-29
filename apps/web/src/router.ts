@@ -22,3 +22,15 @@ export function opens(path: string, normal: () => void) {
     onMouseDown: (e: React.MouseEvent) => { if (e.button === 1) e.preventDefault(); },   // no auto-scroll cursor on a wheel click
   };
 }
+
+// Where you came from inside S1, so a Back button can say where it goes.
+// Going back pops the trail; going somewhere new adds to it.
+const trail: string[] = [read()];
+addEventListener('hashchange', () => {
+  const now = read();
+  if (trail.length > 1 && trail[trail.length - 2] === now) trail.pop();
+  else if (trail[trail.length - 1] !== now) trail.push(now);
+  if (trail.length > 50) trail.shift();
+});
+export const cameFrom = () => (trail.length > 1 ? trail[trail.length - 2] : null);
+export const goBack = (fallback: string) => { if (cameFrom()) history.back(); else go(fallback); };
