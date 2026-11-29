@@ -34,7 +34,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const [picked, setPicked] = useState<string | undefined>(loan);
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
-  const wide = useWide();
+  const cols = useCols();
+  const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
@@ -160,7 +161,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
-      <div className="pf-cols">
+      <div className={`pf-cols c${cols}`}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
           <header className="pf-card pf-head">
@@ -309,12 +310,18 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
   );
 }
 
-// Three columns from 1280px wide; below that, two.
-function useWide() {
-  const mq = '(min-width: 1280px)';
-  const [wide, setWide] = useState(() => matchMedia(mq).matches);
-  useEffect(() => { const m = matchMedia(mq); const on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
-  return wide;
+// Three columns when there's room; otherwise two, or one on a narrow screen.
+function useCols(): 1 | 2 | 3 {
+  // Measured from the space the page actually has (a Create panel open beside it takes some).
+  const pick = (w: number) => (w >= 1080 ? 3 : w >= 700 ? 2 : 1);
+  const [cols, setCols] = useState<1 | 2 | 3>(() => pick((document.querySelector('.view')?.clientWidth ?? innerWidth) - 32));
+  useEffect(() => {
+    const view = document.querySelector('.view');
+    if (!view) return;
+    const ro = new ResizeObserver(() => setCols(pick(view.clientWidth - 32)));
+    ro.observe(view); return () => ro.disconnect();
+  }, []);
+  return cols;
 }
 
 // The Details card. Its cog opens Edit properties: which properties show, in

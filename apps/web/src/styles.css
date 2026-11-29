@@ -539,8 +539,8 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .profile { max-width: 1560px; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
 .pf-cols { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
 .pf-left, .pf-right, .pf-mid { display: grid; gap: 16px; min-width: 0; align-content: start; }
-@media (max-width: 1279px) { .pf-cols { grid-template-columns: 300px minmax(0, 1fr); } }
-@media (max-width: 860px) { .pf-cols { grid-template-columns: minmax(0, 1fr); } }
+.pf-cols.c2 { grid-template-columns: 300px minmax(0, 1fr); }
+.pf-cols.c1 { grid-template-columns: minmax(0, 1fr); }
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
 .pf-bar { display: flex; align-items: center; gap: 2px; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
@@ -1000,3 +1000,18 @@ a.btn { text-decoration: none; }
 .ep-grip:focus-visible { outline: 2px solid var(--focus); }
 .ep-list li.dragging .ep-grip { cursor: grabbing; }
 .ep-reset { margin: 0 auto 0 0; font-size: 13px; }
+/* Every dropdown on the site: our own arrow, with the same space on its right
+   as the text has on its left. Applies to any <select>, so new ones get it too. */
+select {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7785' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 16px !important;
+  padding-right: 36px !important; cursor: pointer;
+}
+select:focus { background-position: right 9px center !important; padding-right: 35px !important; }
+select:disabled { cursor: default; opacity: .6; }
+/* Small pill dropdowns (Bucket, Financial year, import mapping). */
+select.edit-select, .imp select.pick { background-position: right 9px center !important; background-size: 13px !important; padding-right: 28px !important; }
+select.edit-select:focus, .imp select.pick:focus { background-position: right 8px center !important; padding-right: 27px !important; }
+.field select, .pf-link select { padding-left: 10px; }
+.field select:focus, .pf-link select:focus { padding-left: 9px; }
