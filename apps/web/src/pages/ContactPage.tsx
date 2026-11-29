@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea } from '../components/Editable';
@@ -52,7 +52,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
     for (const k of [['contact', id], ['contacts'], ['pipeline'], ['search'], ['dupes', id]]) qc.invalidateQueries({ queryKey: k });
   };
   const field = (label: string, key: keyof ContactDetail, apiKey: string, kind?: 'tel' | 'email') => (
-    <div><dt>{label}</dt><dd><Editable className={kind === 'tel' ? 'num' : ''} kind={kind} label={label} value={(c?.[key] as string | null) ?? null}
+    <div><dt>{label}</dt><dd title={(c?.[key] as string | null) ?? undefined}><Editable className={kind === 'tel' ? 'num' : ''} kind={kind} label={label} value={(c?.[key] as string | null) ?? null}
       onSave={(v) => patch({ [apiKey]: v }, { [key]: v || null } as Partial<ContactDetail>)} /></dd></div>
   );
   const stage = (grp: string) => groups.data?.find((g) => g.key === grp)?.label ?? grp;
@@ -127,27 +127,27 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
           <Connections id={id} first={c.first_name} links={links} company={company} sameCompany={sameCompany} openPerson={openPerson} />
   </>);
   const about = (<>
-          <Box k="details" title="Details">
-            <dl className="kv wide pf-kv">
-              {field('Mobile', 'mobile', 'mobile', 'tel')}
-              {field('Phone', 'phone', 'phone', 'tel')}
-              {field('Email', 'email', 'email', 'email')}
-              {field('Company', 'business', 'business')}
-              {field('Category', 'category' as keyof ContactDetail, 'category')}
-              {field('Industry', 'industry', 'industry')}
-              {field('Suburb', 'suburb', 'suburb')}
-              {field('State', 'state', 'state')}
-              {field('Status', 'status', 'status')}
-              <div><dt>Birthday</dt><dd><Editable className="num" kind="date" label="Birthday" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div>
-              <div><dt>OK to email</dt><dd>
+          <DetailsCard rows={[
+            { k: 'mobile', label: 'Mobile', empty: !c.mobile, node: field('Mobile', 'mobile', 'mobile', 'tel') },
+            { k: 'phone', label: 'Phone', empty: !c.phone, node: field('Phone', 'phone', 'phone', 'tel') },
+            { k: 'email', label: 'Email', empty: !c.email, node: field('Email', 'email', 'email', 'email') },
+            { k: 'business', label: 'Company', empty: !c.business, node: field('Company', 'business', 'business') },
+            { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
+            { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
+            { k: 'suburb', label: 'Suburb', empty: !c.suburb, node: field('Suburb', 'suburb', 'suburb') },
+            { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
+            { k: 'status', label: 'Status', empty: !c.status, node: field('Status', 'status', 'status') },
+            { k: 'birthday', label: 'Birthday', empty: !c.birthday, node: <div><dt>Birthday</dt><dd><Editable className="num" kind="date" label="Birthday" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div> },
+            { k: 'consent', label: 'OK to email', empty: false, node: <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
-                <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div>
-              {isReferrer && <div><dt>In EFFI</dt><dd>
-                <button type="button" className="toggle" role="switch" aria-checked={c.in_effi} aria-label="In EFFI" onClick={() => patch({ inEffi: !c.in_effi }, { in_effi: !c.in_effi })}><i /></button>
-                <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div>}
-              {isReferrer && <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div>}
-            </dl>
-          </Box>
+                <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div> },
+            ...(isReferrer ? [
+              { k: 'effi', label: 'In EFFI', empty: false, node: <div><dt>In EFFI</dt><dd>
+                  <button type="button" className="toggle" role="switch" aria-checked={c.in_effi} aria-label="In EFFI" onClick={() => patch({ inEffi: !c.in_effi }, { in_effi: !c.in_effi })}><i /></button>
+                  <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div> },
+              { k: 'fee', label: 'Referral fee', empty: !terms, node: <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div> },
+            ] : []),
+          ]} />
 
           <Box k="notes" title="Notes">
             <EditableArea label="Notes" placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
@@ -316,10 +316,54 @@ function useWide() {
   return wide;
 }
 
+// The Details card. Its cog chooses which fields show and can hide empty
+// ones (remembered on this device); hidden blanks are a click away.
+type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
+const SHOWN = 's1.pf.details';
+type DPrefs = { hidden: string[]; hideEmpty: boolean };
+const readPrefs = (): DPrefs => { try { return { hidden: [], hideEmpty: false, ...JSON.parse(localStorage.getItem(SHOWN) ?? '{}') }; } catch { return { hidden: [], hideEmpty: false }; } };
+function DetailsCard({ rows }: { rows: Row[] }) {
+  const [p, setP] = useState<DPrefs>(readPrefs);
+  const [peek, setPeek] = useState(false);
+  const menu = useMenu();
+  const save = (n: DPrefs) => { setP(n); try { localStorage.setItem(SHOWN, JSON.stringify(n)); } catch { /* not remembered */ } };
+  const chosen = rows.filter((r) => !p.hidden.includes(r.k));
+  const shown = p.hideEmpty && !peek ? chosen.filter((r) => !r.empty) : chosen;
+  const blanks = chosen.length - chosen.filter((r) => !r.empty).length;
+  const tools = (
+    <div className="menubox pf-tools" ref={menu.box}>
+      <button type="button" className="pf-cog sm" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Details settings" title="Details settings" onClick={() => menu.setOpen(!menu.open)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+      </button>
+      {menu.open && (
+        <div className="menu pf-fieldmenu" role="menu" aria-label="Details settings">
+          <button type="button" role="menuitemcheckbox" aria-checked={p.hideEmpty} onClick={() => { save({ ...p, hideEmpty: !p.hideEmpty }); setPeek(false); }}>
+            <i className={'pf-tick' + (p.hideEmpty ? ' on' : '')} aria-hidden="true" /><b>Hide empty fields</b></button>
+          <div className="menu-h label">Show on this card</div>
+          {rows.map((r) => {
+            const on = !p.hidden.includes(r.k);
+            return (
+              <button key={r.k} type="button" role="menuitemcheckbox" aria-checked={on} onClick={() => save({ ...p, hidden: on ? [...p.hidden, r.k] : p.hidden.filter((x) => x !== r.k) })}>
+                <i className={'pf-tick' + (on ? ' on' : '')} aria-hidden="true" />{r.label}</button>
+            );
+          })}
+          {(p.hidden.length > 0 || p.hideEmpty) && <button type="button" role="menuitem" className="pf-reset" onClick={() => { save({ hidden: [], hideEmpty: false }); setPeek(false); }}>Show everything</button>}
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <Box k="details" title="Details" tools={tools}>
+      {shown.length ? <dl className="kv wide pf-kv">{shown.map((r) => <Fragment key={r.k}>{r.node}</Fragment>)}</dl> : <p className="pf-empty">Nothing filled in yet.</p>}
+      {p.hideEmpty && blanks > 0 && <button type="button" className="linkbtn dark pf-more" onClick={() => setPeek(!peek)}>{peek ? 'Hide empty fields' : `+ ${blanks} empty field${blanks > 1 ? 's' : ''}`}</button>}
+    </Box>
+  );
+}
+
 // A card whose body folds away. Which ones are folded is remembered on this device.
 const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
-function Box({ k, title, count, add, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; children: React.ReactNode }) {
+function Box({ k, title, count, add, tools, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
   const [open, setOpen] = useState(() => !folded().includes(k));
   const flip = () => {
     const next = !open; setOpen(next);
@@ -333,6 +377,7 @@ function Box({ k, title, count, add, children }: { k: string; title: string; cou
           {title}{count ? <span className="num">{count}</span> : null}
         </button>
         {add && <button type="button" className="linkbtn dark pf-hbtn" onClick={add.on}>+ {add.label}</button>}
+        {tools}
       </h2>
       {open && <div className="pf-box-b">{children}</div>}
     </section>

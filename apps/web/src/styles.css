@@ -977,3 +977,18 @@ a.btn { text-decoration: none; }
 .afu-v b { font-weight: 500; color: var(--ink); }
 .afu-v small { font-size: 12px; color: var(--muted); }
 .afu-note { font-size: 13px; color: var(--text); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pf-tools { margin-left: auto; }
+.pf-hbtn + .pf-tools { margin-left: 4px; }
+.pf-cog.sm { width: 26px; height: 26px; }
+.pf-cog.sm svg { width: 16px; height: 16px; }
+.pf-fieldmenu { min-width: 210px; max-height: 60vh; overflow: auto; font-weight: 400; }
+.pf-fieldmenu .menu-h { margin-top: 4px; border-top: 1px solid var(--line-soft); padding-top: 10px; font-size: 11px; }
+.pf-fieldmenu button { font-size: 13px; padding: 6px 10px; }
+.pf-tick { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1.5px solid var(--line-control); display: grid; place-items: center; }
+.pf-tick.on { background: var(--action); border-color: var(--action); }
+.pf-tick.on::after { content: ''; width: 8px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.pf-reset { color: var(--action) !important; margin-top: 4px; border-top: 1px solid var(--line-soft) !important; border-radius: 0 0 8px 8px !important; }
+.pf-more { margin: 10px 0 0; font-size: 12px; }
+.pf-kv dd { min-width: 0; }
+.pf-kv dd > .editable { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-card:has(.menu) { position: relative; z-index: 6; }
