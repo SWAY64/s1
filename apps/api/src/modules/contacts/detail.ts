@@ -9,7 +9,7 @@ import { setBadge } from './import.js';
 // One contact: details, badges, referral terms, and who they're linked to.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const Uuid = z.string().uuid();
-const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+export const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
 
 const Patch = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -30,7 +30,7 @@ const Patch = z.object({
   emailConsent: z.boolean(),
 }).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
 
-const COLUMN: Record<string, string> = {
+export const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
   phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', notes: 'notes', inEffi: 'in_effi',

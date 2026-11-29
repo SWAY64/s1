@@ -5,6 +5,15 @@ import { asUser, poolFor, sql, type Tx } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call, provide } from '../../core/services.js';
+import { COLUMN, text } from './detail.js';
+
+// Details chosen in the merge box: which value to keep for each field.
+const MergeSet = z.object({
+  firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().max(80),
+  mobile: text(30), phone: text(30),
+  email: z.union([z.literal('').transform(() => null), z.string().trim().email().max(200)]).nullable(),
+  business: text(120), category: text(80), industry: text(80), suburb: text(80), state: text(40), status: text(80),
+}).partial().strict();
 
 // Catching duplicate people.
 //
@@ -79,7 +88,7 @@ export async function registerDuplicates(app: FastifyInstance) {
   // `from` is removed. Logged. Nothing is lost except the duplicate itself.
   app.post('/api/contacts/:id/merge', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const { from } = z.object({ from: Uuid }).strict().parse(req.body);
+    const { from, set } = z.object({ from: Uuid, set: MergeSet.optional() }).strict().parse(req.body);
     if (from === id) return reply.code(400).send({ error: 'same_contact' });
     const uid = req.user!.id;
     const both = await asUser(pool(), uid, async (tx) =>
@@ -115,8 +124,11 @@ export async function registerDuplicates(app: FastifyInstance) {
           consent_source = case when k.email_consent then k.consent_source else d.consent_source end,
           updated_at = now()
         from contacts.contact d where k.id = ${id} and d.id = ${from}`);
+      // Then the values chosen in the merge box, where the person picked them.
+      const chosen = Object.entries(set ?? {});
+      if (chosen.length) await tx.execute(sql`update contacts.contact set ${sql.join(chosen.map(([k, v]) => sql`${sql.identifier(COLUMN[k])} = ${v}`), sql`, `)} where id = ${id}`);
       await tx.execute(sql`delete from contacts.contact where id = ${from}`);
-      await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved }, ip: req.ip });
+      await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved, chose: chosen.map(([k]) => k) }, ip: req.ip });
     });
     return { ok: true, loans: moved };
   });

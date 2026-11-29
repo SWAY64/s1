@@ -72,6 +72,17 @@ describe('notes on a person', () => {
     expect((await req('GET', `/api/contacts/${keep}/notes`, a)).json().map((n: any) => n.body)).toEqual(['From the duplicate']);
   });
 
+  it('keeps the values chosen in the merge box', async () => {
+    const a = cookies[0];
+    const keep = await person(a, 'Pickme'), dupe = await person(a, 'Other');
+    await req('PATCH', `/api/contacts/${keep}`, a, { email: 'old@example.com', business: 'Keep Co' });
+    await req('PATCH', `/api/contacts/${dupe}`, a, { email: 'new@example.com', business: 'Dupe Co' });
+    expect((await req('POST', `/api/contacts/${keep}/merge`, a, { from: dupe, set: { email: 'new@example.com', firstName: 'Picked' } })).statusCode).toBe(200);
+    const c = (await req('GET', `/api/contacts/${keep}`, a)).json();
+    expect([c.first_name, c.email, c.business]).toEqual(['Picked', 'new@example.com', 'Keep Co']);
+    expect((await req('POST', `/api/contacts/${keep}/merge`, a, { from: dupe, set: { notes: 'x' } })).statusCode).toBe(400);
+  });
+
   it('deletes a contact only when no loans hang off them, and only your own', async () => {
     const [a, b] = cookies;
     const gone = await person(a, 'Deletable');

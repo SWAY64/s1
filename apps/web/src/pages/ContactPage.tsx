@@ -9,6 +9,7 @@ import { startCreate } from '../create';
 import { toast } from '../toast';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
+import { MergeBox } from '../components/MergeBox';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -221,7 +222,6 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
   kind: 'merge' | 'delete'; id: string; name: string; first: string; own: number; referred: number; onKind: (k: 'merge' | 'delete') => void; onClose: () => void;
 }) {
   const qc = useQueryClient();
-  const [who, setWho] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -230,15 +230,6 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, [kind, onClose]);
   const refresh = () => { for (const k of ['dupes', 'contact', 'contacts', 'pipeline', 'groups', 'search', 'rels', 'dupe-ids', 'cnotes']) qc.invalidateQueries({ queryKey: [k] }); };
-  const merge = async () => {
-    if (!who) return;
-    setBusy(true);
-    try {
-      const r = await api<{ loans: number }>(`/api/contacts/${id}/merge`, { method: 'POST', json: { from: who.id } });
-      toast(`${who.name} merged into ${name}${r.loans ? ` · ${r.loans} loan${r.loans > 1 ? 's' : ''} moved` : ''}`);
-      refresh(); onClose();
-    } catch { toast('Couldn’t merge. Nothing was changed. Try again.'); setBusy(false); }
-  };
   const remove = async () => {
     setBusy(true);
     try {
@@ -247,19 +238,12 @@ function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }
     } catch { toast('Couldn’t delete. Nothing was changed.'); setBusy(false); }
   };
   const blocked = own + referred > 0;
+  if (kind === 'merge') return <MergeBox id={id} onClose={onClose} />;
   const loansText = [own && `${own} loan${own > 1 ? 's' : ''} of their own`, referred && `referred ${referred} loan${referred > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
   return (
     <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} className="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="pfd-h">
-        {kind === 'merge' ? (<>
-          <h2 id="pfd-h">Merge into {name}</h2>
-          <p>Choose the duplicate. Their loans, notes, links, badges and any details missing here move onto {first}, then the duplicate is removed.</p>
-          <div className="field"><span id="pfd-who">Duplicate</span>
-            <PersonPicker value={who} labelledBy="pfd-who" onPick={(p) => { if (p.id === id) toast('That’s this contact. Choose the duplicate.'); else setWho(p); }} onClear={() => setWho(null)} placeholder="Type the duplicate’s name" />
-          </div>
-          {who && <p className="pf-warn">{who.name} will be merged into {name}. This can’t be undone.</p>}
-          <footer><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" disabled={!who || busy} onClick={() => void merge()}>{busy ? 'Merging…' : 'Merge'}</button></footer>
-        </>) : blocked ? (<>
+        {blocked ? (<>
           <h2 id="pfd-h">{name} can’t be deleted</h2>
           <p>{first} has {loansText}. Deleting them would leave {own + referred > 1 ? 'those loans' : 'that loan'} with nobody attached. If this is a duplicate, merge it into the right contact instead.</p>
           <footer><button type="button" className="btn" onClick={onClose}>Close</button><button type="button" className="btn primary" onClick={() => onKind('merge')}>Merge instead</button></footer>
