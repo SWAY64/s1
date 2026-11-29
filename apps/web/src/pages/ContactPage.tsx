@@ -8,6 +8,7 @@ import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
+import { before, remember } from '../undo';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
@@ -55,7 +56,9 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const refActs = useQueries({ queries: (referred.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const c = contact.data;
 
-  const patch = async (fields: Record<string, unknown>, local: Partial<ContactDetail>) => {
+  const patch = async (fields: Record<string, unknown>, local: Partial<ContactDetail>, undoing = false) => {
+    const was = undoing ? null : before(fields, qc.getQueryData<ContactDetail>(['contact', id]) as Record<string, unknown> | undefined);
+    if (was) remember(`${was.what} change`, () => patch(was.fields, was.local as Partial<ContactDetail>, true));
     qc.setQueryData<ContactDetail>(['contact', id], (old) => (old ? { ...old, ...local } : old));
     try { await api(`/api/contacts/${id}`, { method: 'PATCH', json: fields }); }
     catch { toast('Couldn’t save that. Check your connection and try again.'); }
@@ -361,11 +364,19 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
   const run = async (work: () => Promise<unknown>, fail: string) => { try { await work(); refresh(); return true; } catch { toast(fail); return false; } };
   const add = async () => {
     const v = value.trim(); if (!v) return;
-    if (await run(() => api(`/api/contacts/${c.id}/methods`, { method: 'POST', json: { kind, label, value: v } }), kind === 'email' ? 'That doesn’t look like an email address.' : 'That doesn’t look like a phone number.')) { setAdding(false); setValue(''); }
+    let made = '';
+    if (await run(async () => { made = (await api<{ id: string }>(`/api/contacts/${c.id}/methods`, { method: 'POST', json: { kind, label, value: v } })).id; }, kind === 'email' ? 'That doesn’t look like an email address.' : 'That doesn’t look like a phone number.')) {
+      setAdding(false); setValue('');
+      remember(`added ${v}`, async () => { await api(`/api/contacts/${c.id}/methods/${made}`, { method: 'DELETE' }); refresh(); });
+    }
   };
-  const edit = (m: Method, f: { label?: string; value?: string }) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'PATCH', json: f }), 'Couldn’t save that.');
-  const mainOf = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}/main`, { method: 'POST' }), 'Couldn’t change the main one.').then((ok) => ok && toast(`${m.value} is now the main ${kind === 'email' ? 'email' : 'mobile'}`));
-  const remove = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'DELETE' }), 'Couldn’t remove that.').then((ok) => ok && toast(`${m.value} removed`));
+  const edit = (m: Method, f: { label?: string; value?: string }) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'PATCH', json: f }), 'Couldn’t save that.')
+    .then((ok) => { if (ok) remember(`${m.value} change`, async () => { await api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'PATCH', json: { label: m.label, value: m.value } }); refresh(); }); return ok; });
+  // Making an extra the main one swaps them; doing it again swaps them back.
+  const mainOf = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}/main`, { method: 'POST' }), 'Couldn’t change the main one.')
+    .then((ok) => ok && toast(`${m.value} is now the main ${kind === 'email' ? 'email' : 'mobile'}`, async () => { await api(`/api/contacts/${c.id}/methods/${m.id}/main`, { method: 'POST' }); refresh(); }));
+  const remove = (m: Method) => run(() => api(`/api/contacts/${c.id}/methods/${m.id}`, { method: 'DELETE' }), 'Couldn’t remove that.')
+    .then((ok) => ok && toast(`${m.value} removed`, async () => { await api(`/api/contacts/${c.id}/methods`, { method: 'POST', json: { kind: m.kind, label: m.label, value: m.value } }); refresh(); }));
   const mainValue = c[main];
   const vKind = kind === 'phone' ? 'tel' : 'email';
   const addLink = main !== 'phone' && !adding && (mainValue || extras.length > 0)
@@ -417,6 +428,7 @@ function DetailsCard({ rows }: { rows: Row[] }) {
   // The eye: show or hide empty fields on every contact's card (saved with the other card settings).
   const toggleEmpty = async () => {
     const next = { ...set, hideEmpty: !set.hideEmpty };
+    remember(next.hideEmpty ? 'hiding empty fields' : 'showing empty fields', () => api('/api/contacts/card-settings/details', { method: 'PUT', json: set }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] })));
     qc.setQueryData(['card-settings'], (old: { details?: DSettings } | undefined) => ({ ...old, details: next }));
     try { await api('/api/contacts/card-settings/details', { method: 'PUT', json: next }); }
     catch { toast('Couldn’t save that. Try again.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
@@ -480,7 +492,8 @@ function EditProperties({ current, custom, onClose }: { current: DSettings; cust
     setBusy(true);
     try {
       await api('/api/contacts/card-settings/details', { method: 'PUT', json: { order: list.map((x) => x.k), hidden: list.filter((x) => !x.on).map((x) => x.k), hideEmpty } });
-      toast('Properties saved for every contact'); done();
+      const was = current;
+      toast('Properties saved for every contact', () => api('/api/contacts/card-settings/details', { method: 'PUT', json: was }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] }))); done();
     } catch { toast('Couldn’t save. Try again.'); setBusy(false); }
   };
   const reset = async () => {
@@ -530,7 +543,9 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
   const shown = full.map((k) => items.find((x) => x.k === k)).filter((x): x is { k: string; node: React.ReactNode } => !!x);
   // Put the visible cards back into the full order, leaving any hidden ones (like Referrals) where they were.
   const merge = (visible: string[]) => { const out = [...full]; const at = out.map((k, i) => (visible.includes(k) ? i : -1)).filter((i) => i >= 0); at.forEach((i, n) => { out[i] = visible[n]; }); return out; };
-  const save = async (order: string[]) => {
+  const save = async (order: string[], undoing = false) => {
+    const was = saved;
+    if (!undoing) remember('card order', () => save(was, true));
     qc.setQueryData(['card-settings'], (old: object | undefined) => ({ ...old, side: { order } }));
     setLive(null);
     try { await api('/api/contacts/card-settings/side', { method: 'PUT', json: { order } }); }
@@ -671,17 +686,27 @@ function Connections({ id, first, links, openPerson }: {
   const refresh = () => { qc.invalidateQueries({ queryKey: ['rels'] }); };
   const add = async () => {
     if (!who) return;
-    try { await api(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(false); setWho(null); refresh(); }
+    try {
+      const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(false); setWho(null); refresh();
+      remember(`link to ${who.name}`, async () => { await api(`/api/contacts/${id}/relationships/${r.id}`, { method: 'DELETE' }); refresh(); });
+    }
     catch { toast('Couldn’t add that link. Try again.'); }
   };
   const relabel = async (x: Relationship, next: string) => {
     setEditing(null);
     if (next === seenAs(x, first)) return;
-    try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next, mine: true } }); refresh(); toast(`${x.name}: ${next}`); }
+    try {
+      await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next, mine: true } }); refresh(); toast(`${x.name}: ${next}`);
+      // Put it back exactly: the old label, running the way it did.
+      remember(`${x.name} link change`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships/${x.id}`, { method: 'PATCH', json: { label: x.label, mine: true } }); refresh(); });
+    }
     catch { toast('Couldn’t change that link. They may already be linked that way.'); }
   };
   const remove = async (x: Relationship) => {
-    try { await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh(); toast(`Link to ${x.name} removed`); }
+    try {
+      await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh();
+      toast(`Link to ${x.name} removed`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
+    }
     catch { toast('Couldn’t remove that link.'); }
   };
   return (

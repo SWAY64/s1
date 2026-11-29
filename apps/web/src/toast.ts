@@ -1,4 +1,7 @@
-// One toast at a time, bottom centre, with an optional Undo.
+import { forget, remember } from './undo';
+
+// One toast at a time, bottom centre, with an optional Undo (which also joins
+// the Ctrl+Z undo list).
 // S1 prefers Undo over "Are you sure?" pop-ups.
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -11,10 +14,11 @@ export function toast(message: string, undo?: () => void) {
   span.textContent = message; // textContent: never treats client names as HTML
   t.appendChild(span);
   if (undo) {
+    const id = remember(message.charAt(0).toLowerCase() + message.slice(1), undo);
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = 'Undo';
-    b.onclick = () => { undo(); t.remove(); };
+    b.onclick = () => { forget(id); undo(); t.remove(); };
     t.appendChild(b);
   }
   document.body.appendChild(t);

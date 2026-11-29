@@ -4,6 +4,7 @@ import { api, type ContactDetail, type Group, type RecDetail } from '../api';
 import { Editable, EditableSelect } from './Editable';
 import { StatusPill } from './StatusPill';
 import { toast } from '../toast';
+import { before, remember } from '../undo';
 import { go } from '../router';
 import type { Sel } from '../wheel';
 
@@ -48,7 +49,9 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
     catch { setSave({ state: 'error' }); toast('Couldn’t save that. Check your connection and try again.'); return false; }
   };
   const refresh = (...keys: unknown[][]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
-  const patchRec = async (fields: Record<string, unknown>, local: Partial<RecDetail>) => {
+  const patchRec = async (fields: Record<string, unknown>, local: Partial<RecDetail>, undoing = false) => {
+    const was = undoing ? null : before(fields, qc.getQueryData<RecDetail>(['record', id]) as Record<string, unknown> | undefined);
+    if (was) remember(`${was.what} change`, () => patchRec(was.fields, was.local as Partial<RecDetail>, true));
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, ...local } : old));
     await run(() => api(`/api/pipeline/${id}`, { method: 'PATCH', json: fields }));
     refresh(['record', id], ['pipeline']);
