@@ -324,8 +324,8 @@ function useCols(): 1 | 2 | 3 {
   return cols;
 }
 
-// The Details card. Its cog opens Edit properties: which properties show, in
-// what order, and whether empty ones are hidden. Saved to the account, so
+// The Details card. The eye shows or hides empty fields; the cog opens Edit
+// properties (which properties show, and in what order). Saved to the account, so
 // every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
@@ -338,15 +338,27 @@ const ordered = (order: string[]) => { const at = (k: string) => { const i = ord
 function DetailsCard({ rows }: { rows: Row[] }) {
   const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<{ details?: DSettings }>('/api/contacts/card-settings'), staleTime: 60_000 });
   const set = q.data?.details ?? STANDARD;
-  const [peek, setPeek] = useState(false);
   const [editing, setEditing] = useState(false);
+  const qc = useQueryClient();
+  // The eye: show or hide empty fields on every contact's card (saved with the other card settings).
+  const toggleEmpty = async () => {
+    const next = { ...set, hideEmpty: !set.hideEmpty };
+    qc.setQueryData(['card-settings'], (old: { details?: DSettings } | undefined) => ({ ...old, details: next }));
+    try { await api('/api/contacts/card-settings/details', { method: 'PUT', json: next }); }
+    catch { toast('Couldn’t save that. Try again.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
+  };
   const menu = useMenu();
   const byKey = new Map(rows.map((r) => [r.k, r]));
   const chosen = ordered(set.order).map(([k]) => byKey.get(k)).filter((r): r is Row => !!r && !set.hidden.includes(r.k));
-  const shown = set.hideEmpty && !peek ? chosen.filter((r) => !r.empty) : chosen;
+  const shown = set.hideEmpty ? chosen.filter((r) => !r.empty) : chosen;
   const blanks = chosen.filter((r) => r.empty).length;
   const tools = (
     <div className="menubox pf-tools" ref={menu.box}>
+      <button type="button" className={'pf-cog sm' + (set.hideEmpty ? ' on' : '')} aria-pressed={set.hideEmpty} aria-label={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} title={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} onClick={() => void toggleEmpty()}>
+        {set.hideEmpty
+          ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" /></svg>
+          : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
+      </button>
       <button type="button" className="pf-cog sm" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Details settings" title="Details settings" onClick={() => menu.setOpen(!menu.open)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
@@ -361,17 +373,16 @@ function DetailsCard({ rows }: { rows: Row[] }) {
   return (
     <Box k="details" title="Details" tools={tools}>
       {shown.length ? <dl className="kv wide pf-kv">{shown.map((r) => <Fragment key={r.k}>{r.node}</Fragment>)}</dl> : <p className="pf-empty">Nothing filled in yet.</p>}
-      {set.hideEmpty && blanks > 0 && <button type="button" className="linkbtn dark pf-more" onClick={() => setPeek(!peek)}>{peek ? 'Hide empty fields' : `+ ${blanks} empty field${blanks > 1 ? 's' : ''}`}</button>}
       {editing && createPortal(<EditProperties current={set} custom={!!q.data?.details} onClose={() => setEditing(false)} />, document.body)}
     </Box>
   );
 }
 
-// Edit properties: tick what shows, drag to reorder, hide empty ones. Applies to every contact.
+// Edit properties: tick what shows, drag to reorder. Applies to every contact.
 function EditProperties({ current, custom, onClose }: { current: DSettings; custom: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const [list, setList] = useState(() => ordered(current.order).map(([k, label]) => ({ k, label, on: !current.hidden.includes(k) })));
-  const [hideEmpty, setHideEmpty] = useState(current.hideEmpty);
+  const hideEmpty = current.hideEmpty;   // set with the eye on the card
   const [drag, setDrag] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const ul = useRef<HTMLUListElement>(null);
@@ -408,7 +419,6 @@ function EditProperties({ current, custom, onClose }: { current: DSettings; cust
       <div ref={box} className="pf-dialog ep" role="dialog" aria-modal="true" aria-labelledby="ep-h">
         <h2 id="ep-h">Edit properties</h2>
         <p>Choose what the Details card shows and in what order. This changes the card for every contact.</p>
-        <label className="ep-empty"><input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />Hide empty properties <span className="muted">(a link still shows them)</span></label>
         <ul ref={ul} className="ep-list" onPointerMove={onMove} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
           {list.map((x, i) => (
             <li key={x.k} className={(drag === i ? 'dragging ' : '') + (x.on ? '' : 'off')}>
