@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea } from '../components/Editable';
@@ -15,15 +15,12 @@ import { toast } from '../toast';
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '$0');
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-const ago = (d: string) => {
-  const days = Math.floor((Date.now() - new Date(d).getTime()) / 864e5);
-  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? `${days} days ago` : day(d);
-};
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const LINKS = ['Partner', 'Co-applicant', 'Works at', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Family', 'Referred by', 'Other'];
 
 export function ContactPage({ id }: { id: string }) {
   const qc = useQueryClient();
+  const wide = useWide();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
@@ -31,6 +28,7 @@ export function ContactPage({ id }: { id: string }) {
   const groups = useQuery({ queryKey: ['groups'], queryFn: () => api<Group[]>('/api/pipeline/groups') });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const acts = useQueries({ queries: (own.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
+  const refActs = useQueries({ queries: (referred.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const c = contact.data;
 
   const patch = async (fields: Record<string, unknown>, local: Partial<ContactDetail>) => {
@@ -64,50 +62,16 @@ export function ContactPage({ id }: { id: string }) {
   const refVolume = refSettled.reduce((a, r) => a + (r.value ? Number(r.value) : 0), 0);
   const recs = (own.data ?? []).map((r) => ({ id: r.id, where: `${stage(r.grp)} · ${r.status}` }));
 
-  // Recent activity across all their loans, newest first.
-  const feed = acts.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: own.data![i] })))
-    .sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at)).slice(0, 12);
+  // Everything that's happened: on their own loans, and on loans they've referred.
+  const feed: Item[] = [
+    ...acts.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: own.data![i], ref: false }))),
+    ...refActs.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: referred.data![i], ref: true }))),
+  ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
+  const feedLoading = [...acts, ...refActs].some((q) => q.isLoading);
+  const tel = c.mobile?.replace(/\s/g, '');
 
-  return (
-    <div className="profile">
-      <nav className="pf-crumb"><button type="button" className="linkbtn dark" onClick={() => go('contacts')}>Contacts</button><span aria-hidden="true">/</span><span>{name}</span></nav>
-      <DupeBanner id={id} name={name} />
-
-      {/* Who they are, and the quick things you do with a person. */}
-      <header className="pf-card pf-head">
-        <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
-        <div className="pf-who">
-          <h1 className="pf-name">
-            <Editable label="First name" value={c.first_name} onSave={(v) => { if (v) void patch({ firstName: v }, { first_name: v }); }} />{' '}
-            <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />
-          </h1>
-          <div className="pf-sub">
-            {company && <span>{company}</span>}
-            {c.category && <span>{c.category}</span>}
-            {where && <span>{where}</span>}
-          </div>
-          {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
-        </div>
-        <div className="pf-actions">
-          <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `tel:${c.mobile.replace(/\s/g, '')}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>Call</a>
-          <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `sms:${c.mobile.replace(/\s/g, '')}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>Text</a>
-          <a className={'pf-act' + (c.email ? '' : ' off')} href={c.email ? `mailto:${c.email}` : undefined} aria-disabled={!c.email} title={c.email ?? 'No email yet'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>Email</a>
-          <button type="button" className="pf-act" disabled={!recs.length} title={recs.length ? 'Add a call or note to one of their loans' : 'They have no loans yet'} onClick={() => startCreate('note', { person: { id, name, recs } })}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>Note</button>
-          <button type="button" className="pf-act primary" onClick={() => startCreate('lead', { person: { id, name } })}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New lead</button>
-        </div>
-      </header>
-
-      <div className="pf-grid">
-        {/* A referrer with no loans of their own: what they've referred comes first. */}
-        <main className={'pf-main' + (isReferrer && !own.data?.length && referred.data?.length ? ' refs-first' : '')}>
-          {/* Their own loans, newest first. */}
-          <section className="pf-card">
-            <h2 className="pf-h">Loans <span className="num">{own.data?.length || ''}</span></h2>
+  const linked = (<>
+          <Box k="loans" title="Loans" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => (
                 <button key={r.id} type="button" className="pf-loan" {...openRecord(r.id)}>
@@ -116,56 +80,34 @@ export function ContactPage({ id }: { id: string }) {
                   <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
                 </button>))}
               </div>
-            ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No loans yet.'} <button type="button" className="linkbtn dark" onClick={() => startCreate('lead', { person: { id, name } })}>Start a lead for {c.first_name}</button></p>}
-          </section>
+            ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No loans yet.'}</p>}
+          </Box>
 
-          {/* Loans they've sent through, for referrers (or anyone who has referred). */}
           {(isReferrer || !!referred.data?.length) && (
-            <section className="pf-card pf-refs">
-              <h2 className="pf-h">Referred by {c.first_name} <span className="num">{referred.data?.length || ''}</span></h2>
+            <Box k="refs" title="Referrals" count={referred.data?.length}>
               {!!referred.data?.length && (
                 <div className="pf-stats">
                   <div><b className="num">{referred.data.length}</b><span>referred</span></div>
                   <div><b className="num">{refSettled.length}</b><span>settled</span></div>
                   <div><b className="num">{short(refVolume)}</b><span>settled volume</span></div>
-                  <div><b className="num">{referred.data.length ? Math.round((refSettled.length / referred.data.length) * 100) : 0}%</b><span>conversion</span></div>
+                  <div><b className="num">{Math.round((refSettled.length / referred.data.length) * 100)}%</b><span>conversion</span></div>
                 </div>
               )}
               {referred.data?.length ? (
-                <ul className="rows">{referred.data.map((r) => (
+                <ul className="rows pf-rows">{referred.data.map((r) => (
                   <li key={r.id}><button type="button" {...openRecord(r.id)}>
-                    <b>{r.name}</b>
-                    <span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span>
+                    <span className="pf-rw"><b>{r.name}</b><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span></span>
                     <span className="num end">{money(r.value)}</span>
                   </button></li>))}
                 </ul>
               ) : <p className="pf-empty">Nobody referred yet.</p>}
-            </section>
+            </Box>
           )}
 
-          {/* What's happened lately across their loans. */}
-          {!!own.data?.length && (
-            <section className="pf-card">
-              <h2 className="pf-h">Recent activity</h2>
-              {feed.length ? (
-                <ol className="pf-feed">{feed.map(({ a, rec }) => (
-                  <li key={a.kind + a.id}>
-                    <i className={'pf-dot ' + a.kind} aria-hidden="true" />
-                    <div>
-                      <div className="pf-feed-h"><b>{a.kind === 'note' ? 'Note' : `Moved to ${stage(a.to_grp)} · ${a.to_status}`}</b><span className="muted">{ago(a.at)}</span>
-                        {own.data!.length > 1 && <button type="button" className="linkbtn dark" {...openRecord(rec.id)}>{stage(rec.grp)}</button>}</div>
-                      {a.kind === 'note' && <p className="pf-note">{a.body}</p>}
-                    </div>
-                  </li>))}
-                </ol>
-              ) : <p className="pf-empty">{acts.some((q) => q.isLoading) ? 'Loading…' : 'Nothing yet.'}</p>}
-            </section>
-          )}
-        </main>
-
-        <aside className="pf-side">
-          <section className="pf-card">
-            <h2 className="pf-h">Details</h2>
+          <Connections id={id} first={c.first_name} links={links} company={company} sameCompany={sameCompany} openPerson={openPerson} />
+  </>);
+  const about = (<>
+          <Box k="details" title="Details">
             <dl className="kv wide pf-kv">
               {field('Mobile', 'mobile', 'mobile', 'tel')}
               {field('Phone', 'phone', 'phone', 'tel')}
@@ -184,19 +126,159 @@ export function ContactPage({ id }: { id: string }) {
                 <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div>}
               {isReferrer && <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div>}
             </dl>
-          </section>
+          </Box>
 
-          <Connections id={id} first={c.first_name} links={links} company={company} sameCompany={sameCompany} openPerson={openPerson} />
-
-          <section className="pf-card">
-            <h2 className="pf-h">Notes</h2>
+          <Box k="notes" title="Notes">
             <EditableArea label="Notes" placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
-          </section>
+          </Box>
+  </>);
+
+  return (
+    <div className="profile">
+      <DupeBanner id={id} name={name} />
+      <div className="pf-cols">
+        {/* Left: who they are, the quick things you do with a person, and their details. */}
+        <aside className="pf-left">
+          <header className="pf-card pf-head">
+            <button type="button" className="linkbtn dark pf-back" onClick={() => go('contacts')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>Contacts</button>
+            <div className="pf-id">
+              <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
+              <div className="pf-who">
+                <h1 className="pf-name">
+                  <Editable label="First name" value={c.first_name} onSave={(v) => { if (v) void patch({ firstName: v }, { first_name: v }); }} />{' '}
+                  <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />
+                </h1>
+                {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
+                {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
+              </div>
+            </div>
+            {(c.email || c.mobile) && (
+              <div className="pf-reach">
+                {c.mobile && <a className="num" href={`tel:${tel}`}>{c.mobile}</a>}
+                {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+              </div>
+            )}
+            <div className="pf-actions">
+              <button type="button" className="pf-act" disabled={!recs.length} title={recs.length ? 'Add a call or note to one of their loans' : 'They have no loans yet'} onClick={() => startCreate('note', { person: { id, name, recs } })}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></i>Note</button>
+              <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `tel:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
+              <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `sms:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></i>Text</a>
+              <a className={'pf-act' + (c.email ? '' : ' off')} href={c.email ? `mailto:${c.email}` : undefined} aria-disabled={!c.email} title={c.email ?? 'No email yet'}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
+              <button type="button" className="pf-act" onClick={() => startCreate('lead', { person: { id, name } })}>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></i>Lead</button>
+            </div>
+          </header>
+
+          {!wide && linked}
+          {about}
         </aside>
+
+        {/* Middle: what's happened, newest first. */}
+        <ActivityFeed items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} manyLoans={(own.data?.length ?? 0) > 1} />
+
+        {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
+        {wide && <aside className="pf-right">
+          {linked}
+        </aside>}
       </div>
     </div>
   );
 }
+
+// Three columns from 1280px wide; below that, two.
+function useWide() {
+  const mq = '(min-width: 1280px)';
+  const [wide, setWide] = useState(() => matchMedia(mq).matches);
+  useEffect(() => { const m = matchMedia(mq); const on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  return wide;
+}
+
+// A card whose body folds away. Which ones are folded is remembered on this device.
+const FOLD = 's1.pf.closed';
+const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
+function Box({ k, title, count, add, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; children: React.ReactNode }) {
+  const [open, setOpen] = useState(() => !folded().includes(k));
+  const flip = () => {
+    const next = !open; setOpen(next);
+    try { const s = new Set(folded()); if (next) s.delete(k); else s.add(k); localStorage.setItem(FOLD, JSON.stringify([...s])); } catch { /* not remembered */ }
+  };
+  return (
+    <section className={'pf-card pf-box' + (open ? '' : ' shut')}>
+      <h2 className="pf-h">
+        <button type="button" className="pf-fold" aria-expanded={open} onClick={flip}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          {title}{count ? <span className="num">{count}</span> : null}
+        </button>
+        {add && <button type="button" className="linkbtn dark pf-hbtn" onClick={add.on}>+ {add.label}</button>}
+      </h2>
+      {open && <div className="pf-box-b">{children}</div>}
+    </section>
+  );
+}
+
+// The activity column: tabs by kind, a search, grouped by month.
+type Item = { a: Activity; rec: Rec; ref: boolean };
+type Tab = 'all' | 'note' | 'status' | 'ref';
+function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
+  items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; manyLoans: boolean;
+}) {
+  const [tab, setTab] = useState<Tab>('all');
+  const [q, setQ] = useState('');
+  const hasRefs = items.some((x) => x.ref);
+  const tabs: [Tab, string][] = [['all', 'All activity'], ['note', 'Notes'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && x.a.kind === t);
+  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + x.rec.name;
+  const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
+  const months: [string, Item[]][] = [];
+  for (const x of shown) {
+    const m = new Date(x.a.at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+    if (months.at(-1)?.[0] === m) months.at(-1)![1].push(x); else months.push([m, [x]]);
+  }
+  return (
+    <main className="pf-mid">
+      <div className="pf-card pf-acts">
+        <div className="pf-tabs" role="tablist" aria-label="Activity">
+          {tabs.map(([k, l]) => {
+            const n = items.filter((x) => inTab(x, k)).length;
+            return <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n ? <span className="num">{n}</span> : null}</button>;
+          })}
+        </div>
+        <div className={'pf-search' + (q ? ' has' : '')}>
+          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search activity" aria-label="Search activity" />
+          {q && <button type="button" className="pf-qx" aria-label="Clear search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        </div>
+      </div>
+      {months.length ? months.map(([m, xs]) => (
+        <section key={m} className="pf-month">
+          <h3>{m}</h3>
+          {xs.map(({ a, rec, ref }) => (
+            <article key={a.kind + a.id} className="pf-card pf-ev">
+              <header>
+                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : 'Stage move'}</span>
+                <span className="muted">{when(a.at)}</span>
+              </header>
+              {a.kind === 'note'
+                ? <p className="pf-note">{ref && <><b>{rec.name}</b> · </>}{a.body}</p>
+                : <p className="pf-move">{ref ? <><b>{rec.name}</b> moved to </> : 'Moved to '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
+              {(ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...openRecord(rec.id)}>Open {ref ? 'their loan' : `${stage(rec.grp)} loan`}</button>}
+            </article>
+          ))}
+        </section>
+      )) : (
+        <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : tab === 'note' ? 'No notes yet.' : tab === 'status' ? 'No stage moves yet.' : tab === 'ref' ? 'Nothing on their referrals yet.' : 'Nothing has happened yet. Notes and stage moves on their loans show here.'}</p>
+      )}
+    </main>
+  );
+}
+const when = (d: string) => {
+  const t = new Date(d), days = Math.floor((Date.now() - t.getTime()) / 864e5);
+  const hm = t.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+  return days <= 0 ? `Today ${hm}` : days === 1 ? `Yesterday ${hm}` : `${day(d)} ${hm}`;
+};
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
@@ -218,9 +300,7 @@ function Connections({ id, first, links, company, sameCompany, openPerson }: {
     catch { toast('Couldn’t remove that link.'); }
   };
   return (
-    <section className="pf-card">
-      <h2 className="pf-h">Connections <span className="num">{links.length + sameCompany.length || ''}</span>
-        {!adding && <button type="button" className="linkbtn dark pf-hbtn" onClick={() => setAdding(true)}>Link someone</button>}</h2>
+    <Box k="links" title="Connections" count={links.length + sameCompany.length} add={adding ? undefined : { label: 'Link someone', on: () => setAdding(true) }}>
       {adding && (
         <div className="pf-link">
           <PersonPicker value={who} onPick={(p) => setWho(p)} onClear={() => setWho(null)} placeholder="Who?" />
@@ -249,6 +329,6 @@ function Connections({ id, first, links, company, sameCompany, openPerson }: {
           ))}
         </ul>
       ) : !adding && <p className="pf-empty">No connections yet.</p>}
-    </section>
+    </Box>
   );
 }
