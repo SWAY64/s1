@@ -23,7 +23,7 @@ const BUCKETS = ['Fast-Track', 'Pre-Approval', 'Early Stages'];
 
 type Tab = { id: string; grp: string; status: string; value: string | null };
 
-export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab[]; onPick: (id: string) => void; groups?: Group[] }) {
+export function LoanCard({ id, loans, onPick, groups, compact }: { id: string; loans: Tab[]; onPick: (id: string) => void; groups?: Group[]; compact?: boolean }) {
   const qc = useQueryClient();
   const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ state: 'idle' });
   const [prio, setPrio] = useState(false);
@@ -43,7 +43,8 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
       ))}
     </div>
   );
-  if (!rec.data) return <section className="pf-card lc">{tabs}<p className="pf-empty">{rec.isError ? 'Couldn’t load this opportunity.' : 'Loading…'}</p></section>;
+  const cls = compact ? 'lc compact' : 'pf-card lc';
+  if (!rec.data) return <section className={cls}>{tabs}<p className="pf-empty">{rec.isError ? 'Couldn’t load this opportunity.' : 'Loading…'}</p></section>;
   const r = rec.data;
 
   const run = async (work: () => Promise<unknown>) => {
@@ -90,7 +91,7 @@ export function LoanCard({ id, loans, onPick, groups }: { id: string; loans: Tab
   };
 
   return (
-    <section className="pf-card lc" aria-label="Opportunity">
+    <section className={cls} aria-label="Opportunity">
       {ask && createPortal(
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsk(false); }}>
           <div className="pf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lcd-h">

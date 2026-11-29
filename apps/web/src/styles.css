@@ -1133,3 +1133,21 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .share-list label > span { display: grid; gap: 2px; font-size: 14px; color: var(--ink); }
 .share-list label > span b { font-weight: 500; }
 .share-list label > span span { font-size: 12px; color: var(--muted); }
+/* Opportunity tiles that open to show the whole opportunity */
+.pf-opp { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.pf-opp:hover { border-color: var(--line-control); }
+.pf-opp .pf-loan { width: 100%; border: 0; border-radius: 9px; background: none; }
+.pf-opp .pf-loan:hover { background: var(--mist); }
+.pf-opp.open { border-color: var(--action); }
+.pf-opp.open .pf-loan { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.pf-opp-h { font-weight: 600; color: var(--ink); }
+.pf-opp .pf-loan-top { gap: 8px; }
+.pf-opp .pf-loan-top .muted { margin-left: auto; font-size: 12px; }
+.pf-opp .pf-loan-top b + .pf-chev { margin-left: 0; }
+.pf-chev { width: 16px; height: 16px; flex: none; color: var(--muted); transition: transform .15s; }
+.pf-opp.open .pf-chev { transform: rotate(180deg); }
+.lc.compact { display: grid; gap: 12px; padding: 4px 12px 12px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.lc.compact .lc-kv { grid-template-columns: minmax(0, 1fr); }
+.lc.compact .lc-kv div { grid-template-columns: 104px minmax(0, 1fr); }
+.lc.compact .lc-apps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.lc.compact .lc-btns .btn { padding: 0 12px; }

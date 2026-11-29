@@ -40,7 +40,7 @@ const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.la
 
 export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const qc = useQueryClient();
-  const [picked, setPicked] = useState<string | undefined>(loan);
+  const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const cols = useCols();
@@ -77,9 +77,9 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   if (!c) return <div className="profile" />;
 
   const name = `${c.first_name} ${c.last_name}`.trim();
-  // The loan shown in the card: the one you came from, or picked, else their first.
-  const sel = (picked && own.data?.some((r) => r.id === picked) ? picked : own.data?.[0]?.id);
-  const pick = (rid: string) => { setPicked(rid); document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // Opportunity tiles open to show everything about that opportunity. The one you came from starts open.
+  const toggle = (rid: string) => setOpenOpps((s) => { const n = new Set(s); if (n.has(rid)) n.delete(rid); else n.add(rid); return n; });
+  const pick = (rid: string) => { setOpenOpps((s) => new Set(s).add(rid)); requestAnimationFrame(() => document.querySelector(`[data-opp="${rid}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); };
   // Back goes where you came from, and says where that is.
   const back = backLabel(cameFrom(), qc);
   const isReferrer = c.badges.includes('Referrer');
@@ -110,13 +110,24 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const linked = <SideCards fixed={isCompanyRecord} items={[
     { k: 'loans', node: <Box k="loans" title="Opportunities" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
-              <div className="pf-loans">{own.data.map((r) => (
-                <button key={r.id} type="button" className={'pf-loan' + (r.id === sel ? ' on' : '')} aria-pressed={r.id === sel} onClick={() => pick(r.id)}>
-                  <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b></span>
-                  {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">Co-applicant with {r.applicant}</span>}
-                  <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
-                  <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
-                </button>))}
+              <div className="pf-loans">{own.data.map((r) => {
+                const isOpen = openOpps.has(r.id);
+                return (
+                  <div key={r.id} data-opp={r.id} className={'pf-opp' + (isOpen ? ' open' : '')}>
+                    <button type="button" className="pf-loan" aria-expanded={isOpen} onClick={() => toggle(r.id)}>
+                      {isOpen ? (
+                        <span className="pf-loan-top"><span className="pf-opp-h">{stage(r.grp)} opportunity</span><span className="muted">Received {day(r.received_on)}</span><Chev /></span>
+                      ) : (<>
+                        <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b><Chev /></span>
+                        <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
+                        <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
+                      </>)}
+                      {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">Co-applicant with {r.applicant}</span>}
+                    </button>
+                    {isOpen && <LoanCard id={r.id} loans={[]} onPick={() => {}} groups={groups.data} compact />}
+                  </div>
+                );
+              })}
               </div>
             ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No opportunities yet.'}</p>}
           </Box> },
@@ -238,7 +249,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
 
         {/* Middle: what's happened, newest first. */}
         <ActivityFeed items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-          top={sel && <LoanCard key={sel} id={sel} loans={own.data ?? []} onPick={setPicked} groups={groups.data} />} />
+          />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -259,6 +270,8 @@ function backLabel(path: string | null, qc: ReturnType<typeof useQueryClient>): 
   if (page === 'pipeline' && pid) { const g = qc.getQueryData<Group[]>(['groups'])?.find((x) => x.key === pid); if (g) return g.label; }
   return PAGES[page] ?? 'Back';
 }
+
+const Chev = () => <svg className="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
 
 // Copy to the clipboard, with a toast to say it worked.
 async function copy(plain: string, html?: string) {
