@@ -6,7 +6,7 @@
 // note: only what the message adds beyond the contact details (for a new lead).
 // text: the whole message, tidied (for a call note, where the message is the note).
 // company: an agency or firm named in the message, if one is.
-export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string };
+export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string };   // birthday: yyyy-mm-dd or ''
 
 // ---- Reading the screenshot ----
 // Read twice: once tuned for dark text on a light background, once for light
@@ -151,7 +151,27 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  return { birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+}
+
+// A birthday, only where the message says it is one ("DOB 12/03/1985",
+// "birthday: 12 March 1985", "born 3rd of June 92"). Needs the year.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function birthdayFrom(text: string): string {
+  const cue = text.match(/(?:d\.?o\.?b\.?|date of birth|birth ?day|born(?: on)?)\s*(?:is|was|:|-|–)?\s*(.{4,40})/i);
+  if (!cue) return '';
+  const s = cue[1];
+  let d = 0, m = 0, y = 0, hit: RegExpMatchArray | null;
+  if ((hit = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) [y, m, d] = [+hit[1], +hit[2], +hit[3]];
+  else if ((hit = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/))) [d, m, y] = [+hit[1], +hit[2], +hit[3]];
+  else if ((hit = s.match(/^(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]{3,9})[ ,]+(\d{2}|\d{4})\b/i))) [d, m, y] = [+hit[1], MONTHS.indexOf(hit[2].slice(0, 3).toLowerCase()) + 1, +hit[3]];
+  else if ((hit = s.match(/^([a-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?,? (\d{2}|\d{4})\b/i))) [m, d, y] = [MONTHS.indexOf(hit[1].slice(0, 3).toLowerCase()) + 1, +hit[2], +hit[3]];
+  else return '';
+  const now = new Date();
+  if (y < 100) y += y > now.getFullYear() % 100 ? 1900 : 2000;
+  const date = new Date(y, m - 1, d);
+  if (!m || date.getMonth() !== m - 1 || date.getDate() !== d || date > now || y < 1900) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
 // On a phone contact card the company sits just above the name in capitals

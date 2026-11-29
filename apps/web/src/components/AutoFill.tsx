@@ -50,7 +50,7 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: s
 
   // A screenshot pasted anywhere in the panel (fields can't take images anyway).
   useEffect(() => {
-    const panel = box.current?.closest('.cpanel');
+    const panel = box.current?.closest('.cpanel, .afu');
     if (!panel) return;
     const paste = (e: Event) => {
       const cd = (e as ClipboardEvent).clipboardData;

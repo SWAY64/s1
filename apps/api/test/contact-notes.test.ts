@@ -97,4 +97,14 @@ describe('notes on a person', () => {
     expect(r.statusCode).toBe(409);
     expect(r.json()).toMatchObject({ error: 'has_loans', own: 1, referred: 0 });
   });
+
+  it('saves a birthday, and refuses one that isn’t a real date', async () => {
+    const a = cookies[0];
+    const id = await person(a, 'Birthday');
+    expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: '1988-07-14' })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${id}`, a)).json().birthday).toBe('1988-07-14');
+    expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: '14/07/1988' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: '2999-01-01' })).statusCode).toBe(400);
+    expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: null })).statusCode).toBe(200);
+  });
 });

@@ -10,6 +10,7 @@ import { toast } from '../toast';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
+import { AutoFillUpdate } from '../components/AutoFillUpdate';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -18,6 +19,12 @@ import { MergeBox } from '../components/MergeBox';
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '$0');
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+// "12 Mar 1985 · 41" (age at their next birthday shown as their current age).
+export const bday = (d: string) => {
+  const b = new Date(d + 'T00:00:00'), now = new Date();
+  const age = now.getFullYear() - b.getFullYear() - (now < new Date(now.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0);
+  return `${b.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })} · ${age}`;
+};
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const LINKS = ['Partner', 'Co-applicant', 'Works at', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Family', 'Referred by', 'Other'];
 
@@ -25,7 +32,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<string | undefined>(loan);
   const menu = useMenu();
-  const [dialog, setDialog] = useState<'merge' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const wide = useWide();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
@@ -131,6 +138,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
               {field('Suburb', 'suburb', 'suburb')}
               {field('State', 'state', 'state')}
               {field('Status', 'status', 'status')}
+              <div><dt>Birthday</dt><dd><Editable className="num" kind="date" label="Birthday" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div>
               <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
                 <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div>
@@ -149,7 +157,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   return (
     <div className="profile">
       <DupeBanner id={id} name={name} />
-      {dialog && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
+      {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
+      {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <div className="pf-cols">
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
@@ -167,6 +176,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                 </button>
                 {menu.open && (
                   <div className="menu" role="menu" aria-label="Contact settings">
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
                     <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>

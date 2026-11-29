@@ -13,6 +13,7 @@ const MergeSet = z.object({
   mobile: text(30), phone: text(30),
   email: z.union([z.literal('').transform(() => null), z.string().trim().email().max(200)]).nullable(),
   business: text(120), category: text(80), industry: text(80), suburb: text(80), state: text(40), status: text(80),
+  birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).nullable(),
 }).partial().strict();
 
 // Catching duplicate people.
@@ -116,7 +117,7 @@ export async function registerDuplicates(app: FastifyInstance) {
           phone = coalesce(nullif(k.phone, ''), d.phone), business = coalesce(nullif(k.business, ''), d.business),
           category = coalesce(nullif(k.category, ''), d.category), location = coalesce(nullif(k.location, ''), d.location),
           suburb = coalesce(nullif(k.suburb, ''), d.suburb), state = coalesce(nullif(k.state, ''), d.state),
-          industry = coalesce(nullif(k.industry, ''), d.industry), status = coalesce(nullif(k.status, ''), d.status),
+          industry = coalesce(nullif(k.industry, ''), d.industry), birthday = coalesce(k.birthday, d.birthday), status = coalesce(nullif(k.status, ''), d.status),
           in_effi = k.in_effi or d.in_effi,
           notes = case when coalesce(d.notes, '') = '' then k.notes when coalesce(k.notes, '') = '' then d.notes else k.notes || E'\n\n' || d.notes end,
           email_consent = k.email_consent or d.email_consent,

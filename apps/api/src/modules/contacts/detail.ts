@@ -24,6 +24,7 @@ const Patch = z.object({
   state: text(40),
   industry: text(80),
   status: text(80),
+  birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && d >= '1900-01-01' && d <= new Date().toISOString().slice(0, 10), 'not a real birthday')]).nullable(),
   notes: text(4000),
   inEffi: z.boolean(),
   // Spam Act: permission to send marketing email. Ticking it records when.
@@ -33,7 +34,7 @@ const Patch = z.object({
 export const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
-  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', notes: 'notes', inEffi: 'in_effi',
+  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', birthday: 'birthday', notes: 'notes', inEffi: 'in_effi',
 };
 
 export async function registerContactDetail(app: FastifyInstance) {
@@ -42,7 +43,7 @@ export async function registerContactDetail(app: FastifyInstance) {
     const out = await asUser(pool(), req.user!.id, async (tx) => {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
-               c.phone, c.suburb, c.state, c.industry, c.status, c.notes, c.in_effi,
+               c.phone, c.suburb, c.state, c.industry, c.status, to_char(c.birthday, 'YYYY-MM-DD') as birthday, c.notes, c.in_effi,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
         from contacts.contact c where c.id = ${id}`)).rows[0] as any;

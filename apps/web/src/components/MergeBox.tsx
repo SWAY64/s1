@@ -14,7 +14,7 @@ const FIELDS: [key: string, col: keyof ContactDetail, label: string][] = [
   ['firstName', 'first_name', 'First name'], ['lastName', 'last_name', 'Last name'],
   ['mobile', 'mobile', 'Mobile'], ['phone', 'phone', 'Phone'], ['email', 'email', 'Email'],
   ['business', 'business', 'Company'], ['category', 'category' as keyof ContactDetail, 'Category'], ['industry', 'industry', 'Industry'],
-  ['suburb', 'suburb', 'Suburb'], ['state', 'state', 'State'], ['status', 'status', 'Status'],
+  ['suburb', 'suburb', 'Suburb'], ['state', 'state', 'State'], ['status', 'status', 'Status'], ['birthday', 'birthday', 'Birthday'],
 ];
 const val = (c: ContactDetail | undefined, col: keyof ContactDetail) => ((c?.[col] as string | null) ?? '').trim();
 const full = (c?: ContactDetail) => (c ? `${c.first_name} ${c.last_name}`.trim() : '');
