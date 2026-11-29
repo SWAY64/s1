@@ -1,0 +1,49 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { config } from '../../config.js';
+import { asUser, poolFor, sql } from '../../core/db.js';
+import { audit } from '../../core/audit.js';
+import { requireUser } from '../../core/auth.js';
+
+// Contact card settings ("Edit properties"): which properties the Details
+// card shows, in what order, and whether empty ones are hidden. Saved to the
+// account, so every contact's card (on any device) follows them.
+const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
+export const PROPS = ['mobile', 'phone', 'email', 'business', 'category', 'industry', 'suburb', 'state', 'status', 'birthday', 'consent', 'effi', 'fee'] as const;
+const Prop = z.enum(PROPS);
+const unique = (a: string[]) => new Set(a).size === a.length;
+const Details = z.object({
+  order: z.array(Prop).max(PROPS.length).refine(unique, 'repeated property'),
+  hidden: z.array(Prop).max(PROPS.length).refine(unique, 'repeated property'),
+  hideEmpty: z.boolean(),
+}).strict();
+const SCHEMAS = { details: Details } as const;
+const Key = z.enum(['details']);
+
+export async function registerCardSettings(app: FastifyInstance) {
+  app.get('/api/contacts/card-settings', { preHandler: requireUser }, async (req) =>
+    asUser(pool(), req.user!.id, async (tx) => {
+      const r = await tx.execute(sql`select key, settings from contacts.card_settings`);
+      return Object.fromEntries((r.rows as any[]).map((x) => [x.key, x.settings]));
+    }));
+
+  app.put('/api/contacts/card-settings/:key', { preHandler: requireUser, bodyLimit: 4 * 1024 }, async (req) => {
+    const key = Key.parse((req.params as any).key);
+    const settings = SCHEMAS[key].parse(req.body);
+    const uid = req.user!.id;
+    await asUser(pool(), uid, async (tx) => {
+      await tx.execute(sql`
+        insert into contacts.card_settings (owner_id, key, settings) values (${uid}, ${key}, ${JSON.stringify(settings)}::jsonb)
+        on conflict (owner_id, key) do update set settings = excluded.settings, updated_at = now()`);
+      await audit(tx, { userId: uid, module: 'contacts', action: 'card_settings', detail: { key }, ip: req.ip });
+    });
+    return { ok: true };
+  });
+
+  // Back to the standard card.
+  app.delete('/api/contacts/card-settings/:key', { preHandler: requireUser }, async (req) => {
+    const key = Key.parse((req.params as any).key);
+    await asUser(pool(), req.user!.id, (tx) => tx.execute(sql`delete from contacts.card_settings where key = ${key}`));
+    return { ok: true };
+  });
+}

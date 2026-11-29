@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea } from '../components/Editable';
@@ -316,38 +317,36 @@ function useWide() {
   return wide;
 }
 
-// The Details card. Its cog chooses which fields show and can hide empty
-// ones (remembered on this device); hidden blanks are a click away.
+// The Details card. Its cog opens Edit properties: which properties show, in
+// what order, and whether empty ones are hidden. Saved to the account, so
+// every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
-const SHOWN = 's1.pf.details';
-type DPrefs = { hidden: string[]; hideEmpty: boolean };
-const readPrefs = (): DPrefs => { try { return { hidden: [], hideEmpty: false, ...JSON.parse(localStorage.getItem(SHOWN) ?? '{}') }; } catch { return { hidden: [], hideEmpty: false }; } };
+type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
+const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['business', 'Company'], ['category', 'Category'], ['industry', 'Industry'],
+  ['suburb', 'Suburb'], ['state', 'State'], ['status', 'Status'], ['birthday', 'Birthday'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
+const REFERRER_ONLY = new Set(['effi', 'fee']);
+const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
+const ordered = (order: string[]) => { const at = (k: string) => { const i = order.indexOf(k); return i < 0 ? 100 + PROPS.findIndex(([x]) => x === k) : i; }; return [...PROPS].sort((x, y) => at(x[0]) - at(y[0])); };
+
 function DetailsCard({ rows }: { rows: Row[] }) {
-  const [p, setP] = useState<DPrefs>(readPrefs);
+  const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<{ details?: DSettings }>('/api/contacts/card-settings'), staleTime: 60_000 });
+  const set = q.data?.details ?? STANDARD;
   const [peek, setPeek] = useState(false);
+  const [editing, setEditing] = useState(false);
   const menu = useMenu();
-  const save = (n: DPrefs) => { setP(n); try { localStorage.setItem(SHOWN, JSON.stringify(n)); } catch { /* not remembered */ } };
-  const chosen = rows.filter((r) => !p.hidden.includes(r.k));
-  const shown = p.hideEmpty && !peek ? chosen.filter((r) => !r.empty) : chosen;
-  const blanks = chosen.length - chosen.filter((r) => !r.empty).length;
+  const byKey = new Map(rows.map((r) => [r.k, r]));
+  const chosen = ordered(set.order).map(([k]) => byKey.get(k)).filter((r): r is Row => !!r && !set.hidden.includes(r.k));
+  const shown = set.hideEmpty && !peek ? chosen.filter((r) => !r.empty) : chosen;
+  const blanks = chosen.filter((r) => r.empty).length;
   const tools = (
     <div className="menubox pf-tools" ref={menu.box}>
       <button type="button" className="pf-cog sm" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Details settings" title="Details settings" onClick={() => menu.setOpen(!menu.open)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
       {menu.open && (
-        <div className="menu pf-fieldmenu" role="menu" aria-label="Details settings">
-          <button type="button" role="menuitemcheckbox" aria-checked={p.hideEmpty} onClick={() => { save({ ...p, hideEmpty: !p.hideEmpty }); setPeek(false); }}>
-            <i className={'pf-tick' + (p.hideEmpty ? ' on' : '')} aria-hidden="true" /><b>Hide empty fields</b></button>
-          <div className="menu-h label">Show on this card</div>
-          {rows.map((r) => {
-            const on = !p.hidden.includes(r.k);
-            return (
-              <button key={r.k} type="button" role="menuitemcheckbox" aria-checked={on} onClick={() => save({ ...p, hidden: on ? [...p.hidden, r.k] : p.hidden.filter((x) => x !== r.k) })}>
-                <i className={'pf-tick' + (on ? ' on' : '')} aria-hidden="true" />{r.label}</button>
-            );
-          })}
-          {(p.hidden.length > 0 || p.hideEmpty) && <button type="button" role="menuitem" className="pf-reset" onClick={() => { save({ hidden: [], hideEmpty: false }); setPeek(false); }}>Show everything</button>}
+        <div className="menu" role="menu" aria-label="Details settings">
+          <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEditing(true); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7" /><circle cx="17" cy="6" r="2" /><circle cx="14" cy="18" r="2" /></svg>Edit properties…</button>
         </div>
       )}
     </div>
@@ -355,8 +354,73 @@ function DetailsCard({ rows }: { rows: Row[] }) {
   return (
     <Box k="details" title="Details" tools={tools}>
       {shown.length ? <dl className="kv wide pf-kv">{shown.map((r) => <Fragment key={r.k}>{r.node}</Fragment>)}</dl> : <p className="pf-empty">Nothing filled in yet.</p>}
-      {p.hideEmpty && blanks > 0 && <button type="button" className="linkbtn dark pf-more" onClick={() => setPeek(!peek)}>{peek ? 'Hide empty fields' : `+ ${blanks} empty field${blanks > 1 ? 's' : ''}`}</button>}
+      {set.hideEmpty && blanks > 0 && <button type="button" className="linkbtn dark pf-more" onClick={() => setPeek(!peek)}>{peek ? 'Hide empty fields' : `+ ${blanks} empty field${blanks > 1 ? 's' : ''}`}</button>}
+      {editing && createPortal(<EditProperties current={set} custom={!!q.data?.details} onClose={() => setEditing(false)} />, document.body)}
     </Box>
+  );
+}
+
+// Edit properties: tick what shows, drag to reorder, hide empty ones. Applies to every contact.
+function EditProperties({ current, custom, onClose }: { current: DSettings; custom: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [list, setList] = useState(() => ordered(current.order).map(([k, label]) => ({ k, label, on: !current.hidden.includes(k) })));
+  const [hideEmpty, setHideEmpty] = useState(current.hideEmpty);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ul = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>('input')?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, [onClose]);
+  const move = (from: number, to: number) => setList((l) => { if (to < 0 || to >= l.length || to === from) return l; const n = [...l]; const [x] = n.splice(from, 1); n.splice(to, 0, x); return n; });
+  // Dragging by the handle: the row follows the pointer up and down the list.
+  const onMove = (e: React.PointerEvent) => {
+    if (drag === null || !ul.current) return;
+    const items = [...ul.current.children] as HTMLElement[];
+    const to = items.findIndex((li) => { const r = li.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+    const target = to < 0 ? items.length - 1 : to > drag ? to - 1 : to;
+    if (target !== drag) { move(drag, target); setDrag(target); }
+  };
+  const done = () => { for (const k of [['card-settings']]) qc.invalidateQueries({ queryKey: k }); onClose(); };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api('/api/contacts/card-settings/details', { method: 'PUT', json: { order: list.map((x) => x.k), hidden: list.filter((x) => !x.on).map((x) => x.k), hideEmpty } });
+      toast('Properties saved for every contact'); done();
+    } catch { toast('Couldn’t save. Try again.'); setBusy(false); }
+  };
+  const reset = async () => {
+    setBusy(true);
+    try { await api('/api/contacts/card-settings/details', { method: 'DELETE' }); toast('Back to the standard properties'); done(); }
+    catch { toast('Couldn’t reset. Try again.'); setBusy(false); }
+  };
+  return (
+    <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={box} className="pf-dialog ep" role="dialog" aria-modal="true" aria-labelledby="ep-h">
+        <h2 id="ep-h">Edit properties</h2>
+        <p>Choose what the Details card shows and in what order. This changes the card for every contact.</p>
+        <label className="ep-empty"><input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />Hide empty properties <span className="muted">(a link still shows them)</span></label>
+        <ul ref={ul} className="ep-list" onPointerMove={onMove} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
+          {list.map((x, i) => (
+            <li key={x.k} className={(drag === i ? 'dragging ' : '') + (x.on ? '' : 'off')}>
+              <button type="button" className="ep-grip" aria-label={`Move ${x.label} (or use arrow keys)`} title="Drag to reorder"
+                onPointerDown={(e) => { e.preventDefault(); (e.currentTarget.closest('ul') as HTMLElement).setPointerCapture(e.pointerId); setDrag(i); }}
+                onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const to = i + (e.key === 'ArrowUp' ? -1 : 1); move(i, to); requestAnimationFrame(() => (ul.current?.children[to]?.querySelector('.ep-grip') as HTMLElement | null)?.focus()); } }}>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+              </button>
+              <label><input type="checkbox" checked={x.on} onChange={(e) => setList((l) => l.map((y) => (y.k === x.k ? { ...y, on: e.target.checked } : y)))} />{x.label}{REFERRER_ONLY.has(x.k) && <span className="muted"> · referrers only</span>}</label>
+            </li>
+          ))}
+        </ul>
+        <footer>
+          {custom && <button type="button" className="linkbtn dark ep-reset" disabled={busy} onClick={() => void reset()}>Back to standard</button>}
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+        </footer>
+      </div>
+    </div>
   );
 }
 

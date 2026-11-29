@@ -981,14 +981,22 @@ a.btn { text-decoration: none; }
 .pf-hbtn + .pf-tools { margin-left: 4px; }
 .pf-cog.sm { width: 26px; height: 26px; }
 .pf-cog.sm svg { width: 16px; height: 16px; }
-.pf-fieldmenu { min-width: 210px; max-height: 60vh; overflow: auto; font-weight: 400; }
-.pf-fieldmenu .menu-h { margin-top: 4px; border-top: 1px solid var(--line-soft); padding-top: 10px; font-size: 11px; }
-.pf-fieldmenu button { font-size: 13px; padding: 6px 10px; }
-.pf-tick { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1.5px solid var(--line-control); display: grid; place-items: center; }
-.pf-tick.on { background: var(--action); border-color: var(--action); }
-.pf-tick.on::after { content: ''; width: 8px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
-.pf-reset { color: var(--action) !important; margin-top: 4px; border-top: 1px solid var(--line-soft) !important; border-radius: 0 0 8px 8px !important; }
 .pf-more { margin: 10px 0 0; font-size: 12px; }
 .pf-kv dd { min-width: 0; }
 .pf-kv dd > .editable { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-card:has(.menu) { position: relative; z-index: 6; }
+.pf-tools .menu { font-weight: 400; min-width: 180px; }
+.ep { width: min(420px, 100%); }
+.ep-empty { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.ep-empty input, .ep-list input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; }
+.ep-list { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 4px; max-height: 50vh; overflow: auto; border-top: 1px solid var(--line-soft); padding-top: 10px; touch-action: none; }
+.ep-list li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 14px; color: var(--ink); }
+.ep-list li.off { color: var(--muted); }
+.ep-list li.dragging { border-color: var(--action); box-shadow: var(--shadow); position: relative; z-index: 1; }
+.ep-list label { display: flex; align-items: center; gap: 8px; flex: 1; cursor: pointer; min-height: 30px; }
+.ep-grip { width: 24px; height: 30px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: grab; border-radius: 6px; touch-action: none; }
+.ep-grip svg { width: 14px; height: 14px; }
+.ep-grip:hover { color: var(--ink); background: var(--mist); }
+.ep-grip:focus-visible { outline: 2px solid var(--focus); }
+.ep-list li.dragging .ep-grip { cursor: grabbing; }
+.ep-reset { margin: 0 auto 0 0; font-size: 13px; }
