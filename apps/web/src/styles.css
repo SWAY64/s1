@@ -870,3 +870,28 @@ a.btn { text-decoration: none; }
   .rmid { order: -1; }
   .usum { padding-left: 14px; } .usum-row { margin-left: 0; }
 }
+/* Loan card on a person's page */
+.lc { display: grid; gap: 14px; }
+.lc-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+.lc-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: 999px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 500; color: var(--text); cursor: pointer; }
+.lc-tabs button .num { color: var(--muted); }
+.lc-tabs button:hover { background: var(--mist); }
+.lc-tabs button.on { border-color: var(--action); background: #E3EEF4; color: var(--ink); }
+.lc-tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lc-top .edit-input { width: 110px; margin: 0; height: 22px; font-size: 12px; }
+.lc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.lc-btns .btn svg { width: 16px; height: 16px; }
+.lc-n { margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--mist); font-size: 11px; color: var(--text); }
+.lc-next { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--mist); font-size: 13px; }
+.lc-lab { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.lc-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 20px; margin: 0; }
+.lc-kv div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 36px; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.lc-kv dt { color: var(--muted); }
+.lc-kv dd { margin: 0; min-width: 0; color: var(--ink); }
+.lc-kv dd .linkbtn { margin: 0; }
+.lc-prio { margin: 0; font-size: 13px; }
+.lc-prio b { color: var(--ink); margin-right: 4px; }
+.lc-prio-b { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 6px 0 8px; font-size: 12px; color: var(--text); }
+.lc-kv div:has(.lc-prio-b) { align-items: start; padding-top: 8px; }
+.pf-loan.on { border-color: var(--action); background: #F2F7FA; }

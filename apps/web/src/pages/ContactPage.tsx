@@ -7,6 +7,7 @@ import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { go, opens } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
+import { LoanCard } from '../components/LoanCard';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -18,8 +19,9 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numer
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const LINKS = ['Partner', 'Co-applicant', 'Works at', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Family', 'Referred by', 'Other'];
 
-export function ContactPage({ id }: { id: string }) {
+export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const qc = useQueryClient();
+  const [picked, setPicked] = useState<string | undefined>(loan);
   const wide = useWide();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
@@ -51,6 +53,9 @@ export function ContactPage({ id }: { id: string }) {
   if (!c) return <div className="profile" />;
 
   const name = `${c.first_name} ${c.last_name}`.trim();
+  // The loan shown in the card: the one you came from, or picked, else their first.
+  const sel = (picked && own.data?.some((r) => r.id === picked) ? picked : own.data?.[0]?.id);
+  const pick = (rid: string) => { setPicked(rid); document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'smooth' }); };
   const isReferrer = c.badges.includes('Referrer');
   const links = (rels.data ?? []).filter((x) => !(x.direction === 'in' && x.label === 'Referred by'));
   const company = c.business?.trim();
@@ -76,7 +81,7 @@ export function ContactPage({ id }: { id: string }) {
           <Box k="loans" title="Loans" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => (
-                <button key={r.id} type="button" className="pf-loan" {...openRecord(r.id)}>
+                <button key={r.id} type="button" className={'pf-loan' + (r.id === sel ? ' on' : '')} aria-pressed={r.id === sel} onClick={() => pick(r.id)}>
                   <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b></span>
                   <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
                   <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
@@ -180,7 +185,8 @@ export function ContactPage({ id }: { id: string }) {
         </aside>
 
         {/* Middle: what's happened, newest first. */}
-        <ActivityFeed items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} manyLoans={(own.data?.length ?? 0) > 1} />
+        <ActivityFeed items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+          top={sel && <LoanCard key={sel} id={sel} loans={own.data ?? []} onPick={setPicked} groups={groups.data} />} />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -225,8 +231,8 @@ function Box({ k, title, count, add, children }: { k: string; title: string; cou
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
 type Tab = 'all' | 'note' | 'status' | 'ref';
-function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
-  items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; manyLoans: boolean;
+function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top }: {
+  items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
@@ -242,6 +248,7 @@ function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
   }
   return (
     <main className="pf-mid">
+      {top}
       <div className="pf-card pf-acts">
         <div className="pf-tabs" role="tablist" aria-label="Activity">
           {tabs.map(([k, l]) => {
@@ -260,13 +267,13 @@ function ActivityFeed({ items, loading, stage, openRecord, manyLoans }: {
           {xs.map(({ a, rec, ref }) => (
             <article key={a.kind + a.id} className="pf-card pf-ev">
               <header>
-                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : 'Stage move'}</span>
+                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.from_status ? 'Stage move' : 'New loan'}</span>
                 <span className="muted">{when(a.at)}</span>
               </header>
               {a.kind === 'note'
                 ? <p className="pf-note">{ref && rec && <><b>{rec.name}</b> · </>}{a.body}</p>
-                : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> moved to </> : 'Moved to '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
-              {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...openRecord(rec.id)}>Open {ref ? 'their loan' : `${stage(rec.grp)} loan`}</button>}
+                : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
+              {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} loan`}</button>}
             </article>
           ))}
         </section>
