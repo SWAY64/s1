@@ -218,7 +218,7 @@ export function CallPage({ id }: { id: string }) {
 
           <h4>Referred by:</h4>
           <div className="doc-ref">
-            <PersonPicker badge="Referrer" placeholder="Type a referrer’s name" none="No referrer by that name."
+            <PersonPicker newBadge="Referrer" placeholder="Type who referred them"
               value={r.referrer_contact_id && r.referrer ? { id: r.referrer_contact_id, name: [r.referrer, referrer.data?.business].filter(Boolean).join(', ') } : null}
               onPick={(p) => patchRec({ referrerId: p.id }, { referrer_contact_id: p.id, referrer: p.name })}
               onClear={() => patchRec({ referrerId: null }, { referrer_contact_id: null, referrer: null })} />

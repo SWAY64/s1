@@ -1046,3 +1046,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .cph-t .saved { white-space: normal; line-height: 16px; }
 .cpanel .sheet-h { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
 .cpanel .sheet-h .iconbtn { margin-top: -6px; }
+.results li.pp-new { align-items: center; color: var(--action); border-top: 1px solid var(--line-soft); margin-top: 2px; }
+.results li.pp-new:first-child { border-top: 0; margin-top: 0; }
+.results li.pp-new i { font-style: normal; font-weight: 600; width: 16px; text-align: center; }
+.results li.pp-new b { font-weight: 500; }
+.results li.pp-new q { quotes: '“' '”'; }
+.results li.pp-new span { color: var(--muted); }

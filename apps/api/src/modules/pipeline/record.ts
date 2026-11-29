@@ -84,6 +84,7 @@ export async function registerRecordRoutes(app: FastifyInstance) {
       return (r.rows[0] as { contact_id: string }).contact_id;
     });
     if (ok && b.referrerId) await call('contacts.link', uid, [{ from: ok, to: b.referrerId, label: 'Referred by' }], false);
+    if (ok && b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
     return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
   });
 

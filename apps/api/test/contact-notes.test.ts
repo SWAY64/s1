@@ -155,4 +155,12 @@ describe('notes on a person', () => {
     expect(c.mobile).toBe('0411 222 333');
     expect(c.methods.map((m: any) => m.value)).toEqual(['agent@realty.com']);
   });
+
+  it('makes anyone picked as a referrer a Referrer', async () => {
+    const a = cookies[0];
+    const ref = await person(a, 'Plainref'), client = await person(a, 'Refclient');
+    expect((await req('GET', `/api/contacts/${ref}`, a)).json().badges).toEqual([]);
+    expect((await req('POST', '/api/pipeline/leads', a, { contactId: client, referrerId: ref })).statusCode).toBe(201);
+    expect((await req('GET', `/api/contacts/${ref}`, a)).json().badges).toContain('Referrer');
+  });
 });

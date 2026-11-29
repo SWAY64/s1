@@ -74,7 +74,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
     if (s === 'b' && !other) return (
       <div className="mg-rec empty">
         <div className="field"><span id="mg-who">Choose the duplicate</span>
-          <PersonPicker value={null} labelledBy="mg-who" placeholder="Type their name" onPick={(p) => { if (p.id === id) toast('That’s this contact. Choose the duplicate.'); else setOther(p); }} onClear={() => setOther(null)} />
+          <PersonPicker create={false} value={null} labelledBy="mg-who" placeholder="Type their name" onPick={(p) => { if (p.id === id) toast('That’s this contact. Choose the duplicate.'); else setOther(p); }} onClear={() => setOther(null)} />
         </div>
       </div>
     );

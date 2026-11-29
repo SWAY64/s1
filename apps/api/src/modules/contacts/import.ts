@@ -121,6 +121,10 @@ export async function registerContactImport(app: FastifyInstance) {
     }));
 
   // Used by the Pipeline import: record "Referred by" links between contacts.
+  // Anyone picked as the referrer on a loan becomes a Referrer.
+  provide('contacts.markReferrer', async (userId: string, id: string) =>
+    asUser(pool(), userId, async (tx) => { await setBadge(tx, id, 'Referrer'); return true; }));
+
   provide('contacts.link', async (userId: string, links: { from: string; to: string; label: string }[]) =>
     asUser(pool(), userId, async (tx) => {
       for (const l of links) {

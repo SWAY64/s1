@@ -189,7 +189,7 @@ export function NotesImport() {
                   <td><b>{d.file.replace(/\.docx$/i, '')}</b>{d.firstLine && <span className="sub">{d.firstLine}</span>}</td>
                   <td className="goes">
                     {d.skip ? <span className="muted">–</span> : d.picking || (!d.target && !d.error) ? (
-                      <PersonPicker value={null} onClear={() => {}} placeholder="Type the client’s name"
+                      <PersonPicker create={false} value={null} onClear={() => {}} placeholder="Type the client’s name"
                         onPick={(_p, hit) => { const t = toTarget(hit); set(d.key, { target: t, exact: true, picking: false, include: !!t.recordId && !t.hasNotes }); }} />
                     ) : d.target ? (
                       <><b>{d.target.name}</b><span className="sub">{d.target.where}</span>

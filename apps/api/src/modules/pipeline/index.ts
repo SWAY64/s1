@@ -135,6 +135,7 @@ export const pipelineModule: S1Module = {
         return rid;
       });
       if (b.referrerId) await call('contacts.link', uid, [{ from: person.id, to: b.referrerId, label: 'Referred by' }], false);
+      if (b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: person.id, from: null, to: { grp: 'Lead', status: 'NEW!' } }, req.log);
       return reply.code(201).send({ id, contactId: person.id });
     });

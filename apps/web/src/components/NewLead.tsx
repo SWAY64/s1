@@ -143,7 +143,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
       )}
       <div className="two">
         <div className="field"><span id="nl-ref">Referrer</span>
-          <PersonPicker value={f.referrer} onPick={(p, hit) => pickReferrer(p, hit.business)} onClear={() => pickReferrer(null, null)} badge="Referrer" labelledBy="nl-ref" none="No referrer by that name." />
+          <PersonPicker value={f.referrer} onPick={(p, hit) => pickReferrer(p, hit.business)} onClear={() => pickReferrer(null, null)} newBadge="Referrer" labelledBy="nl-ref" placeholder="Type who referred them" />
         </div>
         <label className="field"><span>Source</span><input className={g('source')} value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
       </div>
