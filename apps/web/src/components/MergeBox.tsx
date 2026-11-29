@@ -50,7 +50,6 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
 
   const rec = (s: Side) => (s === 'a' ? A : B);
   const differ = useMemo(() => FIELDS.filter(([, col]) => B && val(A, col) !== val(B, col)), [A, B]);
-  const same = B ? FIELDS.length - differ.length : 0;
   const chosen = (key: string, col: keyof ContactDetail): Side => pick[key] ?? (val(rec(keep), col) ? keep : keep === 'a' ? 'b' : 'a');
   const result = (col: keyof ContactDetail, key: string) => val(rec(chosen(key, col)), col);
   const badges = [...new Set([...(A?.badges ?? []), ...(B?.badges ?? [])])].sort();
@@ -103,21 +102,41 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
             <h3>Which record stays?</h3>
             <div className="mg-pair">{card('a')}{card('b')}</div>
             {B && (<>
-              <h3>Choose details <span className="muted">{differ.length ? `where they differ${same ? ` · ${same} already match` : ''}` : ''}</span></h3>
-              {differ.length ? (
-                <div className="mg-fields">
-                  {differ.map(([key, col, label]) => (
-                    <div key={key} className="mg-row" role="radiogroup" aria-label={label}>
-                      {(['a', 'b'] as Side[]).map((s) => (
-                        <label key={s} className={'mg-opt' + (chosen(key, col) === s ? ' on' : '')}>
-                          <input type="radio" name={'mg-' + key} checked={chosen(key, col) === s} onChange={() => setPick({ ...pick, [key]: s })} />
-                          <span><small>{label}</small>{val(rec(s), col) || <span className="muted">Blank</span>}</span>
-                        </label>
-                      ))}
+              <h3>Details <span className="muted">{differ.length ? `· ${differ.length} to choose, the rest are the same in both` : '· all the same in both'}</span></h3>
+              <div className="mg-fields">
+                {FIELDS.map(([key, col, label]) => {
+                  const isSame = val(A, col) === val(B, col);
+                  return (
+                    <div key={key} className={'mg-row' + (isSame ? ' same' : '')} role="radiogroup" aria-label={label}>
+                      {(['a', 'b'] as Side[]).map((s) => {
+                        const on = isSame ? s === keep : chosen(key, col) === s;
+                        return (
+                          <label key={s} className={'mg-opt' + (on ? ' on' : '')}>
+                            <input type="radio" name={'mg-' + key} checked={on} disabled={isSame} onChange={() => setPick({ ...pick, [key]: s })} />
+                            <span><small>{label}{isSame && s === 'b' ? <em className="mg-same">Same</em> : null}</small>{val(rec(s), col) || <span className="muted">Blank</span>}</span>
+                          </label>
+                        );
+                      })}
                     </div>
+                  );
+                })}
+                <div className="mg-row same">
+                  {(['a', 'b'] as Side[]).map((s) => (
+                    <div key={s} className="mg-opt info"><span><small>OK to email</small>{rec(s)?.email_consent ? 'Yes' : 'No'}</span></div>
                   ))}
                 </div>
-              ) : <p className="pf-empty">Every detail already matches.</p>}
+                <div className="mg-row same">
+                  {(['a', 'b'] as Side[]).map((s) => (
+                    <div key={s} className="mg-opt info"><span><small>In EFFI</small>{rec(s)?.in_effi ? 'Yes' : 'No'}</span></div>
+                  ))}
+                </div>
+                <div className="mg-row same">
+                  {(['a', 'b'] as Side[]).map((s) => (
+                    <div key={s} className="mg-opt info"><span><small>Notes box</small>{rec(s)?.notes?.trim() ? <span className="mg-clip">{rec(s)!.notes}</span> : <span className="muted">Blank</span>}</span></div>
+                  ))}
+                </div>
+                <p className="mg-hint">OK to email and In EFFI stay Yes if either record has Yes. The Notes box keeps the text from both.</p>
+              </div>
             </>)}
           </div>
           <span className="mg-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h15M14 6l6 6-6 6" /></svg></span>
@@ -127,8 +146,12 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
               <div className="mg-prev">
                 <b className="mg-name">{`${result('first_name', 'firstName')} ${result('last_name', 'lastName')}`.trim()}</b>
                 {!!badges.length && <span className="mg-badges">{badges.map((x) => <i key={x} className="chip">{x}</i>)}</span>}
-                <dl>{FIELDS.slice(2).map(([key, col, label]) => { const v = result(col, key); return v ? <div key={key}><dt>{label}</dt><dd>{v}</dd></div> : null; })}</dl>
-                <p className="mg-also"><b>Also comes across</b>{[plural(all.loans, 'loan'), all.referred && `${all.referred} referred`, plural(all.notes, 'note'), plural(all.links, 'link')].filter(Boolean).join(' · ')}. The text in both Notes boxes is kept.</p>
+                <dl>
+                  {FIELDS.slice(2).map(([key, col, label]) => { const v = result(col, key); return <div key={key} className={key === 'email' || key === 'business' ? 'wide' : undefined}><dt>{label}</dt><dd>{v || <span className="muted">Blank</span>}</dd></div>; })}
+                  <div><dt>OK to email</dt><dd>{A?.email_consent || B?.email_consent ? 'Yes' : 'No'}</dd></div>
+                  <div><dt>In EFFI</dt><dd>{A?.in_effi || B?.in_effi ? 'Yes' : 'No'}</dd></div>
+                </dl>
+                <p className="mg-also"><b>Also comes across</b>{[plural(all.loans, 'loan'), all.referred && `${all.referred} referred`, plural(all.notes, 'note'), plural(all.links, 'link')].filter(Boolean).join(' · ')}.</p>
               </div>
             ) : <p className="pf-empty">Choose the duplicate to see the result.</p>}
           </aside>
