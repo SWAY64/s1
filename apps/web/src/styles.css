@@ -1041,3 +1041,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .picked .linkbtn.dark, .pf-empty .linkbtn.dark { margin-left: 2px !important; margin-right: 0 !important; }
 .mg-change.linkbtn.dark { margin-right: 0 !important; }
 .ep-reset.linkbtn.dark { margin-right: auto !important; }
+.cph-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cph-t b { white-space: normal; overflow: visible; }
+.cph-t .saved { white-space: normal; line-height: 16px; }
+.cpanel .sheet-h { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.cpanel .sheet-h .iconbtn { margin-top: -6px; }

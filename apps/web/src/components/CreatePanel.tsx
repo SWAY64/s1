@@ -18,11 +18,13 @@ export function CreatePanel({ title, status, hint, saved, empty, onDone, onDisca
   return (
       <aside ref={box} className="cpanel" role="complementary" aria-label={title}>
         <header className="sheet-h">
-          <b>{title}</b>
-          <span className={'saved ' + (status.state === 'error' ? 'error' : saved ? 'saved' : 'draftstate')} role="status" aria-live="polite">
-            {saved || status.state === 'error' || status.state === 'saving' ? <i /> : null}{text}
+          {/* The title on its own line, with what's happening (saved, draft, what to do next) under it. */}
+          <span className="cph-t">
+            <b>{title}</b>
+            <span className={'saved ' + (status.state === 'error' ? 'error' : saved ? 'saved' : 'draftstate')} role="status" aria-live="polite">
+              {saved || status.state === 'error' || status.state === 'saving' ? <i /> : null}{text}
+            </span>
           </span>
-          <span className="spacer" />
           <button type="button" className="iconbtn" aria-label="Close" onClick={onClose}>×</button>
         </header>
         <div className="cpanel-b">{top}{children}</div>
