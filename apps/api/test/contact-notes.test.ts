@@ -35,10 +35,10 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   // Test users only: remove the people they made.
-  for (const u of uids) {
-    const c = new pg.Client({ connectionString: env.DATABASE_URL_CONTACTS });
+  for (const u of uids) for (const [url, table] of [[env.DATABASE_URL_PIPELINE, 'pipeline.record'], [env.DATABASE_URL_CONTACTS, 'contacts.contact']]) {
+    const c = new pg.Client({ connectionString: url });
     await c.connect();
-    try { await c.query('begin'); await c.query("select set_config('app.user_id', $1, true)", [u]); await c.query('delete from contacts.contact'); await c.query('commit'); } finally { await c.end(); }
+    try { await c.query('begin'); await c.query("select set_config('app.user_id', $1, true)", [u]); await c.query(`delete from ${table}`); await c.query('commit'); } finally { await c.end(); }
   }
   await app.close(); await closeAll();
 });
@@ -70,5 +70,20 @@ describe('notes on a person', () => {
     await req('POST', `/api/contacts/${dupe}/notes`, a, { body: 'From the duplicate' });
     expect((await req('POST', `/api/contacts/${keep}/merge`, a, { from: dupe })).statusCode).toBe(200);
     expect((await req('GET', `/api/contacts/${keep}/notes`, a)).json().map((n: any) => n.body)).toEqual(['From the duplicate']);
+  });
+
+  it('deletes a contact only when no loans hang off them, and only your own', async () => {
+    const [a, b] = cookies;
+    const gone = await person(a, 'Deletable');
+    await req('POST', `/api/contacts/${gone}/notes`, a, { body: 'Goes with them' });
+    expect((await req('DELETE', `/api/contacts/${gone}`, b)).statusCode).toBe(404);
+    expect((await req('DELETE', `/api/contacts/${gone}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${gone}`, a)).statusCode).toBe(404);
+
+    const client = await person(a, 'Haslone');
+    expect((await req('POST', '/api/pipeline/leads', a, { contactId: client })).statusCode).toBe(201);
+    const r = await req('DELETE', `/api/contacts/${client}`, a);
+    expect(r.statusCode).toBe(409);
+    expect(r.json()).toMatchObject({ error: 'has_loans', own: 1, referred: 0 });
   });
 });

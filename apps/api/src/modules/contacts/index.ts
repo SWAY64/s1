@@ -12,6 +12,7 @@ import { registerContactDetail } from './detail.js';
 import { registerContactImport, setBadge } from './import.js';
 import { findMatches, registerDuplicates } from './dupes.js';
 import { registerContactNotes } from './notes.js';
+import { registerContactRemove } from './remove.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -41,6 +42,7 @@ export const contactsModule: S1Module = {
     await registerContactImport(app);
     await registerDuplicates(app);
     await registerContactNotes(app);
+    await registerContactRemove(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {

@@ -90,6 +90,13 @@ export const pipelineModule: S1Module = {
         return a.rowCount ?? 0;
       }));
 
+    // Before a contact is deleted: how many loans are theirs, and how many they referred.
+    provide('pipeline.loansFor', async (userId: string, contactId: string) =>
+      asUser(pool(), userId, async (tx) => {
+        const r = (await tx.execute(sql`select count(*) filter (where contact_id = ${contactId})::int as own, count(*) filter (where referrer_contact_id = ${contactId})::int as referred from pipeline.record`)).rows[0] as { own: number; referred: number };
+        return r;
+      }));
+
     provide('pipeline.ownsRecord', async (userId: string, id: string) =>
       asUser(pool(), userId, async (tx) => (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length > 0));
 

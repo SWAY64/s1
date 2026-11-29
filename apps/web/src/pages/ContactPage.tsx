@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
 import { Editable, EditableArea } from '../components/Editable';
@@ -8,6 +8,7 @@ import { go, opens } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
 import { LoanCard } from '../components/LoanCard';
+import { useMenu } from '../components/TopActions';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -22,6 +23,8 @@ const LINKS = ['Partner', 'Co-applicant', 'Works at', 'Accountant', 'Solicitor',
 export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<string | undefined>(loan);
+  const menu = useMenu();
+  const [dialog, setDialog] = useState<'merge' | 'delete' | null>(null);
   const wide = useWide();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
@@ -143,12 +146,28 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   return (
     <div className="profile">
       <DupeBanner id={id} name={name} />
+      {dialog && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <div className="pf-cols">
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
           <header className="pf-card pf-head">
-            <button type="button" className="linkbtn dark pf-back" onClick={() => go('contacts')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>Contacts</button>
+            <div className="pf-bar">
+              <button type="button" className="pf-backpill" onClick={() => go('contacts')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>Contacts</button>
+              <div className="menubox" ref={menu.box}>
+                <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+                </button>
+                {menu.open && (
+                  <div className="menu" role="menu" aria-label="Contact settings">
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
+                    <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete…</button>
+                  </div>
+                )}
+              </div>
+            </div>
             <div className="pf-id">
               <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
               <div className="pf-who">
@@ -192,6 +211,63 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
         {wide && <aside className="pf-right">
           {linked}
         </aside>}
+      </div>
+    </div>
+  );
+}
+
+// Merge and Delete, from the cog on the person's card.
+function ContactDialog({ kind, id, name, first, own, referred, onKind, onClose }: {
+  kind: 'merge' | 'delete'; id: string; name: string; first: string; own: number; referred: number; onKind: (k: 'merge' | 'delete') => void; onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [who, setWho] = useState<Picked | null>(null);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>('input, .btn')?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !box.current?.querySelector('.results')) onClose(); };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, [kind, onClose]);
+  const refresh = () => { for (const k of ['dupes', 'contact', 'contacts', 'pipeline', 'groups', 'search', 'rels', 'dupe-ids', 'cnotes']) qc.invalidateQueries({ queryKey: [k] }); };
+  const merge = async () => {
+    if (!who) return;
+    setBusy(true);
+    try {
+      const r = await api<{ loans: number }>(`/api/contacts/${id}/merge`, { method: 'POST', json: { from: who.id } });
+      toast(`${who.name} merged into ${name}${r.loans ? ` · ${r.loans} loan${r.loans > 1 ? 's' : ''} moved` : ''}`);
+      refresh(); onClose();
+    } catch { toast('Couldn’t merge. Nothing was changed. Try again.'); setBusy(false); }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api(`/api/contacts/${id}`, { method: 'DELETE' });
+      toast(`${name} deleted`); refresh(); go('contacts');
+    } catch { toast('Couldn’t delete. Nothing was changed.'); setBusy(false); }
+  };
+  const blocked = own + referred > 0;
+  const loansText = [own && `${own} loan${own > 1 ? 's' : ''} of their own`, referred && `referred ${referred} loan${referred > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+  return (
+    <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={box} className="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="pfd-h">
+        {kind === 'merge' ? (<>
+          <h2 id="pfd-h">Merge into {name}</h2>
+          <p>Choose the duplicate. Their loans, notes, links, badges and any details missing here move onto {first}, then the duplicate is removed.</p>
+          <div className="field"><span id="pfd-who">Duplicate</span>
+            <PersonPicker value={who} labelledBy="pfd-who" onPick={(p) => { if (p.id === id) toast('That’s this contact. Choose the duplicate.'); else setWho(p); }} onClear={() => setWho(null)} placeholder="Type the duplicate’s name" />
+          </div>
+          {who && <p className="pf-warn">{who.name} will be merged into {name}. This can’t be undone.</p>}
+          <footer><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" disabled={!who || busy} onClick={() => void merge()}>{busy ? 'Merging…' : 'Merge'}</button></footer>
+        </>) : blocked ? (<>
+          <h2 id="pfd-h">{name} can’t be deleted</h2>
+          <p>{first} has {loansText}. Deleting them would leave {own + referred > 1 ? 'those loans' : 'that loan'} with nobody attached. If this is a duplicate, merge it into the right contact instead.</p>
+          <footer><button type="button" className="btn" onClick={onClose}>Close</button><button type="button" className="btn primary" onClick={() => onKind('merge')}>Merge instead</button></footer>
+        </>) : (<>
+          <h2 id="pfd-h">Delete {name}?</h2>
+          <p>Their details, notes, links and badges are removed for good. This can’t be undone.</p>
+          <footer><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn dangerbtn" disabled={busy} onClick={() => void remove()}>{busy ? 'Deleting…' : 'Delete'}</button></footer>
+        </>)}
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ const ADD: { kind: AddKind | 'task'; label: string; icon: React.ReactNode }[] = 
 ];
 
 // A button that opens a small menu under it. Arrow keys move, Enter picks, Esc closes.
-function useMenu() {
+export function useMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

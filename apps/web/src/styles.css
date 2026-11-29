@@ -543,8 +543,24 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 @media (max-width: 860px) { .pf-cols { grid-template-columns: minmax(0, 1fr); } }
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
-.pf-back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; margin: -4px 0 0 -4px; font-size: 13px; font-weight: 500; }
-.pf-back svg { width: 16px; height: 16px; }
+.pf-bar { display: flex; align-items: center; justify-content: space-between; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
+.pf-backpill { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.pf-backpill svg { width: 16px; height: 16px; color: var(--muted); }
+.pf-backpill:hover { background: var(--mist); }
+.pf-cog { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.pf-cog svg { width: 18px; height: 18px; }
+.pf-cog:hover, .pf-cog[aria-expanded="true"] { background: var(--mist); color: var(--ink); }
+.pf-backpill:focus-visible, .pf-cog:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pf-bar .menu { min-width: 160px; }
+.menu button.danger, .menu button.danger svg { color: #B3261E; }
+.pf-scrim { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 36, .35); animation: popin .12s both; }
+.pf-dialog { width: min(440px, 100%); display: grid; gap: 12px; padding: 20px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow); }
+.pf-dialog h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); }
+.pf-dialog p { margin: 0; font-size: 14px; line-height: 20px; color: var(--text); }
+.pf-dialog .pf-warn { font-size: 13px; color: #8A4B00; }
+.pf-dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.btn.dangerbtn { background: #B3261E; border-color: #B3261E; color: #fff; }
+.btn.dangerbtn:hover:not(:disabled) { background: #96201A; }
 .pf-id { display: flex; align-items: center; gap: 12px; }
 .pf-avatar { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #E3EEF4; color: var(--action); font-size: 18px; font-weight: 600; letter-spacing: .02em; }
 .pf-who { display: grid; gap: 3px; min-width: 0; flex: 1; }
