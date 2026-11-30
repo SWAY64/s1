@@ -41,7 +41,7 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
 const EMPLOYMENT: Q[] = [
-  { t: 'chips', k: 'type', label: 'Work', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
+  { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', when: (g) => PAYG.includes(g('type')) },
   { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
