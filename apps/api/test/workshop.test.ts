@@ -3,6 +3,7 @@ import pg from 'pg';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
+import { seal } from '../src/core/crypto.js';
 
 // Workshop boards. Made-up figures only; the tests run as their own user and
 // remove everything afterwards.
@@ -13,6 +14,7 @@ let cookie = '';
 let otherCookie = '';
 let uid = '';
 let recordId = '';
+let contactId = '';
 
 async function db(url: string, userId: string | null, q: string, params: unknown[] = []) {
   const c = new pg.Client({ connectionString: url });
@@ -29,6 +31,7 @@ const req = (method: string, url: string, payload?: unknown, who = cookie) =>
   app.inject({ method: method as any, url, headers: { cookie: who, ...(method === 'GET' ? {} : { origin: WEB }) }, ...(payload !== undefined ? { payload: payload as any } : {}) });
 const wipe = async () => {
   await db(env.DATABASE_URL_WORKSHOP, uid, 'delete from workshop.board');
+  await db(env.DATABASE_URL_WORKSHOP, uid, 'delete from workshop.contact_board');
   await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record');
   await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact');
 };
@@ -51,12 +54,12 @@ beforeAll(async () => {
   uid = me.id; cookie = me.cookie;
   otherCookie = (await user('other-test@s1.local')).cookie;
   await wipe();
-  recordId = (await req('POST', '/api/pipeline/leads', { firstName: 'Wqa', lastName: 'Bower' })).json().id;
+  ({ id: recordId, contactId } = (await req('POST', '/api/pipeline/leads', { firstName: 'Wqa', lastName: 'Bower' })).json());
 });
 afterAll(async () => { await wipe(); await app.close(); await closeAll(); });
 
 describe('workshop board', () => {
-  const url = () => `/api/workshop/${recordId}`;
+  const url = () => `/api/workshop/${contactId}`;
 
   it('is part of the readiness check, with its own database login', async () => {
     expect((await app.inject({ url: '/api/ready' })).json()).toEqual({ ok: true });
@@ -77,7 +80,7 @@ describe('workshop board', () => {
   });
 
   it('stores nothing readable, and logs every opening', async () => {
-    const raw = (await db(env.DATABASE_URL_WORKSHOP, uid, `select encode(ciphertext, 'escape') as t from workshop.board where record_id = $1`, [recordId])).rows[0].t;
+    const raw = (await db(env.DATABASE_URL_WORKSHOP, uid, `select encode(ciphertext, 'escape') as t from workshop.contact_board where contact_id = $1`, [contactId])).rows[0].t;
     for (const secret of ['876000', '1095000', 'Made-up Bank', 'offset', 'Payslips']) expect(raw).not.toContain(secret);
     const log = (await db(env.DATABASE_URL_CORE, null, `select action, detail from core.audit_log where user_id = $1 and module = 'workshop' order by id`, [uid])).rows;
     expect(log.map((l: any) => l.action)).toEqual(expect.arrayContaining(['save_board', 'read_board']));
@@ -125,11 +128,27 @@ describe('workshop board', () => {
     expect((await req('GET', url())).json().board).toEqual(BOARD);
   });
 
-  it('a board can’t be moved onto another record', async () => {
-    const other = (await req('POST', '/api/pipeline/leads', { firstName: 'Wqb', lastName: 'Bower' })).json().id;
-    await db(env.DATABASE_URL_WORKSHOP, uid, 'update workshop.board set record_id = $1 where record_id = $2', [other, recordId]);
-    expect((await req('GET', `/api/workshop/${other}`)).statusCode).toBe(500);          // refuses to decrypt under the wrong record
-    await db(env.DATABASE_URL_WORKSHOP, uid, 'update workshop.board set record_id = $2 where record_id = $1', [other, recordId]);
+  it('a board can’t be moved onto another person', async () => {
+    const other = (await req('POST', '/api/pipeline/leads', { firstName: 'Wqb', lastName: 'Bower' })).json().contactId;
+    await db(env.DATABASE_URL_WORKSHOP, uid, 'update workshop.contact_board set contact_id = $1 where contact_id = $2', [other, contactId]);
+    expect((await req('GET', `/api/workshop/${other}`)).statusCode).toBe(500);          // refuses to decrypt under the wrong person
+    await db(env.DATABASE_URL_WORKSHOP, uid, 'update workshop.contact_board set contact_id = $2 where contact_id = $1', [other, contactId]);
     expect((await req('GET', url())).json().board).toEqual(BOARD);
+  });
+
+  it('boards saved the old way, on opportunities, move onto the person as one board', async () => {
+    const lead = (await req('POST', '/api/pipeline/leads', { firstName: 'Wqm', lastName: 'Mover' })).json();
+    const second = (await req('POST', '/api/pipeline/leads', { contactId: lead.contactId })).json();
+    const one = board([{ id: 1, t: 'note', x: 0, y: 0, w: 240, body: 'First loan' }]);
+    const two = board([{ id: 1, t: 'note', x: 0, y: 0, w: 240, body: 'Second loan' }]);
+    for (const [rid, b] of [[lead.id, one], [second.id, two]] as const) {
+      const s = await seal(JSON.stringify(b), `workshop:${rid}`);
+      await db(env.DATABASE_URL_WORKSHOP, uid, 'insert into workshop.board (record_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values ($1, $2, $3, $4, $5, $6, $7)', [rid, uid, s.ciphertext, s.iv, s.tag, s.keyId, s.wrappedKey]);
+    }
+    const got = (await req('GET', `/api/workshop/${lead.contactId}`)).json();
+    expect(got.board.cards.map((c: any) => c.body).sort()).toEqual(['First loan', 'Second loan']);
+    expect(new Set(got.board.cards.map((c: any) => c.id)).size).toBe(2);              // renumbered, no clashes
+    expect((await db(env.DATABASE_URL_WORKSHOP, uid, 'select count(*)::int n from workshop.board where record_id in ($1, $2)', [lead.id, second.id])).rows[0].n).toBe(0);
+    expect((await req('GET', `/api/workshop/${lead.contactId}`)).json()).toEqual(got);   // not added twice
   });
 });

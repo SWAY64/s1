@@ -217,44 +217,25 @@ export const pipelineModule: S1Module = {
       return { ok: true };
     });
 
-    // Initial Call notes: stored encrypted; every read is written to the audit log.
-    app.get('/api/pipeline/:id/notes', { preHandler: requireUser }, async (req, reply) => {
-      const id = Uuid.parse((req.params as any).id);
-      const uid = req.user!.id;
-      const res = await asUser(pool(), uid, async (tx) => {
-        const n = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from pipeline.call_notes where record_id = ${id}`)).rows[0] as any;
-        const exists = n || (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length;
-        if (!exists) return null;
-        await audit(tx, { userId: uid, module: 'pipeline', action: 'read_notes', entity: 'record', entityId: id, ip: req.ip });
-        // rev: which save this is. The page sends it back when saving, so two devices can't overwrite each other unnoticed.
-        return { html: n ? await open(n, id) : '', rev: n ? n.rev : 0 };
-      });
-      return res ?? reply.code(404).send({ error: 'not_found' });
-    });
-
-    app.put('/api/pipeline/:id/notes', { preHandler: requireUser, bodyLimit: 512 * 1024 }, async (req, reply) => {
-      const id = Uuid.parse((req.params as any).id);
-      // rev: the save this device last saw (0 = none yet). Left out, the save always goes through.
-      const b = z.object({ html: z.string().max(400_000), rev: z.number().int().min(0).optional() }).strict().parse(req.body);
-      const html = sanitizeNotes(b.html);
-      const uid = req.user!.id;
-      const res = await asUser(pool(), uid, async (tx) => {
-        if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return 'missing' as const;
-        const cur = (await tx.execute(sql`select rev from pipeline.call_notes where record_id = ${id} for update`)).rows[0] as { rev: number } | undefined;
-        // Another device has saved since this one loaded: don't overwrite it.
-        if (b.rev !== undefined && b.rev !== (cur?.rev ?? 0)) return 'conflict' as const;
-        const s = await seal(html, id);
-        const r = await tx.execute(sql`
-          insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
-          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
-            rev = pipeline.call_notes.rev + 1, updated_at = now()
-          returning rev`);
-        await audit(tx, { userId: uid, module: 'pipeline', action: 'save_notes', entity: 'record', entityId: id, ip: req.ip });
-        return (r.rows[0] as { rev: number }).rev;
-      });
-      if (res === 'missing') return reply.code(404).send({ error: 'not_found' });
-      if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
-      return { ok: true, rev: res, savedAt: new Date().toISOString() };
-    });
+    // Fact Find notes saved the old way, one per opportunity. Contacts moves them
+    // onto the person (re-encrypted there) and then asks for them to be removed here.
+    provide('pipeline.legacyNotes', async (userId: string, contactId: string) =>
+      asUser(pool(), userId, async (tx) => {
+        const rows = (await tx.execute(sql`
+          select n.record_id, n.ciphertext, n.iv, n.tag, n.wrapped_key as "wrappedKey", g.label, r.received_on
+          from pipeline.call_notes n join pipeline.record r on r.id = n.record_id join pipeline.grp g on g.key = r.grp
+          where r.contact_id = ${contactId} order by r.received_on desc, r.created_at desc`)).rows as any[];
+        const out = [];
+        for (const n of rows) {
+          out.push({ recordId: n.record_id as string, label: n.label as string, receivedOn: String(n.received_on), html: await open(n, n.record_id) });
+          await audit(tx, { userId, module: 'pipeline', action: 'read_notes', entity: 'record', entityId: n.record_id, detail: { moving_to: contactId } });
+        }
+        return out;
+      }));
+    provide('pipeline.dropLegacyNotes', async (userId: string, recordIds: string[]) =>
+      recordIds.length ? asUser(pool(), userId, async (tx) => (await tx.execute(sql`delete from pipeline.call_notes where record_id in ${recordIds}`)).rowCount ?? 0) : 0);
+    // A person's own opportunities (not ones they co-apply on), for moving old Workshop boards across.
+    provide('pipeline.recordIdsFor', async (userId: string, contactId: string) =>
+      asUser(pool(), userId, async (tx) => ((await tx.execute(sql`select id from pipeline.record where contact_id = ${contactId} order by received_on desc, created_at desc`)).rows as { id: string }[]).map((r) => r.id)));
   },
 };

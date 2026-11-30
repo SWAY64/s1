@@ -10,9 +10,9 @@ import { seal, open } from '../../core/crypto.js';
 import { sanitizeNotes } from '../../core/sanitize.js';
 import type { S1Module } from '../../core/module.js';
 
-// Workshop: an open board per client. The whole board is one encrypted block,
+// Workshop: an open board per person (carried across every loan they have). The whole board is one encrypted block,
 // saved as it changes. Each save is numbered so two devices can't overwrite
-// each other unnoticed (the same rule as Initial Call notes).
+// each other unnoticed (the same rule as the Fact Find).
 const pool = () => poolFor('workshop', config.DATABASE_URL_WORKSHOP);
 const Uuid = z.string().uuid();
 
@@ -35,6 +35,28 @@ type Board = z.infer<typeof Board>;
 // The encrypted block is tied to "the workshop of this record", so it can't be
 // swapped with another record's board, or with that record's call notes.
 const bind = (recordId: string) => `workshop:${recordId}`;
+// The same, for a person's board (the way boards are kept now).
+const bindPerson = (contactId: string) => `workshop:contact:${contactId}`;
+type Tx = Parameters<Parameters<typeof asUser>[2]>[0];
+
+// Two boards become one: the second one's cards are placed below the first's, renumbered.
+function joinBoards(a: Board | null, b: Board): Board {
+  if (!a) return b;
+  const bottom = Math.max(0, ...a.cards.map((c) => c.y + 320));
+  const top = Math.min(0, ...b.cards.map((c) => c.y));
+  let next = Math.max(0, ...a.cards.map((c) => c.id)) + 1;
+  const cards = [...a.cards, ...b.cards.map((c) => ({ ...c, id: next++, y: Math.min(1e6, c.y - top + bottom) }))].slice(0, 200);
+  return { ...a, cards };
+}
+async function saveBoard(tx: Tx, uid: string, id: string, board: Board) {
+  const s = await seal(JSON.stringify(board), bindPerson(id));
+  const r = await tx.execute(sql`
+    insert into workshop.contact_board (contact_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${uid}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
+    on conflict (contact_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
+      rev = workshop.contact_board.rev + 1, updated_at = now()
+    returning rev`);
+  return (r.rows[0] as { rev: number }).rev;
+}
 
 export const workshopModule: S1Module = {
   name: 'workshop',
@@ -48,14 +70,18 @@ export const workshopModule: S1Module = {
         const sealed = (await tx.execute(sql`select record_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.board`)).rows as any[];
         const board = [];
         for (const b of sealed) board.push({ record_id: b.record_id, board: JSON.parse(await open(b, bind(b.record_id))) });
-        await audit(tx, { userId, module: 'workshop', action: 'export', detail: { boards: board.length }, ip: arg.ip });
-        return { board } as Part;
+        const contact_board = [];
+        for (const b of (await tx.execute(sql`select contact_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.contact_board`)).rows as any[])
+          contact_board.push({ contact_id: b.contact_id, board: JSON.parse(await open(b, bindPerson(b.contact_id))) });
+        await audit(tx, { userId, module: 'workshop', action: 'export', detail: { boards: board.length + contact_board.length }, ip: arg.ip });
+        return { board, contact_board } as Part;
       }));
 
     // PREVIEW ONLY: replace the user's boards with those in a downloaded copy.
-    if (isDev) provide('workshop.restore', async (userId: string, arg: { data: Part; records: Record<string, string>; ip?: string }) =>
+    if (isDev) provide('workshop.restore', async (userId: string, arg: { data: Part; records: Record<string, string>; people: Record<string, string>; ip?: string }) =>
       asUser(pool(), userId, async (tx) => {
         await tx.execute(sql`delete from workshop.board`);
+        await tx.execute(sql`delete from workshop.contact_board`);
         let n = 0;
         for (const b of arg.data.board ?? []) {
           const id = arg.records[String(b.record_id)];
@@ -65,24 +91,64 @@ export const workshopModule: S1Module = {
           await tx.execute(sql`insert into workshop.board (record_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${userId}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
           n++;
         }
+        for (const b of arg.data.contact_board ?? []) {
+          const id = arg.people[String(b.contact_id)];
+          const ok = Board.safeParse(b.board);
+          if (!id || !ok.success) continue;                                        // only a proper board, for a person who came across
+          await saveBoard(tx, userId, id, ok.data);
+          n++;
+        }
         await audit(tx, { userId, module: 'workshop', action: 'restore', detail: { boards: n }, ip: arg.ip });
         return n;
       }));
 
-    // A board belongs to a pipeline record. Pipeline says whether it is the user's.
-    const mine = async (uid: string, id: string) => call<boolean | undefined>('pipeline.ownsRecord', uid, id, undefined);
+    // A board belongs to a person. Contacts says whether they are the user's.
+    const mine = async (uid: string, id: string) => call<boolean | undefined>('contacts.owns', uid, id, undefined);
+
+    // Boards saved the old way (one per opportunity) are added to the person's
+    // board the first time it's opened, re-encrypted for them, then removed.
+    const moveOldBoards = async (uid: string, id: string, ip?: string) => {
+      const recs = await call<string[]>('pipeline.recordIdsFor', uid, id, []);
+      if (!recs.length) return;
+      await asUser(pool(), uid, async (tx) => {
+        const old = (await tx.execute(sql`select record_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.board where record_id in ${recs} order by updated_at desc for update`)).rows as any[];
+        if (!old.length) return;
+        const cur = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.contact_board where contact_id = ${id} for update`)).rows[0] as any;
+        let board: Board | null = cur ? JSON.parse(await open(cur, bindPerson(id))) : null;
+        for (const o of old) board = joinBoards(board, JSON.parse(await open(o, bind(o.record_id))));
+        await saveBoard(tx, uid, id, board!);
+        await tx.execute(sql`delete from workshop.board where record_id in ${old.map((o) => o.record_id)}`);
+        await audit(tx, { userId: uid, module: 'workshop', action: 'move_board', entity: 'contact', entityId: id, detail: { from_records: old.map((o) => o.record_id) }, ip });
+      });
+    };
+
+    // Merging two people: the board of the one going away joins the one kept.
+    provide('workshop.reassignContact', async (userId: string, arg: { from: string; to: string }) =>
+      asUser(pool(), userId, async (tx) => {
+        const gone = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.contact_board where contact_id = ${arg.from} for update`)).rows[0] as any;
+        if (!gone) return 0;
+        const kept = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey" from workshop.contact_board where contact_id = ${arg.to} for update`)).rows[0] as any;
+        const board = joinBoards(kept ? JSON.parse(await open(kept, bindPerson(arg.to))) : null, JSON.parse(await open(gone, bindPerson(arg.from))));
+        await saveBoard(tx, userId, arg.to, board);
+        await tx.execute(sql`delete from workshop.contact_board where contact_id = ${arg.from}`);
+        return 1;
+      }));
+    // A person removed for good: their board goes too.
+    provide('workshop.purgeFor', async (userId: string, contactId: string) =>
+      asUser(pool(), userId, async (tx) => (await tx.execute(sql`delete from workshop.contact_board where contact_id = ${contactId}`)).rowCount ?? 0));
 
     app.get('/api/workshop/:id', { preHandler: requireUser }, async (req, reply) => {
       const id = Uuid.parse((req.params as any).id);
       const uid = req.user!.id;
       const ok = await mine(uid, id);
-      if (ok === undefined) return reply.code(503).send({ error: 'pipeline_unavailable' });
+      if (ok === undefined) return reply.code(503).send({ error: 'contacts_unavailable' });
       if (!ok) return reply.code(404).send({ error: 'not_found' });
+      await moveOldBoards(uid, id, req.ip);
       return asUser(pool(), uid, async (tx) => {
-        const b = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from workshop.board where record_id = ${id}`)).rows[0] as any;
+        const b = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from workshop.contact_board where contact_id = ${id}`)).rows[0] as any;
         if (!b) return { board: null, rev: 0 };
-        await audit(tx, { userId: uid, module: 'workshop', action: 'read_board', entity: 'record', entityId: id, ip: req.ip });
-        return { board: JSON.parse(await open(b, bind(id))) as Board, rev: b.rev as number };
+        await audit(tx, { userId: uid, module: 'workshop', action: 'read_board', entity: 'contact', entityId: id, ip: req.ip });
+        return { board: JSON.parse(await open(b, bindPerson(id))) as Board, rev: b.rev as number };
       });
     });
 
@@ -93,19 +159,14 @@ export const workshopModule: S1Module = {
       const board: Board = { ...b.board, cards: b.board.cards.map((c) => (c.t === 'text' || c.t === 'note' ? { ...c, body: sanitizeNotes(c.body) } : c)) };
       const uid = req.user!.id;
       const ok = await mine(uid, id);
-      if (ok === undefined) return reply.code(503).send({ error: 'pipeline_unavailable' });
+      if (ok === undefined) return reply.code(503).send({ error: 'contacts_unavailable' });
       if (!ok) return reply.code(404).send({ error: 'not_found' });
       const res = await asUser(pool(), uid, async (tx) => {
-        const cur = (await tx.execute(sql`select rev from workshop.board where record_id = ${id} for update`)).rows[0] as { rev: number } | undefined;
+        const cur = (await tx.execute(sql`select rev from workshop.contact_board where contact_id = ${id} for update`)).rows[0] as { rev: number } | undefined;
         if (b.rev !== undefined && b.rev !== (cur?.rev ?? 0)) return 'conflict' as const;   // another device saved first
-        const s = await seal(JSON.stringify(board), bind(id));
-        const r = await tx.execute(sql`
-          insert into workshop.board (record_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${uid}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
-          on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
-            rev = workshop.board.rev + 1, updated_at = now()
-          returning rev`);
-        await audit(tx, { userId: uid, module: 'workshop', action: 'save_board', entity: 'record', entityId: id, ip: req.ip });
-        return (r.rows[0] as { rev: number }).rev;
+        const rev = await saveBoard(tx, uid, id, board);
+        await audit(tx, { userId: uid, module: 'workshop', action: 'save_board', entity: 'contact', entityId: id, ip: req.ip });
+        return rev;
       });
       if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
       return { ok: true, rev: res, savedAt: new Date().toISOString() };

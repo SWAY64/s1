@@ -7,8 +7,8 @@ import { go } from '../router';
 
 // Import call notes: drop the Word files (or the .zip Google Drive gives you),
 // check which client each one goes to, then import. Each document becomes that
-// client's Initial Call notes. Notes a client already has are never replaced.
-type Target = { name: string; recordId: string | null; where: string; hasNotes: boolean };
+// person's Fact Find. Notes a client already has are never replaced.
+type Target = { name: string; contactId: string | null; where: string; hasNotes: boolean };
 // One row in the checker: a whole document, or one client's section of a big document.
 type Doc = { key: string; file: string; firstLine: string; html: string; error?: string; skip?: string; names: string[]; target: Target | null; exact: boolean; include: boolean; picking?: boolean };
 type Outcome = { doc: Doc; state: 'done' | 'skipped' | 'failed'; why?: string };
@@ -21,10 +21,10 @@ const fromFile = (file: string) => firstPart(file.replace(/\.docx$/i, '').replac
 // "John Smith – OO Purchase – Fast Track" -> "John Smith"
 const fromLine = (line: string) => { const s = firstPart(line).replace(/[:,]+$/, '').trim(); return s.length <= 60 ? s : ''; };
 const toTarget = (p: SearchHit): Target => {
-  const r = p.records.find((x) => !x.hasNotes) ?? p.records[0];
-  return { name: p.name, recordId: r?.id ?? null, where: r ? `${r.grpLabel} · ${r.status}` : 'Not in the Pipeline', hasNotes: !!r?.hasNotes };
+  const r = p.records[0];
+  return { name: p.name, contactId: p.id, where: r ? `${r.grpLabel} · ${r.status}` : 'Contact', hasNotes: !!p.hasNotes };
 };
-const canGo = (d: Doc) => !d.error && !d.skip && !!d.target?.recordId && !d.target.hasNotes && !!d.html;
+const canGo = (d: Doc) => !d.error && !d.skip && !!d.target?.contactId && !d.target.hasNotes && !!d.html;
 const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -97,13 +97,13 @@ export function NotesImport() {
     // Two sections for the same client (a second call, say) are joined into one set of notes, in document order.
     const queue: Doc[] = [];
     for (const d of (docs ?? []).filter((x) => x.include && canGo(x))) {
-      const first = queue.find((x) => x.target!.recordId === d.target!.recordId);
+      const first = queue.find((x) => x.target!.contactId === d.target!.contactId);
       if (first) first.html += d.html; else queue.push({ ...d });
     }
     const done: Outcome[] = [];
     for (const [i, d] of queue.entries()) {
       setBusy(`Importing ${i + 1} of ${queue.length}…`);
-      const save = () => api(`/api/pipeline/${d.target!.recordId}/notes`, { method: 'PUT', json: { html: d.html, rev: 0 } });   // rev 0: only if they have no notes yet
+      const save = () => api(`/api/contacts/${d.target!.contactId}/fact-find`, { method: 'PUT', json: { html: d.html, rev: 0 } });   // rev 0: only if they have no notes yet
       try {
         try { await save(); } catch (e) { if (e instanceof ApiError && e.status === 429) { await pause(15000); await save(); } else throw e; }
         done.push({ doc: d, state: 'done' });
@@ -154,7 +154,7 @@ export function NotesImport() {
     );
   }
 
-  const going = new Set(docs.filter((d) => d.include && canGo(d)).map((d) => d.target!.recordId)).size;
+  const going = new Set(docs.filter((d) => d.include && canGo(d)).map((d) => d.target!.contactId)).size;
   const toCheck = docs.filter((d) => canGo(d) && !d.include).length;
   const stuck = docs.filter((d) => !canGo(d) && !d.skip && !d.target?.hasNotes).length;
   return (
@@ -175,11 +175,10 @@ export function NotesImport() {
           <tbody>
             {docs.map((d) => {
               const ok = canGo(d);
-              const twin = ok && d.include && docs.some((x) => x !== d && x.include && canGo(x) && x.target!.recordId === d.target!.recordId);
+              const twin = ok && d.include && docs.some((x) => x !== d && x.include && canGo(x) && x.target!.contactId === d.target!.contactId);
               const state = d.error ? ['bad', d.error]
                 : d.skip ? ['plain', d.skip]
                 : !d.target ? ['bad', 'No client found by that name. Choose one.']
-                : !d.target.recordId ? ['bad', 'In Contacts, but not in the Pipeline. Add a lead for them first.']
                 : d.target.hasNotes ? ['plain', 'Already has notes. Left alone.']
                 : !d.exact ? ['warn', 'Closest match. Check it’s the right person.']
                 : twin ? ['good', 'Ready. Joined with their other section.'] : ['good', 'Ready'];
@@ -190,7 +189,7 @@ export function NotesImport() {
                   <td className="goes">
                     {d.skip ? <span className="muted">–</span> : d.picking || (!d.target && !d.error) ? (
                       <PersonPicker create={false} value={null} onClear={() => {}} placeholder="Type the client’s name"
-                        onPick={(_p, hit) => { const t = toTarget(hit); set(d.key, { target: t, exact: true, picking: false, include: !!t.recordId && !t.hasNotes }); }} />
+                        onPick={(_p, hit) => { const t = toTarget(hit); set(d.key, { target: t, exact: true, picking: false, include: !!t.contactId && !t.hasNotes }); }} />
                     ) : d.target ? (
                       <><b>{d.target.name}</b><span className="sub">{d.target.where}</span>
                         <button type="button" className="linkbtn dark" disabled={!!busy} onClick={() => set(d.key, { picking: true })}>Change</button></>
@@ -206,7 +205,7 @@ export function NotesImport() {
 
       <div className="imp-foot">
         <button type="button" className="btn primary" disabled={!!busy || going === 0} onClick={() => void run()}>{busy || `Import ${plural(going, 'set')} of notes`}</button>
-        <span className="imp-hint">Each document becomes that client’s Fact Find notes, encrypted like the rest. A client who already has notes is never overwritten.</span>
+        <span className="imp-hint">Each document becomes that person’s Fact Find, encrypted like the rest. A client who already has notes is never overwritten.</span>
       </div>
     </div>
   );

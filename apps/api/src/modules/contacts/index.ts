@@ -7,6 +7,8 @@ import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { emit } from '../../core/events.js';
 import { provide } from '../../core/services.js';
+import { seal, open } from '../../core/crypto.js';
+import { sanitizeNotes } from '../../core/sanitize.js';
 import type { S1Module } from '../../core/module.js';
 import { registerContactDetail } from './detail.js';
 import { registerContactImport, setBadge } from './import.js';
@@ -16,6 +18,7 @@ import { registerContactRemove } from './remove.js';
 import { registerCardSettings } from './cards.js';
 import { registerContactMethods } from './methods.js';
 import { registerContactBin } from './bin.js';
+import { registerFactFind, bindFactFind } from './factfind.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -40,6 +43,7 @@ export const contactsModule: S1Module = {
   name: 'contacts',
   schema: 'contacts',
   dbUrl: config.DATABASE_URL_CONTACTS,
+  sensitive: ['fact_find'],
   async register(app: FastifyInstance) {
     await registerContactDetail(app);
     await registerContactImport(app);
@@ -49,6 +53,7 @@ export const contactsModule: S1Module = {
     await registerCardSettings(app);
     await registerContactMethods(app);
     await registerContactBin(app);
+    await registerFactFind(app);
 
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
@@ -65,8 +70,11 @@ export const contactsModule: S1Module = {
         const data: Part = {
           contact: await dump(tx, sql`contacts.contact`), badge: await dump(tx, sql`contacts.badge`),
           referral_terms: await dump(tx, sql`contacts.referral_terms`), relationship: await dump(tx, sql`contacts.relationship`),
-          note: await dump(tx, sql`contacts.note`), method: await dump(tx, sql`contacts.method`),
+          note: await dump(tx, sql`contacts.note`), method: await dump(tx, sql`contacts.method`), fact_find: [],
         };
+        // Fact Finds are decrypted into the file: it is the user's own copy.
+        for (const f of (await tx.execute(sql`select contact_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from contacts.fact_find`)).rows as any[])
+          data.fact_find.push({ contact_id: f.contact_id, html: await open(f, bindFactFind(f.contact_id)) });
         await audit(tx, { userId, module: 'contacts', action: 'export', detail: { contacts: data.contact.length }, ip: arg.ip });
         return data;
       }));
@@ -85,6 +93,12 @@ export const contactsModule: S1Module = {
         await load(tx, 'contacts', 'relationship', (d.relationship ?? []).filter((r) => to(r.from_id) && to(r.to_id)).map((r) => ({ ...r, from_id: to(r.from_id), to_id: to(r.to_id) })), ['id']);
         await load(tx, 'contacts', 'method', (d.method ?? []).filter((m) => to(m.contact_id)).map((m) => ({ ...m, contact_id: to(m.contact_id) })), ['id']);
         await load(tx, 'contacts', 'note', (d.note ?? []).filter((n) => to(n.contact_id)).map((n) => ({ ...n, contact_id: to(n.contact_id), by_user: userId })), ['id']);
+        for (const f of d.fact_find ?? []) {
+          const id = to(f.contact_id);
+          if (!id || typeof f.html !== 'string') continue;
+          const s = await seal(sanitizeNotes(f.html), bindFactFind(id));            // encrypted again, for the new contact
+          await tx.execute(sql`insert into contacts.fact_find (contact_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
+        }
         await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });
         return Object.fromEntries(ids);
       }));

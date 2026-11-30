@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
 import { sanitizeNotes, HIGHLIGHT_OPEN } from '../src/core/sanitize.js';
+import { seal } from '../src/core/crypto.js';
 
 // Initial Call notes: what may be stored, saving from two devices, co-applicants,
 // and the referral fee tick box. Made-up people only, removed afterwards.
@@ -88,8 +89,8 @@ describe('what a note may contain', () => {
 });
 
 describe('saving notes', () => {
-  const notes = (who = cookie) => req('GET', `/api/pipeline/${recordId}/notes`, undefined, who);
-  const save = (payload: unknown, who = cookie) => req('PUT', `/api/pipeline/${recordId}/notes`, payload, who);
+  const notes = (who = cookie) => req('GET', `/api/contacts/${contactId}/fact-find`, undefined, who);
+  const save = (payload: unknown, who = cookie) => req('PUT', `/api/contacts/${contactId}/fact-find`, payload, who);
 
   it('starts empty, cleans what it is given, and counts each save', async () => {
     expect((await notes()).json()).toEqual({ html: '', rev: 0 });
@@ -98,7 +99,6 @@ describe('saving notes', () => {
     expect(first.json().rev).toBe(1);
     expect((await notes()).json()).toEqual({ html: '<h4>Deal Summary</h4><ul><li>Wants a <b>pre-approval</b></li></ul>', rev: 1 });
     expect((await save({ html: '<p>Second</p>', rev: 1 })).json().rev).toBe(2);
-    expect((await req('GET', `/api/pipeline/${recordId}`)).json().has_call_notes).toBe(true);
   });
 
   it('a device saving from an older copy is told, and nothing is overwritten', async () => {
@@ -120,9 +120,41 @@ describe('saving notes', () => {
     expect((await save({ html: 'x', extra: 1 })).statusCode).toBe(400);
     expect((await save({ html: 'x'.repeat(400_001) })).statusCode).toBe(400);
     await save({ html: '<p>Salary $185,000 and HECS $22k</p>' });
-    const raw = (await db(env.DATABASE_URL_PIPELINE, uid, `select encode(ciphertext, 'escape') as t from pipeline.call_notes where record_id = $1`, [recordId])).rows[0].t;
+    const raw = (await db(env.DATABASE_URL_CONTACTS, uid, `select encode(ciphertext, 'escape') as t from contacts.fact_find where contact_id = $1`, [contactId])).rows[0].t;
     expect(raw).not.toContain('185,000');
     expect(raw).not.toContain('HECS');
+  });
+});
+
+describe('notes saved the old way, on an opportunity', () => {
+  it('move onto the person the first time their Fact Find opens, and leave the old place', async () => {
+    const lead = (await req('POST', '/api/pipeline/leads', { firstName: 'Xqm', lastName: 'Mover' })).json();
+    const second = (await req('POST', '/api/pipeline/leads', { contactId: lead.contactId })).json();
+    for (const [rid, html] of [[lead.id, '<p>First loan: salary $90k</p>'], [second.id, '<p>Second loan: refinance</p>']] as const) {
+      const s = await seal(html, rid);
+      await db(env.DATABASE_URL_PIPELINE, uid, 'insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values ($1, $2, $3, $4, $5, $6)', [rid, s.ciphertext, s.iv, s.tag, s.keyId, s.wrappedKey]);
+    }
+    const got = (await req('GET', `/api/contacts/${lead.contactId}/fact-find`)).json();
+    expect(got.rev).toBe(1);
+    expect(got.html).toContain('First loan: salary $90k');
+    expect(got.html).toContain('Second loan: refinance');
+    expect(got.html).toMatch(/<p><b>From the \w+ opportunity, received [^<]+<\/b><\/p>/);
+    expect((await db(env.DATABASE_URL_PIPELINE, uid, 'select count(*)::int n from pipeline.call_notes where record_id in ($1, $2)', [lead.id, second.id])).rows[0].n).toBe(0);
+    // Opening again doesn't add them twice.
+    expect((await req('GET', `/api/contacts/${lead.contactId}/fact-find`)).json()).toEqual(got);
+    // Deleting an opportunity no longer takes the Fact Find with it.
+    await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record where id = $1', [lead.id]);
+    expect((await req('GET', `/api/contacts/${lead.contactId}/fact-find`)).json().html).toContain('First loan');
+  });
+
+  it('a merge keeps both people’s Fact Finds, as one', async () => {
+    const a = (await req('POST', '/api/contacts', { firstName: 'Xqk', lastName: 'Keep', confirmNew: true })).json().id;
+    const b = (await req('POST', '/api/contacts', { firstName: 'Xqg', lastName: 'Gone', confirmNew: true })).json().id;
+    await req('PUT', `/api/contacts/${a}/fact-find`, { html: '<p>Kept notes</p>' });
+    await req('PUT', `/api/contacts/${b}/fact-find`, { html: '<p>Duplicate notes</p>' });
+    expect((await req('POST', `/api/contacts/${a}/merge`, { from: b })).statusCode).toBe(200);
+    const html = (await req('GET', `/api/contacts/${a}/fact-find`)).json().html;
+    expect(html).toBe('<p>Kept notes</p><p><b>From the merged contact</b></p><p>Duplicate notes</p>');
   });
 });
 

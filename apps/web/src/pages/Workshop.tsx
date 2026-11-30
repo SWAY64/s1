@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, ApiError, type RecDetail } from '../api';
+import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
+import { latestFor } from './Call';
 import { cleanHtml } from '../notes';
 import { go, useTitle } from '../router';
 import { toast } from '../toast';
@@ -27,9 +28,18 @@ const clampZ = (z: number) => Math.max(0.4, Math.min(2, Math.round(z * 100) / 10
 const pmt = (loan: number, rate: number, yrs: number) => { const i = rate / 1200, n = yrs * 12; return !n ? 0 : i ? (loan * i) / (1 - Math.pow(1 + i, -n)) : loan / n; };
 
 export function WorkshopPage({ id }: { id: string }) {
-  const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
+  // id: the person. Their board carries across every loan; a new loan calculator starts from their latest opportunity's value.
+  const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`), retry: false });
+  const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
+  const latest = latestFor(own.data, id);
+  const name = contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : '';
+  // An old address (#/workshop/<opportunity>) goes to that person's board.
+  useEffect(() => {
+    if (!contact.isError) return;
+    api<RecDetail>(`/api/pipeline/${id}`).then((r) => go('workshop/' + r.contact_id)).catch(() => {});
+  }, [contact.isError, id]);
   const url = `/api/workshop/${id}`;
-  useTitle(rec.data && `${rec.data.name} · Workshop`);
+  useTitle(name && `${name} · Workshop`);
   const [board, setBoard] = useState<Board>(EMPTY);
   const [status, setStatus] = useState<Status>({ state: 'loading' });
   const [gen, setGen] = useState(0);                   // bumps when the board is replaced, so text cards redraw
@@ -138,7 +148,7 @@ export function WorkshopPage({ id }: { id: string }) {
   };
   const add = (t: Kind) => {
     const r = canvas.current?.getBoundingClientRect();
-    const value = Number(rec.data?.value) || 0;
+    const value = Number(latest?.value) || 0;
     change((b) => {
       const w = t === 'text' ? 360 : t === 'note' ? 240 : 280;
       const h = { text: 110, note: 80, check: 120, repay: 260, lvr: 220 }[t];
@@ -162,15 +172,15 @@ export function WorkshopPage({ id }: { id: string }) {
     toast('Removed from Workshop', () => { change((b) => ({ ...b, cards: [...b.cards, k] }), 300); setGen((g) => g + 1); });
   };
 
-  if (rec.isLoading) return null;
-  if (rec.error || !rec.data) return <div className="empty">That client isn’t here. <button className="linkbtn dark" onClick={() => go('pipeline')}>Back to Pipeline</button></div>;
+  if (contact.isLoading) return null;
+  if (contact.error || !contact.data) return <div className="empty">That person isn’t here. <button className="linkbtn dark" onClick={() => go('contacts')}>Back to Contacts</button></div>;
   const loadTheirs = () => { setStatus({ state: 'loading' }); api<{ board: Board | null; rev: number }>(url).then((r) => show(r.board, r.rev)).catch(() => setStatus({ state: 'error' })); };
   const x = (k: Card) => <button type="button" className="ws-x" aria-label="Remove" onClick={() => remove(k)}>×</button>;
 
   return (
     <div className="ws">
       <div className="callbar">
-        <button type="button" className="back" onClick={() => go('record/' + id)}>← {rec.data.name}</button>
+        <button type="button" className="back" onClick={() => go('contact/' + id)}>← {name}</button>
         <span className="callmeta">Workshop</span>
         <span className="spacer" />
         <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">

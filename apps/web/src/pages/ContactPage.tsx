@@ -94,8 +94,6 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const settledGrps = new Set(['Settled', 'Client', 'Discharged']);
   const refSettled = (referred.data ?? []).filter((r) => settledGrps.has(r.grp));
   const refVolume = refSettled.reduce((a, r) => a + (r.value ? Number(r.value) : 0), 0);
-  // Fact Find and Workshop: for now they open on their latest opportunity (theirs first, then one they're co-applying on).
-  const work = [...(own.data ?? [])].sort((x, y) => Number(y.contact_id === id) - Number(x.contact_id === id) || +new Date(y.received_on) - +new Date(x.received_on))[0];
   const recs = (own.data ?? []).map((r) => ({ id: r.id, where: `${stage(r.grp)} · ${r.status}` }));
 
   // Everything that's happened: on their own loans, and on loans they've referred.
@@ -252,7 +250,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
 
         {/* Middle: what's happened, newest first. */}
         <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-          top={<WorkTools rec={work} />} />
+          top={<WorkTools id={id} />} />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -881,17 +879,15 @@ function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: 
   );
 }
 
-// Top right of the middle column: the Fact Find and the Workshop board.
-function WorkTools({ rec }: { rec?: Rec }) {
-  const off = !rec;
-  const tip = off ? 'Add an opportunity first' : undefined;
+// Top right of the middle column: their Fact Find and Workshop board (one of each per person).
+function WorkTools({ id }: { id: string }) {
   return (
     <div className="pf-work">
-      <button className="btn sm" type="button" disabled={off} title={tip} {...(rec ? opens('call/' + rec.id, () => go('call/' + rec.id)) : {})}>
+      <button className="btn sm" type="button" {...opens('call/' + id, () => go('call/' + id))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
         Fact Find
       </button>
-      <button className="btn sm" type="button" disabled={off} title={tip} {...(rec ? opens('workshop/' + rec.id, () => go('workshop/' + rec.id)) : {})}>
+      <button className="btn sm" type="button" {...opens('workshop/' + id, () => go('workshop/' + id))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>
         Workshop
       </button>

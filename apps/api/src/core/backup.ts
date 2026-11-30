@@ -83,7 +83,7 @@ export async function registerBackup(app: FastifyInstance) {
     if (!people) return reply.code(500).send({ error: 'restore_failed', part: 'contacts' });
     const records = await call<Record<string, string> | null>('pipeline.restore', uid, { data: b.pipeline, people, ip: req.ip }, null);
     if (!records) return reply.code(500).send({ error: 'restore_failed', part: 'pipeline' });
-    const boards = await call<number | null>('workshop.restore', uid, { data: b.workshop, records, ip: req.ip }, null);
+    const boards = await call<number | null>('workshop.restore', uid, { data: b.workshop, records, people, ip: req.ip }, null);
     if (boards === null) return reply.code(500).send({ error: 'restore_failed', part: 'workshop' });
     return { ok: true, contacts: Object.keys(people).length, records: Object.keys(records).length, boards };
   });

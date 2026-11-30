@@ -1156,4 +1156,3 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-tabs button.on::after { left: 7px; right: 7px; }
 /* Fact Find and Workshop, top right of the contact's middle column. */
 .pf-work { display: flex; justify-content: flex-end; gap: 8px; }
-.pf-work .btn:disabled { opacity: .5; cursor: default; }

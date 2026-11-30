@@ -23,7 +23,7 @@ export async function registerContactBin(app: FastifyInstance) {
         from contacts.contact c where c.deleted_at is not null order by c.deleted_at desc`);
       return { rows: r.rows, gone: old.map((x) => x.id) };
     });
-    for (const id of gone) await call('pipeline.purgeFor', uid, id, false);
+    for (const id of gone) { await call('pipeline.purgeFor', uid, id, false); await call('workshop.purgeFor', uid, id, 0); }
     return rows;
   });
 
@@ -50,6 +50,7 @@ export async function registerContactBin(app: FastifyInstance) {
     });
     if (!ok) return reply.code(404).send({ error: 'not_found' });
     await call('pipeline.purgeFor', uid, id, false);
+    await call('workshop.purgeFor', uid, id, 0);
     return { ok: true };
   });
 

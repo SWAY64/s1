@@ -27,6 +27,7 @@ const req = (method: string, url: string, who: string, payload?: unknown) =>
   app.inject({ method: method as any, url, headers: { cookie: who, ...(method === 'GET' ? {} : { origin: WEB }) }, ...(payload !== undefined ? { payload: payload as any } : {}) });
 const wipe = async (uid: string) => {
   await db(env.DATABASE_URL_WORKSHOP, uid, 'delete from workshop.board');
+  await db(env.DATABASE_URL_WORKSHOP, uid, 'delete from workshop.contact_board');
   await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record');
   await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact');
 };
@@ -38,9 +39,9 @@ const picture = async (who: Who) => {
   const records = [];
   for (const r of recs) {
     const full = (await req('GET', `/api/pipeline/${r.id}`, who.fresh)).json();
-    const notes = (await req('GET', `/api/pipeline/${r.id}/notes`, who.fresh)).json().html;
     const activity = (await req('GET', `/api/pipeline/${r.id}/activity`, who.fresh)).json().map((x: any) => x.kind === 'note' ? `note:${x.body}` : `${x.from_status ?? 'new'}>${x.to_status}@${String(x.at).slice(0, 10)}`).sort();
-    const board = (await req('GET', `/api/workshop/${r.id}`, who.fresh)).json().board;
+    const notes = (await req('GET', `/api/contacts/${full.contact_id}/fact-find`, who.fresh)).json().html;
+    const board = (await req('GET', `/api/workshop/${full.contact_id}`, who.fresh)).json().board;
     const rels = (await req('GET', `/api/contacts/${full.contact_id}/relationships`, who.fresh)).json().map((x: any) => `${x.direction}:${x.label}:${x.name}`).sort();
     records.push({ name: full.name, grp: full.grp, status: full.status, value: full.value, referrer: full.referrer, lodged: full.lodged_on, settled: full.settled_on, source: full.source, fee: full.referral_fee_payable, notes, activity, board, rels });
   }
@@ -63,10 +64,10 @@ beforeAll(async () => {
   await load('leads', 'pipeline', ['Date,Client Name,Source,Referrer,Comments,Deal Status', '03/11/2026,Uqa One,Referral,Uqref Agent,Keen to move,Follow Up', '04/11/2026,Uqb Two,Website,,,TBC']);
   await load('lodgements', 'pipeline', ['Client Name,Loan Amount,Lodgement Date', 'Uqa One,"$640,000",10/11/2026']);
   const one = (await req('GET', '/api/pipeline', a.fresh)).json().find((r: any) => r.name === 'Uqa One');
-  await req('PUT', `/api/pipeline/${one.id}/notes`, a.fresh, { html: '<h4>Deal Summary</h4><ul><li>Salary <b>$185,000</b></li></ul>' });
-  await req('PUT', `/api/workshop/${one.id}`, a.fresh, { board: BOARD });
-  await req('PATCH', `/api/pipeline/${one.id}`, a.fresh, { referralFeePayable: false });
   const contact = (await req('GET', `/api/pipeline/${one.id}`, a.fresh)).json().contact_id;
+  await req('PUT', `/api/contacts/${contact}/fact-find`, a.fresh, { html: '<h4>Deal Summary</h4><ul><li>Salary <b>$185,000</b></li></ul>' });
+  await req('PUT', `/api/workshop/${contact}`, a.fresh, { board: BOARD });
+  await req('PATCH', `/api/pipeline/${one.id}`, a.fresh, { referralFeePayable: false });
   await req('POST', `/api/contacts/${contact}/relationships`, a.fresh, { label: 'Co-applicant (wife)', firstName: 'Uqc', lastName: 'One' });
 });
 afterAll(async () => { await wipe(a.id); await wipe(b.id); await app.close(); await closeAll(); });
@@ -92,8 +93,9 @@ describe('download a copy, load a copy', () => {
     expect(file.contacts.contact).toHaveLength(4);            // referrer, two clients, the co-applicant
     expect(file.contacts.relationship).toHaveLength(2);       // referred by, co-applicant
     expect(file.pipeline.record).toHaveLength(2);
-    expect(file.pipeline.call_notes).toEqual([{ record_id: expect.any(String), html: '<h4>Deal Summary</h4><ul><li>Salary <b>$185,000</b></li></ul>' }]);
-    expect(file.workshop.board).toEqual([{ record_id: expect.any(String), board: BOARD }]);
+    expect(file.contacts.fact_find).toEqual([{ contact_id: expect.any(String), html: '<h4>Deal Summary</h4><ul><li>Salary <b>$185,000</b></li></ul>' }]);
+    expect(file.workshop.contact_board).toEqual([{ contact_id: expect.any(String), board: BOARD }]);
+    expect([file.pipeline.call_notes, file.workshop.board]).toEqual([[], []]);   // nothing left the old way
     const log = (await db(env.DATABASE_URL_CORE, null, `select module, detail from core.audit_log where user_id = $1 and action = 'export' and at >= $2 order by id`, [a.id, since])).rows;
     expect(log.map((l: any) => l.module).sort()).toEqual(['contacts', 'pipeline', 'workshop']);
     expect(JSON.stringify(log)).not.toContain('Uqa');
@@ -101,7 +103,7 @@ describe('download a copy, load a copy', () => {
 
   it('only one’s own data is in it', async () => {
     const other = (await req('GET', '/api/backup', b.fresh)).json();
-    expect([other.contacts.contact, other.pipeline.record, other.workshop.board]).toEqual([[], [], []]);
+    expect([other.contacts.contact, other.contacts.fact_find, other.pipeline.record, other.workshop.contact_board]).toEqual([[], [], [], []]);
   });
 
   it('loading it into another account reproduces everything', async () => {
@@ -139,13 +141,14 @@ describe('download a copy, load a copy', () => {
   it('a copy that was tampered with can’t smuggle in someone else’s rows or a bad board', async () => {
     const bad = JSON.parse(JSON.stringify(file));
     bad.contacts.contact[0].owner_id = a.id;                                  // claims to belong to someone else
-    bad.workshop.board[0].board = { x: 0, y: 0, z: 1, cards: [{ id: 1, t: 'evil', x: 0, y: 0, w: 280 }] };
-    bad.pipeline.call_notes[0].html = '<script>alert(1)</script><p>ok</p>';
+    bad.workshop.contact_board[0].board = { x: 0, y: 0, z: 1, cards: [{ id: 1, t: 'evil', x: 0, y: 0, w: 280 }] };
+    bad.contacts.fact_find[0].html = '<script>alert(1)</script><p>ok</p>';
     expect((await req('POST', '/api/backup/restore', b.fresh, bad)).statusCode).toBe(200);
     expect((await req('GET', '/api/contacts', b.fresh)).json()).toHaveLength(4); // all four are B's, none went to A
     expect((await req('GET', '/api/contacts', a.fresh)).json()).toHaveLength(4);
     const one = (await req('GET', '/api/pipeline', b.fresh)).json().find((r: any) => r.name === 'Uqa One');
-    expect((await req('GET', `/api/workshop/${one.id}`, b.fresh)).json()).toEqual({ board: null, rev: 0 });
-    expect((await req('GET', `/api/pipeline/${one.id}/notes`, b.fresh)).json().html).toBe('<p>ok</p>');
+    const who = (await req('GET', `/api/pipeline/${one.id}`, b.fresh)).json().contact_id;
+    expect((await req('GET', `/api/workshop/${who}`, b.fresh)).json()).toEqual({ board: null, rev: 0 });
+    expect((await req('GET', `/api/contacts/${who}/fact-find`, b.fresh)).json().html).toBe('<p>ok</p>');
   });
 });

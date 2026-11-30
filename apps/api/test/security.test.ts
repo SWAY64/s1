@@ -113,24 +113,25 @@ describe('pipeline', () => {
   });
 });
 
-describe('Initial Call notes encryption', () => {
+describe('Fact Find encryption', () => {
   it('round-trips, and is bound to its record', async () => {
     const s = await seal('<p>Salary $185k</p>', 'rec-a');
     expect(await open(s, 'rec-a')).toBe('<p>Salary $185k</p>');
     await expect(open(s, 'rec-b')).rejects.toThrow();
   });
   it('the database stores no readable text, and every read is audited', async () => {
-    const rows = (await app.inject({ url: '/api/pipeline', headers: { cookie } })).json() as any[];
-    const id = rows[0].id;
+    // Its own made-up person, removed afterwards.
+    const uid = (await app.inject({ url: '/api/auth/me', headers: { cookie } })).json().id;
+    const id = (await app.inject({ method: 'POST', url: '/api/contacts', headers: { cookie, origin: WEB }, payload: { firstName: 'Tqsecret', lastName: 'Check', confirmNew: true } })).json().id;
     const secret = 'Earns $212,000 base, HECS $18k';
-    const put = await app.inject({ method: 'PUT', url: `/api/pipeline/${id}/notes`, headers: { cookie, origin: WEB }, payload: { html: secret } });
+    const put = await app.inject({ method: 'PUT', url: `/api/contacts/${id}/fact-find`, headers: { cookie, origin: WEB }, payload: { html: secret } });
     expect(put.statusCode).toBe(200);
-    const raw = await as(env.DATABASE_URL_PIPELINE, (await app.inject({ url: '/api/auth/me', headers: { cookie } })).json().id,
-      'select encode(ciphertext, $2) t from pipeline.call_notes where record_id = $1', [id, 'escape']);
+    const raw = await as(env.DATABASE_URL_CONTACTS, uid, 'select encode(ciphertext, $2) t from contacts.fact_find where contact_id = $1', [id, 'escape']);
     expect(raw.rows[0].t).not.toContain('212,000');
-    const get = await app.inject({ url: `/api/pipeline/${id}/notes`, headers: { cookie } });
+    const get = await app.inject({ url: `/api/contacts/${id}/fact-find`, headers: { cookie } });
     expect(get.json().html).toBe(secret);
-    const a = await as(env.DATABASE_URL_CORE, null, "select count(*)::int n from core.audit_log where entity_id = $1 and action = 'read_notes'", [id]);
+    const a = await as(env.DATABASE_URL_CORE, null, "select count(*)::int n from core.audit_log where entity_id = $1 and action = 'read_fact_find'", [id]);
     expect(a.rows[0].n).toBeGreaterThan(0);
+    await as(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact where id = $1', [id]);
   });
 });

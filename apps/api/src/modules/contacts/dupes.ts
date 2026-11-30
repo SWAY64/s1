@@ -6,6 +6,7 @@ import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call, provide } from '../../core/services.js';
 import { COLUMN, text } from './detail.js';
+import { mergeFactFind } from './factfind.js';
 
 // Details chosen in the merge box: which value to keep for each field.
 const MergeSet = z.object({
@@ -167,9 +168,11 @@ export async function registerDuplicates(app: FastifyInstance) {
         await keepAs('phone', b.mobile, b.mobile_label, 'Mobile');
         await keepAs('phone', b.phone, b.phone_label, 'Other');
       }
+      await mergeFactFind(tx, from, id);                                      // both Fact Finds kept, as one
       await tx.execute(sql`delete from contacts.contact where id = ${from}`);
       await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved, chose: chosen.map(([k]) => k) }, ip: req.ip });
     });
+    await call('workshop.reassignContact', uid, { from, to: id }, 0);        // and both Workshop boards
     return { ok: true, loans: moved };
   });
 }

@@ -91,7 +91,7 @@ export async function buildServer() {
   });
 
   // Many names at once: who could each one be? Used when importing a batch of
-  // call-note documents, to line each document up with a client.
+  // Fact Find documents, to line each document up with a person.
   app.post('/api/search/match', { preHandler: requireUser }, async (req) => {
     const { names } = z.object({ names: z.array(z.string().max(160)).max(600) }).strict().parse(req.body);
     const uid = req.user!.id;
@@ -101,8 +101,10 @@ export async function buildServer() {
       out[raw] = q.length >= 2 ? await call<{ id: string }[]>('contacts.search', uid, { q, limit: 4 }, []) : [];
     }
     const ids = [...new Set(Object.values(out).flat().map((p) => p.id))];
-    const records = await call<Record<string, unknown[]>>('pipeline.recordsFor', uid, ids, {});
-    return Object.fromEntries(Object.entries(out).map(([k, people]) => [k, people.map((p) => ({ ...p, records: records[p.id] ?? [] }))]));
+    const records = await call<Record<string, { hasNotes?: boolean }[]>>('pipeline.recordsFor', uid, ids, {});
+    // hasNotes: they already have a Fact Find (or old notes still waiting to move onto them).
+    const noted = new Set(await call<string[]>('contacts.hasFactFind', uid, ids, []));
+    return Object.fromEntries(Object.entries(out).map(([k, people]) => [k, people.map((p) => ({ ...p, records: records[p.id] ?? [], hasNotes: noted.has(p.id) || (records[p.id] ?? []).some((r) => r.hasNotes) }))]));
   });
 
   // Import, step one: work out what a dropped file holds. Reads only; each

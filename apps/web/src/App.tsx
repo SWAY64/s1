@@ -76,7 +76,8 @@ export function App() {
   const view = useRef<HTMLElement>(null);
   // Each page's scroll is kept and put back when you return (Pipeline keeps its own two panes).
   useViewScroll(view, route.page === 'record' || route.page === 'call' || route.page === 'workshop' ? `${route.page}/${route.id}` : route.page);
-  const onClient = route.page === 'record' || route.page === 'call' || route.page === 'workshop';
+  const onClient = route.page === 'record';
+  const onPerson = route.page === 'contact' || route.page === 'call' || route.page === 'workshop';   // Fact Find and Workshop are a person's
   const [railOpen, toggleRail] = useRail();
 
   if (me.isLoading) return null;
@@ -122,7 +123,7 @@ export function App() {
       <aside className="rail" aria-label="Main">
         <nav className="nav">
           {NAV.map(([r, label]) => (
-            <button key={r} aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && route.page === 'contact') ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
+            <button key={r} aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && onPerson) ? 'page' : undefined} title={railOpen ? undefined : label} aria-label={label} onClick={() => go(r)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[r]}</svg>
               <span className="lbl">{label}</span>
             </button>

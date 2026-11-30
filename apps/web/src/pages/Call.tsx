@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type ContactDetail, type RecDetail, type Relationship, type SearchHit } from '../api';
+import { api, ApiError, type ContactDetail, type Rec, type RecDetail, type Relationship, type SearchHit } from '../api';
 import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
 import { cleanHtml, template, toPlainText } from '../notes';
@@ -34,12 +34,23 @@ const TOOLS: ([string, string, React.ReactNode] | null)[] = [
 ];
 const HILITE = /255,\s*242,\s*122|fff27a/i;
 
+// id: the person. The Fact Find is theirs, carried across every loan; the lead
+// details at the top (purpose, bucket, referrer) are from their latest opportunity.
 export function CallPage({ id }: { id: string }) {
   const qc = useQueryClient();
-  const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
-  const cid = rec.data?.contact_id, rid = rec.data?.referrer_contact_id;
-  useTitle(rec.data && `${rec.data.name} · Fact Find`);
-  const contact = useQuery({ queryKey: ['contact', cid], queryFn: () => api<ContactDetail>(`/api/contacts/${cid}`), enabled: !!cid });
+  const cid = id;
+  const contact = useQuery({ queryKey: ['contact', cid], queryFn: () => api<ContactDetail>(`/api/contacts/${cid}`), retry: false });
+  const own = useQuery({ queryKey: ['pipeline', { contact: cid }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${cid}`) });
+  const latest = latestFor(own.data, cid);
+  const rec = useQuery({ queryKey: ['record', latest?.id], queryFn: () => api<RecDetail>(`/api/pipeline/${latest!.id}`), enabled: !!latest, retry: false });
+  const recId = latest?.id, rid = rec.data?.referrer_contact_id;
+  const name = contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : '';
+  useTitle(name && `${name} · Fact Find`);
+  // An old address (#/call/<opportunity>) goes to that person's Fact Find.
+  useEffect(() => {
+    if (!contact.isError) return;
+    api<RecDetail>(`/api/pipeline/${id}`).then((r) => go('call/' + r.contact_id)).catch(() => {});
+  }, [contact.isError, id]);
   const referrer = useQuery({ queryKey: ['contact', rid], queryFn: () => api<ContactDetail>(`/api/contacts/${rid}`), enabled: !!rid });
   const rels = useQuery({ queryKey: ['rels', cid], queryFn: () => api<Relationship[]>(`/api/contacts/${cid}/relationships`), enabled: !!cid });
 
@@ -49,7 +60,7 @@ export function CallPage({ id }: { id: string }) {
   const [outline, setOutline] = useState<string[]>([]);
   const [active, setActive] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState(false);
-  const url = `/api/pipeline/${id}/notes`;
+  const url = `/api/contacts/${cid}/fact-find`;
 
   const readOutline = () => setOutline([...(editor.current?.querySelectorAll('h2, h3, h4') ?? [])].map((h) => (h.textContent ?? '').split(/[–:]/)[0].trim()).filter(Boolean));
   const show = (n: Notes) => {
@@ -68,7 +79,6 @@ export function CallPage({ id }: { id: string }) {
       const r = await api<{ rev: number }>(url, { method: 'PUT', json: { html: cleanHtml(s.html), ...(force ? {} : { rev: s.rev }) } });
       s.rev = r.rev;
       setStatus({ state: 'saved', at: new Date() });
-      qc.invalidateQueries({ queryKey: ['record', id] });
     } catch (e) {
       s.dirty = true;
       if (e instanceof ApiError && e.status === 409) { s.saving = false; setStatus({ state: 'conflict' }); return; }
@@ -79,7 +89,7 @@ export function CallPage({ id }: { id: string }) {
     }
     s.saving = false;
     if (s.dirty) void save();                            // typed more while saving
-  }, [url, id, qc]);
+  }, [url]);
 
   const changed = () => {
     const s = st.current;
@@ -145,14 +155,15 @@ export function CallPage({ id }: { id: string }) {
     changed();
   };
 
-  if (rec.isLoading) return null;
-  if (rec.error || !rec.data) return <div className="empty">That client isn’t here. <button className="linkbtn dark" onClick={() => go('pipeline')}>Back to Pipeline</button></div>;
+  if (contact.isLoading) return null;
+  if (contact.error || !contact.data) return <div className="empty">That person isn’t here. <button className="linkbtn dark" onClick={() => go('contacts')}>Back to Contacts</button></div>;
   const r = rec.data, c = contact.data;
 
   const patchRec = async (fields: Record<string, unknown>, local: Partial<RecDetail>) => {
-    qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, ...local } : old));
-    try { await api(`/api/pipeline/${id}`, { method: 'PATCH', json: fields }); } catch { toast('Couldn’t save that. Check your connection and try again.'); }
-    for (const k of [['record', id], ['pipeline'], ['rels', cid]]) qc.invalidateQueries({ queryKey: k });
+    if (!recId) return;
+    qc.setQueryData<RecDetail>(['record', recId], (old) => (old ? { ...old, ...local } : old));
+    try { await api(`/api/pipeline/${recId}`, { method: 'PATCH', json: fields }); } catch { toast('Couldn’t save that. Check your connection and try again.'); }
+    for (const k of [['record', recId], ['pipeline'], ['rels', cid]]) qc.invalidateQueries({ queryKey: k });
   };
   const patchContact = async (fields: Record<string, unknown>) => {
     try { await api(`/api/contacts/${cid}`, { method: 'PATCH', json: fields }); } catch { toast('Couldn’t save that. Check the email address, then try again.'); }
@@ -166,14 +177,14 @@ export function CallPage({ id }: { id: string }) {
   };
 
   const terms = referrer.data?.referral_terms;
-  const est = r.value && terms?.fee_type === 'pct' && terms.rate_pct ? Number(r.value) * Number(terms.rate_pct) / 100 : terms?.fee_type === 'flat' && terms.amount ? Number(terms.amount) : null;
+  const est = r?.value && terms?.fee_type === 'pct' && terms.rate_pct ? Number(r.value) * Number(terms.rate_pct) / 100 : terms?.fee_type === 'flat' && terms.amount ? Number(terms.amount) : null;
   const termsText = !terms ? 'No fee terms saved for them yet' : terms.fee_type === 'pct' ? `${Number(terms.rate_pct)}% of the loan` : terms.fee_type === 'flat' ? `${money(Number(terms.amount))} flat` : terms.fee_type === 'none' ? 'No fee' : 'Terms to be confirmed';
 
   const copy = async () => {
     const head = [
-      [r.name, r.purpose, r.bucket].filter(Boolean).join(' – '),
+      [name, r?.purpose, r?.bucket].filter(Boolean).join(' – '),
       `- Mobile: ${c?.mobile ?? ''}`, `- Email: ${c?.email ?? ''}`, '',
-      'Referred by:', `- ${r.referrer ? [r.referrer, referrer.data?.business].filter(Boolean).join(', ') : ''}`, '',
+      'Referred by:', `- ${r?.referrer ? [r.referrer, referrer.data?.business].filter(Boolean).join(', ') : ''}`, '',
       'Additional Applicants', ...(applicants.length ? applicants.map((a) => `- ${a.name}${a.label.includes('(') ? ' ' + a.label.slice(a.label.indexOf('(')) : ''}`) : ['- ']),
     ].join('\n');
     const text = `${head}\n\n${editor.current ? toPlainText(editor.current) : ''}\n`;
@@ -185,7 +196,7 @@ export function CallPage({ id }: { id: string }) {
   return (
     <div className="call">
       <div className="callbar">
-        <button type="button" className="back" onClick={() => go('record/' + id)}>← {r.name}</button>
+        <button type="button" className="back" onClick={() => go('contact/' + cid)}>← {name}</button>
         <span className="callmeta">Fact Find</span>
         <span className="spacer" />
         <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
@@ -208,15 +219,16 @@ export function CallPage({ id }: { id: string }) {
       <div className="doc-wrap">
         <article className="doc">
           <div className="doc-title">
-            <b>{r.name}</b> –
+            <b>{name}</b>{r && <> –
             <Editable className="pillish" label="Purpose" placeholder="Purpose" value={r.purpose} onSave={(v) => patchRec({ purpose: v }, { purpose: v || null })} /> –
-            <EditableSelect label="Bucket" value={r.bucket} options={BUCKETS} placeholder="Bucket" onSave={(v) => patchRec({ bucket: v }, { bucket: v })} />
+            <EditableSelect label="Bucket" value={r.bucket} options={BUCKETS} placeholder="Bucket" onSave={(v) => patchRec({ bucket: v }, { bucket: v })} /></>}
           </div>
           <ul>
             <li><b>Mobile</b>: <Editable className="num" kind="tel" label="Mobile" value={c?.mobile ?? null} onSave={(v) => patchContact({ mobile: v })} /></li>
             <li><b>Email</b>: <Editable kind="email" label="Email" value={c?.email ?? null} onSave={(v) => patchContact({ email: v })} /></li>
           </ul>
 
+          {r && (<>
           <h4>Referred by:</h4>
           <div className="doc-ref">
             <PersonPicker newBadge="Referrer" placeholder="Type who referred them"
@@ -231,6 +243,8 @@ export function CallPage({ id }: { id: string }) {
               {r.referral_fee_payable && <span>{termsText}{est != null && <> · <b className="num">{money(est)}</b>{terms?.fee_type === 'pct' ? ` on ${money(Number(r.value))}` : ''}</>}</span>}
             </div>
           )}
+
+          </>)}
 
           <h4>Additional Applicants</h4>
           <ul className="applicants">
@@ -320,3 +334,7 @@ function AddApplicant({ contactId, onDone }: { contactId: string; onDone: () => 
     </form>
   );
 }
+
+// Their latest opportunity: one of their own first, then one they're co-applying on.
+export const latestFor = (recs: Rec[] | undefined, id: string) =>
+  [...(recs ?? [])].sort((x, y) => Number(y.contact_id === id) - Number(x.contact_id === id) || +new Date(y.received_on) - +new Date(x.received_on))[0];

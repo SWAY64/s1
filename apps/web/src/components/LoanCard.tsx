@@ -89,7 +89,7 @@ export function LoanCard({ id, loans, onPick, groups, compact }: { id: string; l
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsk(false); }}>
           <div className="pf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lcd-h">
             <h2 id="lcd-h">Delete this opportunity?</h2>
-            <p><b>{stage(r.grp)} · {r.status}</b>{r.value ? ` · ${money(r.value)}` : ''} for {r.name}. Its notes, stage history and Fact Find notes go with it.</p>
+            <p><b>{stage(r.grp)} · {r.status}</b>{r.value ? ` · ${money(r.value)}` : ''} for {r.name}. Its notes and stage history go with it. Their Fact Find stays with them.</p>
             <p>It moves to Recently deleted, where you can restore it for 30 days. After that it’s removed for good.</p>
             <footer><button type="button" className="btn" autoFocus onClick={() => setAsk(false)}>Cancel</button><button type="button" className="btn dangerbtn" onClick={() => void remove()}>Delete</button></footer>
           </div>

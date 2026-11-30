@@ -60,4 +60,5 @@ export type Inspection = { layout: 'blocks' | 'column' | 'single'; typeColumn: s
 export type SearchHit = {
   id: string; name: string; business: string | null; category: string | null; mobile: string | null; email: string | null; badges: string[];
   records: { id: string; grp: string; grpLabel: string; status: string; hasNotes?: boolean }[];
+  hasNotes?: boolean;   // already has a Fact Find (from the batch name match)
 };
