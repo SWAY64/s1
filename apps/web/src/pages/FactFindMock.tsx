@@ -111,7 +111,7 @@ const SECTIONS: Section[] = [
       // Fast-Track: the property they're buying, and whether there's a contract yet.
       { t: 'text', k: 'buying', label: 'Purchasing', wide: true, addr: true, when: (g) => g('when') === 'Fast-Track' },
       { t: 'tick', k: 'contract', label: 'COS', text: 'Signed', when: (g) => g('when') === 'Fast-Track' },
-      { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
+      { t: 'note', k: 'note', label: 'Goals & Objectives', big: true },
     ],
   },
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
