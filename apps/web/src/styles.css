@@ -1298,8 +1298,14 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-name:focus { outline: none; border: 2px solid var(--focus); padding: 0 5px; background: var(--raised); }
 .ffm-name:focus::placeholder { color: var(--muted); }
 /* Boxes sized to what they hold. */
-.ffm-in { justify-self: start; width: 100%; }
-.ffm-in.w-xs { max-width: 120px; }
-.ffm-in.w-s { max-width: 170px; }
-.ffm-in.w-m { max-width: 240px; }
-.ffm-in.w-l { max-width: 300px; }
+.ffm-in { justify-self: start; width: fit-content; min-width: min(var(--w, 100%), 100%); max-width: 100%; }
+.ffm-in.w-full { width: 100%; }
+.ffm-in.w-xs { --w: 120px; }
+.ffm-in.w-s { --w: 170px; }
+.ffm-in.w-m { --w: 240px; }
+.ffm-in.w-l { --w: 300px; }
+/* Grows with its text: an invisible copy of the text sets the width; the input fills it. */
+.ffm-grow { display: inline-grid; flex: 1; min-width: 0; }
+.ffm-grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; overflow: hidden; height: 0; font: inherit; font-size: 13px; }
+.ffm-grow > input, .ffm-grow::after { grid-area: 1 / 1; }
+.ffm-grow > input { width: 100%; min-width: 0; }

@@ -261,7 +261,8 @@ export function FactFindMock({ id }: { id: string }) {
         <span className="ffm-l">{q.label}</span>
         <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
-          <input type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} />
+          {/* The box grows with what's typed (past its usual size, up to the full width). */}
+          <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} /></span>
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.t === 'text' && effect(f, val, scope)}
