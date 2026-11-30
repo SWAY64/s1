@@ -118,14 +118,14 @@ const SECTIONS: Section[] = [
     summary: (g) => `${Number(g('list#') || '1')} propert${Number(g('list#') || '1') === 1 ? 'y' : 'ies'}`,
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
-        { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
+        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
         { t: 'text', k: 'address', label: 'Address', wide: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
         // Some are unencumbered: lender and balance only when there's a loan.
         { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
         { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
         { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
-        { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => g('use') === 'Investment' },
+        { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => /\b(inv|investment|rental|commercial)\b/i.test(g('use')) },   // rent asked when the type sounds like it earns rent
         { t: 'text', k: 'title', label: 'Title ownership' },
       ] },
     ],
