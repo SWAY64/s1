@@ -14,7 +14,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
-  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string }
+  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
@@ -80,7 +80,7 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'chips', k: 'deps', label: 'Dependants?', options: yes },
-      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', title: (_, i) => `Dependant ${i + 1}`, when: (g) => g('deps') === 'Yes', qs: [
+      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, when: (g) => g('deps') === 'Yes', qs: [
         { t: 'date', k: 'dob', label: 'DOB' },
       ] },
     ],
@@ -237,7 +237,9 @@ export function FactFindMock({ id }: { id: string }) {
             const sg: Get = (k) => v[`${sub}.${k}`] ?? '';
             return (
               <div key={i} className="ffm-row">
-                <span className="ffm-rt">{q.title(g, i)}</span>
+                {q.named
+                  ? <input className="ffm-rt ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
+                  : <span className="ffm-rt">{q.title(g, i)}</span>}
                 {n > 1 && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
                 {q.qs.map((qq) => field(qq, sub, sg))}
