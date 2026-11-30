@@ -348,7 +348,7 @@ export function FactFindMock({ id }: { id: string }) {
                 {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
                   onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
                 : s.each
-                  ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)
+                  ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-whoname"><i aria-hidden="true">{n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)
                   : s.qs.map((q) => field(q, s.k, g))}
               </div>
             )}

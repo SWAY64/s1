@@ -1314,3 +1314,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-ask i::before { content: '* '; font-style: normal; }
 .ffm-note:has(.ffm-ask) { align-items: start; }
 .ffm-note:has(.ffm-ask) textarea { grid-column: 2; }
+/* Whose income this is: initials and name, clearly the heading of the block. */
+.ffm-whoname { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
+.ffm-whoname i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #E3EEF4; color: var(--action); font-style: normal; font-size: 11px; font-weight: 700; }
