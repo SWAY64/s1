@@ -31,6 +31,8 @@ const commas = (v: string) => {
   const [whole, ...rest] = t.split('.');
   return Number(whole || 0).toLocaleString('en-AU') + (rest.length ? '.' + rest.join('').slice(0, 2) : '');
 };
+// How many of each period in a year (for yield).
+const PER_YEAR: Record<string, number> = { '/week': 52, '/fortnight': 26, '/month': 12, '/year': 1 };
 const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).toLocaleString('en-AU') : '');
 // Titles in Title Case ("Net Cash Position"), leaving short joining words and shorthand (DL, CA, NOA) as they are.
 const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
@@ -281,13 +283,18 @@ export function FactFindMock({ id }: { id: string }) {
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
       const PER = ['/week', '/fortnight', '/month', '/year'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
+      // Gross yield: everything it earns in a year divided by its value.
+      const num = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
+      const yearly = Array.from({ length: n }, (_, i) => num(v[`${key}.${i}.amt`] ?? '') * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
+      const worth = num(g('value'));
+      const yieldPct = yearly && worth ? (yearly / worth) * 100 : 0;
       return (
         <div key={key} className="ffm-pinc">
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
             return (
               <div key={i} className="ffm-q ffm-pinc-line">
-                <span className="ffm-l">{i === 0 ? tc(q.label) : ''}</span>
+                <span className="ffm-l">{i === 0 && <>{tc(q.label)}{yieldPct > 0 && <b className="ffm-yield" title={`$${Math.round(yearly).toLocaleString('en-AU')} a year on a $${worth.toLocaleString('en-AU')} value`}>{yieldPct.toFixed(1)}% yield</b>}</>}</span>
                 <span className="ffm-pinc-ctl">
                   <span className="ffm-in w-s">
                     <i>$</i>
@@ -394,7 +401,19 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
-        if (q.t === 'pinc') { const n = Number(v[`${key}#`] ?? '0'); for (let i = 0; i < n; i++) { const gv = (k: string) => v[`${key}.${i}.${k}`] ?? ''; if (gv('amt')) out.push(`${pad}- ${gv('kind') || 'Rent'}: ${money(gv('amt'))}${gv('per') || '/week'}`); } continue; }
+        if (q.t === 'pinc') {
+          const n = Number(v[`${key}#`] ?? '0');
+          let yearly = 0;
+          for (let i = 0; i < n; i++) {
+            const gv = (k: string) => v[`${key}.${i}.${k}`] ?? '';
+            if (!gv('amt')) continue;
+            out.push(`${pad}- ${gv('kind') || 'Rent'}: ${money(gv('amt'))}${gv('per') || '/week'}`);
+            yearly += (Number(gv('amt').replace(/[^\d.]/g, '')) || 0) * PER_YEAR[gv('per') || '/week'];
+          }
+          const worth = Number(g('value').replace(/[^\d.]/g, '')) || 0;
+          if (yearly && worth) out.push(`${pad}- Gross yield: ${((yearly / worth) * 100).toFixed(1)}%`);
+          continue;
+        }
         if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;
