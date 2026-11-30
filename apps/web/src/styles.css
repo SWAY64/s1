@@ -1408,3 +1408,13 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tools { position: absolute; top: 13px; right: 10px; z-index: 2; display: flex; gap: 2px; }
 .ffm-sec:first-of-type .ffm-h { padding-right: 84px; }
 .ffm-after { display: grid; gap: 8px; margin-bottom: 4px; }
+
+/* Rich-text notes (bold, italic, underline, highlight, lists): look like the boxes they replace. */
+.ffm-rich { min-height: 32px; padding: 6px 9px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 19px; color: var(--ink); outline: none; overflow-wrap: anywhere; cursor: text; }
+.ffm-rich.big { min-height: 88px; }
+.ffm-rich.free { min-height: 72px; }
+.ffm-rich:focus { border: 2px solid var(--focus); padding: 5px 8px; }
+.ffm-rich:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
+.ffm-rich ul, .ffm-rich ol { margin: 2px 0; padding-left: 22px; }
+.ffm-rich p { margin: 0; }
+.ffm-note:has(.ffm-ask) .ffm-rich { grid-column: 2; }

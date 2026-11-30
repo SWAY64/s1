@@ -1,6 +1,7 @@
-import { Fragment, isValidElement, useEffect, useMemo, useState } from 'react';
+import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
+import { cleanHtml, toPlainText } from '../notes';
 import { toast } from '../toast';
 
 // MOCK of the new Fact Find (preview only, nothing is saved). Free-text call
@@ -362,7 +363,7 @@ export function FactFindMock({ id }: { id: string }) {
     if (q.t === 'note') return (
       <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <textarea autoFocus={!!q.tucked && !val} rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
+        <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <button type="button" className="pf-copy ffm-notex" aria-label="Remove this note" title="Remove note" onClick={(e) => {
           e.preventDefault();
@@ -454,13 +455,14 @@ export function FactFindMock({ id }: { id: string }) {
         if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;
+        if (q.t === 'note') { const t = plain(val); if (t) out.push(`${pad}- ${tc(q.label)}: ${t.replace(/\n+/g, ' / ')}`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
     };
     for (const s of SECTIONS) {
       const free = v[`${s.k}.text`]?.trim();
-      if (s.free) { if (free) out.push(`${s.title}: ${today}`, ...free.split('\n').map((l) => `- ${l}`), ''); continue; }
+      if (s.free) { const t = plain(free ?? ''); if (t) out.push(`${s.title}: ${today}`, ...t.split('\n').filter(Boolean).map((l) => `- ${l.replace(/^\s*[-*•]\s*/, '')}`), ''); continue; }
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
@@ -501,8 +503,7 @@ export function FactFindMock({ id }: { id: string }) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (
               <div className="ffm-b">
-                {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
-                  onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
+                {s.free ? <RichBox free value={g('text')} label="Call notes" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set(`${s.k}.text`, x)} />
                 : s.each
                   ? names.map((n, i) => {
                       // The job sits in the grey card; their other income sources go underneath it, on white.
@@ -599,4 +600,54 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
       )}
     </div>
   );
+}
+
+// Notes as rich text: the same keys as the current Fact Find. ⌘B bold, ⌘I italic,
+// ⌘U underline, ⌘⇧H highlight, Tab / ⇧Tab indent, "- " or "1. " starts a list.
+// Pasted text is cleaned (no stray fonts or colours).
+const HILITE = /255,\s*242,\s*122|fff27a/i;
+const plain = (html: string) => { if (!html) return ''; const d = document.createElement('div'); d.innerHTML = html; return toPlainText(d).trim(); };
+function RichBox({ value, onChange, placeholder, label, big, free, autoFocus }: {
+  value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
+  useEffect(() => {
+    const d = el.current;
+    if (d && document.activeElement !== d && d.innerHTML !== value) d.innerHTML = value;
+  }, [value]);
+  useEffect(() => { if (autoFocus) el.current?.focus(); }, [autoFocus]);
+  const changed = () => { const d = el.current; if (d) onChange(d.textContent?.trim() || d.querySelector('li, img') ? d.innerHTML : ''); };
+  const cmd = (c: string) => {
+    document.execCommand('styleWithCSS', false, c === 'hilite' ? 'true' : 'false');
+    if (c === 'hilite') {
+      const on = HILITE.test(String(document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor')));
+      document.execCommand('hiliteColor', false, on ? 'transparent' : '#FFF27A');
+    } else document.execCommand(c, false);
+    changed();
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
+    else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
+    else if (e.key === 'Tab') { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent'); }
+    else if (e.key === ' ') {
+      const sel = getSelection(), n = sel?.anchorNode;
+      const before = n && n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').slice(0, sel!.anchorOffset) : '';
+      if ((before === '-' || before === '*' || before === '1.') && !n!.parentElement?.closest('li')) {
+        e.preventDefault();
+        n!.textContent = (n!.textContent ?? '').slice(sel!.anchorOffset);
+        cmd(before === '1.' ? 'insertOrderedList' : 'insertUnorderedList');
+      }
+    }
+  };
+  const onPaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const html = e.clipboardData.getData('text/html');
+    if (html) document.execCommand('insertHTML', false, cleanHtml(html));
+    else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    changed();
+  };
+  return <div ref={el} className={'ffm-rich' + (big ? ' big' : '') + (free ? ' free' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
+    aria-label={label} data-ph={placeholder} spellCheck onInput={changed} onKeyDown={onKeyDown} onPaste={onPaste} />;
 }
