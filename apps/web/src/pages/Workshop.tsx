@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
 import { latestFor } from './Call';
 import { cleanHtml } from '../notes';
-import { go, useTitle } from '../router';
+import { go, swapTo, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Workshop: an open board for working a deal out. Add text, sticky notes,
@@ -27,7 +27,8 @@ const clampZ = (z: number) => Math.max(0.4, Math.min(2, Math.round(z * 100) / 10
 // Monthly repayment, principal and interest.
 const pmt = (loan: number, rate: number, yrs: number) => { const i = rate / 1200, n = yrs * 12; return !n ? 0 : i ? (loan * i) / (1 - Math.pow(1 + i, -n)) : loan / n; };
 
-export function WorkshopPage({ id }: { id: string }) {
+// embedded: shown in the middle column of their contact page, with a close button instead of Back.
+export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean }) {
   // id: the person. Their board carries across every loan; a new loan calculator starts from their latest opportunity's value.
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`), retry: false });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
@@ -39,7 +40,7 @@ export function WorkshopPage({ id }: { id: string }) {
     api<RecDetail>(`/api/pipeline/${id}`).then((r) => go('workshop/' + r.contact_id)).catch(() => {});
   }, [contact.isError, id]);
   const url = `/api/workshop/${id}`;
-  useTitle(name && `${name} · Workshop`);
+  useTitle(!embedded && name ? `${name} · Workshop` : null);
   const [board, setBoard] = useState<Board>(EMPTY);
   const [status, setStatus] = useState<Status>({ state: 'loading' });
   const [gen, setGen] = useState(0);                   // bumps when the board is replaced, so text cards redraw
@@ -178,15 +179,18 @@ export function WorkshopPage({ id }: { id: string }) {
   const x = (k: Card) => <button type="button" className="ws-x" aria-label="Remove" onClick={() => remove(k)}>×</button>;
 
   return (
-    <div className="ws">
+    <div className={'ws' + (embedded ? ' embedded' : '')}>
       <div className="callbar">
-        <button type="button" className="back" onClick={() => go('contact/' + id)}>← {name}</button>
-        <span className="callmeta">Workshop</span>
+        {embedded
+          ? <h2 className="call-h">Workshop</h2>
+          : <><button type="button" className="back" onClick={() => go('contact/' + id)}>← {name}</button><span className="callmeta">Workshop</span></>}
         <span className="spacer" />
         <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
           {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you go' : <><i />{
-            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''} · on all your devices`}</>}
+            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
         </span>
+        {embedded && <button type="button" className="pf-cog sm" aria-label="Close the Workshop" title="Close" onClick={() => swapTo('contact/' + id)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       </div>
       {status.state === 'conflict' && (
         <div className="imp-problem conflict" role="alert">

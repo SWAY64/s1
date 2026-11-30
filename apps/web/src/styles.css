@@ -1184,3 +1184,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .call.embedded .callbar .saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call.embedded .callbar .btn, .call.embedded .callbar .pf-cog { flex: none; }
 .call.embedded .callbar .pf-cog { margin-right: -4px; }
+
+/* Workshop open in the middle column: the board fills the height of the window. */
+.ws.embedded { height: calc(100vh - 150px); min-height: 480px; }
+.ws.embedded .callbar { flex-wrap: nowrap; gap: 8px; margin-bottom: 12px; }
+.ws.embedded .callbar .saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws.embedded .callbar .pf-cog { flex: none; margin-right: -4px; }

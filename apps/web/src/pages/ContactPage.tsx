@@ -10,6 +10,7 @@ import { startCreate } from '../create';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
 import { CallPage } from './Call';
+import { WorkshopPage } from './Workshop';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
@@ -54,8 +55,8 @@ const REVERSE: Record<string, string> = {
 };
 const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
 
-// factFind: their Fact Find is open in the middle column (address #/call/<id>).
-export function ContactPage({ id, loan, factFind }: { id: string; loan?: string; factFind?: boolean }) {
+// open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
+export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: 'call' | 'workshop' }) {
   const qc = useQueryClient();
   const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
   const menu = useMenu();
@@ -63,7 +64,7 @@ export function ContactPage({ id, loan, factFind }: { id: string; loan?: string;
   const cols = useCols();
   const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
-  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (factFind ? ' · Fact Find' : '') : null);
+  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open === 'call' ? ' · Fact Find' : open === 'workshop' ? ' · Workshop' : '') : null);
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
   const referred = useQuery({ queryKey: ['pipeline', { referrer: id }], queryFn: () => api<Rec[]>(`/api/pipeline?referrer=${id}`) });
@@ -265,9 +266,9 @@ export function ContactPage({ id, loan, factFind }: { id: string; loan?: string;
           {about}
         </aside>
 
-        {/* Middle: what's happened, newest first, or their Fact Find when it's open. */}
-        {factFind
-          ? <main className="pf-mid pf-ff"><CallPage id={id} embedded /></main>
+        {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
+        {open === 'call' ? <main className="pf-mid pf-ff"><CallPage id={id} embedded /></main>
+          : open === 'workshop' ? <main className="pf-mid pf-ff"><WorkshopPage id={id} embedded /></main>
           : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<WorkTools id={id} />} />}
 
@@ -285,7 +286,8 @@ const PAGES: Record<string, string> = { pipeline: 'Pipeline', contacts: 'Contact
 function backLabel(path: string | null, qc: ReturnType<typeof useQueryClient>): string {
   if (!path) return 'Contacts';
   const [page, pid] = path.split('/');
-  if (page === 'contact' && pid) { const p = qc.getQueryData<ContactDetail>(['contact', pid]); if (p) return `${p.first_name} ${p.last_name}`.trim(); }
+  // A person's page, with or without their Fact Find or Workshop open: their name.
+  if ((page === 'contact' || page === 'call' || page === 'workshop') && pid) { const p = qc.getQueryData<ContactDetail>(['contact', pid]); if (p) return `${p.first_name} ${p.last_name}`.trim(); }
   if (page === 'record' && pid) { const r = qc.getQueryData<{ name: string }>(['record', pid]); if (r) return r.name; }
   if (page === 'pipeline' && pid) { const g = qc.getQueryData<Group[]>(['groups'])?.find((x) => x.key === pid); if (g) return g.label; }
   return PAGES[page] ?? 'Back';
@@ -990,7 +992,7 @@ function WorkTools({ id }: { id: string }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
         Fact Find
       </button>
-      <button className="btn sm" type="button" {...opens('workshop/' + id, () => go('workshop/' + id))}>
+      <button className="btn sm" type="button" {...opens('workshop/' + id, () => swapTo('workshop/' + id))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>
         Workshop
       </button>
