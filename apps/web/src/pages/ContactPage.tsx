@@ -57,7 +57,12 @@ const REVERSE: Record<string, string> = {
 const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
 
 // open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
-export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: 'call' | 'workshop' }) {
+// A person's tools, opened in the middle column of their page (#/call/<id>, #/docs/<id>…).
+export type Tool = 'call' | 'docs' | 'workshop' | 'scenario';
+export const TOOLS = new Set<string>(['call', 'docs', 'workshop', 'scenario']);
+const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request', workshop: 'Workshop', scenario: 'Scenario' };
+
+export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
   const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
   const menu = useMenu();
@@ -65,7 +70,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const cols = useCols();
   const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
-  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open === 'call' ? ' · Fact Find' : open === 'workshop' ? ' · Workshop' : '') : null);
+  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + TOOL_NAMES[open] : '') : null);
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
   const referred = useQuery({ queryKey: ['pipeline', { referrer: id }], queryFn: () => api<Rec[]>(`/api/pipeline?referrer=${id}`) });
@@ -268,7 +273,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : <WorkshopPage id={id} embedded />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<WorkTools id={id} />} />}
 
@@ -287,7 +292,7 @@ function backLabel(path: string | null, qc: ReturnType<typeof useQueryClient>): 
   if (!path) return 'Contacts';
   const [page, pid] = path.split('/');
   // A person's page, with or without their Fact Find or Workshop open: their name.
-  if ((page === 'contact' || page === 'call' || page === 'workshop') && pid) { const p = qc.getQueryData<ContactDetail>(['contact', pid]); if (p) return `${p.first_name} ${p.last_name}`.trim(); }
+  if ((page === 'contact' || TOOLS.has(page)) && pid) { const p = qc.getQueryData<ContactDetail>(['contact', pid]); if (p) return `${p.first_name} ${p.last_name}`.trim(); }
   if (page === 'record' && pid) { const r = qc.getQueryData<{ name: string }>(['record', pid]); if (r) return r.name; }
   if (page === 'pipeline' && pid) { const g = qc.getQueryData<Group[]>(['groups'])?.find((x) => x.key === pid); if (g) return g.label; }
   return PAGES[page] ?? 'Back';
@@ -991,17 +996,25 @@ function FactFindSwitch({ id }: { id: string }) {
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id, open }: { id: string; open?: 'call' | 'workshop' }) {
+function WorkTools({ id, open }: { id: string; open?: Tool }) {
   // The open one shows pressed; clicking it again closes it.
-  const tool = (k: 'call' | 'workshop', label: string, icon: React.ReactNode) => (
-    <button className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
-      {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}{label}</button>
+  const tool = (k: Tool, icon: React.ReactNode) => (
+    <button key={k} className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
+      {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}{TOOL_NAMES[k]}</button>
   );
+  const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   return (
     <div className="pf-work">
       <span id="pf-work-slot" className="pf-work-slot" />
-      {tool('call', 'Fact Find', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>)}
-      {tool('workshop', 'Workshop', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>)}
+      {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
+      {tool('docs', svg(<><path d="M4 7h6l2 2h8v10H4z" /><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5" /></>))}
+      {tool('workshop', svg(<><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></>))}
+      {tool('scenario', svg(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>))}
     </div>
   );
+}
+
+// Doc Request and Scenario: buttons are in place, the tools come later.
+function ComingSoon({ what }: { what: string }) {
+  return <div className="pf-card pf-soon"><b>{what}</b><p className="pf-empty">Not built yet. This is where it will open.</p></div>;
 }

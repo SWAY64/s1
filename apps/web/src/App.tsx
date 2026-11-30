@@ -8,7 +8,7 @@ import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
 import { ImportPage } from './pages/Import';
 import { Reports } from './pages/Reports';
-import { ContactPage } from './pages/ContactPage';
+import { ContactPage, TOOLS, type Tool } from './pages/ContactPage';
 import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
 import { ContactSheet } from './components/ContactSheet';
@@ -73,9 +73,9 @@ export function App() {
   const [chat, setChat] = useState(false);
   const view = useRef<HTMLElement>(null);
   // Each page's scroll is kept and put back when you return (Pipeline keeps its own two panes).
-  useViewScroll(view, route.page === 'record' || route.page === 'call' || route.page === 'workshop' ? `${route.page}/${route.id}` : route.page);
+  useViewScroll(view, route.page === 'record' || TOOLS.has(route.page) ? `${route.page}/${route.id}` : route.page);
   const onClient = route.page === 'record';
-  const onPerson = route.page === 'contact' || route.page === 'call' || route.page === 'workshop';   // Fact Find and Workshop are a person's
+  const onPerson = route.page === 'contact' || TOOLS.has(route.page);   // Fact Find, Doc Request, Workshop and Scenario are a person's
   const [railOpen, toggleRail] = useRail();
 
   if (me.isLoading) return null;
@@ -130,7 +130,7 @@ export function App() {
       </aside>
       <div className="main">
         <main ref={view} className={'view' + (route.page === 'pipeline' ? ' soft' : route.page === 'contact' || route.page === 'record' || route.page === 'bin' ? ' tint' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : (route.page === 'contact' || route.page === 'call' || route.page === 'workshop') && route.id ? <ContactPage key={route.id} id={route.id} open={route.page === 'call' || route.page === 'workshop' ? route.page : undefined} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : (route.page === 'contact' || TOOLS.has(route.page)) && route.id ? <ContactPage key={route.id} id={route.id} open={TOOLS.has(route.page) ? route.page as Tool : undefined} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />
