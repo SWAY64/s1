@@ -178,20 +178,24 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
   const loadTheirs = () => { setStatus({ state: 'loading' }); api<{ board: Board | null; rev: number }>(url).then((r) => show(r.board, r.rev)).catch(() => setStatus({ state: 'error' })); };
   const x = (k: Card) => <button type="button" className="ws-x" aria-label="Remove" onClick={() => remove(k)}>×</button>;
 
+  // How saving is going: in the bar at the top (or at the end of the tools when on the contact page).
+  const saved = (
+    <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
+      {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you go' : <><i />{
+        status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
+    </span>
+  );
+
   return (
     <div className={'ws' + (embedded ? ' embedded' : '')}>
+      {!embedded && (
       <div className="callbar">
-        {embedded
-          ? <h2 className="call-h">Workshop</h2>
-          : <><button type="button" className="back" onClick={() => go('contact/' + id)}>← {name}</button><span className="callmeta">Workshop</span></>}
+        <button type="button" className="back" onClick={() => go('contact/' + id)}>← {name}</button>
+        <span className="callmeta">Workshop</span>
         <span className="spacer" />
-        <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
-          {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you go' : <><i />{
-            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
-        </span>
-        {embedded && <button type="button" className="pf-cog sm" aria-label="Close the Workshop" title="Close" onClick={() => swapTo('contact/' + id)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        {saved}
       </div>
+      )}
       {status.state === 'conflict' && (
         <div className="imp-problem conflict" role="alert">
           This board was changed on another device since you opened it.
@@ -212,6 +216,9 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
           <button type="button" aria-label="Back to 100%" onClick={() => zoom(() => 1)} className="num">{Math.round(board.z * 100)}%</button>
           <button type="button" aria-label="Zoom in" onClick={() => zoom((z) => z + 0.1)}>+</button>
         </div>
+        {embedded && <>{saved}
+          <button type="button" className="pf-cog sm" aria-label="Close the Workshop" title="Close" onClick={() => swapTo('contact/' + id)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></>}
       </div>
       <div ref={canvas} className="ws-canvas" tabIndex={0} aria-label="Workshop board. Drag empty space to move around."
         style={{ backgroundPosition: `${board.x}px ${board.y}px`, backgroundSize: `${20 * board.z}px ${20 * board.z}px` }}

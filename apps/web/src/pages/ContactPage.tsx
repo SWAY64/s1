@@ -267,8 +267,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open === 'call' ? <main className="pf-mid pf-ff"><CallPage id={id} embedded /></main>
-          : open === 'workshop' ? <main className="pf-mid pf-ff"><WorkshopPage id={id} embedded /></main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <CallPage id={id} embedded /> : <WorkshopPage id={id} embedded />}</main>
           : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<WorkTools id={id} />} />}
 
@@ -985,17 +984,16 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id }: { id: string }) {
+function WorkTools({ id, open }: { id: string; open?: 'call' | 'workshop' }) {
+  // The open one shows pressed; clicking it again closes it.
+  const tool = (k: 'call' | 'workshop', label: string, icon: React.ReactNode) => (
+    <button className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
+      {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}{label}</button>
+  );
   return (
     <div className="pf-work">
-      <button className="btn sm" type="button" {...opens('call/' + id, () => swapTo('call/' + id))}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
-        Fact Find
-      </button>
-      <button className="btn sm" type="button" {...opens('workshop/' + id, () => swapTo('workshop/' + id))}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>
-        Workshop
-      </button>
+      {tool('call', 'Fact Find', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>)}
+      {tool('workshop', 'Workshop', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>)}
     </div>
   );
 }

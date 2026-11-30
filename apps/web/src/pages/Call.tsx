@@ -198,23 +198,27 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   };
   const loadTheirs = () => { setStatus({ state: 'loading' }); api<Notes>(url).then(show).catch(() => setStatus({ state: 'error' })); };
 
+  // How saving is going: shown in the bar above the notes (or inside them when on the contact page).
+  const saved = (
+    <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
+      {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you type' : <><i />{
+        status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
+    </span>
+  );
+
   return (
     <div className={'call' + (embedded ? ' embedded' : '')}>
+      {!embedded && (
       <div className="callbar">
-        {embedded
-          ? <h2 className="call-h">Fact Find</h2>
-          : <><button type="button" className="back" onClick={() => go('contact/' + cid)}>← {name}</button><span className="callmeta">Fact Find</span></>}
+        <button type="button" className="back" onClick={() => go('contact/' + cid)}>← {name}</button>
+        <span className="callmeta">Fact Find</span>
         <span className="spacer" />
-        <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
-          {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you type' : <><i />{
-            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
-        </span>
+        {saved}
         <button type="button" className="btn sm" onClick={() => void copy()}>
           <I d="M9 9h10v11H9zM5 15V4h10" />Copy for EFFI
         </button>
-        {embedded && <button type="button" className="pf-cog sm" aria-label="Close the Fact Find" title="Close" onClick={() => swapTo('contact/' + cid)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       </div>
+      )}
 
       {status.state === 'conflict' && (
         <div className="imp-problem conflict" role="alert">
@@ -226,6 +230,14 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
 
       <div className="doc-wrap">
         <article className="doc">
+          {embedded && (
+            <div className="doc-bar">
+              {saved}
+              <button type="button" className="btn sm" onClick={() => void copy()}><I d="M9 9h10v11H9zM5 15V4h10" />Copy for EFFI</button>
+              <button type="button" className="pf-cog sm" aria-label="Close the Fact Find" title="Close" onClick={() => swapTo('contact/' + cid)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            </div>
+          )}
           <div className="doc-title">
             <b>{name}</b>{r && <> –
             <Editable className="pillish" label="Purpose" placeholder="Purpose" value={r.purpose} onSave={(v) => patchRec({ purpose: v }, { purpose: v || null })} /> –
