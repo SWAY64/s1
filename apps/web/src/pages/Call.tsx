@@ -37,7 +37,7 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // id: the person. The Fact Find is theirs, carried across every loan; the lead
 // details at the top (purpose, bucket, referrer) are from their latest opportunity.
 // The formatting bar (bold, lists, highlight…) is hidden for now; the keyboard
-// shortcuts (⌘B, ⌘I, ⌘U, ⌘⇧H, Tab) still work. Set to true to bring it back.
+// shortcuts (⌘B, ⌘I, ⌘U, ⌘⇧H, Tab, ⌘⇧8 bullets, ⌘⇧7 numbers) still work. Set to true to bring it back.
 const SHOW_TOOLBAR = false;
 
 // embedded: shown in the middle column of their contact page, with a close button instead of Back.
@@ -139,16 +139,18 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
     changed(); sync();
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
+    const mod = e.metaKey || e.ctrlKey;
     if (e.key === 'Tab') { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent'); }
     else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); cmd('hilite'); }
-    else if (e.key === ' ') {
-      // "- " or "1. " at the start of a plain line starts a list.
-      const sel = getSelection(), n = sel?.anchorNode;
-      const before = n && n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').slice(0, sel!.anchorOffset) : '';
-      if ((before === '-' || before === '*' || before === '1.') && !n!.parentElement?.closest('li')) {
-        e.preventDefault();
-        n!.textContent = (n!.textContent ?? '').slice(sel!.anchorOffset);
-        cmd(before === '1.' ? 'insertOrderedList' : 'insertUnorderedList');
+    // Lists only when asked for (typing "- " or "1. " stays as typed): ⌘⇧8 bullets,
+    // ⌘⇧7 numbers, pressed again to turn off. Backspace at the start of a list line makes it a normal line.
+    else if (mod && e.shiftKey && (e.code === 'Digit8' || e.code === 'Digit7')) { e.preventDefault(); cmd(e.code === 'Digit8' ? 'insertUnorderedList' : 'insertOrderedList'); }
+    else if (e.key === 'Backspace' && !mod) {
+      const sel = getSelection();
+      const li = sel?.isCollapsed ? (sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? sel.anchorNode as Element : sel.anchorNode?.parentElement)?.closest('li') : null;
+      if (li && sel) {
+        const r = document.createRange(); r.selectNodeContents(li); r.setEnd(sel.anchorNode!, sel.anchorOffset);
+        if (!r.toString().length) { e.preventDefault(); cmd(li.parentElement?.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); }
       }
     }
   };
