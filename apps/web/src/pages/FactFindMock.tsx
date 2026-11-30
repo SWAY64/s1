@@ -18,7 +18,7 @@ type Q =
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; after?: Q[] };
+type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -38,6 +38,13 @@ const EMPLOYMENT: Q[] = [
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   { t: 'note', k: 'note', label: 'Payslip, deductions, ITR / NOA' },
+  // Anything beyond their job, for this applicant: added one at a time.
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Rental', 'Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
+        { t: 'money', k: 'amt', label: 'Amount' },
+        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
+        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
+      ] },
 ];
 
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
@@ -104,17 +111,8 @@ const SECTIONS: Section[] = [
     k: 'emp', title: 'Income', each: true,
     summary: (g, names) => join(
       names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
-      Number(g('src#') || '0') > 0 && `+ ${g('src#')} other`),
+      (() => { const n = names.reduce((a, _, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
-    // Anything beyond their jobs: added one at a time.
-    after: [
-      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Rental', 'Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
-        { t: 'money', k: 'amt', label: 'Amount' },
-        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
-        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
-      ] },
-    ],
   },
   {
     k: 'snap', title: 'Snapshot',
@@ -298,7 +296,6 @@ export function FactFindMock({ id }: { id: string }) {
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
-      if (s.after) walk(s.after, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       else walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
@@ -330,8 +327,7 @@ export function FactFindMock({ id }: { id: string }) {
                 {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
                   onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
                 : s.each
-                  ? <>{names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)}
-                      {s.after?.map((q) => field(q, s.k, g))}</>
+                  ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)
                   : s.qs.map((q) => field(q, s.k, g))}
               </div>
             )}
