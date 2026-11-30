@@ -5,7 +5,7 @@ import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
 import { cleanHtml, template, toPlainText } from '../notes';
 import { openContact } from '../sheet';
-import { go, opens, useTitle } from '../router';
+import { go, opens, swapTo, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Fact Find (was Initial Call): Sam's call template as one document. The top part (who they
@@ -36,7 +36,8 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 
 // id: the person. The Fact Find is theirs, carried across every loan; the lead
 // details at the top (purpose, bucket, referrer) are from their latest opportunity.
-export function CallPage({ id }: { id: string }) {
+// embedded: shown in the middle column of their contact page, with a close button instead of Back.
+export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   const qc = useQueryClient();
   const cid = id;
   const contact = useQuery({ queryKey: ['contact', cid], queryFn: () => api<ContactDetail>(`/api/contacts/${cid}`), retry: false });
@@ -45,7 +46,7 @@ export function CallPage({ id }: { id: string }) {
   const rec = useQuery({ queryKey: ['record', latest?.id], queryFn: () => api<RecDetail>(`/api/pipeline/${latest!.id}`), enabled: !!latest, retry: false });
   const recId = latest?.id, rid = rec.data?.referrer_contact_id;
   const name = contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : '';
-  useTitle(name && `${name} · Fact Find`);
+  useTitle(!embedded && name ? `${name} · Fact Find` : null);
   // An old address (#/call/<opportunity>) goes to that person's Fact Find.
   useEffect(() => {
     if (!contact.isError) return;
@@ -194,18 +195,21 @@ export function CallPage({ id }: { id: string }) {
   const loadTheirs = () => { setStatus({ state: 'loading' }); api<Notes>(url).then(show).catch(() => setStatus({ state: 'error' })); };
 
   return (
-    <div className="call">
+    <div className={'call' + (embedded ? ' embedded' : '')}>
       <div className="callbar">
-        <button type="button" className="back" onClick={() => go('contact/' + cid)}>← {name}</button>
-        <span className="callmeta">Fact Find</span>
+        {embedded
+          ? <h2 className="call-h">Fact Find</h2>
+          : <><button type="button" className="back" onClick={() => go('contact/' + cid)}>← {name}</button><span className="callmeta">Fact Find</span></>}
         <span className="spacer" />
         <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
           {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you type' : <><i />{
-            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''} · on all your devices`}</>}
+            status.state === 'saving' ? 'Saving…' : status.state === 'error' ? 'Not saved yet. Trying again…' : status.state === 'conflict' ? 'Not saved' : `Saved${status.at ? ' ' + clock(status.at) : ''}${embedded ? '' : ' · on all your devices'}`}</>}
         </span>
         <button type="button" className="btn sm" onClick={() => void copy()}>
           <I d="M9 9h10v11H9zM5 15V4h10" />Copy for EFFI
         </button>
+        {embedded && <button type="button" className="pf-cog sm" aria-label="Close the Fact Find" title="Close" onClick={() => swapTo('contact/' + cid)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       </div>
 
       {status.state === 'conflict' && (

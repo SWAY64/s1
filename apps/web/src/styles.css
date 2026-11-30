@@ -1171,3 +1171,16 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-box.shut .pf-fold::after { bottom: -16px; border-radius: 13px; }
 .pf-box .pf-tools { position: relative; z-index: 1; }
 .pf-box .pf-grip { z-index: 2; }
+
+/* Fact Find open in the middle column of a contact: one column, sections list under the notes. */
+.call.embedded { max-width: none; }
+.call.embedded .callbar { margin-bottom: 12px; }
+.call-h { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.call.embedded .doc-wrap { grid-template-columns: minmax(0, 1fr); }
+.call.embedded .doc { padding: 20px 22px 24px; }
+.call.embedded .outline { position: static; }
+.call.embedded .outline .label, .call.embedded .outline ul { display: none; }
+.call.embedded .callbar { flex-wrap: nowrap; gap: 8px; }
+.call.embedded .callbar .saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call.embedded .callbar .btn, .call.embedded .callbar .pf-cog { flex: none; }
+.call.embedded .callbar .pf-cog { margin-right: -4px; }

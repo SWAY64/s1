@@ -26,12 +26,17 @@ export function opens(path: string, normal: () => void) {
 // Where you came from inside S1, so a Back button can say where it goes.
 // Going back pops the trail; going somewhere new adds to it.
 const trail: string[] = [read()];
+let swapping = false;
 addEventListener('hashchange', () => {
   const now = read();
+  if (swapping) { swapping = false; trail[trail.length - 1] = now; return; }
   if (trail.length > 1 && trail[trail.length - 2] === now) trail.pop();
   else if (trail[trail.length - 1] !== now) trail.push(now);
   if (trail.length > 50) trail.shift();
 });
+// Change the view in place (open or close a person's Fact Find): same place in
+// history and in the trail, so Back still goes where you came from.
+export const swapTo = (path: string) => { swapping = true; history.replaceState(null, '', '#/' + path); dispatchEvent(new HashChangeEvent('hashchange')); };
 export const cameFrom = () => (trail.length > 1 ? trail[trail.length - 2] : null);
 export const goBack = (fallback: string) => { if (cameFrom()) history.back(); else go(fallback); };
 

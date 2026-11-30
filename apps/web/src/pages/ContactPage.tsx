@@ -5,10 +5,11 @@ import { api, ApiError, type Method, type Activity, type Contact, type ContactDe
 import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
-import { cameFrom, go, goBack, opens, useTitle } from '../router';
+import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
+import { CallPage } from './Call';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
@@ -53,7 +54,8 @@ const REVERSE: Record<string, string> = {
 };
 const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
 
-export function ContactPage({ id, loan }: { id: string; loan?: string }) {
+// factFind: their Fact Find is open in the middle column (address #/call/<id>).
+export function ContactPage({ id, loan, factFind }: { id: string; loan?: string; factFind?: boolean }) {
   const qc = useQueryClient();
   const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
   const menu = useMenu();
@@ -61,7 +63,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const cols = useCols();
   const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
-  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : null);
+  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (factFind ? ' · Fact Find' : '') : null);
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
   const referred = useQuery({ queryKey: ['pipeline', { referrer: id }], queryFn: () => api<Rec[]>(`/api/pipeline?referrer=${id}`) });
@@ -263,9 +265,11 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
           {about}
         </aside>
 
-        {/* Middle: what's happened, newest first. */}
-        <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-          top={<WorkTools id={id} />} />
+        {/* Middle: what's happened, newest first, or their Fact Find when it's open. */}
+        {factFind
+          ? <main className="pf-mid pf-ff"><CallPage id={id} embedded /></main>
+          : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+              top={<WorkTools id={id} />} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -982,7 +986,7 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
 function WorkTools({ id }: { id: string }) {
   return (
     <div className="pf-work">
-      <button className="btn sm" type="button" {...opens('call/' + id, () => go('call/' + id))}>
+      <button className="btn sm" type="button" {...opens('call/' + id, () => swapTo('call/' + id))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
         Fact Find
       </button>
