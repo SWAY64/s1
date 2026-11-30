@@ -14,11 +14,11 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
-  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean }
+  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
+type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; after?: Q[] };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -101,20 +101,19 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    k: 'emp', title: 'Employment', each: true,
-    summary: (g, names) => names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
+    k: 'emp', title: 'Income', each: true,
+    summary: (g, names) => join(
+      names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
+      Number(g('src#') || '0') > 0 && `+ ${g('src#')} other`),
     qs: EMPLOYMENT,
-  },
-  {
-    k: 'other', title: 'Other Income', optional: true,
-    summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
-    qs: [
-      { t: 'multi', k: 'kinds', label: 'Any?', options: ['Rental', 'Government', 'Child support', 'Shares', 'None'] },
-      { t: 'money', k: 'rent', label: 'Rental', suffix: 'p.w.', when: (g) => has(g('kinds'), 'Rental') },
-      { t: 'money', k: 'govt', label: 'Government', suffix: 'p.f.', when: (g) => has(g('kinds'), 'Government') },
-      { t: 'money', k: 'csr', label: 'Child support', suffix: 'p.m.', when: (g) => has(g('kinds'), 'Child support') },
-      { t: 'money', k: 'div', label: 'Dividends', suffix: 'p.a.', when: (g) => has(g('kinds'), 'Shares') },
-      { t: 'note', k: 'note', label: 'Tax benefits, significant assets, vehicles, managed funds, extra super' },
+    // Anything beyond their jobs: added one at a time.
+    after: [
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Rental', 'Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
+        { t: 'money', k: 'amt', label: 'Amount' },
+        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
+        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
+      ] },
     ],
   },
   {
@@ -229,7 +228,7 @@ export function FactFindMock({ id }: { id: string }) {
         <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
-      const n = Number(v[`${key}#`] || '1');
+      const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
       return (
         <div key={key} className="ffm-rows">
           {Array.from({ length: n }, (_, i) => {
@@ -240,7 +239,7 @@ export function FactFindMock({ id }: { id: string }) {
                 {q.named
                   ? <input className="ffm-rt ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
                   : <span className="ffm-rt">{q.title(g, i)}</span>}
-                {n > 1 && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
+                {(n > 1 || q.zero) && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
                 {q.qs.map((qq) => field(qq, sub, sg))}
               </div>
@@ -275,7 +274,7 @@ export function FactFindMock({ id }: { id: string }) {
         if (q.when && !q.when(g)) continue;
         const key = `${scope}.${q.k}`;
         if (q.t === 'rows') {
-          const n = Number(v[`${key}#`] || 1);
+          const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
           for (let i = 0; i < n; i++) { out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`; walk(q.qs, sub, (k) => v[`${sub}.${k}`] ?? '', pad + '  '); }
           continue;
         }
@@ -292,6 +291,7 @@ export function FactFindMock({ id }: { id: string }) {
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
+      if (s.after) walk(s.after, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       else walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
@@ -323,7 +323,8 @@ export function FactFindMock({ id }: { id: string }) {
                 {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
                   onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
                 : s.each
-                  ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)
+                  ? <>{names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)}
+                      {s.after?.map((q) => field(q, s.k, g))}</>
                   : s.qs.map((q) => field(q, s.k, g))}
               </div>
             )}
