@@ -65,7 +65,7 @@ export function Backup() {
       <section className="panel">
         <div className="panel-h"><span className="label">Download a copy</span></div>
         <div className="bk">
-          <p>Everything in S1 as one file: contacts, the pipeline, Initial Call notes and Workshop boards. Keep it as your own backup{opts.data?.preview ? '' : ', or load it into the preview copy on your Mac to make it match'}.</p>
+          <p>Everything in S1 as one file: contacts, the pipeline, Fact Find notes and Workshop boards. Keep it as your own backup{opts.data?.preview ? '' : ', or load it into the preview copy on your Mac to make it match'}.</p>
           <div className="imp-row" style={{ padding: 0 }}>
             <button type="button" className="btn primary" onClick={() => void download()}>Download a copy</button>
             {note && <span className="imp-hint">{note}</span>}

@@ -11,8 +11,8 @@ import { PersonPicker } from './PersonPicker';
 import type { Sel } from '../wheel';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
-// stage and status, the working buttons (Initial Call, Workshop, call attempts),
-// the next step and the loan's details. Edits save as you go.
+// stage and status, who's applying and the loan's details. Fact Find and
+// Workshop sit on the contact's page; calls are logged against the contact. Edits save as you go.
 // If the person has more than one loan, the tabs across the top switch between them.
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const short = (v: string | null) => { const n = Number(v); return !v ? '' : n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n}`; };
@@ -66,13 +66,6 @@ export function LoanCard({ id, loans, onPick, groups, compact }: { id: string; l
     refresh(['record', id], ['activity', id], ['groups'], ['pipeline']);
     if (ok && offerUndo) toast(to.grp !== from.grp ? `Moved to ${stage(to.grp)} · ${to.status}` : `Moved to ${to.status}`, () => void changeStatus(from, to, false));
   };
-  const logCall = async () => {
-    let n = 0;
-    const ok = await run(async () => { n = (await api<{ attempts: number }>(`/api/pipeline/${id}/call-attempt`, { method: 'POST' })).attempts; });
-    refresh(['record', id], ['activity', id], ['groups'], ['pipeline']);
-    if (ok) toast(`Call attempt ${n} logged`);
-  };
-
   // Referral fee: the saved amount if there is one, otherwise worked out from the referrer's terms.
   const terms = referrer.data?.referral_terms;
   const est = r.value && terms?.fee_type === 'pct' && terms.rate_pct ? Number(r.value) * Number(terms.rate_pct) / 100
@@ -96,7 +89,7 @@ export function LoanCard({ id, loans, onPick, groups, compact }: { id: string; l
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsk(false); }}>
           <div className="pf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lcd-h">
             <h2 id="lcd-h">Delete this opportunity?</h2>
-            <p><b>{stage(r.grp)} · {r.status}</b>{r.value ? ` · ${money(r.value)}` : ''} for {r.name}. Its notes, stage history and Initial Call notes go with it.</p>
+            <p><b>{stage(r.grp)} · {r.status}</b>{r.value ? ` · ${money(r.value)}` : ''} for {r.name}. Its notes, stage history and Fact Find notes go with it.</p>
             <p>It moves to Recently deleted, where you can restore it for 30 days. After that it’s removed for good.</p>
             <footer><button type="button" className="btn" autoFocus onClick={() => setAsk(false)}>Cancel</button><button type="button" className="btn dangerbtn" onClick={() => void remove()}>Delete</button></footer>
           </div>
@@ -118,23 +111,6 @@ export function LoanCard({ id, loans, onPick, groups, compact }: { id: string; l
       </div>
 
       <Applicants r={r} onChange={() => refresh(['record', id], ['pipeline'], ['groups'])} />
-
-      <div className="lc-btns">
-        <button className="btn sm" type="button" onClick={() => go('call/' + id)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
-          Initial Call{r.has_call_notes && <i className="hasdot" title="Notes saved" />}
-        </button>
-        <button className="btn sm" type="button" onClick={() => go('workshop/' + id)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>
-          Workshop
-        </button>
-        <button className="btn sm" type="button" onClick={() => void logCall()}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg>
-          Log call attempt{r.call_attempts ? <span className="num lc-n">{r.call_attempts}</span> : null}
-        </button>
-      </div>
-
-      <div className="lc-next"><span className="lc-lab">Next step</span><Editable label="Next step" placeholder="Add the next step" value={r.next_step} onSave={(v) => patchRec({ nextStep: v }, { next_step: v || null })} /></div>
 
       <dl className="lc-kv">
         <div><dt>Received</dt><dd className="num">{day(r.received_on)} · {r.days}d ago</dd></div>

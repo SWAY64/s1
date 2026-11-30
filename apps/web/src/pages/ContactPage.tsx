@@ -94,6 +94,8 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const settledGrps = new Set(['Settled', 'Client', 'Discharged']);
   const refSettled = (referred.data ?? []).filter((r) => settledGrps.has(r.grp));
   const refVolume = refSettled.reduce((a, r) => a + (r.value ? Number(r.value) : 0), 0);
+  // Fact Find and Workshop: for now they open on their latest opportunity (theirs first, then one they're co-applying on).
+  const work = [...(own.data ?? [])].sort((x, y) => Number(y.contact_id === id) - Number(x.contact_id === id) || +new Date(y.received_on) - +new Date(x.received_on))[0];
   const recs = (own.data ?? []).map((r) => ({ id: r.id, where: `${stage(r.grp)} · ${r.status}` }));
 
   // Everything that's happened: on their own loans, and on loans they've referred.
@@ -117,7 +119,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                   <div key={r.id} data-opp={r.id} className={'pf-opp' + (isOpen ? ' open' : '')}>
                     <button type="button" className="pf-loan" aria-expanded={isOpen} onClick={() => toggle(r.id)}>
                       {isOpen ? (
-                        <span className="pf-loan-top"><span className="pf-opp-h">{stage(r.grp)} opportunity</span><span className="muted">Received {day(r.received_on)}</span><Chev /></span>
+                        <span className="pf-loan-top"><span className="pf-opp-h">{r.grp === 'Lead' ? 'Lead' : 'Deal'}</span><span className="muted">Received {day(r.received_on)}</span><Chev /></span>
                       ) : (<>
                         <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b><Chev /></span>
                         <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
@@ -250,7 +252,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
 
         {/* Middle: what's happened, newest first. */}
         <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-          />
+          top={<WorkTools rec={work} />} />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -262,7 +264,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
 }
 
 // "Pipeline", "Leads", "Mark Ellison"… for the page you came from (Contacts if you opened this directly).
-const PAGES: Record<string, string> = { pipeline: 'Pipeline', contacts: 'Contacts', reports: 'Reports', import: 'Import', call: 'Initial Call', workshop: 'Workshop' };
+const PAGES: Record<string, string> = { pipeline: 'Pipeline', contacts: 'Contacts', reports: 'Reports', import: 'Import', call: 'Fact Find', workshop: 'Workshop' };
 function backLabel(path: string | null, qc: ReturnType<typeof useQueryClient>): string {
   if (!path) return 'Contacts';
   const [page, pid] = path.split('/');
@@ -683,7 +685,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
         <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : {
           note: 'No notes yet.',
           email: `Emails aren’t connected to S1 yet. Once they are, emails with ${first} will show here.`,
-          call: 'No calls logged yet. Log call attempt on one of their opportunities adds them here.',
+          call: `No calls logged yet. Calls with ${first} will show here.`,
           task: `Tasks are coming. Follow-ups you set for ${first} will show here.`,
           meeting: `Meetings will show here once S1 is connected to your calendar.`,
           status: 'No stage moves yet.',
@@ -876,5 +878,23 @@ function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: 
         {isCompany && !people.length && <p className="pf-empty">Nobody at {company} yet.</p>}
       </>)}
     </Box>
+  );
+}
+
+// Top right of the middle column: the Fact Find and the Workshop board.
+function WorkTools({ rec }: { rec?: Rec }) {
+  const off = !rec;
+  const tip = off ? 'Add an opportunity first' : undefined;
+  return (
+    <div className="pf-work">
+      <button className="btn sm" type="button" disabled={off} title={tip} {...(rec ? opens('call/' + rec.id, () => go('call/' + rec.id)) : {})}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>
+        Fact Find
+      </button>
+      <button className="btn sm" type="button" disabled={off} title={tip} {...(rec ? opens('workshop/' + rec.id, () => go('workshop/' + rec.id)) : {})}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>
+        Workshop
+      </button>
+    </div>
   );
 }

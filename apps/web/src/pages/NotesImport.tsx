@@ -206,7 +206,7 @@ export function NotesImport() {
 
       <div className="imp-foot">
         <button type="button" className="btn primary" disabled={!!busy || going === 0} onClick={() => void run()}>{busy || `Import ${plural(going, 'set')} of notes`}</button>
-        <span className="imp-hint">Each document becomes that client’s Initial Call notes, encrypted like the rest. A client who already has notes is never overwritten.</span>
+        <span className="imp-hint">Each document becomes that client’s Fact Find notes, encrypted like the rest. A client who already has notes is never overwritten.</span>
       </div>
     </div>
   );

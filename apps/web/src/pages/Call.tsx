@@ -8,7 +8,7 @@ import { openContact } from '../sheet';
 import { go, opens, useTitle } from '../router';
 import { toast } from '../toast';
 
-// Initial Call: Sam's call template as one document. The top part (who they
+// Fact Find (was Initial Call): Sam's call template as one document. The top part (who they
 // are, who referred them, co-applicants) is wired to Contacts and the
 // Pipeline. Everything below is the notes: rich text, saved as you type,
 // encrypted before it reaches the database.
@@ -38,7 +38,7 @@ export function CallPage({ id }: { id: string }) {
   const qc = useQueryClient();
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const cid = rec.data?.contact_id, rid = rec.data?.referrer_contact_id;
-  useTitle(rec.data && `${rec.data.name} · Initial call`);
+  useTitle(rec.data && `${rec.data.name} · Fact Find`);
   const contact = useQuery({ queryKey: ['contact', cid], queryFn: () => api<ContactDetail>(`/api/contacts/${cid}`), enabled: !!cid });
   const referrer = useQuery({ queryKey: ['contact', rid], queryFn: () => api<ContactDetail>(`/api/contacts/${rid}`), enabled: !!rid });
   const rels = useQuery({ queryKey: ['rels', cid], queryFn: () => api<Relationship[]>(`/api/contacts/${cid}/relationships`), enabled: !!cid });
@@ -186,7 +186,7 @@ export function CallPage({ id }: { id: string }) {
     <div className="call">
       <div className="callbar">
         <button type="button" className="back" onClick={() => go('record/' + id)}>← {r.name}</button>
-        <span className="callmeta">Initial Call</span>
+        <span className="callmeta">Fact Find</span>
         <span className="spacer" />
         <span className={'saved ' + (status.state === 'error' || status.state === 'conflict' ? 'error' : status.state)} role="status" aria-live="polite">
           {status.state === 'loading' ? 'Opening…' : status.state === 'idle' ? 'Saves as you type' : <><i />{
@@ -250,7 +250,7 @@ export function CallPage({ id }: { id: string }) {
           <div className="rtbar" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
             {TOOLS.map((t, i) => t ? <button key={t[0]} type="button" aria-label={t[1]} title={t[1]} aria-pressed={!!active[t[0]]} onClick={() => cmd(t[0])}>{t[2]}</button> : <span key={i} className="sep" />)}
           </div>
-          <div ref={editor} className="rt" contentEditable={status.state !== 'loading'} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Initial Call notes" spellCheck
+          <div ref={editor} className="rt" contentEditable={status.state !== 'loading'} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Fact Find notes" spellCheck
             onInput={() => { changed(); readOutline(); }} onKeyDown={onKeyDown} onKeyUp={sync} onMouseUp={sync} onPaste={onPaste} />
         </article>
 
