@@ -1280,3 +1280,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big { grid-template-columns: minmax(0, 1fr); }
 .ffm-note.big .ffm-l { padding-top: 0; }
 .ffm-note.big textarea { min-height: 88px; }
+.ffm-code { font-size: 14px; font-weight: 600; color: var(--ink); }
