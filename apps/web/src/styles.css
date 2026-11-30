@@ -1350,3 +1350,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* A property's note, once added: the box with a small × beside it. */
 .ffm-note.tucked { grid-template-columns: 128px minmax(0, 1fr) auto; }
 .ffm-notex { width: 26px; height: 26px; align-self: start; margin-top: 3px; }
+/* A property's income rows sit inside the property: white, so they stand apart from it. */
+.ffm-row .ffm-row { background: var(--raised); }

@@ -132,9 +132,15 @@ const SECTIONS: Section[] = [
         { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
         { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
         { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
-        { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => /\b(inv|investment|rental|commercial)\b/i.test(g('use')) },   // rent asked when the type sounds like it earns rent
         // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
         { t: 'title', k: 'title', label: 'Title ownership' },
+        // What the property earns (rent, short stay…), added when it applies.
+        { t: 'rows', k: 'inc', label: 'Income', add: 'Add income', zero: true, title: (g, i) => g(`inc.${i}.kind`) || `Income ${i + 1}`, qs: [
+          { t: 'chips', k: 'kind', label: 'Type', options: ['Rent', 'Short stay', 'Other'] },
+          { t: 'money', k: 'amt', label: 'Amount' },
+          { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
+          { t: 'note', k: 'note', label: 'Notes', tucked: true },
+        ] },
         { t: 'note', k: 'note', label: 'Notes', tucked: true },
       ] },
     ],
