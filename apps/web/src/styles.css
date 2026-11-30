@@ -1367,3 +1367,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-pinc .ffm-add { margin-top: 2px !important; }
 .ffm-pinc-ctl .ffm-kind, .ffm-pinc-ctl .ffm-notex { flex: none; }
 .ffm-pinc-ctl .ffm-kind { width: 102px; padding: 0 4px; }
+
+/* Property income line, tidied: a fixed-width amount box ($, amount, how often), the type, and a × at the far right. */
+.ffm-pinc-ctl { flex-wrap: nowrap; gap: 8px; position: relative; padding-right: 30px; }
+.ffm-pinc-ctl .ffm-in { flex: none; width: 150px; min-width: 0; max-width: none; gap: 4px; }
+.ffm-pinc-ctl .ffm-amt { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-pinc-ctl .ffm-per { padding: 0 2px; }
+.ffm-pinc-ctl .ffm-kind { width: 104px; flex: none; }
+.ffm-pinc-ctl .ffm-notex { position: absolute; right: 0; top: 3px; margin: 0; }

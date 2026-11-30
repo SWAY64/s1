@@ -24,6 +24,13 @@ type Section = { k: string; title: string; summary: (g: Get, names: string[]) =>
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
+// Amounts get thousands commas as they're typed: 5000 → 5,000 (cents kept if typed).
+const commas = (v: string) => {
+  const t = v.replace(/[^\d.]/g, '');
+  if (!t) return '';
+  const [whole, ...rest] = t.split('.');
+  return Number(whole || 0).toLocaleString('en-AU') + (rest.length ? '.' + rest.join('').slice(0, 2) : '');
+};
 const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).toLocaleString('en-AU') : '');
 // Titles in Title Case ("Net Cash Position"), leaving short joining words and shorthand (DL, CA, NOA) as they are.
 const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
@@ -284,7 +291,7 @@ export function FactFindMock({ id }: { id: string }) {
                 <span className="ffm-pinc-ctl">
                   <span className="ffm-in w-s">
                     <i>$</i>
-                    <span className="ffm-grow" data-v={gv('amt')}><input size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, e.target.value)} /></span>
+                    <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
                     <select className="ffm-per" aria-label="How often" value={gv('per') || 'p.w.'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>
                   <select className="ffm-kind" aria-label="What it is" value={gv('kind') || 'Rent'} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>
@@ -363,7 +370,7 @@ export function FactFindMock({ id }: { id: string }) {
         <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
-          <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} /></span>
+          <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.t === 'text' && effect(f, val, scope)}
