@@ -1273,6 +1273,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-work { flex-wrap: wrap; }
 .pf-work { gap: 6px; }
 .pf-work .btn.sm { padding: 0 10px; gap: 6px; }
-/* Narrow middle column (laptop): the four tool buttons drop their icons so they fit on one line. */
+/* Narrow middle column: the tool buttons drop their icons so they fit on one line. */
 .pf-mid { container-type: inline-size; }
-@container (max-width: 450px) { .pf-work .btn.sm svg { display: none; } }
+@container (max-width: 540px) { .pf-work .btn.sm svg { display: none; } }

@@ -58,9 +58,9 @@ const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.la
 
 // open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
 // A person's tools, opened in the middle column of their page (#/call/<id>, #/docs/<id>…).
-export type Tool = 'call' | 'docs' | 'workshop' | 'scenario';
-export const TOOLS = new Set<string>(['call', 'docs', 'workshop', 'scenario']);
-const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request', workshop: 'Workshop', scenario: 'Scenario' };
+export type Tool = 'call' | 'docs' | 'workshop' | 'quickli' | 'scenario';
+export const TOOLS = new Set<string>(['call', 'docs', 'workshop', 'quickli', 'scenario']);
+const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request', workshop: 'Workshop', quickli: 'Quickli', scenario: 'Scenario' };
 
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
@@ -1009,12 +1009,13 @@ function WorkTools({ id, open }: { id: string; open?: Tool }) {
       {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
       {tool('docs', svg(<><path d="M4 7h6l2 2h8v10H4z" /><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5" /></>))}
       {tool('workshop', svg(<><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></>))}
+      {tool('quickli', svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>))}
       {tool('scenario', svg(<><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></>))}
     </div>
   );
 }
 
-// Doc Request and Scenario (the initial assessment email, built up as you go): buttons are in place, the tools come later.
+// Doc Request, Quickli and Scenario (the initial assessment email, built up as you go): buttons are in place, the tools come later.
 function ComingSoon({ what }: { what: string }) {
   return <div className="pf-card pf-soon"><b>{what}</b><p className="pf-empty">Not built yet. This is where it will open.</p></div>;
 }
