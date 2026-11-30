@@ -8,7 +8,6 @@ export type AddKind = 'lead' | 'contact' | 'company' | 'note';
 const I = ({ children }: { children: React.ReactNode }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
 const ADD: { kind: AddKind | 'task'; label: string; icon: React.ReactNode }[] = [
   { kind: 'lead', label: 'Lead', icon: <I><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></I> },
-  { kind: 'note', label: 'Call / Note', icon: <I><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></I> },
   { kind: 'contact', label: 'Contact', icon: <I><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></I> },
   { kind: 'company', label: 'Company', icon: <I><path d="M4 20V6l8-3v17M12 9l8 2v9M3 20h18M8 9v.01M8 13v.01M8 17v.01M16 14v.01M16 17v.01" /></I> },
   { kind: 'task', label: 'Task', icon: <I><path d="m5 12 4.5 4.5L19 7" /></I> },
