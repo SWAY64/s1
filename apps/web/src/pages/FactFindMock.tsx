@@ -23,6 +23,9 @@ type Section = { k: string; title: string; summary: (g: Get, names: string[]) =>
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
 const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).toLocaleString('en-AU') : '');
+// Titles in Title Case ("Net Cash Position"), leaving short joining words and shorthand (DL, CA, NOA) as they are.
+const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
+const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(“"]?)([a-z])/, (_, p, c) => p + c.toUpperCase()))).join(' ');
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
@@ -55,7 +58,7 @@ const EMPLOYMENT: Q[] = [
     return [];
   } },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
-      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
@@ -229,7 +232,7 @@ export function FactFindMock({ id }: { id: string }) {
     const val = v[key] ?? '';
     if (q.t === 'chips' || q.t === 'multi') return (
       <div key={key} className="ffm-q">
-        <span className="ffm-l">{q.label}</span>
+        <span className="ffm-l">{tc(q.label)}</span>
         <span className="ffm-chips">{q.options.map((o) => {
           const on = q.t === 'multi' ? has(val, o) : val === o;
           return <button key={o} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => {
@@ -245,10 +248,10 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'show') {
       const shown = q.show(g);
-      return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{q.label}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
+      return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
     }
     if (q.t === 'note') return (
-      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{q.label}</span>
+      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
         <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
@@ -277,7 +280,7 @@ export function FactFindMock({ id }: { id: string }) {
     const f = q as Input;
     return (
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
-        <span className="ffm-l">{q.label}</span>
+        <span className="ffm-l">{tc(q.label)}</span>
         <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
@@ -308,7 +311,7 @@ export function FactFindMock({ id }: { id: string }) {
         const val = v[key];
         if (!val) continue;
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
-        out.push(`${pad}- ${q.label}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
+        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
     };
     for (const s of SECTIONS) {
