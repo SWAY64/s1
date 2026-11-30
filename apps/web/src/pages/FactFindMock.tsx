@@ -114,7 +114,7 @@ const SECTIONS: Section[] = [
     k: 'prop', title: 'Property Assets', optional: true,
     summary: (g) => `${Number(g('list#') || '1')} propert${Number(g('list#') || '1') === 1 ? 'y' : 'ies'}`,
     qs: [
-      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (g, i) => `(${i + 1}) ${g(`list.${i}.use`) || 'Property'}`, qs: [
+      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
         { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
         { t: 'text', k: 'address', label: 'Address', wide: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
