@@ -639,7 +639,8 @@ function RichBox({ value, onChange, placeholder, label, big, free, autoFocus }: 
       const before = n && n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').slice(0, sel!.anchorOffset) : '';
       if ((before === '-' || before === '*') && !n!.parentElement?.closest('li')) {
         e.preventDefault();
-        n!.textContent = (n!.textContent ?? '').slice(sel!.anchorOffset);
+        // Take the dash out with the editor's own delete (keeps the cursor on this line), then make it a bullet.
+        document.execCommand('delete');
         cmd('insertUnorderedList');
       }
     }
