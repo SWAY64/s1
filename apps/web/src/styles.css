@@ -1400,3 +1400,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-links { gap: 6px; }
 .ffm-addhouse { display: inline-flex; align-items: center; gap: 6px; justify-self: start; background: var(--raised); }
 .ffm-addhouse svg { width: 14px; height: 14px; }
+.ffm-tick { display: inline-flex; align-items: center; gap: 8px; justify-self: start; font-size: 13px; color: var(--ink); cursor: pointer; }
+.ffm-tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); cursor: pointer; }

@@ -18,6 +18,7 @@ type Q =
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean }
+  | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -106,7 +107,10 @@ const SECTIONS: Section[] = [
       { t: 'money', k: 'co', label: 'Cash out', when: (g) => word(g, 'co') },
       { t: 'text', k: 'copurpose', label: 'Cash out for', when: (g) => word(g, 'co') },
       // The same three as the opportunity's Bucket, so the answer can set it.
-      { t: 'chips', k: 'when', label: 'Timeframe', options: ['Early Stages', 'Pre-Approval', 'Fast-Track'], fx: 'Sets the opportunity’s bucket' },
+      { t: 'chips', k: 'when', label: 'Timeframe', options: ['Early Stages', 'Pre-Approval', 'Fast-Track'] },
+      // Fast-Track: the property they're buying, and whether there's a contract yet.
+      { t: 'text', k: 'buying', label: 'Purchasing', wide: true, addr: true, when: (g) => g('when') === 'Fast-Track' },
+      { t: 'tick', k: 'contract', label: 'Contract', text: 'Signed contract', when: (g) => g('when') === 'Fast-Track' },
       { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
     ],
   },
@@ -293,6 +297,12 @@ export function FactFindMock({ id }: { id: string }) {
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
     );
+    if (q.t === 'tick') return (
+      <div key={key} className="ffm-q">
+        <span className="ffm-l">{tc(q.label)}</span>
+        <label className="ffm-tick"><input type="checkbox" checked={val === 'Yes'} onChange={(e) => set(key, e.target.checked ? 'Yes' : '')} />{q.text}</label>
+      </div>
+    );
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
       const PER = ['/week', '/fortnight', '/month', '/year'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
@@ -419,6 +429,7 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
+        if (q.t === 'tick') { out.push(`${pad}- ${tc(q.label)}: ${v[key] === 'Yes' ? 'Yes' : 'No'}`); continue; }
         if (q.t === 'pinc') {
           const n = Number(v[`${key}#`] ?? '0');
           let yearly = 0;
