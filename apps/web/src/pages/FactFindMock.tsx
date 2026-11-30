@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { isValidElement, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
@@ -240,6 +240,19 @@ export function FactFindMock({ id }: { id: string }) {
     });
     toast(`${title} removed`, () => setV(before));
   };
+  // "+ Add …" links that come one after another sit on one line.
+  const links = (nodes: React.ReactNode[]) => {
+    const out: React.ReactNode[] = [];
+    let run: React.ReactElement[] = [];
+    const isLink = (n: React.ReactNode): n is React.ReactElement => isValidElement(n) && String(n.key ?? '').endsWith('#link');
+    for (const n of nodes) {
+      if (isLink(n)) { run.push(n); continue; }
+      if (run.length) { out.push(run.length > 1 ? <div key={String(run[0].key) + 's'} className="ffm-links">{run}</div> : run[0]); run = []; }
+      out.push(n);
+    }
+    if (run.length) out.push(run.length > 1 ? <div key={String(run[0].key) + 's'} className="ffm-links">{run}</div> : run[0]);
+    return out;
+  };
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
@@ -288,8 +301,9 @@ export function FactFindMock({ id }: { id: string }) {
       const yearly = Array.from({ length: n }, (_, i) => num(v[`${key}.${i}.amt`] ?? '') * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
       const worth = num(g('value'));
       const yieldPct = yearly && worth ? (yearly / worth) * 100 : 0;
-      return (
-        <div key={key} className="ffm-pinc">
+      // The lines, then the "+ Add income" link on its own (so it can sit beside "+ Add note").
+      return [
+        n > 0 && <div key={key} className="ffm-pinc">
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
             return (
@@ -308,9 +322,9 @@ export function FactFindMock({ id }: { id: string }) {
               </div>
             );
           })}
-          <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ Add income</button>
-        </div>
-      );
+        </div>,
+        <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ Add income</button>,
+      ];
     }
     if (q.t === 'title') {
       const cur = titleOf(val);
@@ -327,7 +341,7 @@ export function FactFindMock({ id }: { id: string }) {
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
     }
     if (q.t === 'note' && q.tucked && !val && !v[key + '#open']) return (
-      <button key={key} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>+ Add note</button>
+      <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>+ Add note</button>
     );
     if (q.t === 'note') return (
       <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
@@ -356,7 +370,7 @@ export function FactFindMock({ id }: { id: string }) {
                   : <span className="ffm-rt">{q.title(g, i)}</span>}
                 {(n > 1 || q.zero) && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
-                {q.qs.map((qq) => field(qq, sub, sg))}
+                {links(q.qs.flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
               </div>
             );
           })}

@@ -1391,3 +1391,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 
 /* Gross yield under the Income label: annual income divided by value. */
 .ffm-yield { display: inline; margin-left: 6px; font-size: 11px; font-weight: 600; color: #1E7B4F; white-space: nowrap; }
+/* "+ Add income   + Add note" side by side. */
+.ffm-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
