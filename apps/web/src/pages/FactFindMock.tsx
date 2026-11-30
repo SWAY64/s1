@@ -17,6 +17,7 @@ type Q =
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
+  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -134,13 +135,8 @@ const SECTIONS: Section[] = [
         { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
         // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
         { t: 'title', k: 'title', label: 'Title ownership' },
-        // What the property earns (rent, short stay…), added when it applies.
-        { t: 'rows', k: 'inc', label: 'Income', add: 'Add income', zero: true, title: (g, i) => g(`inc.${i}.kind`) || `Income ${i + 1}`, qs: [
-          { t: 'chips', k: 'kind', label: 'Type', options: ['Rent', 'Short stay', 'Other'] },
-          { t: 'money', k: 'amt', label: 'Amount' },
-          { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
-          { t: 'note', k: 'note', label: 'Notes', tucked: true },
-        ] },
+        // What the property earns, one line each: amount, how often, and what it is.
+        { t: 'pinc', k: 'inc', label: 'Income' },
         { t: 'note', k: 'note', label: 'Notes', tucked: true },
       ] },
     ],
@@ -275,6 +271,33 @@ export function FactFindMock({ id }: { id: string }) {
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
     );
+    if (q.t === 'pinc') {
+      const n = Number(v[`${key}#`] ?? '0');
+      const PER = ['p.w.', 'p.f.', 'p.m.', 'p.a.'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
+      return (
+        <div key={key} className="ffm-pinc">
+          {n > 0 && <span className="ffm-l">{tc(q.label)}</span>}
+          {Array.from({ length: n }, (_, i) => {
+            const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
+            return (
+              <div key={i} className="ffm-pinc-line">
+                <span className="ffm-pinc-ctl">
+                  <span className="ffm-in w-s">
+                    <i>$</i>
+                    <span className="ffm-grow" data-v={gv('amt')}><input size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, e.target.value)} /></span>
+                    <select className="ffm-per" aria-label="How often" value={gv('per') || 'p.w.'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
+                  </span>
+                  <select className="ffm-kind" aria-label="What it is" value={gv('kind') || 'Rent'} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>
+                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, `${gv('kind') || 'Rent'} income`)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                </span>
+              </div>
+            );
+          })}
+          <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ Add income</button>
+        </div>
+      );
+    }
     if (q.t === 'title') {
       const cur = titleOf(val);
       return (
@@ -364,6 +387,7 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
+        if (q.t === 'pinc') { const n = Number(v[`${key}#`] ?? '0'); for (let i = 0; i < n; i++) { const gv = (k: string) => v[`${key}.${i}.${k}`] ?? ''; if (gv('amt')) out.push(`${pad}- ${gv('kind') || 'Rent'}: ${money(gv('amt'))} ${gv('per') || 'p.w.'}`); } continue; }
         if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;

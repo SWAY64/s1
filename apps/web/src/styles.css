@@ -1352,3 +1352,15 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-notex { width: 26px; height: 26px; align-self: start; margin-top: 3px; }
 /* A property's income rows sit inside the property: white, so they stand apart from it. */
 .ffm-row .ffm-row { background: var(--raised); }
+/* A property's income: one line each, no panel: [$ amount  p.w.▾] [Rent▾] ×. */
+.ffm-pinc { display: grid; gap: 6px; }
+.ffm-pinc-ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ffm-pinc-ctl .ffm-in { flex: 0 1 auto; }
+.ffm-per { flex: none; margin-right: -4px; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.ffm-kind { height: 32px; padding: 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+.ffm-kind:focus, .ffm-per:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-pinc-line .ffm-notex { margin-top: 0; align-self: center; }
+.ffm-pinc-ctl .ffm-in { flex: 0 1 190px; min-width: 120px; max-width: 190px; width: auto; }
+.ffm-pinc { gap: 4px; }
+.ffm-pinc .ffm-add { margin-top: 2px !important; }
+.ffm-pinc-ctl .ffm-kind, .ffm-pinc-ctl .ffm-notex { flex: none; }
