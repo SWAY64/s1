@@ -1,7 +1,7 @@
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
+import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
 import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
@@ -165,7 +165,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                 </ul>
               ) : <p className="pf-empty">Nobody referred yet.</p>}
             </Box> }] : []),
-    { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} /> },
+    { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} patch={patch} /> },
     { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} openPerson={openPerson} stage={stage} /> },
   ]} />;
   const about = (<>
@@ -855,9 +855,13 @@ function ShareOpportunities({ co, primary, stage, onClose }: { co: { id: string;
 
 // The company they work at: its record, or a button to make one. Colleagues
 // are found on the company's own page, where this card lists the people at it.
-function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens> }) {
+function CompanyCard({ c, everyone, openPerson, patch }: {
+  c: ContactDetail; everyone: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens>;
+  patch: (fields: Record<string, unknown>, local: Partial<ContactDetail>) => Promise<void>;
+}) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const company = c.business?.trim() ?? '';
   const key = company.toLowerCase();
   const isCompany = !!company && !c.last_name.trim() && c.first_name.trim().toLowerCase() === key;
@@ -883,9 +887,29 @@ function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: 
       </button>
     </li>
   );
+  // On a company's page, + puts someone at this company (their Company field), with undo.
+  const addPerson = async (p: Picked, hit: SearchHit) => {
+    setAdding(false);
+    const was = hit.business ?? null;
+    const set = async (v: string | null) => {
+      await api(`/api/contacts/${p.id}`, { method: 'PATCH', json: { business: v } });
+      for (const k of [['contacts'], ['contact', p.id], ['search']]) qc.invalidateQueries({ queryKey: k });
+    };
+    try { await set(company); toast(`${p.name} added to ${company}`, () => void set(was)); }
+    catch { toast('Couldn’t add them. Try again.'); }
+  };
   return (
-    <Box k="company" title={isCompany ? 'People' : 'Company'} count={isCompany ? people.length : undefined}>
-      {!company ? <p className="pf-empty">No company yet. Add one in Details.</p> : (<>
+    <Box k="company" title={isCompany ? 'People' : 'Company'} count={isCompany ? people.length : undefined}
+      add={adding ? undefined : { label: isCompany ? `Add someone at ${company}` : company ? 'Change company' : 'Add company', on: () => setAdding(true) }}>
+      {adding && (
+        <div className="pf-link">
+          {isCompany
+            ? <PersonPicker value={null} placeholder={`Who works at ${company}?`} onPick={(p, hit) => void addPerson(p, hit)} onClear={() => {}} />
+            : <CompanyPicker everyone={everyone} self={c.id} onPick={(name) => { setAdding(false); void patch({ business: name }, { business: name }); }} />}
+          <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></span>
+        </div>
+      )}
+      {!company ? !adding && <p className="pf-empty">No company yet.</p> : (<>
         {!isCompany && (record ? (
           <button type="button" className="pf-co" {...openPerson(record.id)}>
             <span className="pf-co-mark" aria-hidden="true">{initials(record.first_name)}</span>
@@ -899,9 +923,58 @@ function CompanyCard({ c, everyone, openPerson }: { c: ContactDetail; everyone: 
           </div>
         ))}
         {isCompany && people.length > 0 && <ul className="pf-people">{people.map(person)}</ul>}
-        {isCompany && !people.length && <p className="pf-empty">Nobody at {company} yet.</p>}
+        {isCompany && !people.length && !adding && <p className="pf-empty">Nobody at {company} yet.</p>}
       </>)}
     </Box>
+  );
+}
+
+// Pick their company: companies already in S1 first (company records, then names
+// other contacts use), or create a new company record. Never free text that misses a match.
+function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: string; onPick: (name: string) => void }) {
+  const qc = useQueryClient();
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+  // Typed all in lower case: capitalised as company names are written ("harbour realty" → "Harbour Realty").
+  const typed = q.trim().replace(/\s+/g, ' ').split(' ').map((w) => (w === w.toLowerCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
+  const t = typed.toLowerCase();
+  const records = everyone.filter((p) => p.id !== self && !p.last_name.trim() && p.business?.trim().toLowerCase() === p.first_name.trim().toLowerCase());
+  const names = new Map<string, { name: string; record: boolean; people: number }>();
+  for (const r of records) names.set(r.first_name.trim().toLowerCase(), { name: r.first_name.trim(), record: true, people: 0 });
+  for (const p of everyone) {
+    const b = p.business?.trim(); if (!b || p.id === self) continue;
+    const k = b.toLowerCase(), cur = names.get(k);
+    if (cur) { if (p.last_name.trim()) cur.people++; } else names.set(k, { name: b, record: false, people: p.last_name.trim() ? 1 : 0 });
+  }
+  const hits = t.length < 1 ? [] : [...names.values()].filter((n) => n.name.toLowerCase().includes(t))
+    .sort((a, b) => Number(b.name.toLowerCase().startsWith(t)) - Number(a.name.toLowerCase().startsWith(t)) || Number(b.record) - Number(a.record) || a.name.localeCompare(b.name)).slice(0, 6);
+  const exact = names.has(t);
+  const make = async () => {
+    setBusy(true);
+    try {
+      await api('/api/contacts', { method: 'POST', json: { firstName: typed, lastName: '', business: typed } });
+      for (const k of [['contacts'], ['search']]) qc.invalidateQueries({ queryKey: k });
+      toast(`${typed} added as a company`);
+      onPick(typed);
+    } catch (e) {
+      const m = e instanceof ApiError ? (e.body as { matches?: { id: string; name: string }[] } | undefined)?.matches : undefined;
+      if (m?.length) { toast(`${m[0].name} is already in S1, so they’re linked to that.`); onPick(m[0].name); }
+      else toast('Couldn’t add the company. Try again.');
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="typeahead">
+      <input autoFocus placeholder="Company name" aria-label="Company" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+        onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); onPick(hits[0].name); } }} />
+      {typed && (
+        <ul className="results small">
+          {hits.map((h) => <li key={h.name} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(h.name)}><b>{h.name}</b>
+            <span>{[h.record ? 'Company' : 'No company record', h.people ? `${h.people} ${h.people === 1 ? 'person' : 'people'}` : ''].filter(Boolean).join(' · ')}</span></li>)}
+          {!exact && <li className="pp-new" onMouseDown={(e) => e.preventDefault()} onClick={() => !busy && void make()}>
+            <i aria-hidden="true">+</i><b>{busy ? 'Adding…' : <>Create <q>{typed}</q> as a new company</>}</b></li>}
+        </ul>
+      )}
+    </div>
   );
 }
 
