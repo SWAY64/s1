@@ -1326,8 +1326,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-addr-list li b { white-space: normal; }
 .ffm-esri { justify-content: flex-end; font-size: 11px !important; color: var(--muted) !important; cursor: default !important; padding: 4px 10px 2px !important; }
 .ffm-esri:hover { background: none !important; }
-/* Address rows: label above, box and its suggestions the full width of the card. */
-.ffm-q.ffm-q-addr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+/* Address rows line up with the rest (label left, box right); the suggestions list
+   stretches left under the label too, so long addresses have room to read. */
+.ffm-addr-list { left: -140px; }
 .ffm-addr-list li { flex-direction: column; align-items: flex-start; gap: 1px; }
 .ffm-addr-list li span { margin-left: 0; }
 .ffm-addr-list li.pp-new { flex-direction: row; align-items: center; }
