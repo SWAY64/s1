@@ -18,7 +18,7 @@ type Q =
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean };
+type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -86,11 +86,10 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    k: 'prop', title: 'Property Assets',
-    summary: (g) => (g('own') === 'No' ? 'None' : g('own') === 'Yes' ? `${Number(g('list#') || 1)} propert${Number(g('list#') || 1) === 1 ? 'y' : 'ies'}` : ''),
+    k: 'prop', title: 'Property Assets', optional: true,
+    summary: (g) => `${Number(g('list#') || 1)} propert${Number(g('list#') || 1) === 1 ? 'y' : 'ies'}`,
     qs: [
-      { t: 'chips', k: 'own', label: 'Own property?', options: yes },
-      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', when: (g) => g('own') === 'Yes', title: (g, i) => `(${i + 1}) ${g(`list.${i}.use`) || 'Property'}`, qs: [
+      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (g, i) => `(${i + 1}) ${g(`list.${i}.use`) || 'Property'}`, qs: [
         { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
         { t: 'text', k: 'address', label: 'Address', wide: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
@@ -107,7 +106,7 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'other', title: 'Other Income',
+    k: 'other', title: 'Other Income', optional: true,
     summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
     qs: [
       { t: 'multi', k: 'kinds', label: 'Any?', options: ['Rental', 'Government', 'Child support', 'Shares', 'None'] },
@@ -133,7 +132,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    k: 'debt', title: 'Debts & Liabilities',
+    k: 'debt', title: 'Debts & Liabilities', optional: true,
     summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
     qs: [
       { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
@@ -151,6 +150,13 @@ export function FactFindMock({ id }: { id: string }) {
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const [v, setV] = useState<Vals>({});
   const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
+  // Sections that only matter for some people (property, other income, debts) show once added.
+  const [added, setAdded] = useState<Set<string>>(new Set());
+  const add = (k: string) => { setAdded((s) => new Set(s).add(k)); setOpen((s) => new Set(s).add(k)); };
+  const drop = (k: string, title: string) => {
+    setAdded((s) => { const n = new Set(s); n.delete(k); return n; });
+    toast(`${title} removed`, () => setAdded((s) => new Set(s).add(k)));
+  };
   const [preview, setPreview] = useState(false);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const c = contact.data;
@@ -206,7 +212,7 @@ export function FactFindMock({ id }: { id: string }) {
         <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
-      const n = Number(v[`${key}#`] || (q.when ? 1 : 0));
+      const n = Number(v[`${key}#`] || 1);
       return (
         <div key={key} className="ffm-rows">
           {Array.from({ length: n }, (_, i) => {
@@ -273,7 +279,7 @@ export function FactFindMock({ id }: { id: string }) {
       {/* Copy for EFFI sits on the left of the Fact Find / Workshop row above. */}
       <Slot><button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button></Slot>
       <div className="ffm-card">
-      {SECTIONS.map((s) => {
+      {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
         const sum = s.summary(g, names);
@@ -284,6 +290,8 @@ export function FactFindMock({ id }: { id: string }) {
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
               <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>
             </button>
+            {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (
               <div className="ffm-b">
                 {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
@@ -296,6 +304,11 @@ export function FactFindMock({ id }: { id: string }) {
           </section>
         );
       })}
+      {SECTIONS.some((s) => s.optional && !added.has(s.k)) && (
+        <div className="ffm-addrow">
+          {SECTIONS.filter((s) => s.optional && !added.has(s.k)).map((s) => <button key={s.k} type="button" className="ffm-chip ffm-addchip" onClick={() => add(s.k)}>+ {s.title}</button>)}
+        </div>
+      )}
       </div>
       <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Partners, guarantors and employers become linked records.</p>
 

@@ -1281,3 +1281,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big .ffm-l { padding-top: 0; }
 .ffm-note.big textarea { min-height: 88px; }
 .ffm-code { font-size: 14px; font-weight: 600; color: var(--ink); }
+/* Optional sections: added from the row at the foot of the card, removed with the × on their header. */
+.ffm-sec { position: relative; }
+.ffm-sec .ffm-drop { position: absolute; top: 8px; right: 10px; opacity: 0; }
+.ffm-sec:hover .ffm-drop, .ffm-drop:focus-visible { opacity: 1; }
+.ffm-sec:has(.ffm-drop) .ffm-h { padding-right: 44px; }
+.ffm-addrow { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
+.ffm-addchip { border-style: dashed; color: var(--action); }
+.ffm-addchip:hover { border-color: var(--action); }
