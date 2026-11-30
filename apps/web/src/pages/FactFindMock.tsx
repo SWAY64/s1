@@ -306,7 +306,7 @@ export function FactFindMock({ id }: { id: string }) {
     const what = q.link === 'company' ? 'company' : 'contact';
     if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'Would show in Connections' : 'Would show on the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
     return (
-      <button type="button" className="ffm-linkbtn" title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
+      <button type="button" className={'ffm-linkbtn' + (there ? ' found' : '')} title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
         onClick={(e) => { e.preventDefault(); set(key + '#ok', val.trim()); toast(`${there ? 'Linked' : 'Created'} ${val.trim()} (mock: would show in ${q.link === 'person' ? 'Connections' : 'the Company card'})`); }}>
         {there ? 'Link' : `+ Create ${what}`}</button>
     );

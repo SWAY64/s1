@@ -1439,3 +1439,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-linked { flex: none; font-size: 12px; font-weight: 600; color: #1E7B4F; white-space: nowrap; }
 .ffm-inrow .ffm-in { flex: 0 1 var(--w, 100%); min-width: 0; width: auto; max-width: var(--w, 100%); }
 .ffm-inrow .ffm-in.w-full { flex: 1 1 auto; max-width: none; }
+/* "Link" (already in S1) is green; "+ Create" stays blue. */
+.ffm-linkbtn.found { background: #E2F3EA; color: #1E7B4F; }
+.ffm-linkbtn.found:hover { background: #CDEBDA; }
