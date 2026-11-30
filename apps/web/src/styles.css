@@ -1289,3 +1289,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-addrow { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
 .ffm-addchip { border-style: dashed; color: var(--action); }
 .ffm-addchip:hover { border-color: var(--action); }
+.ffm-row { position: relative; }
+.ffm-rowx { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; }

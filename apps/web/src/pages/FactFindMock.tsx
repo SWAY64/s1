@@ -72,7 +72,7 @@ const SECTIONS: Section[] = [
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
   {
     k: 'app', title: 'Applicants',
-    summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || 1)} dependant${Number(g('kids#') || 1) === 1 ? '' : 's'}`),
+    summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`),
     qs: [
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Partner applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
@@ -87,7 +87,7 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'prop', title: 'Property Assets', optional: true,
-    summary: (g) => `${Number(g('list#') || 1)} propert${Number(g('list#') || 1) === 1 ? 'y' : 'ies'}`,
+    summary: (g) => `${Number(g('list#') || '1')} propert${Number(g('list#') || '1') === 1 ? 'y' : 'ies'}`,
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (g, i) => `(${i + 1}) ${g(`list.${i}.use`) || 'Property'}`, qs: [
         { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
@@ -166,6 +166,23 @@ export function FactFindMock({ id }: { id: string }) {
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
 
+  // Take out one dependant or property: the ones after it move up. Undo puts it all back.
+  const dropRow = (key: string, i: number, n: number, title: string) => {
+    const before = v;
+    setV((o) => {
+      const next: Vals = {};
+      for (const [k, val] of Object.entries(o)) {
+        if (!k.startsWith(key + '.')) { next[k] = val; continue; }
+        const [idx, ...rest] = k.slice(key.length + 1).split('.');
+        const j = Number(idx);
+        if (j === i) continue;
+        next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
+      }
+      next[`${key}#`] = String(n - 1);
+      return next;
+    });
+    toast(`${title} removed`, () => setV(before));
+  };
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
@@ -212,13 +229,20 @@ export function FactFindMock({ id }: { id: string }) {
         <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
-      const n = Number(v[`${key}#`] || 1);
+      const n = Number(v[`${key}#`] || '1');
       return (
         <div key={key} className="ffm-rows">
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`;
             const sg: Get = (k) => v[`${sub}.${k}`] ?? '';
-            return <div key={i} className="ffm-row"><span className="ffm-rt">{q.title(g, i)}</span>{q.qs.map((qq) => field(qq, sub, sg))}</div>;
+            return (
+              <div key={i} className="ffm-row">
+                <span className="ffm-rt">{q.title(g, i)}</span>
+                {n > 1 && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+                {q.qs.map((qq) => field(qq, sub, sg))}
+              </div>
+            );
           })}
           <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ {q.add}</button>
         </div>
