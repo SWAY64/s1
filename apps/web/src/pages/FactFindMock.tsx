@@ -15,7 +15,7 @@ type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
-  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
+  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
@@ -121,6 +121,10 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
+        // What's happening with it; picking one can be undone by clicking it again.
+        { t: 'chips', k: 'plan', label: 'Plan', options: ['Keep', 'Selling', 'REFI', 'REFI + CO'] },
+        { t: 'money', k: 'sale', label: 'Expected sale price', when: (g) => g('plan') === 'Selling' },
+        { t: 'money', k: 'co', label: 'Cash out', when: (g) => g('plan') === 'REFI + CO' },
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
         // Some are unencumbered: lender and balance only when there's a loan.
@@ -130,6 +134,7 @@ const SECTIONS: Section[] = [
         { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => /\b(inv|investment|rental|commercial)\b/i.test(g('use')) },   // rent asked when the type sounds like it earns rent
         // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
         { t: 'title', k: 'title', label: 'Title ownership' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },
       ] },
     ],
   },
@@ -277,10 +282,13 @@ export function FactFindMock({ id }: { id: string }) {
       const shown = q.show(g);
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
     }
+    if (q.t === 'note' && q.tucked && !val && !v[key + '#open']) return (
+      <button key={key} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>+ Add note</button>
+    );
     if (q.t === 'note') return (
       <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
+        <textarea autoFocus={!!q.tucked && !val} rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
       const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
