@@ -5,7 +5,7 @@ import { api, ApiError, type Method, type Activity, type Contact, type ContactDe
 import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
-import { cameFrom, go, goBack, opens } from '../router';
+import { cameFrom, go, goBack, opens, useTitle } from '../router';
 import { startCreate } from '../create';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
@@ -46,6 +46,7 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
   const cols = useCols();
   const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
+  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : null);
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
   const referred = useQuery({ queryKey: ['pipeline', { referrer: id }], queryFn: () => api<Rec[]>(`/api/pipeline?referrer=${id}`) });

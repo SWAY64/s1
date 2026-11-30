@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 // Tiny hash router: #/pipeline, #/contacts, #/record/<id>. Each client has
 // their own address, so reload and back/forward keep your place.
@@ -34,3 +34,6 @@ addEventListener('hashchange', () => {
 });
 export const cameFrom = () => (trail.length > 1 ? trail[trail.length - 2] : null);
 export const goBack = (fallback: string) => { if (cameFrom()) history.back(); else go(fallback); };
+
+// The browser tab's title: the contact's name, the stage you're on, or the page.
+export const useTitle = (t: string | null | undefined) => { useEffect(() => { if (t) document.title = t; }, [t]); };

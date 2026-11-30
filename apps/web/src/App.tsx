@@ -19,7 +19,8 @@ import { startCreate, useCreate } from './create';
 import { NewContact } from './components/NewContact';
 import { NewNote } from './components/NewNote';
 import { Assistant } from './components/Assistant';
-import { useRoute, go } from './router';
+import { useRoute, go, useTitle } from './router';
+const TITLES: Record<string, string> = { contacts: 'Contacts', reports: 'Reports', import: 'Import', bin: 'Recently deleted', backup: 'Backup' };
 
 const NAV = [
   ['pipeline', 'Pipeline'],
@@ -65,6 +66,7 @@ export function App() {
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/api/auth/me'), retry: false });
   const route = useRoute();
+  useTitle(TITLES[route.page]);
   const opts = useQuery({ queryKey: ['auth-options'], queryFn: () => api<{ google: boolean; dev: boolean }>('/api/auth/options') });
   const signinError = new URLSearchParams(location.search).get('signin');
   const create = useCreate();

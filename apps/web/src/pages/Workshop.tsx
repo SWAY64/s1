@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type RecDetail } from '../api';
 import { cleanHtml } from '../notes';
-import { go } from '../router';
+import { go, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Workshop: an open board for working a deal out. Add text, sticky notes,
@@ -29,6 +29,7 @@ const pmt = (loan: number, rate: number, yrs: number) => { const i = rate / 1200
 export function WorkshopPage({ id }: { id: string }) {
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const url = `/api/workshop/${id}`;
+  useTitle(rec.data && `${rec.data.name} · Workshop`);
   const [board, setBoard] = useState<Board>(EMPTY);
   const [status, setStatus] = useState<Status>({ state: 'loading' });
   const [gen, setGen] = useState(0);                   // bumps when the board is replaced, so text cards redraw

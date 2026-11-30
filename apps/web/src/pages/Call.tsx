@@ -5,7 +5,7 @@ import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
 import { cleanHtml, template, toPlainText } from '../notes';
 import { openContact } from '../sheet';
-import { go, opens } from '../router';
+import { go, opens, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Initial Call: Sam's call template as one document. The top part (who they
@@ -38,6 +38,7 @@ export function CallPage({ id }: { id: string }) {
   const qc = useQueryClient();
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const cid = rec.data?.contact_id, rid = rec.data?.referrer_contact_id;
+  useTitle(rec.data && `${rec.data.name} · Initial call`);
   const contact = useQuery({ queryKey: ['contact', cid], queryFn: () => api<ContactDetail>(`/api/contacts/${cid}`), enabled: !!cid });
   const referrer = useQuery({ queryKey: ['contact', rid], queryFn: () => api<ContactDetail>(`/api/contacts/${rid}`), enabled: !!rid });
   const rels = useQuery({ queryKey: ['rels', cid], queryFn: () => api<Relationship[]>(`/api/contacts/${cid}/relationships`), enabled: !!cid });

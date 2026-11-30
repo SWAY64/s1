@@ -5,7 +5,7 @@ import { api, type Group, type Rec } from '../api';
 import { StatusPill } from '../components/StatusPill';
 import { Kanban } from '../components/Kanban';
 import { toast } from '../toast';
-import { go, opens } from '../router';
+import { go, opens, useTitle } from '../router';
 import type { Sel } from '../wheel';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
@@ -108,6 +108,7 @@ export function Pipeline({ group }: { group?: string }) {
   }, [rows.data, groups.data]);
 
   const label = all ? 'All Stages' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
+  useTitle(all ? 'Pipeline' : label);
   const current = groups.data?.find((g) => g.key === sel.grp);
   const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
   const shown = rows.data?.length ?? 0;
