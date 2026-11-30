@@ -134,15 +134,6 @@ const SECTIONS: Section[] = [
       { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
-  {
-    k: 'next', title: 'Next steps',
-    summary: (g) => g('steps') ? g('steps').split('|').join(', ') : '',
-    qs: [
-      { t: 'multi', k: 'steps', label: 'Done', options: ['Meeting booked', 'Doc list sent', 'Privacy form sent', 'Credit check consent'] },
-      { t: 'date', k: 'meet', label: 'Meeting date', when: (g) => has(g('steps'), 'Meeting booked') },
-      { t: 'note', k: 'note', label: 'Notes' },
-    ],
-  },
 ];
 
 export function FactFindMock({ id }: { id: string }) {
