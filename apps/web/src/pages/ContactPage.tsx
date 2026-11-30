@@ -11,6 +11,7 @@ import { toast } from '../toast';
 import { before, remember } from '../undo';
 import { CallPage } from './Call';
 import { WorkshopPage } from './Workshop';
+import { FactFindMock } from './FactFindMock';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
@@ -267,7 +268,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <CallPage id={id} embedded /> : <WorkshopPage id={id} embedded />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : <WorkshopPage id={id} embedded />}</main>
           : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<WorkTools id={id} />} />}
 
@@ -981,6 +982,20 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
       )}
     </div>
   );
+}
+
+// Preview only: the new Fact Find mock, with a switch back to the current one to compare.
+// On the live site (a production build) this is always the current Fact Find.
+function FactFindSwitch({ id }: { id: string }) {
+  const [mock, setMock] = useState(true);
+  if (!import.meta.env.DEV) return <CallPage id={id} embedded />;
+  return (<>
+    <div className="ffm-switch" role="group" aria-label="Which Fact Find">
+      <button type="button" className={mock ? 'on' : ''} aria-pressed={mock} onClick={() => setMock(true)}>New (mock)</button>
+      <button type="button" className={mock ? '' : 'on'} aria-pressed={!mock} onClick={() => setMock(false)}>Current</button>
+    </div>
+    {mock ? <FactFindMock id={id} /> : <CallPage id={id} embedded />}
+  </>);
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
