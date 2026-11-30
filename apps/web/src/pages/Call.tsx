@@ -36,6 +36,10 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 
 // id: the person. The Fact Find is theirs, carried across every loan; the lead
 // details at the top (purpose, bucket, referrer) are from their latest opportunity.
+// The formatting bar (bold, lists, highlight…) is hidden for now; the keyboard
+// shortcuts (⌘B, ⌘I, ⌘U, ⌘⇧H, Tab) still work. Set to true to bring it back.
+const SHOW_TOOLBAR = false;
+
 // embedded: shown in the middle column of their contact page, with a close button instead of Back.
 export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   const qc = useQueryClient();
@@ -265,9 +269,9 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
             ? <AddApplicant contactId={cid!} onDone={() => { setAdding(false); qc.invalidateQueries({ queryKey: ['rels', cid] }); qc.invalidateQueries({ queryKey: ['contacts'] }); }} />
             : <button type="button" className="btn sm ghost" onClick={() => setAdding(true)}>+ Add applicant</button>}
 
-          <div className="rtbar" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
+          {SHOW_TOOLBAR && <div className="rtbar" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
             {TOOLS.map((t, i) => t ? <button key={t[0]} type="button" aria-label={t[1]} title={t[1]} aria-pressed={!!active[t[0]]} onClick={() => cmd(t[0])}>{t[2]}</button> : <span key={i} className="sep" />)}
-          </div>
+          </div>}
           <div ref={editor} className="rt" contentEditable={status.state !== 'loading'} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Fact Find notes" spellCheck
             onInput={() => { changed(); readOutline(); }} onKeyDown={onKeyDown} onKeyUp={sync} onMouseUp={sync} onPaste={onPaste} />
         </article>

@@ -1190,3 +1190,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws.embedded .callbar { flex-wrap: nowrap; gap: 8px; margin-bottom: 12px; }
 .ws.embedded .callbar .saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws.embedded .callbar .pf-cog { flex: none; margin-right: -4px; }
+/* With the formatting bar hidden, the notes start one section-gap (20px of text) below "+ Add applicant". */
+.doc > .btn.ghost + .rt, .doc > .addapp + .rt { margin-top: 14px; }
