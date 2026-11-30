@@ -374,7 +374,11 @@ export function FactFindMock({ id }: { id: string }) {
               </div>
             );
           })}
-          <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ {q.add}</button>
+          {q.k === 'list'
+            // Another property: the dashed section-style button, with a house.
+            ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>Add property</button>
+            : <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ {q.add}</button>}
         </div>
       );
     }

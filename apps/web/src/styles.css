@@ -1398,3 +1398,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-add:hover { background: #D3E4EE; text-decoration: none; }
 .ffm .ffm-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-links { gap: 6px; }
+.ffm-addhouse { display: inline-flex; align-items: center; gap: 6px; justify-self: start; background: var(--raised); }
+.ffm-addhouse svg { width: 14px; height: 14px; }
