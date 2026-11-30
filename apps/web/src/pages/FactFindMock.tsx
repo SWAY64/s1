@@ -110,7 +110,7 @@ const SECTIONS: Section[] = [
       { t: 'chips', k: 'when', label: 'Timeframe', options: ['Early Stages', 'Pre-Approval', 'Fast-Track'] },
       // Fast-Track: the property they're buying, and whether there's a contract yet.
       { t: 'text', k: 'buying', label: 'Purchasing', wide: true, addr: true, when: (g) => g('when') === 'Fast-Track' },
-      { t: 'tick', k: 'contract', label: 'Contract', text: 'Signed contract', when: (g) => g('when') === 'Fast-Track' },
+      { t: 'tick', k: 'contract', label: 'COS', text: 'Signed', when: (g) => g('when') === 'Fast-Track' },
       { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
     ],
   },
