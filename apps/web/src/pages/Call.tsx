@@ -5,7 +5,7 @@ import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
 import { cleanHtml, template, toPlainText } from '../notes';
 import { openContact } from '../sheet';
-import { go, opens, swapTo, useTitle } from '../router';
+import { go, opens, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Fact Find (was Initial Call): Sam's call template as one document. The top part (who they
@@ -234,8 +234,6 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
             <div className="doc-bar">
               {saved}
               <button type="button" className="btn sm" onClick={() => void copy()}><I d="M9 9h10v11H9zM5 15V4h10" />Copy for EFFI</button>
-              <button type="button" className="pf-cog sm" aria-label="Close the Fact Find" title="Close" onClick={() => swapTo('contact/' + cid)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             </div>
           )}
           <div className="doc-title">

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
 import { latestFor } from './Call';
 import { cleanHtml } from '../notes';
-import { go, swapTo, useTitle } from '../router';
+import { go, useTitle } from '../router';
 import { toast } from '../toast';
 
 // Workshop: an open board for working a deal out. Add text, sticky notes,
@@ -216,9 +216,7 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
           <button type="button" aria-label="Back to 100%" onClick={() => zoom(() => 1)} className="num">{Math.round(board.z * 100)}%</button>
           <button type="button" aria-label="Zoom in" onClick={() => zoom((z) => z + 0.1)}>+</button>
         </div>
-        {embedded && <>{saved}
-          <button type="button" className="pf-cog sm" aria-label="Close the Workshop" title="Close" onClick={() => swapTo('contact/' + id)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></>}
+        {embedded && saved}
       </div>
       <div ref={canvas} className="ws-canvas" tabIndex={0} aria-label="Workshop board. Drag empty space to move around."
         style={{ backgroundPosition: `${board.x}px ${board.y}px`, backgroundSize: `${20 * board.z}px ${20 * board.z}px` }}

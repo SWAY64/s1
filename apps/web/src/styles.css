@@ -1194,11 +1194,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .doc > .btn.ghost + .rt, .doc > .addapp + .rt { margin-top: 14px; }
 
 /* On a contact page the Fact Find and Workshop buttons stay on top; the open one shows pressed.
-   Saving, Copy for EFFI and close sit inside the open window. */
+   Saving and Copy for EFFI sit inside the open window. */
 .pf-work .btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .pf-work .btn.on:hover { background: var(--ink); }
-.doc-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -10px -12px 10px 0; font-family: var(--font); }
+.doc-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -6px -8px 10px 0; font-family: var(--font); }
 .doc-bar .saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-bar .btn, .doc-bar .pf-cog { flex: none; }
 .ws.embedded .ws-tools .saved { white-space: nowrap; }
-.ws.embedded .ws-tools .pf-cog { margin: 0 -4px 0 0; }
