@@ -599,7 +599,7 @@ export function FactFindMock({ id }: { id: string }) {
                 // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
                 ? <span className="ffm-sum ffm-sum-app">
                     {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
-                    {partnerMissing && <span className="ffm-name-pill missing" title="Partner is applying: add their name">Partner name needed</span>}
+                    {partnerMissing && <span className="ffm-name-pill missing" title="Partner is applying: add their details">Partner Details?</span>}
                     {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
