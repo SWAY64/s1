@@ -66,6 +66,7 @@ const EMPLOYMENT: Q[] = [
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
         // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
         { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },
       ] },
 ];
 
