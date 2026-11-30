@@ -1403,3 +1403,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tick { display: inline-flex; align-items: center; gap: 8px; justify-self: start; font-size: 13px; color: var(--ink); cursor: pointer; }
 .ffm-tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); cursor: pointer; }
 .ffm-note.big .ffm-l { font-weight: 700; color: var(--ink); }
+/* Close-all eye and Copy for EFFI, top right of the Fact Find card, level with the first section title. */
+.ffm-card { position: relative; }
+.ffm-tools { position: absolute; top: 13px; right: 10px; z-index: 2; display: flex; gap: 2px; }
+.ffm-sec:first-of-type .ffm-h { padding-right: 84px; }

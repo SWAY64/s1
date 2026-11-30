@@ -1,5 +1,4 @@
 import { isValidElement, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
 import { toast } from '../toast';
@@ -257,6 +256,10 @@ export function FactFindMock({ id }: { id: string }) {
     if (run.length) out.push(run.length > 1 ? <div key={String(run[0].key) + 's'} className="ffm-links">{run}</div> : run[0]);
     return out;
   };
+  // Eye at the top: close every section, or (when all are closed) open them all again.
+  const shown = SECTIONS.filter((x) => !x.optional || added.has(x.k)).map((x) => x.k);
+  const allShut = shown.every((k) => !open.has(k));
+  const toggleAll = () => setOpen(allShut ? new Set(shown) : new Set());
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
@@ -466,9 +469,18 @@ export function FactFindMock({ id }: { id: string }) {
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
   return (
     <div className="ffm">
-      {/* Copy for EFFI sits on the left of the Fact Find / Workshop row above. */}
-      <Slot><button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button></Slot>
       <div className="ffm-card">
+      {/* Top right of the card: close or open every section, and Copy for EFFI. */}
+      <div className="ffm-tools">
+        <button type="button" className="pf-cog sm" aria-label={allShut ? 'Open every section' : 'Close every section'} title={allShut ? 'Open all' : 'Close all'} onClick={toggleAll}>
+          {allShut
+            ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.1 6.1C3.8 7.8 2.5 12 2.5 12S6 19 12 19a9.5 9.5 0 0 0 5.1-1.5" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+            : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="3" /></svg>}
+        </button>
+        <button type="button" className="pf-cog sm" aria-label="Copy for EFFI" title="Copy for EFFI" onClick={() => setPreview(true)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
+        </button>
+      </div>
       {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
@@ -516,12 +528,6 @@ export function FactFindMock({ id }: { id: string }) {
   );
 }
 
-// Puts its children into the space on the left of the Fact Find / Workshop buttons.
-function Slot({ children }: { children: React.ReactNode }) {
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => setEl(document.getElementById('pf-work-slot')), []);
-  return el ? createPortal(children, el) : null;
-}
 
 // Address confirmation: type, then pick the real address from the list (looked up by
 // S1's server through Esri). Not listed, like a new build? Keep what you typed.
