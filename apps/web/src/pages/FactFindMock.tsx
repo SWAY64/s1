@@ -33,27 +33,35 @@ const EMPLOYMENT: Q[] = [
   { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
   { t: 'number', k: 'years', label: 'In role', suffix: 'years', when: (g) => PAYG.includes(g('type')) },
   { t: 'multi', k: 'extra', label: 'Also gets', options: ['Overtime', 'Bonus', 'Commission', 'Allowances'], when: (g) => PAYG.includes(g('type')) },
-  { t: 'chips', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], when: (g) => g('type') === 'Self-employed' },
-  { t: 'text', k: 'business', label: 'Business', link: 'company', when: (g) => g('type') === 'Self-employed' },
+  // Can be more than one: a company and a trust, for example. Each gets its own name.
+  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], when: (g) => g('type') === 'Self-employed' },
+  { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
+  { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
+  { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
     if (PAYG.includes(t)) return ['Anything interesting about the payslip? Deductions or allowances?', ...(t === 'Casual' ? ['How long casual? Regular hours?'] : [])];
-    if (t === 'Self-employed' && st === 'Sole trader') return ['Tax returns & NOA (last 2 years)'];
-    if (t === 'Self-employed' && st === 'Company') return ['ITR, CTR, financials (P&L, balance sheet, depreciation schedule)?', 'Any trust structures? Liabilities?'];
-    if (t === 'Self-employed' && st === 'Trust') return ['Trust deed, trust tax returns, financials?', 'Who are the beneficiaries? Liabilities?'];
-    if (t === 'Self-employed') return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
+    if (t === 'Self-employed' && !st) return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
+    if (t === 'Self-employed') return [
+      ...(has(st, 'Sole trader') ? ['Tax returns & NOA (last 2 years)'] : []),
+      ...(has(st, 'Company') ? ['Company: ITR, CTR, financials (P&L, balance sheet, depreciation schedule)?'] : []),
+      ...(has(st, 'Trust') ? ['Trust: deed, trust tax returns, financials? Who are the beneficiaries?'] : []),
+      'Liabilities?',
+    ];
     if (t === 'Not working') return ['How are they supported? Any income starting soon?'];
     return [];
   } },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
+        // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
+        { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
       ] },
 ];
 
