@@ -1407,3 +1407,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-card { position: relative; }
 .ffm-tools { position: absolute; top: 13px; right: 10px; z-index: 2; display: flex; gap: 2px; }
 .ffm-sec:first-of-type .ffm-h { padding-right: 84px; }
+.ffm-after { display: grid; gap: 8px; margin-bottom: 4px; }

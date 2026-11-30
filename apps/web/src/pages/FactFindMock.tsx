@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useMemo, useState } from 'react';
+import { Fragment, isValidElement, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
 import { toast } from '../toast';
@@ -504,7 +504,17 @@ export function FactFindMock({ id }: { id: string }) {
                 {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
                   onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
                 : s.each
-                  ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-whoname"><i aria-hidden="true">{n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{n}</span>{links(s.qs.flatMap((q) => { const r = field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''); return Array.isArray(r) ? r : [r]; }))}</div>)
+                  ? names.map((n, i) => {
+                      // The job sits in the grey card; their other income sources go underneath it, on white.
+                      const gi: Get = (k) => v[`${s.k}.${i}.${k}`] ?? '';
+                      const draw = (qs: Q[]) => links(qs.flatMap((q) => { const r = field(q, `${s.k}.${i}`, gi); return Array.isArray(r) ? r : [r]; }));
+                      return (
+                        <Fragment key={i}>
+                          <div className="ffm-who"><span className="ffm-whoname"><i aria-hidden="true">{n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{n}</span>{draw(s.qs.filter((q) => q.k !== 'src'))}</div>
+                          <div className="ffm-after">{draw(s.qs.filter((q) => q.k === 'src'))}</div>
+                        </Fragment>
+                      );
+                    })
                   : s.qs.map((q) => field(q, s.k, g))}
               </div>
             )}
