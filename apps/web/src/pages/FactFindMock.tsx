@@ -38,9 +38,9 @@ const EMPLOYMENT: Q[] = [
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   { t: 'note', k: 'note', label: 'Payslip, deductions, ITR / NOA' },
-  // Anything beyond their job, for this applicant: added one at a time.
+  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Rental', 'Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
