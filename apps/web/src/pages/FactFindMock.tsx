@@ -280,7 +280,7 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
-      const PER = ['p.w.', 'p.f.', 'p.m.', 'p.a.'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
+      const PER = ['/week', '/fortnight', '/month', '/year'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
       return (
         <div key={key} className="ffm-pinc">
           {Array.from({ length: n }, (_, i) => {
@@ -292,7 +292,7 @@ export function FactFindMock({ id }: { id: string }) {
                   <span className="ffm-in w-s">
                     <i>$</i>
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
-                    <select className="ffm-per" aria-label="How often" value={gv('per') || 'p.w.'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
+                    <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>
                   <select className="ffm-kind" aria-label="What it is" value={gv('kind') || 'Rent'} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>
                   <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, `${gv('kind') || 'Rent'} income`)}>
@@ -394,7 +394,7 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
-        if (q.t === 'pinc') { const n = Number(v[`${key}#`] ?? '0'); for (let i = 0; i < n; i++) { const gv = (k: string) => v[`${key}.${i}.${k}`] ?? ''; if (gv('amt')) out.push(`${pad}- ${gv('kind') || 'Rent'}: ${money(gv('amt'))} ${gv('per') || 'p.w.'}`); } continue; }
+        if (q.t === 'pinc') { const n = Number(v[`${key}#`] ?? '0'); for (let i = 0; i < n; i++) { const gv = (k: string) => v[`${key}.${i}.${k}`] ?? ''; if (gv('amt')) out.push(`${pad}- ${gv('kind') || 'Rent'}: ${money(gv('amt'))}${gv('per') || '/week'}`); } continue; }
         if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;

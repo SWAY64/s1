@@ -1379,3 +1379,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-kind, .ffm-per { appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-size: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .ffm-pinc-ctl .ffm-kind { padding: 0 24px 0 10px; background-position: right 7px center; }
 .ffm-pinc-ctl .ffm-per { padding: 0 16px 0 2px; margin-right: -3px; background-position: right 0 center; }
+
+/* Property income line, final: the site-wide dropdown style is overridden here so the
+   arrows sit close to the right edge and the text has room. "/week" style frequencies. */
+.ffm-pinc-ctl { flex-wrap: wrap; padding-right: 0; row-gap: 6px; }
+.ffm-pinc-ctl .ffm-in { width: 172px; }
+.ffm-pinc-ctl .ffm-per { padding: 0 16px 0 2px !important; margin-right: -4px; background-position: right 0 center !important; background-size: 12px !important; color: var(--muted); }
+.ffm-pinc-ctl .ffm-kind { width: 98px; padding: 0 24px 0 10px !important; background-position: right 7px center !important; background-size: 12px !important; }
+.ffm-pinc-ctl .ffm-kind:focus { padding: 0 24px 0 10px !important; background-position: right 7px center !important; }
+.ffm-pinc-ctl .ffm-notex { position: static; margin: 0 0 0 -4px; }
