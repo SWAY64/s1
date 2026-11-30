@@ -12,7 +12,7 @@ import { toast } from '../toast';
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
-  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
+  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[] }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
@@ -33,8 +33,8 @@ const EMPLOYMENT: Q[] = [
   { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
   { t: 'number', k: 'years', label: 'In role', suffix: 'years', when: (g) => PAYG.includes(g('type')) },
   { t: 'multi', k: 'extra', label: 'Also gets', options: ['Overtime', 'Bonus', 'Commission', 'Allowances'], when: (g) => PAYG.includes(g('type')) },
-  // Can be more than one: a company and a trust, for example. Each gets its own name.
-  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], when: (g) => g('type') === 'Self-employed' },
+  // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
+  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
@@ -235,7 +235,9 @@ export function FactFindMock({ id }: { id: string }) {
           return <button key={o} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => {
             if (q.t === 'chips') return set(key, on ? '' : o);
             const cur = val ? val.split('|') : [];
-            const next = o === 'None' ? (on ? [] : ['None']) : on ? cur.filter((x) => x !== o) : [...cur.filter((x) => x !== 'None'), o];
+            // "None" and anything marked alone (a sole trader) can't be picked with the others.
+            const solo = ['None', ...(q.alone ?? [])];
+            const next = on ? cur.filter((x) => x !== o) : solo.includes(o) ? [o] : [...cur.filter((x) => !solo.includes(x)), o];
             set(key, next.join('|'));
           }}>{o}</button>;
         })}</span>
