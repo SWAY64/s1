@@ -192,7 +192,9 @@ export function FactFindMock({ id }: { id: string }) {
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
   const names = [name, v['app.joint'] === 'Yes' && v['app.p_name'] ? v['app.p_name'] : ''].filter(Boolean);
   // Title ownership choices from who's applying; the usual split is picked until changed.
-  const firsts = names.map((n) => n.split(' ')[0]);
+  // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
+  const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
+  const firsts = [...names.map((n) => n.split(' ')[0]), ...(coupled && names.length === 1 ? ['Partner'] : [])];
   const titleOpts = firsts.length > 1 ? [`50/50 ${firsts[0]} & ${firsts[1]}`, ...firsts.map((f) => `100% ${f}`), 'Other split'] : [`100% ${firsts[0] ?? ''}`.trim(), 'Other split'];
   const titleOf = (val: string) => (val && (titleOpts.includes(val) || val === 'Other split') ? val : titleOpts[0]);
   const people = everyone.data ?? [];
