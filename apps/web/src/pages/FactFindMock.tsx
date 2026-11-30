@@ -57,7 +57,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
-  { t: 'note', k: 'note', label: 'Notes', when: (g) => !!g('type'), ask: (g) => {
+  { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
     if (PAYG.includes(t)) return ['Anything interesting about the payslip? Deductions or allowances?', ...(t === 'Casual' ? ['How long casual? Regular hours?'] : [])];
     if (t === 'Self-employed' && !st) return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
