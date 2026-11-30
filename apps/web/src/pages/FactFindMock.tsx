@@ -121,8 +121,10 @@ const SECTIONS: Section[] = [
         { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
         { t: 'text', k: 'address', label: 'Address', wide: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
-        { t: 'text', k: 'lender', label: 'Lender' },
-        { t: 'money', k: 'owing', label: 'Loan balance' },
+        // Some are unencumbered: lender and balance only when there's a loan.
+        { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
+        { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
+        { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
         { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => g('use') === 'Investment' },
         { t: 'text', k: 'title', label: 'Title ownership' },
       ] },
