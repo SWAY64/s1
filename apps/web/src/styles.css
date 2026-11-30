@@ -1297,3 +1297,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-name:hover { border-color: var(--line-control); background: var(--raised); }
 .ffm-name:focus { outline: none; border: 2px solid var(--focus); padding: 0 5px; background: var(--raised); }
 .ffm-name:focus::placeholder { color: var(--muted); }
+/* Boxes sized to what they hold. */
+.ffm-in { justify-self: start; width: 100%; }
+.ffm-in.w-xs { max-width: 120px; }
+.ffm-in.w-s { max-width: 170px; }
+.ffm-in.w-m { max-width: 240px; }
+.ffm-in.w-l { max-width: 300px; }

@@ -144,6 +144,12 @@ const SECTIONS: Section[] = [
   },
 ];
 
+// How wide a box should be for what goes in it (a touch more than needed): amounts and
+// years are short, names and employers medium, addresses and the objective the full width.
+const SHORT_TEXT = new Set(['p_mobile', 'visa']);
+const LONG_TEXT = new Set(['p_email']);
+const fit = (f: Input) => f.wide ? 'w-full' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
+
 export function FactFindMock({ id }: { id: string }) {
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
@@ -253,7 +259,7 @@ export function FactFindMock({ id }: { id: string }) {
     return (
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
         <span className="ffm-l">{q.label}</span>
-        <span className="ffm-in">
+        <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
           <input type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} />
           {f.suffix && <i className="sfx">{f.suffix}</i>}
