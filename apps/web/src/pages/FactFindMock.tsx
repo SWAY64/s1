@@ -424,8 +424,12 @@ export function FactFindMock({ id }: { id: string }) {
     );
   };
 
-  // Copy for EFFI: the same clean text as today, made from the answers.
-  const text = () => {
+  // Copy for EFFI, made from the answers. Notes keep their own lines, bullets and indents;
+  // their formatting (bold, underline…) goes along in a second, formatted copy for anywhere that accepts it.
+  const notesHtml: string[] = [];
+  const NOTE = '\u0000note:';
+  const lines = () => {
+    notesHtml.length = 0;
     const code = v['deal.obj']?.trim() ?? '';
     const out: string[] = [`${names.join(' & ')}${code ? ' – ' + code : ''}`, ''];
     const walk = (qs: Q[], scope: string, g: Get, pad = '') => {
@@ -455,23 +459,51 @@ export function FactFindMock({ id }: { id: string }) {
         if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;
-        if (q.t === 'note') { const t = plain(val); if (t) out.push(`${pad}- ${tc(q.label)}: ${t.replace(/\n+/g, ' / ')}`); continue; }
+        if (q.t === 'note') {
+          const t = plain(val);
+          if (!t) continue;
+          out.push(`${pad}- ${tc(q.label)}:`);
+          notesHtml.push(val);
+          out.push(NOTE + (notesHtml.length - 1) + '|' + pad + '  ');
+          continue;
+        }
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
     };
     for (const s of SECTIONS) {
       const free = v[`${s.k}.text`]?.trim();
-      if (s.free) { const t = plain(free ?? ''); if (t) out.push(`${s.title}: ${today}`, ...t.split('\n').filter(Boolean).map((l) => `- ${l.replace(/^\s*[-*•]\s*/, '')}`), ''); continue; }
+      if (s.free) { const t = plain(free ?? ''); if (t) { out.push(`${s.title}: ${today}`); notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|', ''); } continue; }
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
       else walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
-    return out.join('\n');
+    return out;
   };
 
+  // The plain copy: each note's lines, indented under its title.
+  const text = () => lines().flatMap((l) => {
+    if (!l.startsWith(NOTE)) return [l];
+    const [n, pad] = l.slice(NOTE.length).split('|');
+    return plain(notesHtml[Number(n)]).split('\n').map((x) => (x.trim() ? pad + x : ''));
+  }).join('\n').replace(/\n{3,}/g, '\n\n');
+  // The formatted copy: the same, with each note's own formatting kept.
+  const esc = (t: string) => t.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]!);
+  const html = () => lines().map((l) => {
+    if (!l.startsWith(NOTE)) return l ? `<div>${esc(l).replace(/^( +)/, (m) => '&nbsp;'.repeat(m.length))}</div>` : '<div><br></div>';
+    const [n, pad] = l.slice(NOTE.length).split('|');
+    return `<div style="margin-left:${pad.length * 0.5}em">${cleanHtml(notesHtml[Number(n)])}</div>`;
+  }).join('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text()], { type: 'text/plain' }), 'text/html': new Blob([html()], { type: 'text/html' }) })]);
+      toast('Copied (mock)');
+    } catch {
+      try { await navigator.clipboard.writeText(text()); toast('Copied as plain text (mock)'); } catch { toast('Copying is blocked here'); }
+    }
+  };
   if (!c) return null;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
   return (
@@ -541,9 +573,11 @@ export function FactFindMock({ id }: { id: string }) {
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
           <div className="pf-dialog ffm-preview" role="dialog" aria-modal="true" aria-labelledby="ffm-ph">
             <h2 id="ffm-ph">What Copy for EFFI would paste</h2>
-            <pre>{text()}</pre>
+            {/* What pastes into a box that keeps formatting; a plain box gets the same lines without bold or underline. */}
+            <div className="ffm-copy" dangerouslySetInnerHTML={{ __html: html() }} />
+            <p className="ffm-copy-note">Pastes with formatting where the box allows it; otherwise the same lines as plain text.</p>
             <footer><button type="button" className="btn" onClick={() => setPreview(false)}>Close</button>
-              <button type="button" className="btn primary" onClick={() => { void navigator.clipboard.writeText(text()).then(() => toast('Copied (mock)')).catch(() => toast('Copying is blocked here')); }}>Copy</button></footer>
+              <button type="button" className="btn primary" onClick={() => void copy()}>Copy</button></footer>
           </div>
         </div>
       )}

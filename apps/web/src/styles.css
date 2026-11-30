@@ -1424,3 +1424,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-name-pill { flex: none; height: 22px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: var(--r-pill); background: #E3EEF4; color: var(--ink); font-size: 12px; font-weight: 500; }
 .ffm-sum-meta { flex: none; font-size: 12px; color: var(--muted); }
 .ffm-sum-meta::before { content: '·'; margin: 0 6px 0 2px; }
+.ffm-copy { max-height: 50vh; overflow: auto; margin: 0 0 6px; padding: 12px; background: var(--mist); border-radius: 8px; font: 13px/19px Arial, sans-serif; color: var(--ink); }
+.ffm-copy ul, .ffm-copy ol { margin: 2px 0; padding-left: 22px; }
+.ffm-copy-note { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
