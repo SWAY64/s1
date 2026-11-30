@@ -142,15 +142,36 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === 'Tab') { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent'); }
     else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); cmd('hilite'); }
-    // Lists only when asked for (typing "- " or "1. " stays as typed): ⌘⇧8 bullets,
-    // ⌘⇧7 numbers, pressed again to turn off. Backspace at the start of a list line makes it a normal line.
+    // Lists: "- " at the start of a line makes a bullet ("1. " stays as typed). ⌘⇧8 bullets and
+    // ⌘⇧7 numbers too, pressed again to turn off.
     else if (mod && e.shiftKey && (e.code === 'Digit8' || e.code === 'Digit7')) { e.preventDefault(); cmd(e.code === 'Digit8' ? 'insertUnorderedList' : 'insertOrderedList'); }
+    else if (e.key === ' ' && !mod) {
+      const sel = getSelection(), n = sel?.anchorNode;
+      const before = n && n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').slice(0, sel!.anchorOffset) : '';
+      if ((before === '-' || before === '*') && !n!.parentElement?.closest('li')) {
+        e.preventDefault();
+        n!.textContent = (n!.textContent ?? '').slice(sel!.anchorOffset);
+        cmd('insertUnorderedList');
+      }
+    }
+    // Backspace at the start of a line steps it back one level: an indent comes out, a
+    // bullet inside a bullet moves out, and a top-level bullet becomes a normal line.
     else if (e.key === 'Backspace' && !mod) {
       const sel = getSelection();
-      const li = sel?.isCollapsed ? (sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? sel.anchorNode as Element : sel.anchorNode?.parentElement)?.closest('li') : null;
-      if (li && sel) {
-        const r = document.createRange(); r.selectNodeContents(li); r.setEnd(sel.anchorNode!, sel.anchorOffset);
-        if (!r.toString().length) { e.preventDefault(); cmd(li.parentElement?.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); }
+      const at = sel?.isCollapsed ? (sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? sel.anchorNode as Element : sel.anchorNode?.parentElement) : null;
+      const box = (e.currentTarget as HTMLElement);
+      const line = at?.closest('li, blockquote, div, p');
+      if (sel && line && box.contains(line) && line !== box) {
+        const r = document.createRange(); r.selectNodeContents(line); r.setEnd(sel.anchorNode!, sel.anchorOffset);
+        if (!r.toString().length) {
+          const li = at!.closest('li');
+          // A bullet inside a bullet: its list sits in another list (or in another bullet).
+          const outer = li?.parentElement?.parentElement;
+          const nested = !!li && !!outer && box.contains(outer) && outer !== box && (/^(UL|OL)$/.test(outer.tagName) || !!outer.closest('li'));
+          const indented = !li && at!.closest('blockquote') && box.contains(at!.closest('blockquote'));
+          if (li && !nested) { e.preventDefault(); cmd(li.parentElement?.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); }
+          else if (nested || indented) { e.preventDefault(); cmd('outdent'); }
+        }
       }
     }
   };
