@@ -286,9 +286,17 @@ export function FactFindMock({ id }: { id: string }) {
       <button key={key} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>+ Add note</button>
     );
     if (q.t === 'note') return (
-      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{tc(q.label)}</span>
+      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <textarea autoFocus={!!q.tucked && !val} rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
+        <textarea autoFocus={!!q.tucked && !val} rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
+        {/* An added note can be taken off again (with undo). */}
+        {q.tucked && <button type="button" className="pf-copy ffm-notex" aria-label="Remove this note" title="Remove note" onClick={(e) => {
+          e.preventDefault();
+          const was = val;
+          setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; return n; });
+          if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1' })));
+        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+      </label>
     );
     if (q.t === 'rows') {
       const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
