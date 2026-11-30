@@ -497,7 +497,14 @@ export function FactFindMock({ id }: { id: string }) {
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
-              <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>
+              {s.k === 'app' && <span className="ffm-count">{names.length}</span>}
+              {s.k === 'app'
+                // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
+                ? <span className="ffm-sum ffm-sum-app">
+                    {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
+                    {[g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
+                  </span>
+                : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
             </button>
             {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}

@@ -1418,3 +1418,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-rich ul, .ffm-rich ol { margin: 2px 0; padding-left: 22px; }
 .ffm-rich p { margin: 0; }
 .ffm-note:has(.ffm-ask) .ffm-rich { grid-column: 2; }
+/* Applicants header: a small count, and names as pills with the relationship quieter beside them. */
+.ffm-count { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ffm-sum-app { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ffm-name-pill { flex: none; height: 22px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: var(--r-pill); background: #E3EEF4; color: var(--ink); font-size: 12px; font-weight: 500; }
+.ffm-sum-meta { flex: none; font-size: 12px; color: var(--muted); }
+.ffm-sum-meta::before { content: '·'; margin: 0 6px 0 2px; }
