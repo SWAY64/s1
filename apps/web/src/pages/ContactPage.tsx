@@ -136,11 +136,11 @@ export function ContactPage({ id, loan }: { id: string; loan?: string }) {
                       ) : (<>
                         <span className="pf-loan-top"><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span><b className="num">{money(r.value)}</b><Chev /></span>
                         <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
-                        <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span>{r.next_step && <span className="pf-next">Next: {r.next_step}</span>}</span>
+                        <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span></span>
                       </>)}
                       {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">Co-applicant with {r.applicant}</span>}
                     </button>
-                    {isOpen && <LoanCard id={r.id} loans={[]} onPick={() => {}} groups={groups.data} compact />}
+                    {isOpen && <LoanCard id={r.id} loans={[]} onPick={() => {}} groups={groups.data} compact here={id} />}
                   </div>
                 );
               })}
