@@ -1337,3 +1337,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-card, .ffm-sec { overflow: visible; }
 .ffm-sec:first-child .ffm-h { border-radius: var(--r-md) var(--r-md) 0 0; }
 .ffm-sec:has(.ffm-addr-list) { z-index: 5; }
+/* The web-search button sits just right of the address box. */
+.ffm-addr { display: flex; align-items: center; gap: 4px; }
+.ffm-addr .ffm-in { flex: 1; min-width: 0; }
+.ffm-web { flex: none; width: 32px; height: 32px; margin: 0 -4px 0 0; }
+.ffm-web.off { opacity: .35; pointer-events: none; }
+.ffm-addr-list { right: 32px; }
