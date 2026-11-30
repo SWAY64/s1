@@ -12,7 +12,7 @@ import { toast } from '../toast';
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
-  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[] }
+  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
@@ -93,7 +93,8 @@ const SECTIONS: Section[] = [
       { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Consolidate', 'Fixed ending', 'Service'], when: (g) => word(g, 'refi') },
       { t: 'money', k: 'co', label: 'Cash out', when: (g) => word(g, 'co') },
       { t: 'text', k: 'copurpose', label: 'Cash out for', when: (g) => word(g, 'co') },
-      { t: 'chips', k: 'when', label: 'Timeframe', options: ['ASAP', '1–3 mths', '3–6 mths', '6+ mths', 'Exploring'] },
+      // The same three as the opportunity's Bucket, so the answer can set it.
+      { t: 'chips', k: 'when', label: 'Timeframe', options: ['Early Stages', 'Pre-Approval', 'Fast-Track'], fx: 'Sets the opportunity’s bucket' },
       { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
     ],
   },
@@ -246,6 +247,7 @@ export function FactFindMock({ id }: { id: string }) {
             set(key, next.join('|'));
           }}>{o}</button>;
         })}</span>
+        {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
     );
     if (q.t === 'show') {
