@@ -1203,12 +1203,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws.embedded .ws-tools .saved { white-space: nowrap; }
 
 /* ---- Fact Find mock (preview only) ---- */
-.ffm-switch { display: inline-flex; justify-self: start; border: 1px solid var(--line-control); border-radius: var(--r-pill); overflow: hidden; }
-.ffm-switch button { border: 0; background: var(--raised); height: 30px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
-.ffm-switch button + button { border-left: 1px solid var(--line); }
-.ffm-switch button.on { background: var(--ink); color: #fff; }
 .ffm { display: grid; gap: 8px; }
-.ffm-mock { font-size: 12px; color: #8a5a00; background: #FFF6DB; border: 1px solid #F3DFA2; border-radius: 8px; padding: 6px 10px; }
 .ffm-card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); }
 .ffm-call { padding: 12px 16px 14px; }
 .ffm-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
@@ -1250,8 +1245,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-preview pre { max-height: 50vh; overflow: auto; margin: 0 0 12px; padding: 12px; background: var(--mist); border-radius: 8px; font: 13px/19px Arial, sans-serif; white-space: pre-wrap; }
 /* Mock, condensed: one card, sections divided by lines, labels on the left, answers on the right. */
 .ffm { gap: 8px; }
-.ffm-top { display: flex; align-items: center; gap: 8px; }
-.ffm-mock { padding: 3px 8px; font-size: 11px; border-radius: var(--r-pill); }
 .ffm-card { overflow: hidden; }
 .ffm-sec { border: 0; border-radius: 0; }
 .ffm-sec + .ffm-sec { border-top: 1px solid var(--line-soft); }
@@ -1274,3 +1267,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-who, .ffm-row { display: grid; gap: 8px; padding: 10px 12px; }
 .ffm-rows { gap: 8px; }
 .ffm-rt { font-size: 12px; }
+.pf-work-slot { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.pf-work-slot:empty { display: none; }

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
 import { toast } from '../toast';
@@ -255,11 +256,8 @@ export function FactFindMock({ id }: { id: string }) {
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
   return (
     <div className="ffm">
-      <div className="ffm-top">
-        <span className="ffm-mock">Mock · nothing saves</span>
-        <span className="spacer" />
-        <button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button>
-      </div>
+      {/* Copy for EFFI sits on the left of the Fact Find / Workshop row above. */}
+      <Slot><button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button></Slot>
       <div className="ffm-card">
       {SECTIONS.map((s) => {
         const isOpen = open.has(s.k);
@@ -299,4 +297,11 @@ export function FactFindMock({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+// Puts its children into the space on the left of the Fact Find / Workshop buttons.
+function Slot({ children }: { children: React.ReactNode }) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => setEl(document.getElementById('pf-work-slot')), []);
+  return el ? createPortal(children, el) : null;
 }

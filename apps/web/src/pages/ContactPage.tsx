@@ -984,18 +984,10 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
   );
 }
 
-// Preview only: the new Fact Find mock, with a switch back to the current one to compare.
-// On the live site (a production build) this is always the current Fact Find.
+// Preview only: the new Fact Find (still a mock, nothing saves). The live site
+// (a production build) keeps the current Fact Find until the new one is built for real.
 function FactFindSwitch({ id }: { id: string }) {
-  const [mock, setMock] = useState(true);
-  if (!import.meta.env.DEV) return <CallPage id={id} embedded />;
-  return (<>
-    <div className="ffm-switch" role="group" aria-label="Which Fact Find">
-      <button type="button" className={mock ? 'on' : ''} aria-pressed={mock} onClick={() => setMock(true)}>New (mock)</button>
-      <button type="button" className={mock ? '' : 'on'} aria-pressed={!mock} onClick={() => setMock(false)}>Current</button>
-    </div>
-    {mock ? <FactFindMock id={id} /> : <CallPage id={id} embedded />}
-  </>);
+  return import.meta.env.DEV ? <FactFindMock id={id} /> : <CallPage id={id} embedded />;
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
@@ -1007,6 +999,7 @@ function WorkTools({ id, open }: { id: string; open?: 'call' | 'workshop' }) {
   );
   return (
     <div className="pf-work">
+      <span id="pf-work-slot" className="pf-work-slot" />
       {tool('call', 'Fact Find', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></svg>)}
       {tool('workshop', 'Workshop', <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></svg>)}
     </div>
