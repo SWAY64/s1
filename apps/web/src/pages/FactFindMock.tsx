@@ -19,6 +19,7 @@ type Q =
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; add?: string }
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
+  | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -119,7 +120,7 @@ const SECTIONS: Section[] = [
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
   {
     k: 'app', title: 'Applicants',
-    summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`),
+    summary: (g, names) => join(names.join(' & '), g('status')),
     qs: [
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Partner applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
@@ -133,9 +134,16 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
         { t: 'chips', k: 'rel', label: 'Relationship', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'], when: (g) => !!g('name') },
       ] },
-      { t: 'chips', k: 'deps', label: 'Dependants?', options: yes },
-      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, when: (g) => g('deps') === 'Yes', qs: [
+    ],
+  },
+  // ...into a section of their own: with friends buying together, each child says whose they are.
+  {
+    k: 'deps', title: 'Dependants', optional: true,
+    summary: (g) => `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`,
+    qs: [
+      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
         { t: 'date', k: 'dob', label: 'DOB' },
+        { t: 'whose', k: 'of', label: 'Whose' },
       ] },
     ],
   },
@@ -325,6 +333,20 @@ export function FactFindMock({ id }: { id: string }) {
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
     );
+    if (q.t === 'whose') {
+      // One applicant: theirs, nothing to pick. More: tick whose child it is (both, for a couple's).
+      if (names.length < 2) return null;
+      const picked = val ? val.split('|') : [];
+      return (
+        <div key={key} className="ffm-q">
+          <span className="ffm-l">{tc(q.label)}</span>
+          <span className="ffm-chips">{names.map((n) => {
+            const f = n.split(' ')[0], on = picked.includes(f);
+            return <button key={n} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => set(key, (on ? picked.filter((x) => x !== f) : [...picked, f]).join('|'))}>{f}</button>;
+          })}</span>
+        </div>
+      );
+    }
     if (q.t === 'tick') return (
       <div key={key} className="ffm-q">
         <span className="ffm-l">{tc(q.label)}</span>
@@ -557,7 +579,7 @@ export function FactFindMock({ id }: { id: string }) {
                 // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
                 ? <span className="ffm-sum ffm-sum-app">
                     {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
-                    {[g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
+                    {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
             </button>
