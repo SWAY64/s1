@@ -70,7 +70,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const cols = useCols();
   const wide = cols === 3;
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
-  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + TOOL_NAMES[open] : '') : null);
+  // Browser tab: the person's name, plus the tool that's open (Fact Find is short: "Chris Burling · FF").
+  useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + (open === 'call' ? 'FF' : TOOL_NAMES[open]) : '') : null);
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
   const referred = useQuery({ queryKey: ['pipeline', { referrer: id }], queryFn: () => api<Rec[]>(`/api/pipeline?referrer=${id}`) });

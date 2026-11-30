@@ -50,7 +50,7 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   const rec = useQuery({ queryKey: ['record', latest?.id], queryFn: () => api<RecDetail>(`/api/pipeline/${latest!.id}`), enabled: !!latest, retry: false });
   const recId = latest?.id, rid = rec.data?.referrer_contact_id;
   const name = contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() : '';
-  useTitle(!embedded && name ? `${name} · Fact Find` : null);
+  useTitle(!embedded && name ? `${name} · FF` : null);
   // An old address (#/call/<opportunity>) goes to that person's Fact Find.
   useEffect(() => {
     if (!contact.isError) return;
