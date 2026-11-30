@@ -13,7 +13,7 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -46,33 +46,25 @@ const DEBTS: [string, string, string?][] = [
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Child support', 'Paid p.m.'], ['School fees', 'Per year'], ['Private health', 'Per month'],
 ];
 
-// The deal in Sam's shorthand: "SMSF Commercial Buy", "OO Buy (FHB) (Sell to Buy)", "INV REFI + CO + GTR".
-const dealCode = (g: Get) => {
-  const x = g('extra');
-  const head = [has(x, 'SMSF') && 'SMSF', g('type'), g('doing')].filter(Boolean).join(' ');
-  const tail = [has(x, 'FHB') && '(FHB)', has(x, 'Sell to Buy') && '(Sell to Buy)'].filter(Boolean).join(' ');
-  const plus = ['CO', 'GTR'].filter((k) => has(x, k));
-  return [head, tail].filter(Boolean).join(' ') + plus.map((k) => ' + ' + k).join('');
-};
-const buying = (g: Get) => g('doing') === 'Buy' || g('doing') === 'AIP';
+// The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
+// The follow-up questions read the words in it.
+const word = (g: Get, w: string) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, 'i').test(g('obj'));
+const buying = (g: Get) => word(g, 'buy') || word(g, 'aip') || word(g, 'purchase');
 
 const SECTIONS: Section[] = [
   {
     k: 'deal', title: 'Deal Summary',
-    summary: (g) => join(dealCode(g), g('when')),
+    summary: (g) => join(g('obj'), g('when')),
     qs: [
-      { t: 'chips', k: 'type', label: 'Type', options: ['OO', 'INV', 'Commercial'] },
-      { t: 'chips', k: 'doing', label: 'Looking to', options: ['Buy', 'AIP', 'REFI'] },
-      { t: 'multi', k: 'extra', label: 'Plus', options: ['FHB', 'Sell to Buy', 'CO', 'GTR', 'SMSF'] },
-      { t: 'show', k: 'code', label: 'Deal', show: dealCode, fx: 'Saves as the opportunity’s purpose' },
+      { t: 'text', k: 'obj', label: 'Objective', wide: true, hint: 'e.g. OO Buy (FHB) + GTR', fx: 'Saves as the opportunity’s purpose' },
       { t: 'chips', k: 'found', label: 'Property', options: ['Found one', 'Still looking'], when: buying },
       { t: 'text', k: 'address', label: 'Address', wide: true, when: (g) => buying(g) && g('found') === 'Found one' },
       { t: 'text', k: 'suburbs', label: 'Suburbs', wide: true, when: (g) => buying(g) && g('found') === 'Still looking' },
-      { t: 'text', k: 'sell', label: 'Selling', wide: true, when: (g) => has(g('extra'), 'Sell to Buy') },
-      { t: 'text', k: 'lender', label: 'Current lender', when: (g) => g('doing') === 'REFI' },
-      { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Consolidate', 'Fixed ending', 'Service'], when: (g) => g('doing') === 'REFI' },
-      { t: 'money', k: 'co', label: 'Cash out', when: (g) => has(g('extra'), 'CO') },
-      { t: 'text', k: 'copurpose', label: 'Cash out for', when: (g) => has(g('extra'), 'CO') },
+      { t: 'text', k: 'sell', label: 'Selling', wide: true, when: (g) => /sell to buy/i.test(g('obj')) },
+      { t: 'text', k: 'lender', label: 'Current lender', when: (g) => word(g, 'refi') },
+      { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Consolidate', 'Fixed ending', 'Service'], when: (g) => word(g, 'refi') },
+      { t: 'money', k: 'co', label: 'Cash out', when: (g) => word(g, 'co') },
+      { t: 'text', k: 'copurpose', label: 'Cash out for', when: (g) => word(g, 'co') },
       { t: 'chips', k: 'when', label: 'Timeframe', options: ['ASAP', '1–3 mths', '3–6 mths', '6+ mths', 'Exploring'] },
       { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
     ],
@@ -233,10 +225,11 @@ export function FactFindMock({ id }: { id: string }) {
         <span className="ffm-l">{q.label}</span>
         <span className="ffm-in">
           {f.t === 'money' && <i>$</i>}
-          <input type={f.t === 'date' ? 'date' : 'text'} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} />
+          <input type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, e.target.value)} />
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.t === 'text' && effect(f, val, scope)}
+        {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
         {f.t === 'date' && f.to === 'contact' && val && <span className="ffm-fx">Saves to {c?.first_name}’s contact</span>}
       </label>
     );
@@ -244,7 +237,7 @@ export function FactFindMock({ id }: { id: string }) {
 
   // Copy for EFFI: the same clean text as today, made from the answers.
   const text = () => {
-    const code = dealCode((k) => v[`deal.${k}`] ?? '');
+    const code = v['deal.obj']?.trim() ?? '';
     const out: string[] = [`${names.join(' & ')}${code ? ' – ' + code : ''}`, ''];
     const walk = (qs: Q[], scope: string, g: Get, pad = '') => {
       for (const q of qs) {
@@ -255,7 +248,7 @@ export function FactFindMock({ id }: { id: string }) {
           for (let i = 0; i < n; i++) { out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`; walk(q.qs, sub, (k) => v[`${sub}.${k}`] ?? '', pad + '  '); }
           continue;
         }
-        if (q.t === 'show' || (scope === 'deal' && ['type', 'doing', 'extra'].includes(q.k))) continue;   // the deal code is the title line
+        if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;   // the deal code is the title line
         const val = v[key];
         if (!val) continue;
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
