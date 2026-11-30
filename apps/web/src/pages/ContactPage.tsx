@@ -29,11 +29,26 @@ export const bday = (d: string) => {
 };
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 // How someone is linked, as seen from this person's page ("Grace: Accountant").
-const LINKS = ['Partner', 'Primary applicant', 'Co-applicant', 'Works at', 'Employee', 'Accountant', 'Solicitor', 'Conveyancer', 'Financial planner', 'Client', 'Family', 'Referred by', 'Referral', 'Other'];
+// Connections come in three kinds, each with its own list of links.
+const LINK_GROUPS = [
+  { k: 'rel', title: 'Relationships', add: 'Link family or partner', empty: 'No family or partner linked.',
+    labels: ['Spouse', 'De facto', 'Partner', 'Co-applicant', 'Primary applicant', 'Parent', 'Child', 'Brother', 'Sister', 'Sibling', 'Family', 'Friend'] },
+  { k: 'ref', title: 'Referrer', add: 'Add who referred them', empty: 'No referrer yet.', labels: ['Referred by', 'Referral'] },
+  { k: 'pro', title: 'Professionals', add: 'Link a professional', empty: 'No accountant, solicitor or agent linked.',
+    labels: ['Accountant', 'Solicitor', 'Conveyancer', 'Sales agent', 'Buyers agent', 'Financial planner', 'Insurance broker', 'Builder', 'Works at', 'Employee', 'Client', 'Other'] },
+] as const;
+type LinkGroup = (typeof LINK_GROUPS)[number];
+// What can be picked when adding to a group ("Referral" only shows when it's already there).
+const offered = (g: LinkGroup) => (g.k === 'ref' ? ['Referred by'] : [...g.labels]);
+// Anything not listed (an old or typed-in label) sits with Professionals.
+const groupOf = (label: string) => LINK_GROUPS.find((g) => (g.labels as readonly string[]).includes(label))?.k ?? 'pro';
 // The same link seen from the other side: if Mia is Chris's co-applicant, Chris is Mia's primary applicant.
 const REVERSE: Record<string, string> = {
-  'Partner': 'Partner', 'Primary applicant': 'Co-applicant', 'Co-applicant': 'Primary applicant', 'Works at': 'Employee', 'Employee': 'Works at',
-  'Accountant': 'Client', 'Solicitor': 'Client', 'Conveyancer': 'Client', 'Financial planner': 'Client', 'Family': 'Family',
+  'Partner': 'Partner', 'Spouse': 'Spouse', 'De facto': 'De facto', 'Primary applicant': 'Co-applicant', 'Co-applicant': 'Primary applicant',
+  'Parent': 'Child', 'Child': 'Parent', 'Brother': 'Sibling', 'Sister': 'Sibling', 'Sibling': 'Sibling', 'Family': 'Family', 'Friend': 'Friend',
+  'Works at': 'Employee', 'Employee': 'Works at',
+  'Accountant': 'Client', 'Solicitor': 'Client', 'Conveyancer': 'Client', 'Financial planner': 'Client', 'Sales agent': 'Client', 'Buyers agent': 'Client',
+  'Insurance broker': 'Client', 'Builder': 'Client',
   'Referred by': 'Referral', 'Referral': 'Referred by', 'Other': 'Other',
 };
 const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
@@ -708,15 +723,16 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<LinkGroup | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [who, setWho] = useState<Picked | null>(null);
-  const [label, setLabel] = useState(LINKS[0]);
+  const [label, setLabel] = useState('');
+  const startAdd = (g: LinkGroup) => { setAdding(g); setWho(null); setLabel(offered(g)[0]); };
   const refresh = () => { qc.invalidateQueries({ queryKey: ['rels'] }); };
   const add = async () => {
     if (!who) return;
     try {
-      const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(false); setWho(null); refresh();
+      const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(null); setWho(null); refresh();
       if (label === 'Co-applicant') setOffer({ co: who, primary: { id, name } });
       if (label === 'Primary applicant') setOffer({ co: { id, name }, primary: who });
       remember(`link to ${who.name}`, async () => { await api(`/api/contacts/${id}/relationships/${r.id}`, { method: 'DELETE' }); refresh(); });
@@ -740,45 +756,55 @@ function Connections({ id, first, name, links, openPerson, stage }: {
     }
     catch { toast('Couldn’t remove that link.'); }
   };
-  return (
-    <Box k="links" title="Connections" count={links.length} add={adding ? undefined : { label: 'Link someone', on: () => setAdding(true) }}>
-      {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
-      {adding && (
-        <div className="pf-link">
-          <PersonPicker value={who} onPick={(p) => setWho(p)} onClear={() => setWho(null)} placeholder="Who?" />
-          <select value={label} onChange={(e) => setLabel(e.target.value)} aria-label="How they’re linked">{LINKS.map((l) => <option key={l}>{l}</option>)}</select>
-          <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(false); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
-        </div>
+  const tile = (x: Relationship, g: LinkGroup) => (
+    <li key={x.id + x.direction} className="pf-tile">
+      <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
+        <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
+        <span className="pf-pw">
+          {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
+          <b>{x.name}</b>
+          {x.business && <span>{x.business}</span>}
+        </span>
+      </button>
+      {editing === x.id ? (
+        <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
+          onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
+          {[...new Set([seenAs(x, first), ...offered(g)])].map((l) => <option key={l}>{l}</option>)}
+        </select>
+      ) : (
+        <span className="pf-rowacts">
+          <button type="button" className="pf-copy" aria-label={`Change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
+          <button type="button" className="pf-copy" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+        </span>
       )}
-      {links.length ? (
-        <ul className="pf-people">
-          {links.map((x) => (
-            <li key={x.id + x.direction} className="pf-tile">
-              <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
-                <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
-                <span className="pf-pw">
-                  {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
-                  <b>{x.name}</b>
-                  {x.business && <span>{x.business}</span>}
-                </span>
-              </button>
-              {editing === x.id ? (
-                <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
-                  onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
-                  {[...new Set([seenAs(x, first), ...LINKS])].map((l) => <option key={l}>{l}</option>)}
-                </select>
-              ) : (
-                <span className="pf-rowacts">
-                  <button type="button" className="pf-copy" aria-label={`Change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
-                  <button type="button" className="pf-copy" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : !adding && <p className="pf-empty">No connections yet.</p>}
+    </li>
+  );
+  return (
+    <Box k="links" title="Connections" count={links.length}>
+      {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
+      {LINK_GROUPS.map((g) => {
+        const mine = links.filter((x) => groupOf(seenAs(x, first)) === g.k);
+        const open = adding?.k === g.k;
+        return (
+          <div key={g.k} className="pf-lg">
+            <h3 className="pf-lg-h">
+              {g.title}{mine.length > 0 && <span className="num">{mine.length}</span>}
+              {!open && <button type="button" className="pf-cog sm" aria-label={g.add} title={g.add} onClick={() => startAdd(g)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>}
+            </h3>
+            {open && (
+              <div className="pf-link">
+                <PersonPicker value={who} onPick={(p) => setWho(p)} onClear={() => setWho(null)} placeholder={g.k === 'ref' ? 'Who referred them?' : 'Who?'} />
+                {offered(g).length > 1 && <select value={label} onChange={(e) => setLabel(e.target.value)} aria-label="How they’re linked">{offered(g).map((l) => <option key={l}>{l}</option>)}</select>}
+                <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(null); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
+              </div>
+            )}
+            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && <p className="pf-empty">{g.empty}</p>}
+          </div>
+        );
+      })}
     </Box>
   );
 }

@@ -1156,3 +1156,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-tabs button.on::after { left: 7px; right: 7px; }
 /* Fact Find and Workshop, top right of the contact's middle column. */
 .pf-work { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Connections: three kinds (Relationships, Referrer, Professionals), each with its own add button. */
+.pf-lg + .pf-lg { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pf-lg-h { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.pf-lg-h .num { font-weight: 500; }
+.pf-lg-h .pf-cog { margin: -2px -4px -2px auto; }   /* same size and edge as the card's own + buttons */
