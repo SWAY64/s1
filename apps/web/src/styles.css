@@ -1309,3 +1309,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; overflow: hidden; height: 0; font: inherit; font-size: 13px; }
 .ffm-grow > input, .ffm-grow::after { grid-area: 1 / 1; }
 .ffm-grow > input { width: 100%; min-width: 0; }
+/* Prompts for the call (what to ask), above the notes box; they change with the answers. */
+.ffm-ask { grid-column: 2; display: grid; gap: 1px; margin-bottom: 2px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.ffm-ask i::before { content: '* '; font-style: normal; }
+.ffm-note:has(.ffm-ask) { align-items: start; }
+.ffm-note:has(.ffm-ask) textarea { grid-column: 2; }

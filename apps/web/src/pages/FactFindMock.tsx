@@ -15,7 +15,7 @@ type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
-  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean }
+  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -37,7 +37,17 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'business', label: 'Business', link: 'company', when: (g) => g('type') === 'Self-employed' },
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
-  { t: 'note', k: 'note', label: 'Payslip, deductions, ITR / NOA' },
+  // What to ask on the call, depending on how they earn (Sam's own prompts).
+  { t: 'note', k: 'note', label: 'Notes', when: (g) => !!g('type'), ask: (g) => {
+    const t = g('type'), st = g('structure');
+    if (PAYG.includes(t)) return ['Anything interesting about the payslip? Deductions or allowances?', ...(t === 'Casual' ? ['How long casual? Regular hours?'] : [])];
+    if (t === 'Self-employed' && st === 'Sole trader') return ['Tax returns & NOA (last 2 years)'];
+    if (t === 'Self-employed' && st === 'Company') return ['ITR, CTR, financials (P&L, balance sheet, depreciation schedule)?', 'Any trust structures? Liabilities?'];
+    if (t === 'Self-employed' && st === 'Trust') return ['Trust deed, trust tax returns, financials?', 'Who are the beneficiaries? Liabilities?'];
+    if (t === 'Self-employed') return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
+    if (t === 'Not working') return ['How are they supported? Any income starting soon?'];
+    return [];
+  } },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Government', 'Child support', 'Dividends', 'Other'] },
@@ -229,6 +239,7 @@ export function FactFindMock({ id }: { id: string }) {
     }
     if (q.t === 'note') return (
       <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{q.label}</span>
+        {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
         <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
