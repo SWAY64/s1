@@ -1447,3 +1447,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-preview .pf-tile { border-style: dashed; background: var(--mist); }
 .pf-preview .pf-person { cursor: default; }
 .pf-preview .pf-pw > span { font-size: 11px; color: var(--muted); }
+.ffm-name-pill.missing { background: #FFF3D6; color: #8A5A00; border: 1px dashed #E3C77A; }

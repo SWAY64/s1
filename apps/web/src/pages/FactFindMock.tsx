@@ -242,6 +242,8 @@ export function FactFindMock({ id }: { id: string }) {
     ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })).filter((a) => a.name),
   ];
   const names = applicants.map((a) => a.name);
+  // Partner said to be applying but not named yet: counted, and flagged in the closed Applicants line.
+  const partnerMissing = v['app.joint'] === 'Yes' && ['Married', 'De facto'].includes(v['app.status'] ?? '') && !v['app.p_name']?.trim();
   const slots = applicants.map((a) => a.slot);
   // Title ownership choices from who's applying; the usual split is picked until changed.
   // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
@@ -592,11 +594,12 @@ export function FactFindMock({ id }: { id: string }) {
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
-              {s.k === 'app' && <span className="ffm-count">{names.length}</span>}
+              {s.k === 'app' && <span className="ffm-count">{names.length + (partnerMissing ? 1 : 0)}</span>}
               {s.k === 'app'
                 // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
                 ? <span className="ffm-sum ffm-sum-app">
                     {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
+                    {partnerMissing && <span className="ffm-name-pill missing" title="Partner is applying: add their name">Partner name needed</span>}
                     {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
