@@ -1346,3 +1346,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-web:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-web.off { color: var(--muted); opacity: .45; pointer-events: none; }
 .ffm-addr-list { right: 36px; }
+.ffm-split { grid-column: 2; }

@@ -16,6 +16,7 @@ type Q =
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
+  | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -127,7 +128,8 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
         { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
         { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => /\b(inv|investment|rental|commercial)\b/i.test(g('use')) },   // rent asked when the type sounds like it earns rent
-        { t: 'text', k: 'title', label: 'Title ownership' },
+        // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
+        { t: 'title', k: 'title', label: 'Title ownership' },
       ] },
     ],
   },
@@ -189,6 +191,10 @@ export function FactFindMock({ id }: { id: string }) {
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
   const names = [name, v['app.joint'] === 'Yes' && v['app.p_name'] ? v['app.p_name'] : ''].filter(Boolean);
+  // Title ownership choices from who's applying; the usual split is picked until changed.
+  const firsts = names.map((n) => n.split(' ')[0]);
+  const titleOpts = firsts.length > 1 ? [`50/50 ${firsts[0]} & ${firsts[1]}`, ...firsts.map((f) => `100% ${f}`), 'Other split'] : [`100% ${firsts[0] ?? ''}`.trim(), 'Other split'];
+  const titleOf = (val: string) => (val && (titleOpts.includes(val) || val === 'Other split') ? val : titleOpts[0]);
   const people = everyone.data ?? [];
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
@@ -250,6 +256,16 @@ export function FactFindMock({ id }: { id: string }) {
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
     );
+    if (q.t === 'title') {
+      const cur = titleOf(val);
+      return (
+        <div key={key} className="ffm-q">
+          <span className="ffm-l">{tc(q.label)}</span>
+          <span className="ffm-chips">{titleOpts.map((o) => <button key={o} type="button" className={'ffm-chip' + (cur === o ? ' on' : '')} aria-pressed={cur === o} onClick={() => set(key, o)}>{o}</button>)}</span>
+          {cur === 'Other split' && <span className="ffm-in w-m ffm-split"><span className="ffm-grow" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><input size={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
+        </div>
+      );
+    }
     if (q.t === 'show') {
       const shown = q.show(g);
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
@@ -317,7 +333,8 @@ export function FactFindMock({ id }: { id: string }) {
           for (let i = 0; i < n; i++) { out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`; walk(q.qs, sub, (k) => v[`${sub}.${k}`] ?? '', pad + '  '); }
           continue;
         }
-        if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;   // the deal code is the title line
+        if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
+        if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'Other split' ? v[key + 'x'] || 'Other split' : cur}`); continue; }   // the deal code is the title line
         const val = v[key];
         if (!val) continue;
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
