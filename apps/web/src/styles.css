@@ -1248,3 +1248,29 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .enc { font-size: 12px; line-height: 17px; color: var(--muted); margin: 4px 2px 0; }
 .ffm-preview { max-width: 560px; }
 .ffm-preview pre { max-height: 50vh; overflow: auto; margin: 0 0 12px; padding: 12px; background: var(--mist); border-radius: 8px; font: 13px/19px Arial, sans-serif; white-space: pre-wrap; }
+/* Mock, condensed: one card, sections divided by lines, labels on the left, answers on the right. */
+.ffm { gap: 8px; }
+.ffm-top { display: flex; align-items: center; gap: 8px; }
+.ffm-mock { padding: 3px 8px; font-size: 11px; border-radius: var(--r-pill); }
+.ffm-card { overflow: hidden; }
+.ffm-sec { border: 0; border-radius: 0; }
+.ffm-sec + .ffm-sec { border-top: 1px solid var(--line-soft); }
+.ffm-h { min-height: 44px; }
+.ffm-date { font-size: 12px; font-weight: 400; }
+.ffm-b { display: grid; gap: 8px; padding: 0 16px 14px 40px; }
+.ffm-q, .ffm-q.wide, .ffm-note, .ffm-q:has(.ffm-chips) { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.ffm-l { font-size: 13px; font-weight: 500; color: var(--text); line-height: 18px; }
+.ffm-note { align-items: start; }
+.ffm-note .ffm-l { padding-top: 7px; }
+.ffm-fx { grid-column: 2; }
+.ffm-in { height: 32px; padding: 0 9px; }
+.ffm-in input { font-size: 13px; }
+.ffm-in:focus-within { padding: 0 8px; }
+.ffm-chip { height: 28px; padding: 0 10px; font-size: 12px; }
+.ffm-chips { gap: 4px; }
+.ffm-note textarea { min-height: 32px; padding: 6px 9px; font-size: 13px; line-height: 18px; }
+.ffm-note textarea:focus { padding: 5px 8px; }
+.ffm-free { min-height: 72px; font-size: 13px; line-height: 19px; }
+.ffm-who, .ffm-row { display: grid; gap: 8px; padding: 10px 12px; }
+.ffm-rows { gap: 8px; }
+.ffm-rt { font-size: 12px; }

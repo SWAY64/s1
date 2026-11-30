@@ -16,121 +16,123 @@ type Q =
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean };
+type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
 const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).toLocaleString('en-AU') : '');
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
-const INCOME: Q[] = [
+const PAYG = ['Full-time', 'Part-time', 'Casual'];
+const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Work', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
-  { t: 'text', k: 'employer', label: 'Employer', link: 'company', when: (g) => ['Full-time', 'Part-time', 'Casual'].includes(g('type')) },
-  { t: 'money', k: 'base', label: 'Base salary', suffix: '+ super', when: (g) => ['Full-time', 'Part-time', 'Casual'].includes(g('type')) },
-  { t: 'number', k: 'years', label: 'Time in role', suffix: 'years', when: (g) => ['Full-time', 'Part-time', 'Casual'].includes(g('type')) },
-  { t: 'chips', k: 'probation', label: 'On probation?', options: yes, when: (g) => ['Full-time', 'Part-time'].includes(g('type')) && Number(g('years') || 9) < 1 },
-  { t: 'multi', k: 'extra', label: 'Extras', options: ['Overtime', 'Bonus', 'Commission', 'Allowances', 'Salary sacrifice'], when: (g) => ['Full-time', 'Part-time', 'Casual'].includes(g('type')) },
-  { t: 'chips', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust', 'Partnership'], when: (g) => g('type') === 'Self-employed' },
-  { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' },
+  { t: 'text', k: 'employer', label: 'Employer', link: 'company', when: (g) => PAYG.includes(g('type')) },
+  { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
+  { t: 'number', k: 'years', label: 'In role', suffix: 'years', when: (g) => PAYG.includes(g('type')) },
+  { t: 'multi', k: 'extra', label: 'Also gets', options: ['Overtime', 'Bonus', 'Commission', 'Allowances'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'chips', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], when: (g) => g('type') === 'Self-employed' },
+  { t: 'text', k: 'business', label: 'Business', link: 'company', when: (g) => g('type') === 'Self-employed' },
   { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
-  { t: 'money', k: 'taxable', label: 'Last year taxable income', when: (g) => g('type') === 'Self-employed' },
-  { t: 'chips', k: 'returns', label: '2 years of returns lodged?', options: yes, when: (g) => g('type') === 'Self-employed' },
-  { t: 'multi', k: 'other', label: 'Other income', options: ['Rental', 'Government', 'Child support', 'Shares / dividends', 'None'] },
-  { t: 'money', k: 'rent', label: 'Rental income', suffix: 'p.w.', when: (g) => has(g('other'), 'Rental') },
-  { t: 'money', k: 'govt', label: 'Government payments', suffix: 'p.f.', when: (g) => has(g('other'), 'Government') },
-  { t: 'money', k: 'csr', label: 'Child support received', suffix: 'p.m.', when: (g) => has(g('other'), 'Child support') },
+  { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
+  { t: 'note', k: 'note', label: 'Payslip, deductions, ITR / NOA' },
 ];
 
-const DEBT_KINDS = ['Car loan', 'Credit card', 'Personal loan', 'HECS', 'Buy now pay later', 'Tax debt', 'Child support paid'];
+// Debts & Liabilities: tick what applies, each one asks for its numbers.
+const DEBTS: [string, string, string?][] = [
+  ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
+  ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Child support', 'Paid p.m.'], ['School fees', 'Per year'], ['Private health', 'Per month'],
+];
 
 const SECTIONS: Section[] = [
   {
-    k: 'goal', title: 'Goals',
-    summary: (g) => join(g('purpose'), g('when'), g('price') && money(g('price'))),
+    k: 'deal', title: 'Deal Summary',
+    summary: (g) => join(g('purpose'), g('fhb') === 'Yes' && 'first home', g('when')),
     qs: [
       { t: 'chips', k: 'purpose', label: 'Looking to', options: ['Buy a home', 'Buy an investment', 'Refinance', 'Build', 'Release equity'] },
-      { t: 'chips', k: 'found', label: 'Found a property?', options: ['Yes', 'Still looking'], when: (g) => g('purpose').startsWith('Buy') },
-      { t: 'text', k: 'address', label: 'Property address', wide: true, when: (g) => g('found') === 'Yes' },
-      { t: 'date', k: 'auction', label: 'Auction or offer date', when: (g) => g('found') === 'Yes' },
-      { t: 'text', k: 'suburbs', label: 'Suburbs looking in', wide: true, when: (g) => g('found') === 'Still looking' },
-      { t: 'chips', k: 'fhb', label: 'First home buyer?', options: yes, when: (g) => g('purpose') === 'Buy a home' },
-      { t: 'multi', k: 'grants', label: 'Check for', options: ['First Home Guarantee', 'Stamp duty concession', 'FHOG (new build)'], when: (g) => g('fhb') === 'Yes' },
+      { t: 'chips', k: 'found', label: 'Property', options: ['Found one', 'Still looking'], when: (g) => g('purpose').startsWith('Buy') },
+      { t: 'text', k: 'address', label: 'Address', wide: true, when: (g) => g('found') === 'Found one' },
+      { t: 'text', k: 'suburbs', label: 'Suburbs', wide: true, when: (g) => g('found') === 'Still looking' },
+      { t: 'chips', k: 'fhb', label: 'First home?', options: yes, when: (g) => g('purpose') === 'Buy a home' },
       { t: 'text', k: 'lender', label: 'Current lender', when: (g) => g('purpose') === 'Refinance' || g('purpose') === 'Release equity' },
-      { t: 'multi', k: 'why', label: 'Why refinance', options: ['Better rate', 'Cash out', 'Consolidate debts', 'Fixed rate ending', 'Service issues'], when: (g) => g('purpose') === 'Refinance' },
-      { t: 'money', k: 'price', label: 'Price or loan amount' },
-      { t: 'chips', k: 'when', label: 'Timeframe', options: ['ASAP', '1–3 months', '3–6 months', '6+ months', 'Just exploring'] },
-      { t: 'note', k: 'note', label: 'Goals and objectives (notes for the CA / LP)' },
+      { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Cash out', 'Consolidate', 'Fixed ending'], when: (g) => g('purpose') === 'Refinance' },
+      { t: 'chips', k: 'when', label: 'Timeframe', options: ['ASAP', '1–3 mths', '3–6 mths', '6+ mths', 'Exploring'] },
+      { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s' },
     ],
   },
+  { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
   {
-    k: 'people', title: 'People',
-    summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || 1)} dependant${Number(g('kids#') || 1) === 1 ? '' : 's'}`, g('residency')),
+    k: 'app', title: 'Applicants',
+    summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || 1)} dependant${Number(g('kids#') || 1) === 1 ? '' : 's'}`),
     qs: [
       { t: 'date', k: 'dob', label: 'Date of birth', to: 'contact' },
-      { t: 'text', k: 'suburb', label: 'Lives in', to: 'contact' },
-      { t: 'chips', k: 'residency', label: 'Residency', options: ['Citizen', 'Permanent resident', 'Visa'] },
-      { t: 'text', k: 'visa', label: 'Visa subclass and expiry', when: (g) => g('residency') === 'Visa' },
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
-      { t: 'chips', k: 'joint', label: 'Partner applying too?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
-      { t: 'text', k: 'p_name', label: 'Partner’s name', link: 'person', when: (g) => g('joint') === 'Yes' },
+      { t: 'chips', k: 'joint', label: 'Partner applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
+      { t: 'text', k: 'p_name', label: 'Partner', link: 'person', when: (g) => g('joint') === 'Yes' },
       { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
-      { t: 'chips', k: 'others', label: 'Anyone else on the loan?', options: ['No', 'Yes, another person', 'Guarantor'] },
-      { t: 'text', k: 'o_name', label: 'Their name', link: 'person', when: (g) => g('others') !== '' && g('others') !== 'No' },
       { t: 'chips', k: 'deps', label: 'Dependants?', options: yes },
       { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', title: (_, i) => `Dependant ${i + 1}`, when: (g) => g('deps') === 'Yes', qs: [
-        { t: 'date', k: 'dob', label: 'Date of birth' },
+        { t: 'date', k: 'dob', label: 'DOB' },
       ] },
-      { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
   {
-    k: 'inc', title: 'Income', each: true,
-    summary: (g, names) => names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
-    qs: INCOME,
-  },
-  {
-    k: 'prop', title: 'Property they own',
+    k: 'prop', title: 'Property Assets',
     summary: (g) => (g('own') === 'No' ? 'None' : g('own') === 'Yes' ? `${Number(g('list#') || 1)} propert${Number(g('list#') || 1) === 1 ? 'y' : 'ies'}` : ''),
     qs: [
-      { t: 'chips', k: 'own', label: 'Own any property?', options: yes },
-      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', when: (g) => g('own') === 'Yes', title: (g, i) => g(`list.${i}.use`) || `Property ${i + 1}`, qs: [
-        { t: 'chips', k: 'use', label: 'Use', options: ['Home', 'Investment', 'Holiday', 'Land'] },
+      { t: 'chips', k: 'own', label: 'Own property?', options: yes },
+      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', when: (g) => g('own') === 'Yes', title: (g, i) => `(${i + 1}) ${g(`list.${i}.use`) || 'Property'}`, qs: [
+        { t: 'chips', k: 'use', label: 'Type', options: ['PPR', 'Investment', 'Land'] },
         { t: 'text', k: 'address', label: 'Address', wide: true },
-        { t: 'money', k: 'value', label: 'Their estimate' },
+        { t: 'money', k: 'value', label: 'Value (est.)' },
         { t: 'text', k: 'lender', label: 'Lender' },
-        { t: 'money', k: 'owing', label: 'Owing' },
-        { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => g('use') === 'Investment' || g('use') === 'Holiday' },
-        { t: 'chips', k: 'keep', label: 'Plan', options: ['Keep', 'Sell', 'Refinance'] },
+        { t: 'money', k: 'owing', label: 'Loan balance' },
+        { t: 'money', k: 'rent', label: 'Rent', suffix: 'p.w.', when: (g) => g('use') === 'Investment' },
+        { t: 'text', k: 'title', label: 'Title ownership' },
       ] },
-      { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
   {
-    k: 'debt', title: 'Debts',
-    summary: (g) => g('kinds') ? g('kinds').split('|').join(', ') : '',
+    k: 'emp', title: 'Employment', each: true,
+    summary: (g, names) => names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
+    qs: EMPLOYMENT,
+  },
+  {
+    k: 'other', title: 'Other Income',
+    summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
     qs: [
-      { t: 'multi', k: 'kinds', label: 'Any of these?', options: [...DEBT_KINDS, 'None'] },
-      ...DEBT_KINDS.flatMap((d, i): Q[] => [
-        { t: 'money', k: `d${i}a`, label: d === 'Credit card' ? 'Card limit' : d === 'HECS' ? 'HECS balance' : `${d} owing`, when: (g) => has(g('kinds'), d) },
-        ...(d === 'HECS' ? [] : [{ t: 'money', k: `d${i}r`, label: 'Repayment', suffix: 'p.m.', when: (g: Get) => has(g('kinds'), d) } as Q]),
+      { t: 'multi', k: 'kinds', label: 'Any?', options: ['Rental', 'Government', 'Child support', 'Shares', 'None'] },
+      { t: 'money', k: 'rent', label: 'Rental', suffix: 'p.w.', when: (g) => has(g('kinds'), 'Rental') },
+      { t: 'money', k: 'govt', label: 'Government', suffix: 'p.f.', when: (g) => has(g('kinds'), 'Government') },
+      { t: 'money', k: 'csr', label: 'Child support', suffix: 'p.m.', when: (g) => has(g('kinds'), 'Child support') },
+      { t: 'money', k: 'div', label: 'Dividends', suffix: 'p.a.', when: (g) => has(g('kinds'), 'Shares') },
+      { t: 'note', k: 'note', label: 'Tax benefits, significant assets, vehicles, managed funds, extra super' },
+    ],
+  },
+  {
+    k: 'snap', title: 'Snapshot',
+    summary: (g) => join(g('cash') && `${money(g('cash'))} cash`, g('price') && `buying at ${money(g('price'))}`, g('guar') && g('guar') !== 'No' && `${g('guar')} guarantor`, g('bank')),
+    qs: [
+      { t: 'text', k: 'bank', label: 'Current banking' },
+      { t: 'chips', k: 'cit', label: 'Australian citizens', options: ['Yes', 'PR', 'Visa'] },
+      { t: 'text', k: 'visa', label: 'Visa', when: (g) => g('cit') === 'Visa' },
+      { t: 'chips', k: 'ids', label: 'DL & passport', options: ['Both', 'DL only', 'Passport only', 'Neither'] },
+      { t: 'money', k: 'cash', label: 'Net cash position' },
+      { t: 'money', k: 'price', label: 'Desired purchase price' },
+      { t: 'chips', k: 'guar', label: 'Guarantor', options: ['No', 'Family', 'Government'] },
+      { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: (g) => g('guar') === 'Family' },
+    ],
+  },
+  {
+    k: 'debt', title: 'Debts & Liabilities',
+    summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
+    qs: [
+      { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
+      ...DEBTS.flatMap(([d, a, b], i): Q[] => [
+        { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
+        ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
       ]),
-      { t: 'money', k: 'living', label: 'Monthly living costs (their guess)' },
-      { t: 'note', k: 'note', label: 'Notes' },
-    ],
-  },
-  {
-    k: 'cash', title: 'Deposit and banking',
-    summary: (g) => join(g('savings') && `${money(g('savings'))} saved`, g('gift') === 'Yes' && 'gift', g('guar') === 'Yes' && 'guarantor', g('bank')),
-    qs: [
-      { t: 'text', k: 'bank', label: 'Banks with' },
-      { t: 'money', k: 'savings', label: 'Savings and deposit' },
-      { t: 'chips', k: 'gift', label: 'Gift from family?', options: yes },
-      { t: 'money', k: 'giftamt', label: 'Gift amount', when: (g) => g('gift') === 'Yes' },
-      { t: 'chips', k: 'guar', label: 'Guarantor?', options: yes },
-      { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: (g) => g('guar') === 'Yes' },
-      { t: 'chips', k: 'ids', label: 'Licence and passport?', options: ['Both', 'Licence only', 'Passport only', 'Neither'] },
       { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
@@ -140,13 +142,12 @@ export function FactFindMock({ id }: { id: string }) {
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const [v, setV] = useState<Vals>({});
-  const [open, setOpen] = useState<Set<string>>(new Set(['goal']));
-  const [notes, setNotes] = useState('');
+  const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
   const [preview, setPreview] = useState(false);
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
-  const names = [name, v['people.joint'] === 'Yes' && v['people.p_name'] ? v['people.p_name'] : ''].filter(Boolean);
+  const names = [name, v['app.joint'] === 'Yes' && v['app.p_name'] ? v['app.p_name'] : ''].filter(Boolean);
   const people = everyone.data ?? [];
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
@@ -162,7 +163,7 @@ export function FactFindMock({ id }: { id: string }) {
       : <span className="ffm-fx">New company “{val.trim()}” will be created</span>;
     if (q.link === 'person') {
       const hit = findPerson(val);
-      const role = scope === 'people' && q.k === 'p_name' ? `${v['people.status'] === 'Married' ? 'Spouse' : 'De facto'}, co-applicant` : scope === 'cash' ? 'Guarantor' : v['people.others'] === 'Guarantor' ? 'Guarantor' : 'Co-applicant';
+      const role = scope === 'app' && q.k === 'p_name' ? `${v['app.status'] === 'Married' ? 'Spouse' : 'De facto'}, co-applicant` : scope === 'snap' ? 'Guarantor' : 'Co-applicant';
       return hit
         ? <span className="ffm-fx ok">Links to {val.trim()} (in S1) · {role}</span>
         : <span className="ffm-fx">New contact “{val.trim()}” · {role}</span>;
@@ -222,8 +223,7 @@ export function FactFindMock({ id }: { id: string }) {
 
   // Copy for EFFI: the same clean text as today, made from the answers.
   const text = () => {
-    const out: string[] = [`${names.join(' & ')}${v['goal.purpose'] ? ' – ' + v['goal.purpose'] : ''}`, ''];
-    if (notes.trim()) out.push('Call Notes:', ...notes.trim().split('\n').map((l) => `- ${l}`), '');
+    const out: string[] = [`${names.join(' & ')}${v['deal.purpose'] ? ' – ' + v['deal.purpose'] : ''}`, ''];
     const walk = (qs: Q[], scope: string, g: Get, pad = '') => {
       for (const q of qs) {
         if (q.when && !q.when(g)) continue;
@@ -240,6 +240,8 @@ export function FactFindMock({ id }: { id: string }) {
       }
     };
     for (const s of SECTIONS) {
+      const free = v[`${s.k}.text`]?.trim();
+      if (s.free) { if (free) out.push(`${s.title}: ${today}`, ...free.split('\n').map((l) => `- ${l}`), ''); continue; }
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
@@ -250,33 +252,31 @@ export function FactFindMock({ id }: { id: string }) {
   };
 
   if (!c) return null;
+  const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
   return (
     <div className="ffm">
-      <div className="ffm-mock">Mock of the new Fact Find. Nothing here is saved.</div>
-      <div className="ffm-card ffm-call">
-        <div className="ffm-bar">
-          <b>Call notes</b><span className="muted">{new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.')}</span>
-          <span className="spacer" />
-          <button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button>
-        </div>
-        <textarea className="ffm-free" rows={3} value={notes} placeholder={`Type anything as ${c.first_name} talks. Sort it into the sections below later, or leave it here.`}
-          onChange={(e) => { setNotes(e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
+      <div className="ffm-top">
+        <span className="ffm-mock">Mock · nothing saves</span>
+        <span className="spacer" />
+        <button type="button" className="btn sm" onClick={() => setPreview(true)}>Copy for EFFI</button>
       </div>
-
+      <div className="ffm-card">
       {SECTIONS.map((s) => {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
         const sum = s.summary(g, names);
         return (
-          <section key={s.k} className={'ffm-card ffm-sec' + (isOpen ? ' open' : '')}>
+          <section key={s.k} className={'ffm-sec' + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              <b>{s.title}</b>
-              <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum || 'Not asked yet'}</span>
+              <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
+              <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>
             </button>
             {isOpen && (
               <div className="ffm-b">
-                {s.each
+                {s.free ? <textarea className="ffm-free" rows={3} value={g('text')} placeholder={`Anything ${c.first_name} says, in any order.`}
+                  onChange={(e) => { set(`${s.k}.text`, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} />
+                : s.each
                   ? names.map((n, i) => <div key={i} className="ffm-who"><span className="ffm-rt">{n}</span>{s.qs.map((q) => field(q, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? ''))}</div>)
                   : s.qs.map((q) => field(q, s.k, g))}
               </div>
@@ -284,7 +284,8 @@ export function FactFindMock({ id }: { id: string }) {
           </section>
         );
       })}
-      <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Only birth date and suburb go to the contact record; partners, guarantors and employers become linked records.</p>
+      </div>
+      <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Only birth date goes to the contact record; partners, guarantors and employers become linked records.</p>
 
       {preview && (
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
