@@ -400,15 +400,6 @@ function Slot({ children }: { children: React.ReactNode }) {
 // Address confirmation: type, then pick the real address from the list (looked up by
 // S1's server through Esri). Not listed, like a new build? Keep what you typed.
 type AddressOption = { label: string; main: string; sub: string };
-// realestate.com.au's property page for an address: "3/10 Smith Street, Fitzroy North VIC 3068"
-// → /property/3-10-smith-st-fitzroy-north-vic-3068 (street types shortened the way they write them).
-const ST: Record<string, string> = {
-  street: 'st', road: 'rd', avenue: 'ave', drive: 'dr', court: 'ct', place: 'pl', crescent: 'cres', parade: 'pde', lane: 'ln',
-  terrace: 'tce', boulevard: 'blvd', highway: 'hwy', close: 'cl', grove: 'gr', circuit: 'cct', esplanade: 'esp', square: 'sq', circle: 'cir',
-};
-const reaUrl = (address: string) => 'https://www.realestate.com.au/property/' + address.toLowerCase()
-  .replace(/\b(street|road|avenue|drive|court|place|crescent|parade|lane|terrace|boulevard|highway|close|grove|circuit|esplanade|square|circle)\b/g, (w) => ST[w])
-  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function AddressBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [opts, setOpts] = useState<AddressOption[] | null>(null);
   const [down, setDown] = useState(false);
@@ -443,10 +434,10 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
           }} />
         {picked && <i className="ffm-ok" aria-label="Address confirmed">✓</i>}
       </span>
-      {/* Open the address on realestate.com.au (new tab): sales history, listings, estimates. */}
-      <a className={'pf-cog sm ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? reaUrl(value) : undefined}
-        target="_blank" rel="noopener noreferrer" aria-label="Open this address on realestate.com.au" title="Open on realestate.com.au" aria-disabled={!value.trim()}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+      {/* Search the address on Google in a new tab: listings, sales history, street view. */}
+      <a className={'ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
+        target="_blank" rel="noopener noreferrer" aria-label="Search this address on Google (opens a new tab)" title="Search on Google (new tab)" aria-disabled={!value.trim()}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
       </a>
       {open && opts && (
         <ul className="results small ffm-addr-list" role="listbox">
