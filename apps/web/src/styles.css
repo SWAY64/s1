@@ -1393,3 +1393,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-yield { display: inline; margin-left: 6px; font-size: 11px; font-weight: 600; color: #1E7B4F; white-space: nowrap; }
 /* "+ Add income   + Add note" side by side. */
 .ffm-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+/* "+ Add …" buttons in the Fact Find: light blue, softly squared pills. */
+.ffm .ffm-add { display: inline-flex; align-items: center; justify-self: start; height: 26px; padding: 0 10px !important; margin: 0 !important; border-radius: 7px; background: #E3EEF4; color: var(--action); font-size: 12px; font-weight: 600; }
+.ffm .ffm-add:hover { background: #D3E4EE; text-decoration: none; }
+.ffm .ffm-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ffm-links { gap: 6px; }
