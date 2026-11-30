@@ -286,20 +286,22 @@ export function FactFindMock({ id }: { id: string }) {
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
-  const effect = (q: Input, val: string, scope: string) => {
+  // People and companies are only added or linked when you say so (no contact is made just by
+  // typing a name). Beside the box: "Link" when they're already in S1, "+ Create" when they're not,
+  // then a tick once done. Changing the name afterwards undoes the tick.
+  const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
-    if (q.to === 'contact') return <span className="ffm-fx">Saves to {c?.first_name}’s contact</span>;
-    if (q.link === 'company') return companies.has(val.trim().toLowerCase())
-      ? <span className="ffm-fx ok">Links to {val.trim()} (in S1)</span>
-      : <span className="ffm-fx">New company “{val.trim()}” will be created</span>;
-    if (q.link === 'person') {
-      const hit = findPerson(val);
-      const role = scope === 'app' && q.k === 'p_name' ? `${v['app.status'] === 'Married' ? 'Spouse' : 'De facto'}, co-applicant` : scope === 'snap' ? 'Guarantor' : 'Co-applicant';
-      return hit
-        ? <span className="ffm-fx ok">Links to {val.trim()} (in S1) · {role}</span>
-        : <span className="ffm-fx">New contact “{val.trim()}” · {role}</span>;
-    }
-    return null;
+    if (q.to === 'contact') return <span className="ffm-fx">Saves to contact</span>;
+    if (!q.link) return null;
+    const done = v[key + '#ok'] === val.trim();
+    const there = q.link === 'company' ? companies.has(val.trim().toLowerCase()) : !!findPerson(val);
+    const what = q.link === 'company' ? 'company' : 'contact';
+    if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'Would show in Connections' : 'Would show on the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
+    return (
+      <button type="button" className="ffm-linkbtn" title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
+        onClick={(e) => { e.preventDefault(); set(key + '#ok', val.trim()); toast(`${there ? 'Linked' : 'Created'} ${val.trim()} (mock: would show in ${q.link === 'person' ? 'Connections' : 'the Company card'})`); }}>
+        {there ? 'Link' : `+ Create ${what}`}</button>
+    );
   };
 
   const field = (q: Q, scope: string, g: Get): React.ReactNode => {
@@ -430,15 +432,17 @@ export function FactFindMock({ id }: { id: string }) {
     return (
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
         <span className="ffm-l">{tc(q.label)}</span>
+        <span className="ffm-inrow">
         <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
-        {f.t === 'text' && effect(f, val, scope)}
+        {f.t === 'text' && effect(f, val, key)}
+        </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
-        {f.t === 'date' && f.to === 'contact' && val && <span className="ffm-fx">Saves to {c?.first_name}’s contact</span>}
+
       </label>
     );
   };
