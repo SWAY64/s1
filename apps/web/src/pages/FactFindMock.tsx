@@ -15,7 +15,7 @@ type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean }
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string }
-  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean };
+  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean };
 
@@ -58,7 +58,7 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'lender', label: 'Current lender', when: (g) => g('purpose') === 'Refinance' || g('purpose') === 'Release equity' },
       { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Cash out', 'Consolidate', 'Fixed ending'], when: (g) => g('purpose') === 'Refinance' },
       { t: 'chips', k: 'when', label: 'Timeframe', options: ['ASAP', '1–3 mths', '3–6 mths', '6+ mths', 'Exploring'] },
-      { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s' },
+      { t: 'note', k: 'note', label: 'Goals & objectives, notes for CA / LP’s', big: true },
     ],
   },
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
@@ -191,8 +191,8 @@ export function FactFindMock({ id }: { id: string }) {
       </div>
     );
     if (q.t === 'note') return (
-      <label key={key} className="ffm-q ffm-note"><span className="ffm-l">{q.label}</span>
-        <textarea rows={1} value={val} placeholder="Anything else…" onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
+      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '')}><span className="ffm-l">{q.label}</span>
+        <textarea rows={q.big ? 4 : 1} value={val} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(e) => { set(key, e.target.value); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }} /></label>
     );
     if (q.t === 'rows') {
       const n = Number(v[`${key}#`] || (q.when ? 1 : 0));

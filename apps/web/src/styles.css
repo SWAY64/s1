@@ -1276,3 +1276,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Narrow middle column: the tool buttons drop their icons so they fit on one line. */
 .pf-mid { container-type: inline-size; }
 @container (max-width: 540px) { .pf-work .btn.sm svg { display: none; } }
+/* The Goals & objectives box: full width, label above, room for a few lines. */
+.ffm-note.big { grid-template-columns: minmax(0, 1fr); }
+.ffm-note.big .ffm-l { padding-top: 0; }
+.ffm-note.big textarea { min-height: 88px; }
