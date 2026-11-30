@@ -74,7 +74,6 @@ const SECTIONS: Section[] = [
     k: 'app', title: 'Applicants',
     summary: (g, names) => join(names.join(' & '), g('status'), g('deps') === 'Yes' && `${Number(g('kids#') || 1)} dependant${Number(g('kids#') || 1) === 1 ? '' : 's'}`),
     qs: [
-      { t: 'date', k: 'dob', label: 'Date of birth', to: 'contact' },
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Partner applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
       { t: 'text', k: 'p_name', label: 'Partner', link: 'person', when: (g) => g('joint') === 'Yes' },
@@ -298,7 +297,7 @@ export function FactFindMock({ id }: { id: string }) {
         );
       })}
       </div>
-      <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Only birth date goes to the contact record; partners, guarantors and employers become linked records.</p>
+      <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Partners, guarantors and employers become linked records.</p>
 
       {preview && (
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
