@@ -1008,7 +1008,7 @@ function WorkTools({ id, open }: { id: string; open?: Tool }) {
       <span id="pf-work-slot" className="pf-work-slot" />
       {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
       {tool('docs', svg(<><path d="M4 7h6l2 2h8v10H4z" /><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5" /></>))}
-      {tool('workshop', svg(<><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /></>))}
+      {tool('workshop', svg(<><path d="m14 10-9.3 9.3a1.5 1.5 0 0 1-2.1-2.1L11.9 8" /><path d="m10.5 4.5 3-1.5 6.5 6.5-1.5 3-1.5-1.5-1.5 1.5-4-4 1.5-1.5z" /><path d="M14.5 15.5 19 20a1.4 1.4 0 0 0 2-2l-4.5-4.5" /><path d="M7.5 9.5 4.6 6.6A3 3 0 0 1 3.2 3.2a3 3 0 0 1 3.4 1.4L9.5 7.5" /></>))}
       {tool('quickli', svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>))}
       {tool('scenario', svg(<><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></>))}
     </div>
