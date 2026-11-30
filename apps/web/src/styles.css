@@ -1375,3 +1375,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-pinc-ctl .ffm-per { padding: 0 2px; }
 .ffm-pinc-ctl .ffm-kind { width: 104px; flex: none; }
 .ffm-pinc-ctl .ffm-notex { position: absolute; right: 0; top: 3px; margin: 0; }
+/* Our own dropdown arrow, close to the right edge; text gets room on the left. */
+.ffm-kind, .ffm-per { appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-size: 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.ffm-pinc-ctl .ffm-kind { padding: 0 24px 0 10px; background-position: right 7px center; }
+.ffm-pinc-ctl .ffm-per { padding: 0 16px 0 2px; margin-right: -3px; background-position: right 0 center; }
