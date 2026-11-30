@@ -1317,3 +1317,22 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Whose income this is: initials and name, clearly the heading of the block. */
 .ffm-whoname { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-whoname i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #E3EEF4; color: var(--action); font-style: normal; font-size: 11px; font-weight: 700; }
+/* Address boxes: suggestions to confirm the address; a tick once one is picked. */
+.ffm-addr { position: relative; min-width: 0; }
+.ffm-addr .ffm-in { width: 100%; }
+.ffm-in.ok { border-color: #1E7B4F; }
+.ffm-ok { font-style: normal; color: #1E7B4F; font-weight: 700; }
+.ffm-addr-list { top: calc(100% + 4px); }
+.ffm-addr-list li b { white-space: normal; }
+.ffm-esri { justify-content: flex-end; font-size: 11px !important; color: var(--muted) !important; cursor: default !important; padding: 4px 10px 2px !important; }
+.ffm-esri:hover { background: none !important; }
+/* Address rows: label above, box and its suggestions the full width of the card. */
+.ffm-q.ffm-q-addr { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ffm-addr-list li { flex-direction: column; align-items: flex-start; gap: 1px; }
+.ffm-addr-list li span { margin-left: 0; }
+.ffm-addr-list li.pp-new { flex-direction: row; align-items: center; }
+.ffm-addr-list li.ffm-esri { flex-direction: row; justify-content: flex-end; align-items: center; }
+/* Let the address suggestions hang over the sections below (no clipping); keep the card's rounded corners on hover. */
+.ffm-card, .ffm-sec { overflow: visible; }
+.ffm-sec:first-child .ffm-h { border-radius: var(--r-md) var(--r-md) 0 0; }
+.ffm-sec:has(.ffm-addr-list) { z-index: 5; }

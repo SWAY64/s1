@@ -13,7 +13,7 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[] }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[] }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -86,9 +86,9 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'text', k: 'obj', label: 'Objective', wide: true, hint: 'e.g. OO Buy (FHB) + GTR', fx: 'Saves as the opportunity’s purpose' },
       { t: 'chips', k: 'found', label: 'Property', options: ['Found one', 'Still looking'], when: buying },
-      { t: 'text', k: 'address', label: 'Address', wide: true, when: (g) => buying(g) && g('found') === 'Found one' },
+      { t: 'text', k: 'address', label: 'Address', wide: true, addr: true, when: (g) => buying(g) && g('found') === 'Found one' },
       { t: 'text', k: 'suburbs', label: 'Suburbs', wide: true, when: (g) => buying(g) && g('found') === 'Still looking' },
-      { t: 'text', k: 'sell', label: 'Selling', wide: true, when: (g) => /sell to buy/i.test(g('obj')) },
+      { t: 'text', k: 'sell', label: 'Selling', wide: true, addr: true, when: (g) => /sell to buy/i.test(g('obj')) },
       { t: 'text', k: 'lender', label: 'Current lender', when: (g) => word(g, 'refi') },
       { t: 'multi', k: 'why', label: 'Why', options: ['Better rate', 'Consolidate', 'Fixed ending', 'Service'], when: (g) => word(g, 'refi') },
       { t: 'money', k: 'co', label: 'Cash out', when: (g) => word(g, 'co') },
@@ -119,7 +119,7 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
-        { t: 'text', k: 'address', label: 'Address', wide: true },
+        { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
         // Some are unencumbered: lender and balance only when there's a loan.
         { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
@@ -280,6 +280,12 @@ export function FactFindMock({ id }: { id: string }) {
       );
     }
     const f = q as Input;
+    if (f.addr) return (
+      <div key={key} className="ffm-q wide ffm-q-addr">
+        <span className="ffm-l">{tc(q.label)}</span>
+        <AddressBox value={val} onChange={(x) => set(key, x)} />
+      </div>
+    );
     return (
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
         <span className="ffm-l">{tc(q.label)}</span>
@@ -387,4 +393,56 @@ function Slot({ children }: { children: React.ReactNode }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   useEffect(() => setEl(document.getElementById('pf-work-slot')), []);
   return el ? createPortal(children, el) : null;
+}
+
+// Address confirmation: type, then pick the real address from the list (looked up by
+// S1's server through Esri). Not listed, like a new build? Keep what you typed.
+type AddressOption = { label: string; main: string; sub: string };
+function AddressBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [opts, setOpts] = useState<AddressOption[] | null>(null);
+  const [down, setDown] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    const q = value.trim();
+    if (!open || picked || q.length < 3) { setOpts(null); return; }
+    let gone = false;
+    const t = setTimeout(() => {
+      api<{ options: AddressOption[] }>('/api/address', { method: 'POST', json: { q } })
+        .then((r) => { if (!gone) { setOpts(r.options); setDown(false); setAt(0); } })
+        .catch(() => { if (!gone) { setOpts([]); setDown(true); } });
+    }, 220);
+    return () => { gone = true; clearTimeout(t); };
+  }, [value, open, picked]);
+  const choose = (label: string) => { onChange(label); setPicked(true); setOpen(false); };
+  const list = opts ?? [];
+  return (
+    <div className="ffm-addr">
+      <span className={'ffm-in w-full' + (picked ? ' ok' : '')}>
+        <input value={value} placeholder="Start typing the address" autoComplete="off" aria-label="Address" role="combobox" aria-expanded={open && !!opts}
+          onChange={(e) => { onChange(e.target.value); setPicked(false); setOpen(true); }}
+          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onKeyDown={(e) => {
+            if (!open || !opts) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, list.length)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
+            else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label); else choose(value.trim()); }
+            else if (e.key === 'Escape') setOpen(false);
+          }} />
+        {picked && <i className="ffm-ok" aria-label="Address confirmed">✓</i>}
+      </span>
+      {open && opts && (
+        <ul className="results small ffm-addr-list" role="listbox">
+          {list.map((o, i) => (
+            <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label); }}><b>{o.main}</b><span>{o.sub}</span></li>
+          ))}
+          {down && <li className="none">Address lookup isn’t answering right now.</li>}
+          <li className="pp-new" role="option" aria-selected={at === list.length} onMouseDown={(e) => { e.preventDefault(); choose(value.trim()); }}>
+            <i aria-hidden="true">+</i><b>{list.length ? 'Not listed? ' : ''}Keep “{value.trim()}” as typed</b></li>
+          <li className="ffm-esri">Powered by Esri</li>
+        </ul>
+      )}
+    </div>
+  );
 }
