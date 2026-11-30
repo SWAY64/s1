@@ -267,9 +267,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <CallPage id={id} embedded /> : <WorkshopPage id={id} embedded />}</main>
-          : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<WorkTools id={id} />} />}
+        <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+          tools={<WorkTools id={id} open={open} />} onBrowse={open ? () => swapTo('contact/' + id) : undefined}
+          body={open === 'call' ? <CallPage id={id} embedded /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : undefined} />
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -651,8 +651,11 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
 type Tab = 'all' | 'note' | 'email' | 'call' | 'task' | 'meeting' | 'status' | 'ref';
-function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first }: {
-  first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
+// tools: the Fact Find and Workshop buttons, beside the search. body: the open Fact Find or
+// Workshop, shown in place of the activity list; picking a tab or searching (onBrowse) closes it.
+function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, tools, body, onBrowse, first }: {
+  first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean;
+  tools?: React.ReactNode; body?: React.ReactNode; onBrowse?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
@@ -667,21 +670,23 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     if (months.at(-1)?.[0] === m) months.at(-1)![1].push(x); else months.push([m, [x]]);
   }
   return (
-    <main className="pf-mid">
-      {top}
+    <main className={'pf-mid' + (body ? ' pf-ff' : '')}>
       <div className="pf-card pf-acts">
         <div className="pf-tabs" role="tablist" aria-label="Activity">
           {tabs.map(([k, l]) => {
             const n = items.filter((x) => inTab(x, k)).length;
-            return <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n ? <span className="num">{n}</span> : null}</button>;
+            return <button key={k} type="button" role="tab" aria-selected={!body && tab === k} className={!body && tab === k ? 'on' : ''} onClick={() => { setTab(k); onBrowse?.(); }}>{l}{n ? <span className="num">{n}</span> : null}</button>;
           })}
         </div>
-        <div className={'pf-search' + (q ? ' has' : '')}>
-          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search activity" aria-label="Search activity" />
-          {q && <button type="button" className="pf-qx" aria-label="Clear search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        <div className="pf-acts-row">
+          <div className={'pf-search' + (q ? ' has' : '')}>
+            <input type="text" value={q} onChange={(e) => { setQ(e.target.value); onBrowse?.(); }} placeholder="Search activity" aria-label="Search activity" />
+            {q && <button type="button" className="pf-qx" aria-label="Clear search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+          </div>
+          {tools}
         </div>
       </div>
-      {months.length ? months.map(([m, xs]) => (
+      {body ?? (months.length ? months.map(([m, xs]) => (
         <section key={m} className="pf-month">
           <h3>{m}</h3>
           {xs.map(({ a, rec, ref }) => (
@@ -710,7 +715,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           ref: 'Nothing on their referrals yet.',
           all: 'Nothing has happened yet. Notes, calls and stage moves on their opportunities show here.',
         }[tab]}</p>
-      )}
+      ))}
     </main>
   );
 }
