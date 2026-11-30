@@ -1442,3 +1442,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* "Link" (already in S1) is green; "+ Create" stays blue. */
 .ffm-linkbtn.found { background: #E2F3EA; color: #1E7B4F; }
 .ffm-linkbtn.found:hover { background: #CDEBDA; }
+
+/* Fact Find mock previews in Connections: dashed, quiet, clearly not saved. */
+.pf-preview .pf-tile { border-style: dashed; background: var(--mist); }
+.pf-preview .pf-person { cursor: default; }
+.pf-preview .pf-pw > span { font-size: 11px; color: var(--muted); }

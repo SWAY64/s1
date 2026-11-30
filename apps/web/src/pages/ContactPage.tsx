@@ -14,6 +14,7 @@ import { WorkshopPage } from './Workshop';
 import { FactFindMock } from './FactFindMock';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
+import { clearMockLinks, useMockLinks } from '../mockLinks';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
 
@@ -732,6 +733,9 @@ const when = (d: string) => {
 function Connections({ id, first, name, links, openPerson, stage }: {
   id: string; first: string; name: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
+  // Preview only: people linked in the Fact Find mock (not saved; gone when you leave this contact).
+  const mock = useMockLinks(id);
+  useEffect(() => () => clearMockLinks(id), [id]);
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
@@ -794,10 +798,11 @@ function Connections({ id, first, name, links, openPerson, stage }: {
     </li>
   );
   return (
-    <Box k="links" title="Connections" count={links.length}>
+    <Box k="links" title="Connections" count={links.length + (import.meta.env.DEV ? mock.length : 0)}>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
         const mine = links.filter((x) => groupOf(seenAs(x, first)) === g.k);
+        const previews = import.meta.env.DEV ? mock.filter((m) => m.group === g.k) : [];
         const open = adding?.k === g.k;
         return (
           <div key={g.k} className="pf-lg">
@@ -813,7 +818,17 @@ function Connections({ id, first, name, links, openPerson, stage }: {
                 <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(null); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
               </div>
             )}
-            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && <p className="pf-empty">{g.empty}</p>}
+            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && !previews.length && <p className="pf-empty">{g.empty}</p>}
+            {previews.length > 0 && (
+              <ul className="pf-people pf-preview">{previews.map((m) => (
+                <li key={m.name} className="pf-tile">
+                  <span className="pf-person">
+                    <span className="avatar"><span className="ink">{initials(m.name)}</span></span>
+                    <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b><span>Preview from the Fact Find, not saved</span></span>
+                  </span>
+                </li>))}
+              </ul>
+            )}
           </div>
         );
       })}

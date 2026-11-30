@@ -2,6 +2,7 @@ import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from '
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
+import { addMockLink, dropMockLink } from '../mockLinks';
 import { toast } from '../toast';
 
 // MOCK of the new Fact Find (preview only, nothing is saved). Free-text call
@@ -225,7 +226,12 @@ export function FactFindMock({ id }: { id: string }) {
     toast(`${title} removed`, () => setAdded((s) => new Set(s).add(k)));
   };
   const [preview, setPreview] = useState(false);
-  const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
+  const set = (k: string, val: string) => {
+    // Renaming someone already linked: their preview in Connections goes (the tick clears too).
+    const was = v[k + '#ok'];
+    if (was && val.trim() !== was) { dropMockLink(id, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '' })); return; }
+    setV((o) => ({ ...o, [k]: val }));
+  };
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
   // Everyone applying, each with a fixed place: 0 is this contact, 1 their partner, 2 onwards anyone added,
@@ -297,6 +303,13 @@ export function FactFindMock({ id }: { id: string }) {
   // People and companies are only added or linked when you say so (no contact is made just by
   // typing a name). Beside the box: "Link" when they're already in S1, "+ Create" when they're not,
   // then a tick once done. Changing the name afterwards undoes the tick.
+  const roleFor = (key: string) => {
+    if (key === 'app.p_name') return v['app.status'] === 'De facto' ? 'De facto' : 'Spouse';
+    const m = key.match(/^app\.more\.(\d+)\.name$/);
+    if (m) return v[`app.more.${m[1]}.rel`] || 'Co-applicant';
+    if (key === 'snap.guarwho') return 'Guarantor';
+    return 'Co-applicant';
+  };
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
     if (q.to === 'contact') return <span className="ffm-fx">Saves to contact</span>;
@@ -307,7 +320,12 @@ export function FactFindMock({ id }: { id: string }) {
     if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'Would show in Connections' : 'Would show on the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
     return (
       <button type="button" className={'ffm-linkbtn' + (there ? ' found' : '')} title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
-        onClick={(e) => { e.preventDefault(); set(key + '#ok', val.trim()); toast(`${there ? 'Linked' : 'Created'} ${val.trim()} (mock: would show in ${q.link === 'person' ? 'Connections' : 'the Company card'})`); }}>
+        onClick={(e) => {
+          e.preventDefault();
+          set(key + '#ok', val.trim());
+          if (q.link === 'person') addMockLink(id, { name: val.trim(), label: roleFor(key), group: 'rel' });
+          else toast(`${there ? 'Linked' : 'Created'} ${val.trim()} (mock: would show on the Company card)`);
+        }}>
         {there ? 'Link' : `+ Create ${what}`}</button>
     );
   };
