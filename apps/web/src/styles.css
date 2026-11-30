@@ -1338,12 +1338,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-sec:first-child .ffm-h { border-radius: var(--r-md) var(--r-md) 0 0; }
 .ffm-sec:has(.ffm-addr-list) { z-index: 5; }
 /* The Google search button sits just right of the address box: bordered, with an "opens elsewhere" arrow. */
-.ffm-addr { display: flex; align-items: center; gap: 4px; }
+.ffm-addr { display: flex; align-items: center; gap: 8px; }
 .ffm-addr .ffm-in { flex: 1; min-width: 0; }
 .ffm-web { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); color: var(--action); }
 .ffm-web svg { width: 15px; height: 15px; }
 .ffm-web:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-web:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-web.off { color: var(--muted); opacity: .45; pointer-events: none; }
-.ffm-addr-list { right: 36px; }
+.ffm-addr-list { right: 40px; }
 .ffm-split { grid-column: 2; }

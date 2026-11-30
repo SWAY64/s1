@@ -456,7 +456,7 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
       {/* Search the address on Google in a new tab: listings, sales history, street view. */}
       <a className={'ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
         target="_blank" rel="noopener noreferrer" aria-label="Search this address on Google (opens a new tab)" title="Search on Google (new tab)" aria-disabled={!value.trim()}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
       </a>
       {open && opts && (
         <ul className="results small ffm-addr-list" role="listbox">
