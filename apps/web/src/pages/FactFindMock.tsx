@@ -21,7 +21,7 @@ type Q =
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
+type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -126,6 +126,13 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'p_name', label: 'Partner', link: 'person', when: (g) => g('joint') === 'Yes' },
       { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
+      // Anyone else on the loan (a parent, a sibling, a business partner…), as many as needed.
+      { t: 'rows', k: 'more', label: 'More applicants', add: 'Add applicant', zero: true, title: (g, i) => g(`more.${i}.name`).trim() || 'Another applicant', qs: [
+        { t: 'text', k: 'name', label: 'Name', link: 'person' },
+        { t: 'text', k: 'mobile', label: 'Mobile', when: (g) => !!g('name') },
+        { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
+        { t: 'chips', k: 'rel', label: 'Relationship', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'], when: (g) => !!g('name') },
+      ] },
       { t: 'chips', k: 'deps', label: 'Dependants?', options: yes },
       { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, when: (g) => g('deps') === 'Yes', qs: [
         { t: 'date', k: 'dob', label: 'DOB' },
@@ -158,9 +165,9 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'emp', title: 'Income', each: true,
-    summary: (g, names) => join(
-      names.map((n, i) => g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`).filter(Boolean).join('  ·  '),
-      (() => { const n = names.reduce((a, _, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
+    summary: (g, names, slots) => join(
+      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
+      (() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
   },
   {
@@ -213,16 +220,28 @@ export function FactFindMock({ id }: { id: string }) {
   const set = (k: string, val: string) => setV((o) => ({ ...o, [k]: val }));
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
-  const names = [name, v['app.joint'] === 'Yes' && v['app.p_name'] ? v['app.p_name'] : ''].filter(Boolean);
+  // Everyone applying, each with a fixed place: 0 is this contact, 1 their partner, 2 onwards anyone added,
+  // so their income answers stay with them as people are added or named.
+  const applicants = [
+    { name, slot: 0 },
+    ...(v['app.joint'] === 'Yes' && v['app.p_name']?.trim() ? [{ name: v['app.p_name'].trim(), slot: 1 }] : []),
+    ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })).filter((a) => a.name),
+  ];
+  const names = applicants.map((a) => a.name);
+  const slots = applicants.map((a) => a.slot);
   // Title ownership choices from who's applying; the usual split is picked until changed.
   // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
   const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
-  const firsts = [...names.map((n) => n.split(' ')[0]), ...(coupled && names.length === 1 ? ['Partner'] : [])];
+  const owners = [applicants[0], ...(coupled && !applicants.some((a) => a.slot === 1) ? [{ name: 'Partner', slot: 1 }] : []), ...applicants.slice(1)]
+    .map((a) => ({ first: a.name.split(' ')[0], slot: a.slot }));
+  const firsts = owners.map((o) => o.first);
   // The choice is saved by role (split, first applicant, partner, other), not by its wording,
   // so naming the partner later changes the words but keeps what was picked.
-  const titleOpts: [string, string][] = firsts.length > 1
-    ? [['split', `50/50 ${firsts[0]} & ${firsts[1]}`], ['a0', `100% ${firsts[0]}`], ['a1', `100% ${firsts[1]}`], ['other', 'Other split']]
-    : [['a0', `100% ${firsts[0] ?? ''}`.trim()], ['other', 'Other split']];
+  const titleOpts: [string, string][] = [
+    ...(owners.length === 2 ? [['split', `50/50 ${firsts[0]} & ${firsts[1]}`] as [string, string]] : owners.length > 2 ? [['split', `Equal (${firsts.join(', ')})`] as [string, string]] : []),
+    ...owners.map((o) => [`a${o.slot}`, `100% ${o.first}`] as [string, string]),
+    ['other', 'Other split'],
+  ];
   const titleOf = (val: string) => (titleOpts.some(([k]) => k === val) ? val : titleOpts[0][0]);
   const titleText = (val: string) => titleOpts.find(([k]) => k === titleOf(val))![1];
   const people = everyone.data ?? [];
@@ -476,7 +495,7 @@ export function FactFindMock({ id }: { id: string }) {
       if (s.free) { const t = plain(free ?? ''); if (t) { out.push(`${s.title}: ${today}`); notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|', ''); } continue; }
       const start = out.length;
       out.push(s.title + ':');
-      if (s.each) names.forEach((n, i) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
+      if (s.each) applicants.forEach(({ name: n, slot: i }) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
       else walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
@@ -523,7 +542,7 @@ export function FactFindMock({ id }: { id: string }) {
       {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
-        const sum = s.summary(g, names);
+        const sum = s.summary(g, names, slots);
         return (
           <section key={s.k} className={'ffm-sec' + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
@@ -544,7 +563,7 @@ export function FactFindMock({ id }: { id: string }) {
               <div className="ffm-b">
                 {s.free ? <RichBox free value={g('text')} label="Call notes" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set(`${s.k}.text`, x)} />
                 : s.each
-                  ? names.map((n, i) => {
+                  ? applicants.map(({ name: n, slot: i }) => {
                       // The job sits in the grey card; their other income sources go underneath it, on white.
                       const gi: Get = (k) => v[`${s.k}.${i}.${k}`] ?? '';
                       const draw = (qs: Q[]) => links(qs.flatMap((q) => { const r = field(q, `${s.k}.${i}`, gi); return Array.isArray(r) ? r : [r]; }));
