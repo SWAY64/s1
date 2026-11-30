@@ -1360,7 +1360,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-kind { height: 32px; padding: 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
 .ffm-kind:focus, .ffm-per:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-pinc-line .ffm-notex { margin-top: 0; align-self: center; }
-.ffm-pinc-ctl .ffm-in { flex: 0 1 190px; min-width: 120px; max-width: 190px; width: auto; }
+.ffm-pinc-ctl { flex-wrap: wrap; row-gap: 6px; }
+.ffm-pinc-ctl .ffm-in { flex: 0 1 130px; min-width: 110px; max-width: 170px; width: auto; }
+.ffm-pinc-ctl .ffm-notex { margin-left: -4px; }
 .ffm-pinc { gap: 4px; }
 .ffm-pinc .ffm-add { margin-top: 2px !important; }
 .ffm-pinc-ctl .ffm-kind, .ffm-pinc-ctl .ffm-notex { flex: none; }
+.ffm-pinc-ctl .ffm-kind { width: 102px; padding: 0 4px; }

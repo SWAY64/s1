@@ -276,11 +276,11 @@ export function FactFindMock({ id }: { id: string }) {
       const PER = ['p.w.', 'p.f.', 'p.m.', 'p.a.'], KIND = ['Rent', 'Boarder', 'Short stay', 'Other'];
       return (
         <div key={key} className="ffm-pinc">
-          {n > 0 && <span className="ffm-l">{tc(q.label)}</span>}
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
             return (
-              <div key={i} className="ffm-pinc-line">
+              <div key={i} className="ffm-q ffm-pinc-line">
+                <span className="ffm-l">{i === 0 ? tc(q.label) : ''}</span>
                 <span className="ffm-pinc-ctl">
                   <span className="ffm-in w-s">
                     <i>$</i>
