@@ -195,8 +195,13 @@ export function FactFindMock({ id }: { id: string }) {
   // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
   const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
   const firsts = [...names.map((n) => n.split(' ')[0]), ...(coupled && names.length === 1 ? ['Partner'] : [])];
-  const titleOpts = firsts.length > 1 ? [`50/50 ${firsts[0]} & ${firsts[1]}`, ...firsts.map((f) => `100% ${f}`), 'Other split'] : [`100% ${firsts[0] ?? ''}`.trim(), 'Other split'];
-  const titleOf = (val: string) => (val && (titleOpts.includes(val) || val === 'Other split') ? val : titleOpts[0]);
+  // The choice is saved by role (split, first applicant, partner, other), not by its wording,
+  // so naming the partner later changes the words but keeps what was picked.
+  const titleOpts: [string, string][] = firsts.length > 1
+    ? [['split', `50/50 ${firsts[0]} & ${firsts[1]}`], ['a0', `100% ${firsts[0]}`], ['a1', `100% ${firsts[1]}`], ['other', 'Other split']]
+    : [['a0', `100% ${firsts[0] ?? ''}`.trim()], ['other', 'Other split']];
+  const titleOf = (val: string) => (titleOpts.some(([k]) => k === val) ? val : titleOpts[0][0]);
+  const titleText = (val: string) => titleOpts.find(([k]) => k === titleOf(val))![1];
   const people = everyone.data ?? [];
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
@@ -263,8 +268,8 @@ export function FactFindMock({ id }: { id: string }) {
       return (
         <div key={key} className="ffm-q">
           <span className="ffm-l">{tc(q.label)}</span>
-          <span className="ffm-chips">{titleOpts.map((o) => <button key={o} type="button" className={'ffm-chip' + (cur === o ? ' on' : '')} aria-pressed={cur === o} onClick={() => set(key, o)}>{o}</button>)}</span>
-          {cur === 'Other split' && <span className="ffm-in w-m ffm-split"><span className="ffm-grow" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><input size={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
+          <span className="ffm-chips">{titleOpts.map(([k, o]) => <button key={k} type="button" className={'ffm-chip' + (cur === k ? ' on' : '')} aria-pressed={cur === k} onClick={() => set(key, k)}>{o}</button>)}</span>
+          {cur === 'other' && <span className="ffm-in w-m ffm-split"><span className="ffm-grow" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><input size={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
         </div>
       );
     }
@@ -336,7 +341,7 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
-        if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'Other split' ? v[key + 'x'] || 'Other split' : cur}`); continue; }   // the deal code is the title line
+        if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;
         const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
