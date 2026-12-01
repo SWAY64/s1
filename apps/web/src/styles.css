@@ -1598,3 +1598,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-inrow:has(.ffm-tally) { flex-wrap: nowrap; }
 .ffm .ffm-inrow:has(.ffm-tally) > .ffm-in { flex: 1 1 0; min-width: 110px; }
 .ffm-tally { white-space: normal; max-width: 120px; line-height: 15px; }
+/* Surplus / Shortfall: a label in the PAYG style, green or red. */
+.ffm .ffm-tally { max-width: none; white-space: nowrap; }
+.ffm-tallytag { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid; font-size: 12px; font-weight: 500; }
+.ffm-tallytag b { font-weight: 600; }
+.ffm-tallytag.ok { background: #E7F6EC; border-color: #B7E1C4; color: #1E7B4F; }
+.ffm-tallytag.ok b { color: #145C3A; }
+.ffm-tallytag.short { background: #FDECEC; border-color: #F3C2BE; color: #B42318; }
+.ffm-tallytag.short b { color: #8F1C13; }

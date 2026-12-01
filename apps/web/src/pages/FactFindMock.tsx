@@ -278,7 +278,8 @@ const SECTIONS: Section[] = [
         const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
         if (!cash || !dep) return null;
         const left = cash - dep;
-        return left >= 0 ? <>Left after deposit: <b>{dollarsShort(left)}</b></> : <span className="short">Short of the deposit by <b>{dollarsShort(-left)}</b></span>;
+        // Surplus (green) once the deposit's covered; Shortfall (red) when it isn't.
+        return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
       }, label: 'Net cash position', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
       { t: 'text', k: 'price', label: 'Desired purchase', dollar: true, hint: 'e.g. 700–750k' },
       { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
