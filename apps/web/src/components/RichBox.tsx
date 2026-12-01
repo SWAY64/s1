@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { cleanHtml } from '../notes';
+import { cleanHtml, indentItem, outdentItem, pasteRich, tidyLists } from '../notes';
 
 // Notes as rich text: the same keys as the current Fact Find. ⌘B bold, ⌘I italic,
 // ⌘U underline, ⌘⇧H highlight, Tab / ⇧Tab indent, "- " or ⌘⇧8 bullets, ⌘⇧7 numbers, Backspace at a line's start steps it back.
@@ -12,13 +12,13 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
   useEffect(() => {
     const d = el.current;
-    if (d && document.activeElement !== d && d.innerHTML !== value) d.innerHTML = value;
+    if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = value; tidyLists(d); }
   }, [value]);
   // Focused on opening, with the cursor after what's already there (so editing carries on from the end).
   useEffect(() => {
     const d = el.current;
     if (!autoFocus || !d) return;
-    if (d.innerHTML !== value) d.innerHTML = value;
+    if (d.innerHTML !== value) { d.innerHTML = value; tidyLists(d); }
     d.focus();
     const r = document.createRange(); r.selectNodeContents(d); r.collapse(false);
     const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
@@ -36,7 +36,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
     else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
-    else if (e.key === 'Tab') { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent'); }
+    else if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
     // Lists: "- " at the start of a line makes a bullet ("1. " stays as typed). ⌘⇧8 bullets and
     // ⌘⇧7 numbers too, pressed again to turn off.
     else if (mod && e.shiftKey && (e.code === 'Digit8' || e.code === 'Digit7')) { e.preventDefault(); cmd(e.code === 'Digit8' ? 'insertUnorderedList' : 'insertOrderedList'); }
@@ -66,18 +66,13 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
           const nested = !!li && !!outer && box.contains(outer) && outer !== box && (/^(UL|OL)$/.test(outer.tagName) || !!outer.closest('li'));
           const indented = !li && at!.closest('blockquote') && box.contains(at!.closest('blockquote'));
           if (li && !nested) { e.preventDefault(); cmd(li.parentElement?.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); }
-          else if (nested || indented) { e.preventDefault(); cmd('outdent'); }
+          else if (nested) { e.preventDefault(); outdentItem(box); changed(); }
+          else if (indented) { e.preventDefault(); cmd('outdent'); }
         }
       }
     }
   };
-  const onPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const html = e.clipboardData.getData('text/html');
-    if (html) document.execCommand('insertHTML', false, cleanHtml(html));
-    else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
-    changed();
-  };
+  const onPaste = (e: React.ClipboardEvent) => { pasteRich(e); changed(); };
   return <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={changed} onKeyDown={onKeyDown} onPaste={onPaste} />;
 }

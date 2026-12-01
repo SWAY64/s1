@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail, type Relationship, type SearchHit } from '../api';
 import { Editable, EditableSelect } from '../components/Editable';
 import { PersonPicker, useDebounced, type Picked } from '../components/PersonPicker';
-import { cleanHtml, template, toPlainText } from '../notes';
+import { cleanHtml, indentItem, outdentItem, pasteRich, tidyLists, template, toPlainText } from '../notes';
 import { openContact } from '../sheet';
 import { go, opens, useTitle } from '../router';
 import { toast } from '../toast';
@@ -70,7 +70,7 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   const readOutline = () => setOutline([...(editor.current?.querySelectorAll('h2, h3, h4') ?? [])].map((h) => (h.textContent ?? '').split(/[–:]/)[0].trim()).filter(Boolean));
   const show = (n: Notes) => {
     st.current.rev = n.rev; st.current.dirty = false; st.current.loaded = true;
-    if (editor.current) { editor.current.innerHTML = cleanHtml(n.html) || template(new Date()); st.current.html = editor.current.innerHTML; }
+    if (editor.current) { editor.current.innerHTML = cleanHtml(n.html) || template(new Date()); tidyLists(editor.current); st.current.html = editor.current.innerHTML; }
     setStatus({ state: n.rev ? 'saved' : 'idle' });
     readOutline();
   };
@@ -140,7 +140,7 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey;
-    if (e.key === 'Tab') { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent'); }
+    if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
     else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); cmd('hilite'); }
     // Lists: "- " at the start of a line makes a bullet ("1. " stays as typed). ⌘⇧8 bullets and
     // ⌘⇧7 numbers too, pressed again to turn off.
@@ -171,18 +171,13 @@ export function CallPage({ id, embedded }: { id: string; embedded?: boolean }) {
           const nested = !!li && !!outer && box.contains(outer) && outer !== box && (/^(UL|OL)$/.test(outer.tagName) || !!outer.closest('li'));
           const indented = !li && at!.closest('blockquote') && box.contains(at!.closest('blockquote'));
           if (li && !nested) { e.preventDefault(); cmd(li.parentElement?.tagName === 'OL' ? 'insertOrderedList' : 'insertUnorderedList'); }
-          else if (nested || indented) { e.preventDefault(); cmd('outdent'); }
+          else if (nested) { e.preventDefault(); outdentItem(box); changed(); }
+          else if (indented) { e.preventDefault(); cmd('outdent'); }
         }
       }
     }
   };
-  const onPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const html = e.clipboardData.getData('text/html');
-    if (html) document.execCommand('insertHTML', false, cleanHtml(html));
-    else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
-    changed();
-  };
+  const onPaste = (e: React.ClipboardEvent) => { pasteRich(e); changed(); };
 
   if (contact.isLoading) return null;
   if (contact.error || !contact.data) return <div className="empty">That person isn’t here. <button className="linkbtn dark" onClick={() => go('contacts')}>Back to Contacts</button></div>;

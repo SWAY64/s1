@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
 import { latestFor } from './Call';
-import { cleanHtml } from '../notes';
+import { cleanHtml, pasteRich, tidyLists } from '../notes';
 import { go, useTitle } from '../router';
 import { toast } from '../toast';
 
@@ -293,15 +293,10 @@ function Num({ value, onChange, money: asMoney, label }: { value: number; onChan
 // Text you can type straight into. Its content is set once, when the card is drawn.
 function RichCard({ html, label, onChange }: { html: string; label: string; onChange: (html: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (el.current) el.current.innerHTML = cleanHtml(html); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (el.current) { el.current.innerHTML = cleanHtml(html); tidyLists(el.current); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={el} className="ws-text" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} spellCheck
       onInput={() => onChange(el.current?.innerHTML ?? '')}
-      onPaste={(e) => {
-        e.preventDefault();
-        const h = e.clipboardData.getData('text/html');
-        if (h) document.execCommand('insertHTML', false, cleanHtml(h)); else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
-        onChange(el.current?.innerHTML ?? '');
-      }} />
+      onPaste={(e) => { pasteRich(e); onChange(el.current?.innerHTML ?? ''); }} />
   );
 }

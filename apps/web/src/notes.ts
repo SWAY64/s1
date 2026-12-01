@@ -101,3 +101,162 @@ export function toPlainText(root: Node): string {
   flush();
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+// ---- Pasting into any rich text box (notes, the Fact Find, Workshop) ----
+// Text copied from Google Docs, Word, Notes or an email arrives with structure
+// the editor trips over later: paragraphs inside each bullet, sub-bullets as a
+// list directly inside a list, stray line breaks inside lists, and bullets that
+// are just "•" or "·" characters. Left in, Enter, Backspace and Tab then split,
+// merge or duplicate lines. So every paste is tidied into plain, valid lists first.
+const MARK = /^[\s ]*(?:[•·◦▪‣●○■□–—*]|-(?=[\s ])|o(?=[\s ]{2,})|§(?=[\s ]))[\s ]*/;
+const BLOCK = /^(P|DIV|H2|H3|H4)$/;
+const LIST = /^(UL|OL)$/;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Valid, simple lists: nothing but bullets directly in a list, no paragraphs inside a bullet,
+// sub-lists inside the bullet above them, no empty bullets. Works on any element, in place.
+export function tidyLists(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  // A bullet straight inside another bullet (what the browser's own outdent leaves): it goes after it.
+  for (let li = root.querySelector('li > li'); li; li = root.querySelector('li > li')) li.parentElement!.after(li);
+  // A sub-list sitting straight inside a list belongs to the bullet before it.
+  root.querySelectorAll('ul > ul, ul > ol, ol > ul, ol > ol').forEach((sub) => {
+    const prev = sub.previousElementSibling;
+    if (prev?.tagName === 'LI') prev.appendChild(sub);
+    else { const li = doc.createElement('li'); sub.replaceWith(li); li.appendChild(sub); }
+  });
+  // Anything else straight inside a list (a line break, stray text) is dropped or becomes a bullet.
+  root.querySelectorAll('ul, ol').forEach((list) => {
+    [...list.childNodes].forEach((n) => {
+      if (n.nodeType === Node.ELEMENT_NODE && (n as Element).tagName === 'LI') return;
+      if (n.nodeType === Node.TEXT_NODE && !n.nodeValue?.trim()) { n.remove(); return; }
+      if (n.nodeType === Node.ELEMENT_NODE && (n as Element).tagName === 'BR') { n.remove(); return; }
+      const li = doc.createElement('li'); list.replaceChild(li, n); li.appendChild(n);
+    });
+  });
+  // Paragraphs inside a bullet: just their words, one line each.
+  root.querySelectorAll('li').forEach((li) => {
+    [...li.children].filter((c) => BLOCK.test(c.tagName)).forEach((b) => {
+      const next = b.nextSibling;
+      const needBreak = next && !(next.nodeType === Node.ELEMENT_NODE && LIST.test((next as Element).tagName));
+      b.replaceWith(...b.childNodes, ...(needBreak ? [doc.createElement('br')] : []));
+    });
+    while (li.lastChild?.nodeName === 'BR' && li.childNodes.length > 1) li.lastChild.remove();
+  });
+  // Bullets with nothing in them (and no sub-list) go; so do lists left empty.
+  root.querySelectorAll('li').forEach((li) => { if (!li.textContent?.trim() && !li.querySelector('ul, ol')) li.remove(); });
+  root.querySelectorAll('ul, ol').forEach((l) => { if (!l.children.length) l.remove(); });
+}
+
+// Lines that start with a bullet character ("• ", "· ", "- ", Word's "o  ") become real bullets.
+function bulletLines(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  let list: HTMLElement | null = null;
+  [...root.childNodes].forEach((n) => {
+    const el = n.nodeType === Node.ELEMENT_NODE ? (n as HTMLElement) : null;
+    const marked = el && BLOCK.test(el.tagName) && MARK.test(el.textContent ?? '');
+    if (!marked) { if (!(n.nodeType === Node.TEXT_NODE && !n.nodeValue?.trim())) list = null; return; }
+    // Take the bullet character off the start of the line.
+    const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (!t.nodeValue?.replace(/[\s ]/g, '')) { t.nodeValue = ''; continue; }
+      t.nodeValue = t.nodeValue.replace(MARK, ''); break;
+    }
+    if (!list) { list = doc.createElement('ul'); el.before(list); }
+    const li = doc.createElement('li');
+    li.append(...el.childNodes); el.remove(); list.appendChild(li);
+  });
+}
+
+// The pasted HTML, cleaned and tidied, ready to insert.
+export function tidyPaste(html: string): string {
+  const doc = document.implementation.createHTMLDocument('');
+  const box = doc.createElement('div');
+  box.innerHTML = cleanHtml(html);   // cleanHtml rebuilds from allowed tags only; this document is inert
+  bulletLines(box);
+  tidyLists(box);
+  // Join lists that ended up side by side, and trim empty lines from both ends.
+  box.querySelectorAll('ul + ul, ol + ol').forEach((l) => { const prev = l.previousElementSibling!; prev.append(...l.childNodes); l.remove(); });
+  const blank = (n: ChildNode | null) => !!n && (n.nodeName === 'BR' || (n.nodeType === Node.TEXT_NODE && !n.nodeValue?.trim()) || (n.nodeType === Node.ELEMENT_NODE && BLOCK.test(n.nodeName) && !n.textContent?.trim()));
+  while (blank(box.firstChild)) box.firstChild!.remove();
+  while (blank(box.lastChild)) box.lastChild!.remove();
+  return box.innerHTML;
+}
+
+// Plain text: lines starting with a bullet character become bullets; otherwise null (paste as typed).
+export function plainPaste(text: string): string | null {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  if (!lines.some((l) => MARK.test(l) && l.replace(MARK, '').trim())) return null;
+  const out: string[] = [];
+  let open = false;
+  for (const l of lines) {
+    if (MARK.test(l) && l.replace(MARK, '').trim()) { if (!open) { out.push('<ul>'); open = true; } out.push(`<li>${esc(l.replace(MARK, ''))}</li>`); }
+    else { if (open) { out.push('</ul>'); open = false; } if (l.trim()) out.push(`<div>${esc(l)}</div>`); }
+  }
+  if (open) out.push('</ul>');
+  return out.join('');
+}
+
+// The one paste handler every rich text box uses. Returns after the editor has the text.
+export function pasteRich(e: { preventDefault: () => void; clipboardData: DataTransfer; currentTarget: EventTarget }) {
+  e.preventDefault();
+  const box = e.currentTarget as HTMLElement;
+  const html = e.clipboardData.getData('text/html');
+  const out = html ? tidyPaste(html) : plainPaste(e.clipboardData.getData('text/plain'));
+  if (out !== null) document.execCommand('insertHTML', false, out);
+  else document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+  // The browser can still leave a list inside a list where the paste landed: straighten it out.
+  if (box.querySelector('ul > ul, ul > ol, ol > ul, ol > ol, ul > br, ol > br, li > p, li > div')) tidyLists(box);
+}
+
+// ---- Bullets in and out (Tab, ⇧Tab, Backspace at a bullet's start) ----
+// The browser's own indent and outdent put a bullet inside another bullet when
+// lists are nested, which then splits and duplicates lines. So S1 moves bullets
+// itself: in = under the bullet above it; out = back to the level above, taking
+// the bullets after it along as its own sub-bullets (so the order stays the same).
+const SUBLIST = /^(UL|OL)$/;
+function caretLi(box: HTMLElement): HTMLLIElement | null {
+  const n = getSelection()?.anchorNode;
+  const el = n?.nodeType === Node.ELEMENT_NODE ? (n as Element) : n?.parentElement;
+  const li = el?.closest('li');
+  return li && box.contains(li) ? (li as HTMLLIElement) : null;
+}
+function keepCaret(move: () => void) {
+  const s = getSelection();
+  const c = s && s.rangeCount ? [s.anchorNode!, s.anchorOffset, s.focusNode!, s.focusOffset] as const : null;
+  move();
+  if (c) try { s!.setBaseAndExtent(c[0], c[1], c[2], c[3]); } catch { /* caret stays where the browser put it */ }
+}
+const lastSub = (li: Element) => (li.lastElementChild && SUBLIST.test(li.lastElementChild.tagName) ? li.lastElementChild : null);
+
+// true when the caret was in a bullet (handled, even if it can't go further in).
+export function indentItem(box: HTMLElement): boolean {
+  const li = caretLi(box);
+  if (!li) return false;
+  const prev = li.previousElementSibling;
+  if (prev?.tagName !== 'LI') return true;   // the first bullet has nothing to go under
+  keepCaret(() => {
+    let sub = lastSub(prev);
+    if (!sub) { sub = document.createElement(li.parentElement!.tagName.toLowerCase()); prev.appendChild(sub); }
+    sub.appendChild(li);
+  });
+  return true;
+}
+// true when it moved a sub-bullet out; false for a top-level bullet (the caller turns that into a line).
+export function outdentItem(box: HTMLElement): boolean {
+  const li = caretLi(box);
+  const list = li?.parentElement, parentLi = list?.parentElement;
+  if (!li || !list || parentLi?.tagName !== 'LI' || !box.contains(parentLi)) return false;
+  keepCaret(() => {
+    const after: Element[] = [];
+    for (let n = li.nextElementSibling; n; n = n.nextElementSibling) after.push(n);
+    if (after.length) {
+      let sub = lastSub(li);
+      if (!sub) { sub = document.createElement(list.tagName.toLowerCase()); li.appendChild(sub); }
+      sub.append(...after);
+    }
+    parentLi.after(li);
+    if (!list.children.length) list.remove();
+  });
+  return true;
+}
