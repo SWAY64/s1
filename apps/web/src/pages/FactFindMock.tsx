@@ -16,7 +16,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -166,6 +166,8 @@ const dollarsIn = (t: string) => {
   return sum;
 };
 const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/\.?0+$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
+// A $ box's answer with its $ in front (it's shown in the box, not typed).
+const withDollar = (t: string) => (/^\s*\$/.test(t) ? t.trim() : '$' + t.trim());
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -264,21 +266,21 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Snapshot',
-    summary: (g) => join(g('dep') && `${g('dep')} deposit`, g('cash') && `${g('cash')} cash`, g('price') && `buying at ${g('price')}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
-      { t: 'text', k: 'dep', label: 'Deposit', hint: 'e.g. $100k (20%)' },
+      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)' },
       // Beside it, a running tally: what's left of their cash once the deposit's taken out.
       { t: 'text', k: 'cash', tally: (g) => {
         const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
         if (!cash || !dep) return null;
         const left = cash - dep;
         return left >= 0 ? <>Left after deposit: <b>{dollarsShort(left)}</b></> : <span className="short">Short of the deposit by <b>{dollarsShort(-left)}</b></span>;
-      }, label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
-      { t: 'text', k: 'price', label: 'Desired purchase', hint: 'e.g. $700–750k' },
+      }, label: 'Net cash position', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
+      { t: 'text', k: 'price', label: 'Desired purchase', dollar: true, hint: 'e.g. 700–750k' },
       { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
       { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: famGuar },
       { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => famGuar(g) && !!g('guarwho') },
@@ -679,7 +681,7 @@ export function FactFindMock({ id }: { id: string }) {
         {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount. */}
         {f.taxret && <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '')}>
-          {f.t === 'money' && <i>$</i>}
+          {(f.t === 'money' || f.dollar) && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
@@ -699,6 +701,7 @@ export function FactFindMock({ id }: { id: string }) {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
         })}
+        {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-tally">{t}</span>; })()}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
@@ -714,7 +717,6 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
-        {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-fx ffm-tally">{t}</span>; })()}
         {f.pay && v[key + '#calc'] && (() => {
           // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
           const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';
@@ -790,6 +792,7 @@ export function FactFindMock({ id }: { id: string }) {
         }
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
+        if ((q as Input).dollar) { out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}`); continue; }
         const fy = (q as Input).taxret ? join(g(q.k + '#fy').trim() !== 'FY' && g(q.k + '#fy').trim(), g(q.k + '#tr') ? 'tax return done' : 'no tax return yet') : '';
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
       }
