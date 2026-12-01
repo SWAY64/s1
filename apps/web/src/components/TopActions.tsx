@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { go } from '../router';
 import { hasDraft } from '../draft';
+import { startCreate } from '../create';
+import { draftTitle, useNoteDrafts } from '../noteDrafts';
 
 // The buttons at the right of the top row: Add (+) and the account.
 export type AddKind = 'lead' | 'contact' | 'company' | 'note';
@@ -10,6 +12,7 @@ const ADD: { kind: AddKind | 'task'; label: string; icon: React.ReactNode }[] = 
   { kind: 'lead', label: 'Lead', icon: <I><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></I> },
   { kind: 'contact', label: 'Contact', icon: <I><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></I> },
   { kind: 'company', label: 'Company', icon: <I><path d="M4 20V6l8-3v17M12 9l8 2v9M3 20h18M8 9v.01M8 13v.01M8 17v.01M16 14v.01M16 17v.01" /></I> },
+  { kind: 'note', label: 'Note', icon: <I><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></I> },
   { kind: 'task', label: 'Task', icon: <I><path d="m5 12 4.5 4.5L19 7" /></I> },
 ];
 
@@ -38,6 +41,7 @@ export function useMenu() {
 
 export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: { name: string; email: string; onAdd: (k: AddKind) => void; onChat: () => void; chatOpen: boolean; onSignOut: () => void }) {
   const add = useMenu();
+  const notes = useNoteDrafts();
   const set = useMenu();
   const me = useMenu();
   const [photo, setPhoto] = useState(true);            // falls back to initials if there is no picture
@@ -53,9 +57,14 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
           <div className="menu" role="menu" aria-label="Create new">
             {ADD.map((a) => (
               <button key={a.kind} type="button" role="menuitem" disabled={a.kind === 'task'} title={a.kind === 'task' ? 'Coming later' : undefined} onClick={() => { add.setOpen(false); if (a.kind !== 'task') onAdd(a.kind); }}>
-                {a.icon}<b>{a.label}</b>{a.kind !== 'task' && hasDraft(a.kind) && <span className="drafttag">Draft</span>}
+                {a.icon}<b>{a.label}</b>{a.kind !== 'task' && a.kind !== 'note' && hasDraft(a.kind) && <span className="drafttag">Draft</span>}
               </button>
-            ))}
+            )).flatMap((b, i) => ADD[i].kind !== 'note' ? [b] : [b, ...notes.map((d) => (
+              // Notes started without anyone chosen, kept on this device: each opens again from here.
+              <button key={d.id} type="button" role="menuitem" className="menu-sub" title="Open this draft note" onClick={() => { add.setOpen(false); startCreate('note', { draft: d.id }); }}>
+                <span className="drafttag">Draft</span><span className="menu-sub-t">{draftTitle(d)}</span>
+              </button>
+            ))])}
           </div>
         )}
       </div>

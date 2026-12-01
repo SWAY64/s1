@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 // Makes note text safe to store and show again. Notes are rich text typed (or
 // pasted) into the Initial Call page, so they arrive as HTML. Only plain
 // formatting is kept: paragraphs, bold, italic, underline, lists, headings
@@ -34,3 +36,11 @@ export function sanitizeNotes(html: string): string {
   while (spans.length) if (spans.pop()) out.push('</span>');
   return out.join('');
 }
+
+// A note in the activity timeline (on a person or an opportunity): rich text, cleaned on
+// every save, and a type saying what it was (a note, a call, an SMS or an email).
+export const NoteBody = z.object({
+  body: z.string().trim().min(1).max(20000).transform(sanitizeNotes)
+    .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0, 'empty'),
+  type: z.enum(['note', 'call', 'sms', 'email']).optional(),
+}).strict();

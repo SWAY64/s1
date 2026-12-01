@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
+import { NoteBody } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
 import { score } from './score.js';
 
@@ -115,13 +116,13 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
       return (await tx.execute(sql`
-        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status
+        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status
           from pipeline.note n where n.record_id = ${id}
         union all
-        select 'status', s.id::text, s.at, null, s.from_grp, s.from_status, s.to_grp, s.to_status
+        select 'status', s.id::text, s.at, null, null, s.from_grp, s.from_status, s.to_grp, s.to_status
           from pipeline.status_change s where s.record_id = ${id}
         union all
-        select 'call', c.id::text, c.at, null, null, null, null, null
+        select 'call', c.id::text, c.at, null, null, null, null, null, null
           from pipeline.call_log c where c.record_id = ${id}
         order by at desc limit 200`)).rows;
     });
@@ -130,11 +131,11 @@ export async function registerRecordRoutes(app: FastifyInstance) {
 
   app.post('/api/pipeline/:id/activity', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const { body } = z.object({ body: z.string().trim().min(1).max(4000) }).strict().parse(req.body);
+    const { body, type } = NoteBody.parse(req.body);
     const uid = req.user!.id;
     const note = await asUser(pool(), uid, async (tx) => {
       if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
-      const r = await tx.execute(sql`insert into pipeline.note (record_id, body, by_user) values (${id}, ${body}, ${uid}) returning id, created_at as at`);
+      const r = await tx.execute(sql`insert into pipeline.note (record_id, body, type, by_user) values (${id}, ${body}, ${type ?? 'note'}, ${uid}) returning id, created_at as at`);
       await audit(tx, { userId: uid, module: 'pipeline', action: 'add_note', entity: 'record', entityId: id, ip: req.ip });
       return r.rows[0];
     });
@@ -145,10 +146,10 @@ export async function registerRecordRoutes(app: FastifyInstance) {
   app.patch('/api/pipeline/:id/activity/:noteId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const noteId = Uuid.parse((req.params as any).noteId);
-    const { body } = z.object({ body: z.string().trim().min(1).max(4000) }).strict().parse(req.body);
+    const { body, type } = NoteBody.parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update pipeline.note set body = ${body} where id = ${noteId} and record_id = ${id} returning id`);
+      const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type) where id = ${noteId} and record_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'edit_note', entity: 'record', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });

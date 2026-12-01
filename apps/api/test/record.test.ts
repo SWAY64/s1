@@ -141,7 +141,21 @@ describe('activity notes', () => {
   });
   it('refuses empty or oversized notes', async () => {
     expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: '   ' })).statusCode).toBe(400);
-    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x'.repeat(4001) })).statusCode).toBe(400);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x'.repeat(20001) })).statusCode).toBe(400);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: '<ul><li><br></li></ul>' })).statusCode).toBe(400);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'hi', type: 'fax' })).statusCode).toBe(400);
+  });
+
+  it('keeps a type and plain formatting; anything that could run is cleaned out', async () => {
+    const r = await req('POST', `/api/pipeline/${recordId}/activity`, { body: '<b>Rang</b> <img src=x onerror=alert(1)><script>alert(1)</script><p onclick="x()">back Tue</p>', type: 'call' });
+    expect(r.statusCode).toBe(201);
+    const id = r.json().id;
+    const got = ((await req('GET', `/api/pipeline/${recordId}/activity`)).json() as any[]).find((x) => x.id === id);
+    expect(got).toMatchObject({ kind: 'note', type: 'call', body: '<b>Rang</b> <p>back Tue</p>' });
+    expect((await req('PATCH', `/api/pipeline/${recordId}/activity/${id}`, { body: 'Texted', type: 'sms' })).statusCode).toBe(200);
+    expect(((await req('GET', `/api/pipeline/${recordId}/activity`)).json() as any[]).find((x) => x.id === id)).toMatchObject({ type: 'sms', body: 'Texted' });
+    expect(((await req('GET', `/api/pipeline/${recordId}/activity`)).json() as any[]).filter((x) => x.kind === 'note' && x.id !== id).every((x) => x.type === 'note')).toBe(true);
+    await req('DELETE', `/api/pipeline/${recordId}/activity/${id}`);
   });
 });
 

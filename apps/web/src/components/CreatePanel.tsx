@@ -4,8 +4,8 @@ import { clock, type Status } from '../draft';
 // The side panel the "Create new" choices open in, from the right. It sits
 // beside the page rather than over it: the rest of S1 stays usable, and the
 // panel stays until Close or Done (Escape closes it only while you're in it).
-export function CreatePanel({ title, status, hint, saved, empty, onDone, onDiscard, onClose = onDone, children, top }: {
-  title: string; status: Status; hint: string; saved: boolean; empty: boolean; onDone: () => void; onDiscard: () => void; onClose?: () => void; children: React.ReactNode; top?: React.ReactNode;
+export function CreatePanel({ title, status, hint, saved, empty, onDone, onDiscard, onClose = onDone, children, top, doneLabel = 'Done' }: {
+  doneLabel?: string; title: string; status: Status; hint: string; saved: boolean; empty: boolean; onDone: () => void; onDiscard: () => void; onClose?: () => void; children: React.ReactNode; top?: React.ReactNode;
 }) {
   // × and Escape just close (an unsaved draft stays on this device); Done also saves what's there.
   const box = useRef<HTMLElement>(null);
@@ -31,7 +31,7 @@ export function CreatePanel({ title, status, hint, saved, empty, onDone, onDisca
         <footer className="modal-f">
           {!saved && !empty && <button type="button" className="btn" onClick={onDiscard}>Discard draft</button>}
           <span className="spacer" />
-          <button type="button" className="btn primary" onClick={onDone}>Done</button>
+          <button type="button" className="btn primary" onClick={onDone}>{doneLabel}</button>
         </footer>
       </aside>
   );

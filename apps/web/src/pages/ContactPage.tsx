@@ -7,6 +7,8 @@ import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate } from '../create';
+import { NoteComposer } from '../components/NoteComposer';
+import { NoteText, textOf, typeName } from '../components/NoteForm';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
 import { CallPage } from './Call';
@@ -66,6 +68,7 @@ const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
   const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
+  const [writing, setWriting] = useState(false);   // the note box at the top of the middle column
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const cols = useCols();
@@ -265,7 +268,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></i>Text</a>
               <a className={'pf-act' + (c.email ? '' : ' off')} href={c.email ? `mailto:${c.email}` : undefined} aria-disabled={!c.email} title={c.email ?? 'No email yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
-              <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} onClick={() => startCreate('note', { person: { id, name, recs } })}>
+              <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} aria-pressed={writing} onClick={() => { setWriting(true); if (open) swapTo('contact/' + id); requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-box .note-rich')?.focus()); }}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></i>Note</button>
             </div>
           </header>
@@ -277,7 +280,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
         {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<WorkTools id={id} />} />}
+              top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} onClose={() => setWriting(false)} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -658,16 +661,18 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
 
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
-type Tab = 'all' | 'note' | 'email' | 'call' | 'task' | 'meeting' | 'status' | 'ref';
+type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
+// A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
+const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
 function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first }: {
   first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
   const hasRefs = items.some((x) => x.ref);
-  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
-  const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && x.a.kind === t);
-  const words = (x: Item) => (x.a.kind === 'note' ? x.a.body : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
+  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
+  const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
   const months: [string, Item[]][] = [];
   for (const x of shown) {
@@ -695,13 +700,13 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           {xs.map(({ a, rec, ref }) => (
             <article key={a.kind + a.id} className="pf-card pf-ev">
               <header>
-                <span className={'pf-kind ' + a.kind}>{ref ? 'Referral' : a.kind === 'note' ? 'Note' : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
+                <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
                 <span className="muted">{when(a.at)}</span>
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
                 : a.kind === 'note'
-                ? <p className="pf-note">{ref && rec && <><b>{rec.name}</b> · </>}{a.body}</p>
+                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}<NoteText className="pf-note" body={a.body} /></>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
               {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
             </article>
@@ -710,8 +715,9 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
       )) : (
         <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : {
           note: 'No notes yet.',
-          email: `Emails aren’t connected to S1 yet. Once they are, emails with ${first} will show here.`,
+          email: `No emails logged yet. Pick Email when you add a note (S1 isn’t connected to email yet).`,
           call: `No calls logged yet. Calls with ${first} will show here.`,
+          sms: `No SMS logged yet. Pick SMS when you add a note.`,
           task: `Tasks are coming. Follow-ups you set for ${first} will show here.`,
           meeting: `Meetings will show here once S1 is connected to your calendar.`,
           status: 'No stage moves yet.',

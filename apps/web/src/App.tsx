@@ -137,7 +137,7 @@ export function App() {
       {chat && <Assistant onClose={() => setChat(false)} />}
       {adding === 'lead' && <NewLead key={create.n} preset={create.preset} onClose={() => setAdding(null)} />}
       {(adding === 'contact' || adding === 'company') && <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />}
-      {adding === 'note' && <NewNote key={create.n} preset={create.preset} recordId={onClient ? route.id : undefined} onClose={() => setAdding(null)} />}
+      {adding === 'note' && <NewNote key={create.n} draftId={create.preset?.draft} onClose={() => setAdding(null)} />}
     </div>
   );
 }
