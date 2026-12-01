@@ -16,7 +16,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; taxret?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -114,7 +114,9 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', addable: 'Add company', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', addable: 'Add trust', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
-  { t: 'money', k: 'taxable', label: 'Net profit', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
+  // Net profit, with the tax return it comes from (free text) beside it; "+ Previous Year" adds the year before.
+  { t: 'money', k: 'taxable', label: 'Net profit', suffix: 'last year', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
+  { t: 'money', k: 'taxable2', label: 'Previous year', suffix: 'year before', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
@@ -635,6 +637,7 @@ export function FactFindMock({ id }: { id: string }) {
             : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
+        {f.taxret && <span className="ffm-in wrap ffm-taxret"><span className="ffm-grow wrap" data-v={v[key + '#tr'] || 'Tax return'}><textarea rows={1} aria-label="Tax return" placeholder="Tax return" value={v[key + '#tr'] ?? ''} onChange={(e) => set(key + '#tr', e.target.value)} /></span></span>}
         {f.opens?.map(([k, l, when]) => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
@@ -729,7 +732,8 @@ export function FactFindMock({ id }: { id: string }) {
         }
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
-        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}`);
+        const tr = (q as Input).taxret && g(q.k + '#tr').trim();
+        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${tr ? ` (tax return: ${tr})` : ''}`);
       }
     };
     for (const s of SECTIONS) {
