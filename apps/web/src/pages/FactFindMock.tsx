@@ -89,7 +89,13 @@ const labelWidth = (t: string) => {
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['PAYG', 'Self-employed', 'Not working'] },
-  { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual'], when: isPAYG },
+  // Under the first choice, before Occupation: PAYG's basis, Self-Employed's structure, or why not working.
+  { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual', 'Contract'], when: isPAYG },
+  // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
+  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
+  { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Parental leave', 'Carer', 'Student', 'Unemployed', 'Home duties', 'Illness / disability'], when: (g) => g('type') === 'Not working' },
+  { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Part pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
+  { t: 'text', k: 'back', label: 'Back to work', hint: 'e.g. March 2027, same employer', when: (g) => g('type') === 'Not working' && g('nw') === 'Parental leave' },
   { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', isPAYG], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
@@ -102,8 +108,6 @@ const EMPLOYMENT: Q[] = [
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
-  // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
-  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
@@ -120,7 +124,14 @@ const EMPLOYMENT: Q[] = [
       ...(has(st, 'Trust') ? ['Trust: deed, trust tax returns, financials? Who are the beneficiaries?'] : []),
       'Liabilities?',
     ];
-    if (t === 'Not working') return ['How are they supported? Any income starting soon?'];
+    if (t === 'Not working') {
+      const nw = g('nw'), r = g('retire');
+      if (nw === 'Retired') return [r === 'Self-funded' || r === 'Part pension' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
+      if (nw === 'Parental leave') return ['Return-to-work letter from the employer? Paid leave left?', 'Income while on leave (Parental Leave Pay)?'];
+      if (nw === 'Unemployed') return ['How are they supported? Any job starting soon (contract signed)?'];
+      if (nw === 'Carer' || nw === 'Illness / disability') return ['Centrelink payments (statement)? How long for?'];
+      return ['How are they supported? Any income starting soon?'];
+    }
     return [];
   } },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
@@ -226,7 +237,7 @@ const SECTIONS: Section[] = [
   {
     k: 'emp', title: 'Income', each: true,
     summary: (g, names, slots) => join(
-      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
+      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`) === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
       (() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
   },
