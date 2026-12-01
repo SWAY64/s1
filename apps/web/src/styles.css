@@ -1504,3 +1504,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-grow.wrap::after { white-space: pre-wrap; overflow-wrap: anywhere; height: auto; line-height: 18px; font-size: 13px; }
 .ffm-grow.wrap > textarea { grid-area: 1 / 1; display: block; width: 100%; height: auto; align-self: stretch; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: none; resize: none; overflow: hidden;
   font: inherit; font-size: 13px; line-height: 18px; color: var(--ink); overflow-wrap: anywhere; }
+/* Fact Find: "+ Add …" buttons line up with the boxes above them (past the 128px label column and its 12px gap). */
+.ffm .ffm-add, .ffm .ffm-links { margin-left: 140px !important; }
+.ffm .ffm-links .ffm-add { margin-left: 0 !important; }
