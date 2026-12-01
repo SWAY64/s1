@@ -57,8 +57,8 @@ const EMPLOYMENT: Q[] = [
   // Industry tenure only when asked for ("+ Add tenure"), as lenders sometimes want it.
   { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
-  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Overtime', 'Bonus', 'Commission', 'Allowance', 'Shift penalties', 'Other'], when: (g) => PAYG.includes(g('type')) },
-  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'HECS', 'Extra super', 'Other'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Overtime', 'Bonus', 'Commission', 'Allowance', 'Shift penalties'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'HECS', 'Extra super'], when: (g) => PAYG.includes(g('type')) },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
@@ -420,7 +420,7 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
-      const PER = ['/week', '/fortnight', '/month', '/year'], KIND = q.kinds ?? ['Rent', 'Boarder', 'Short stay', 'Other'];
+      const PER = ['/week', '/fortnight', '/month', '/year'], KIND = q.kinds ?? ['Rent', 'Boarder', 'Short stay'];
       // Gross yield: everything it earns in a year divided by its value.
       const num = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
       const yearly = Array.from({ length: n }, (_, i) => num(v[`${key}.${i}.amt`] ?? '') * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
