@@ -1548,3 +1548,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-calcres b i { font-style: italic; font-weight: 500; }
 .ffm-calcres b { white-space: nowrap; }
 .ffm-calcres { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
+/* Dropdowns sized to their text: the text area is exactly as wide as the longest choice, so its last letter
+   could lose a pixel ("Shift Penalties"). 4px more room (Chrome and Edge; other browsers keep plain auto). */
+.ffm .ffm-pinc-ctl .ffm-kind, .ffm .ffm-kind.ffm-payhow, .ffm .ffm-per, .ffm .ffm-unit { width: calc-size(auto, size + 4px); }
