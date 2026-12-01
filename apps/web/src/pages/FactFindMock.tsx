@@ -735,11 +735,35 @@ export function FactFindMock({ id }: { id: string }) {
   };
   if (!c) return null;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
+  // Still to fill: a question showing with no answer. Notes, ticks and the optional extras (+ Employer,
+  // + Benefits…) don't count; Goals & Objectives does, and so do Call Notes.
+  const gaps = (qs: Q[], scope: string): number => {
+    const g: Get = (k) => v[`${scope}.${k}`] ?? '';
+    let n = 0;
+    for (const q of qs) {
+      if (q.when && !q.when(g)) continue;
+      const key = `${scope}.${q.k}`;
+      if (q.t === 'rows') { const c = Number(v[`${key}#`] ?? (q.zero ? '0' : '1')); for (let i = 0; i < c; i++) n += gaps(q.qs, `${key}.${i}`); continue; }
+      if (q.t === 'note' ? !q.big : ['show', 'tick', 'pinc', 'title', 'whose'].includes(q.t) || !!(q as Input).addable) continue;
+      if (q.t === 'note' ? !plain(v[key] ?? '') : !(v[key] ?? '').trim()) n++;
+    }
+    return n;
+  };
+  const incomplete = (sec: Section) => sec.free ? !plain(v[`${sec.k}.text`] ?? '')
+    : sec.each ? applicants.some((a) => gaps(sec.qs, `${sec.k}.${a.slot}`) > 0) : gaps(sec.qs, sec.k) > 0;
+  const toFill = SECTIONS.filter((x) => shown.includes(x.k) && incomplete(x)).map((x) => x.k);
+  const openToFill = () => setOpen((o) => new Set([...o, ...toFill]));
   return (
     <div className="ffm">
       <div className="ffm-card">
       {/* Top right of the card: close or open every section, and Copy for EFFI. */}
       <div className="ffm-tools">
+        {/* Open every section that still has something to fill in. */}
+        <button type="button" className="pf-cog sm ffm-tofill" disabled={!toFill.length} aria-label={toFill.length ? `Open the ${toFill.length} section${toFill.length === 1 ? '' : 's'} still to fill` : 'Nothing left to fill'}
+          title={toFill.length ? `Open what's still to fill (${toFill.length})` : 'Nothing left to fill'} onClick={openToFill}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h9M4 12h7M4 18h9" /><circle cx="18" cy="12" r="3.5" /><path d="M18 10.5v1.8M18 13.6v.01" /></svg>
+          {toFill.length > 0 && <b className="ffm-tofill-n">{toFill.length}</b>}
+        </button>
         <button type="button" className="pf-cog sm" aria-label={allShut ? 'Open every section' : 'Close every section'} title={allShut ? 'Open all' : 'Close all'} onClick={toggleAll}>
           {allShut
             ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.1 6.1C3.8 7.8 2.5 12 2.5 12S6 19 12 19a9.5 9.5 0 0 0 5.1-1.5" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>

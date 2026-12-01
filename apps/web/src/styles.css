@@ -1567,3 +1567,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-kindedit:focus-within { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
 .ffm-kindedit input { border: 0; outline: none; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); padding: 0; width: 100%; min-width: 0; }
 .ffm-kindedit .ffm-grow::after { font-weight: 500; }
+/* Fact Find: "open what's still to fill" (beside the eye), with how many sections. */
+.ffm-tofill { position: relative; }
+.ffm-tofill:disabled { opacity: 0.35; cursor: default; }
+.ffm-tofill-n { position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--action); color: #fff; font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; }
