@@ -811,11 +811,18 @@ export function FactFindMock({ id }: { id: string }) {
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
               {s.k === 'app' && <span className="ffm-count">{names.length + (partnerMissing ? 1 : 0)}</span>}
               {s.k === 'app'
-                // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
-                ? <span className="ffm-sum ffm-sum-app">
-                    {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
-                    {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
-                    {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{tco(String(x))}</span>)}
+                // Applicants, closed: this contact (and their spouse) with their status, then anyone else
+                // added with how they're related (a friend buying with a couple isn't "Married").
+                ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
+                    <span className="ffm-inc-p">
+                      {applicants.filter((a) => a.slot < 2).map((a) => <span key={a.slot} className="ffm-name-pill">{a.name}</span>)}
+                      {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
+                      {g('status') && <span className="ffm-sum-meta">{tco(g('status'))}</span>}
+                    </span>
+                    {applicants.filter((a) => a.slot >= 2).map((a) => {
+                      const rel = g(`more.${a.slot - 2}.rel`);
+                      return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
+                    })}
                   </span>
                 : s.k === 'emp' && sum
                 // Income, closed: each person's name pill (like Applicants), then how they earn and the base, then other income.
