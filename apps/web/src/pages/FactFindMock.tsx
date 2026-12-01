@@ -606,7 +606,7 @@ export function FactFindMock({ id }: { id: string }) {
         </span>
         {f.opens && (() => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${f.opens[0]}`;
-          return !v[ok] && !v[ok + '#open'] && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{f.opens[1]}</button>;
+          return !v[ok] && !v[ok + '#open'] && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(f.opens[1])}</button>;
         })()}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
