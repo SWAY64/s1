@@ -571,9 +571,10 @@ export function FactFindMock({ id }: { id: string }) {
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
-            : f.pay ? <i className="sfx">p.a. + super</i>
+            : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
+        {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}
@@ -598,7 +599,7 @@ export function FactFindMock({ id }: { id: string }) {
               <span className="ffm-in w-xs ffm-calcamt"><i>$</i><input size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} /></span>
               <select className="ffm-kind ffm-payhow" aria-label="How they gave it" value={how} onChange={(e) => set(key + '#b', e.target.value)}>{PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               {how === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
-              {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)} p.a. + super</b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
+              {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)}/annum <i>+ Super</i></b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
               {base > 0 && how !== 'pkg' && how !== 'hour' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
             </span>
           );
@@ -651,7 +652,7 @@ export function FactFindMock({ id }: { id: string }) {
           out.push(NOTE + (notesHtml.length - 1) + '|' + pad + '  ');
           continue;
         }
-        if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)} p.a. + super`); continue; }
+        if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}`);
       }

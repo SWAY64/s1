@@ -1543,3 +1543,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-inrow:has(.ffm-calcbtn) > .ffm-in { flex: none; }
 .ffm-inrow:has(.ffm-calcbtn) .ffm-grow { min-width: 7ch; }
 .ffm-in i.sfx { white-space: nowrap; }
+.ffm-plussuper { flex: none; font-style: italic; font-size: 13px; color: var(--text); white-space: nowrap; }
+.ffm-calcres b i { font-style: italic; font-weight: 500; }
