@@ -252,12 +252,13 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Snapshot',
-    summary: (g) => join(g('cash') && `${g('cash')} cash`, g('price') && `buying at ${g('price')}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    summary: (g) => join(g('dep') && `${g('dep')} deposit`, g('cash') && `${g('cash')} cash`, g('price') && `buying at ${g('price')}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
+      { t: 'text', k: 'dep', label: 'Deposit', hint: 'e.g. $100k (20%)' },
       { t: 'text', k: 'cash', label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
       { t: 'text', k: 'price', label: 'Desired purchase', hint: 'e.g. $700–750k' },
       { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
