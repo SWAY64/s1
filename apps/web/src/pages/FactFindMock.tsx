@@ -139,7 +139,7 @@ const buying = (g: Get) => word(g, 'buy') || word(g, 'aip') || word(g, 'purchase
 const SECTIONS: Section[] = [
   {
     k: 'deal', title: 'Deal Summary',
-    summary: (g) => join(g('obj'), g('when')),
+    summary: (g) => join(g('obj'), g('when') && tco(g('when'))),
     qs: [
       { t: 'text', k: 'obj', label: 'Objective', wide: true, hint: 'e.g. OO Buy (FHB) + GTR', fx: 'Saves as the opportunity’s purpose' },
       { t: 'chips', k: 'found', label: 'Property', options: ['Found one', 'Still looking'], when: buying },
@@ -158,10 +158,10 @@ const SECTIONS: Section[] = [
       { t: 'note', k: 'note', label: 'Goals & Objectives', big: true },
     ],
   },
-  { k: 'call', title: 'Call Notes', free: true, summary: (g) => g('text').split('\n')[0] ?? '', qs: [] },
+  { k: 'call', title: 'Call Notes', free: true, summary: (g) => plain(g('text')).split('\n').find((l) => l.trim()) ?? '', qs: [] },   // first line, as words (not the formatting)
   {
     k: 'app', title: 'Applicants',
-    summary: (g, names) => join(names.join(' & '), g('status')),
+    summary: (g, names) => join(names.join(' & '), g('status') && tco(g('status'))),
     qs: [
       { t: 'chips', k: 'status', label: 'Status', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
@@ -216,13 +216,13 @@ const SECTIONS: Section[] = [
   {
     k: 'emp', title: 'Income', each: true,
     summary: (g, names, slots) => join(
-      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(g(`${i}.type`), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
+      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
       (() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
   },
   {
     k: 'snap', title: 'Snapshot',
-    summary: (g) => join(g('cash') && `${money(g('cash'))} cash`, g('price') && `buying at ${money(g('price'))}`, g('guar') && g('guar') !== 'No' && `${g('guar')} guarantor`, g('bank')),
+    summary: (g) => join(g('cash') && `${money(g('cash'))} cash`, g('price') && `buying at ${money(g('price'))}`, g('guar') && g('guar') !== 'No' && `${tco(g('guar'))} guarantor`, g('bank')),
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'chips', k: 'cit', label: 'Australian citizens', options: ['Yes', 'PR', 'Visa'] },
@@ -238,7 +238,7 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'debt', title: 'Debts & Liabilities', optional: true,
-    summary: (g) => (g('kinds') ? g('kinds').split('|').join(', ') : ''),
+    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
       { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
       ...DEBTS.flatMap(([d, a, b], i): Q[] => [
@@ -845,7 +845,8 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-const plain = (html: string) => { if (!html) return ''; const d = document.createElement('div'); d.innerHTML = html; return toPlainText(d).trim(); };
+// Rich text as plain text, parsed inert (nothing in it can run or load).
+function plain(html: string) { if (!html) return ''; return toPlainText(new DOMParser().parseFromString(html, 'text/html').body).trim(); }
 
 // Typing a person's or company's name searches Contacts as you go: matches show straight
 // under the box. Click one (or arrow down to it and press Enter) to link them. Enter on its
