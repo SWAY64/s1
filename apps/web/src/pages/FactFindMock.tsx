@@ -14,7 +14,7 @@ import { RichBox } from '../components/RichBox';
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
-  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string }   // extra: shown as a dashed "+ …" add-on until picked
+  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; taxret?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
@@ -89,13 +89,14 @@ const labelWidth = (t: string) => {
 };
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
 const EMPLOYMENT: Q[] = [
-  { t: 'chips', k: 'type', label: 'Employment', options: ['PAYG', 'Self-employed', 'Not working'] },
+  // One line: pick how they earn and it's set as a label, then the next choices appear beside it (and so on).
+  { t: 'chips', k: 'type', label: 'Employment', options: ['PAYG', 'Self-employed', 'Not working'], chain: ['basis', 'structure', 'nw', 'retire'] },
   // Under the first choice, before Occupation: PAYG's basis, Self-Employed's structure, or why not working.
-  { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual', 'Contract'], when: isPAYG },
+  { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual', 'Contract'], inChain: true, when: isPAYG },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
-  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], extra: ['Trust'], when: (g) => g('type') === 'Self-employed' },
-  { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], when: (g) => g('type') === 'Not working' },
-  { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
+  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], extra: ['Trust'], inChain: true, when: (g) => g('type') === 'Self-employed' },
+  { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], inChain: true, when: (g) => g('type') === 'Not working' },
+  { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], inChain: true, when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
   { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG], ['business', 'Business', (g) => isSE(g) && has(g('structure'), 'Sole trader')],
     ['coname', 'Company', (g) => isSE(g) && has(g('structure'), 'Company')], ['trname', 'Trust', (g) => isSE(g) && has(g('structure'), 'Trust')]], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
@@ -458,6 +459,39 @@ export function FactFindMock({ id }: { id: string }) {
     if (q.when && !q.when(g)) return null;
     const key = `${scope}.${q.k}`;
     const val = v[key] ?? '';
+    if ((q.t === 'chips' || q.t === 'multi') && q.inChain) return null;   // shown inside the line above (Employment)
+    if ((q.t === 'chips' || q.t === 'multi') && q.chain) {
+      // Employment in one line: each choice made becomes a label (click it to change); the next choices sit beside it.
+      const scope = key.slice(0, key.lastIndexOf('.'));
+      const steps = [q, ...q.chain.map((k) => EMPLOYMENT.find((x) => x.k === k)!)].filter((x) => (x.t === 'chips' || x.t === 'multi') && (!x.when || x.when(g))) as Extract<Q, { t: 'chips' | 'multi' }>[];
+      const out: React.ReactNode[] = [];
+      for (const st of steps) {
+        const sk = `${scope}.${st.k}`, sv = v[sk] ?? '';
+        const later = steps.slice(steps.indexOf(st) + 1).map((x) => `${scope}.${x.k}`);
+        const clear = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => { const n = { ...o }; for (const k2 of [sk, ...later]) delete n[k2]; return n; }); };
+        if (st.t === 'chips') {
+          if (sv) { out.push(<button key={st.k} type="button" className="ffm-kindtag ffm-chaintag" title="Change" onClick={clear}>{tco(sv)}</button>); continue; }
+          out.push(...st.options.map((o) => <button key={st.k + o} type="button" className="ffm-chip" onClick={(e) => { e.preventDefault(); set(sk, o); }}>{tco(o)}</button>));
+          break;
+        }
+        // Several can go together (company + trust): each picked is a label; what can still be added shows as "+ …".
+        const picked = sv ? sv.split('|') : [];
+        const solo = st.alone ?? [];
+        for (const o of picked) out.push(<button key={st.k + o} type="button" className="ffm-kindtag ffm-chaintag" title="Take off" onClick={(e) => { e.preventDefault(); set(sk, picked.filter((x) => x !== o).join('|')); }}>{tco(o)}</button>);
+        const left = picked.length === 0 ? st.options : picked.some((x) => solo.includes(x)) ? [] : st.options.filter((o) => !picked.includes(o) && !solo.includes(o));
+        out.push(...left.map((o) => {
+          const add = picked.length > 0 || !!st.extra?.includes(o);
+          return <button key={st.k + '+' + o} type="button" className={'ffm-chip' + (add ? ' ffm-addchip ffm-chipadd' : '')} onClick={(e) => { e.preventDefault(); set(sk, solo.includes(o) ? o : [...picked, o].join('|')); }}>{add ? plus(o) : tco(o)}</button>;
+        }));
+        if (!picked.length) break;
+      }
+      return (
+        <div key={key} className="ffm-q">
+          <span className="ffm-l">{tc(q.label)}</span>
+          <span className="ffm-chips ffm-chain">{out}</span>
+        </div>
+      );
+    }
     if (q.t === 'chips' || q.t === 'multi') return (
       <div key={key} className="ffm-q">
         <span className="ffm-l">{tc(q.label)}</span>
