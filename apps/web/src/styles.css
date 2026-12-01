@@ -1527,8 +1527,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .ffm-pay b { font-weight: 600; color: var(--ink); }
 .ffm-pay i { font-style: normal; color: var(--muted); }
-.ffm .ffm-pay .ffm-hrs { width: auto; min-width: 0; height: 28px; }
-.ffm-pay .ffm-hrs input { width: 3ch; }
 .ffm-payhow { width: auto; padding: 0 24px 0 10px; background-position: right 7px center; }
 .ffm-pay::before { content: none !important; }
 /* Base pay Calc: a small button beside Base; its panel underneath works out a year + super. */
