@@ -126,7 +126,7 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
-      { t: 'text', k: 'p_name', label: 'Partner', link: 'person', when: (g) => g('joint') === 'Yes' },
+      { t: 'text', k: 'p_name', label: 'Spouse', link: 'person', when: (g) => g('joint') === 'Yes' },
       { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       // Anyone else on the loan (a parent, a sibling, a business partner…), as many as needed.
@@ -249,7 +249,7 @@ export function FactFindMock({ id }: { id: string }) {
   // Title ownership choices from who's applying; the usual split is picked until changed.
   // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
   const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
-  const owners = [applicants[0], ...(coupled && !applicants.some((a) => a.slot === 1) ? [{ name: 'Partner', slot: 1 }] : []), ...applicants.slice(1)]
+  const owners = [applicants[0], ...(coupled && !applicants.some((a) => a.slot === 1) ? [{ name: 'Spouse', slot: 1 }] : []), ...applicants.slice(1)]
     .map((a) => ({ first: a.name.split(' ')[0], slot: a.slot }));
   const firsts = owners.map((o) => o.first);
   // The choice is saved by role (split, first applicant, partner, other), not by its wording,
@@ -600,7 +600,7 @@ export function FactFindMock({ id }: { id: string }) {
                 // Applicants, closed: each person as a name pill, then how they're related and dependants, quieter.
                 ? <span className="ffm-sum ffm-sum-app">
                     {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
-                    {partnerMissing && <span className="ffm-name-pill missing" title="Partner is applying: add their details">Partner Details?</span>}
+                    {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
                     {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
