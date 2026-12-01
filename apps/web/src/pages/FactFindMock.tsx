@@ -16,11 +16,11 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; picks?: string; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
-  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
+  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -170,9 +170,12 @@ const dollarsIn = (t: string) => {
   }
   return sum;
 };
-const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/\.?0+$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
+// Short form for the tally: $15k, $1.25m, $10m (trailing zeros after the point dropped, never the 0 in 10).
+const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
 const withDollar = (t: string) => (/^\s*\$/.test(t) ? t.trim() : '$' + t.trim());
+// Every Source line's amount (Snapshot), added up.
+const srcTotal = (g: Get) => { let t = 0; for (let i = 0; i < Number(g('src#') || '0'); i++) t += Number(g(`src.${i}.amt`).replace(/[^\d.]/g, '')) || 0; return t; };
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -271,16 +274,18 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Snapshot',
-    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, srcTotal(g) > 0 && `${dollarsShort(srcTotal(g))} from other sources`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
-      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)' },
+      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', picks: 'src' },
+      // Where else the money's coming from (+ Source beside Deposit opens the list; add as many as apply). Counts towards the surplus.
+      { t: 'pinc', k: 'src', label: 'Source', add: 'Add source', kinds: ['Gift', 'Equity', 'Sale of property', 'Inheritance', 'Shares'], noPer: true, quietAdd: true },
       // Beside it, a running tally: what's left of their cash once the deposit's taken out.
       { t: 'text', k: 'cash', tally: (g) => {
-        const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
+        const cash = dollarsIn(g('cash')) + srcTotal(g), dep = dollarsIn(g('dep'));   // their cash plus every other source
         if (!cash || !dep) return null;
         const left = cash - dep;
         // Surplus (green) once the deposit's covered; Shortfall (red) when it isn't.
@@ -586,10 +591,10 @@ export function FactFindMock({ id }: { id: string }) {
                     // Other: the label itself is typed (same look as the others).
                     ? <span className="ffm-kindtag ffm-kindedit" style={{ minWidth: tagW }}><span className="ffm-grow" data-v={gv('kindx') || 'Other'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="Other" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>
                     : <span className="ffm-kindtag" style={{ minWidth: tagW }}>{tco(gv('kind') || KIND[0])}</span>}
-                  {!q.noAmt && <span className="ffm-in w-s">
+                  {!q.noAmt && <span className={'ffm-in w-s' + (q.noPer ? ' ffm-amtonly' : '')}>
                     <i>$</i>
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
-                    <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
+                    {!q.noPer && <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>}
                   </span>}
                   <span className="ffm-noterm">
                   <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label="Notes" placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
@@ -603,7 +608,7 @@ export function FactFindMock({ id }: { id: string }) {
         </div>,
         // + Benefits (Deductions, Income) opens the list to pick which; its line is added with that set.
         // (An invisible dropdown over the button, so it's the usual pop-up list.)
-        <span key={key + '#link'} className="linkbtn dark ffm-add ffm-addpick">{plus(q.add ?? 'Add income')}
+        !q.quietAdd && <span key={key + '#link'} className="linkbtn dark ffm-add ffm-addpick">{plus(q.add ?? 'Add income')}
           <select aria-label={plus(q.add ?? 'Add income').slice(2)} value="" onChange={(e) => { const x = e.target.value; if (x) setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: x })); }}>
             <option value="" hidden />{/* not shown: lets the first choice count as picking */}
             {KIND.map((x) => <option key={x} value={x}>{tco(x)}</option>)}
@@ -692,7 +697,7 @@ export function FactFindMock({ id }: { id: string }) {
           {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
-          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
+          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
               onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
@@ -703,6 +708,16 @@ export function FactFindMock({ id }: { id: string }) {
         {f.taxret && <>
           <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
         </>}
+        {f.picks && (() => {
+          const pq = SECTIONS.flatMap((x) => x.qs).find((x) => x.k === f.picks && x.t === 'pinc') as Extract<Q, { t: 'pinc' }> | undefined;
+          if (!pq) return null;
+          const pk = `${key.slice(0, key.lastIndexOf('.'))}.${pq.k}`, n = Number(v[`${pk}#`] ?? '0');
+          return <span className="ffm-calcbtn ffm-addpick">{plus(pq.add ?? 'Add')}
+            <select aria-label={plus(pq.add ?? 'Add').slice(2)} value="" onChange={(e) => { const x = e.target.value; if (x) setV((o) => ({ ...o, [`${pk}#`]: String(n + 1), [`${pk}.${n}.kind`]: x })); }}>
+              <option value="" hidden />
+              {[...(pq.kinds ?? []), FREE].map((x) => <option key={x} value={x}>{tco(x)}</option>)}
+            </select></span>;
+        })()}
         {f.opens?.map(([k, l, when]) => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
@@ -778,7 +793,7 @@ export function FactFindMock({ id }: { id: string }) {
             const gv = (k: string) => v[`${key}.${i}.${k}`] ?? '';
             const first = (q.kinds ?? ['Rent'])[0], tag = !!q.noAmt, note = gv('note').trim().replace(/\s*\n\s*/g, '; ');
             if (!tag && !gv('amt') && !note) continue;
-            out.push(`${pad}- ${kindName(gv('kind'), gv('kindx'), q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${gv('per') || '/week'}` : ''}${note ? ` (${note})` : ''}`);
+            out.push(`${pad}- ${kindName(gv('kind'), gv('kindx'), q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${q.noPer ? '' : gv('per') || '/week'}` : ''}${note ? ` (${note})` : ''}`);
             if (!tag) yearly += (Number(gv('amt').replace(/[^\d.]/g, '')) || 0) * PER_YEAR[gv('per') || '/week'];
           }
           const worth = Number(g('value').replace(/[^\d.]/g, '')) || 0;

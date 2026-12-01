@@ -1606,3 +1606,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tallytag.ok b { color: #145C3A; }
 .ffm-tallytag.short { background: #FDECEC; border-color: #F3C2BE; color: #B42318; }
 .ffm-tallytag.short b { color: #8F1C13; }
+.ffm .ffm-pinc-ctl .ffm-in.ffm-amtonly { width: 130px; }
