@@ -147,6 +147,8 @@ const EMPLOYMENT: Q[] = [
 ];
 
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
+// Assets that don't earn anything (Property covers homes and rentals).
+const ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Child support', 'Paid p.m.'], ['School fees', 'Per year'], ['Private health', 'Per month'],
@@ -255,6 +257,17 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: (g) => g('guar') === 'Family' },
       { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
       { t: 'text', k: 'guaremail', label: 'Email', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
+    ],
+  },
+  {
+    // Assets that don't earn an income (shares, crypto, super, cars…): tick what they have, each asks its value. Same shape as Debts.
+    k: 'asset', title: 'Assets', optional: true,
+    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
+    qs: [
+      { t: 'multi', k: 'kinds', label: 'Any?', options: [...ASSETS, 'None'] },
+      { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
+      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: `${a}: value`, when: (g) => has(g('kinds'), a) })),
+      { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
   {
