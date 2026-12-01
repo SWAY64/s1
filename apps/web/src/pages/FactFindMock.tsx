@@ -317,10 +317,18 @@ export function FactFindMock({ id }: { id: string }) {
     return 'Co-applicant';
   };
   // Link (or create) them: picked from the search list or with the button beside the box.
-  const linkIt = (q: Input, key: string, nm: string, there: boolean) => {
+  // Someone already in S1: their mobile and email fill in too (only boxes still empty).
+  const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : /^app\.more\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
+  const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
     const was = v[key + '#ok'];
     if (was && was !== nm) dropMockLink(id, was);
-    setV((o) => ({ ...o, [key]: nm, [key + '#ok']: nm }));
+    const p = q.link === 'person' && there ? who ?? findPerson(nm) : undefined;
+    const ks = p && contactKeys(key);
+    setV((o) => {
+      const n = { ...o, [key]: nm, [key + '#ok']: nm };
+      if (ks && p) { if (p.mobile && !o[ks[0]]?.trim()) n[ks[0]] = p.mobile; if (p.email && !o[ks[1]]?.trim()) n[ks[1]] = p.email; }
+      return n;
+    });
     if (q.link === 'person') addMockLink(id, { name: nm, label: roleFor(key), group: 'rel' });
     else toast(`${there ? 'Linked' : 'Created'} ${nm} (mock: would show on the Company card)`);
   };
@@ -486,7 +494,7 @@ export function FactFindMock({ id }: { id: string }) {
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
-            onChange={(x) => set(key, x)} onPick={(nm, there) => linkIt(f, key, nm, there)} />
+            onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
@@ -725,23 +733,23 @@ const plain = (html: string) => { if (!html) return ''; const d = document.creat
 // Mock: picking only shows what would be linked; nothing is saved.
 function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }: {
   kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
-  onChange: (v: string) => void; onPick: (name: string, there: boolean) => void;
+  onChange: (v: string) => void; onPick: (name: string, there: boolean, who?: Contact) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const q = value.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const fits = (s: string) => { const w = s.toLowerCase().split(/[\s-]+/); return words.every((x) => w.some((y) => y.startsWith(x))); };
-  type Opt = { name: string; sub: string };
+  type Opt = { name: string; sub: string; who?: Contact };
   const opts: Opt[] = !q ? [] : kind === 'person'
     ? people.filter((p) => p.id !== self && fits(`${p.first_name} ${p.last_name}`)).slice(0, 5)
-        .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.join(' · ') }))
+        .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.join(' · '), who: p }))
     : [...new Map(people.filter((p) => p.business && fits(p.business)).map((p) => [p.business!.trim().toLowerCase(), { name: p.business!.trim(), sub: `${p.first_name} ${p.last_name}`.trim() }])).values()].slice(0, 5);
   const exact = opts.some((o) => o.name.toLowerCase() === q);
   const nice = value.trim().replace(/\s+/g, ' ').split(' ').map((w) => (w === w.toLowerCase() ? w.replace(/(^|[-'’])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : w)).join(' ');
   const total = opts.length + (exact ? 0 : 1);
   const show = open && !done && q.length >= 1;
-  const choose = (i: number) => { setOpen(false); if (i < opts.length) onPick(opts[i].name, true); else onPick(nice, false); };
+  const choose = (i: number) => { setOpen(false); if (i < opts.length) onPick(opts[i].name, true, opts[i].who); else onPick(nice, false); };
   return (
     <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
       <input size={1} value={value} placeholder={hint} autoComplete="off" role="combobox" aria-expanded={show} aria-autocomplete="list"
