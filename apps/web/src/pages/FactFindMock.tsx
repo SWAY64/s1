@@ -43,6 +43,8 @@ const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).to
 // Titles in Title Case ("Net Cash Position"), leaving short joining words and shorthand (DL, CA, NOA) as they are.
 const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
 const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(“"]?)([a-z])/, (_, p, c) => p + c.toUpperCase()))).join(' ');
+// Choices (buttons and dropdowns) shown in Title Case, hyphenated words too (Self-Employed). What's stored stays as written.
+const tco = (t: string) => tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase());
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
@@ -50,7 +52,7 @@ const PAYG = ['Full-time', 'Part-time', 'Casual'];
 const UNITS = ['weeks', 'months', 'years'];
 // The last choice in each "what it is" list (benefits, deductions, rental income): "Other", then type what it is.
 const FREE = 'Other';
-const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : kind || first;
+const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : tco(kind || first);
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
@@ -396,7 +398,7 @@ export function FactFindMock({ id }: { id: string }) {
             const solo = ['None', ...(q.alone ?? [])];
             const next = on ? cur.filter((x) => x !== o) : solo.includes(o) ? [o] : [...cur.filter((x) => !solo.includes(x)), o];
             set(key, next.join('|'));
-          }}>{o}</button>;
+          }}>{tco(o)}</button>;
         })}</span>
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>
@@ -444,7 +446,7 @@ export function FactFindMock({ id }: { id: string }) {
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
                     <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>
-                  <select className="ffm-kind" aria-label="What it is" value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>
+                  <select className="ffm-kind" aria-label="What it is" value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x} value={x}>{tco(x)}</option>)}</select>
                   {gv('kind') === FREE && <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('kindx') || 'What is it?'}><textarea rows={1} autoFocus aria-label="What it is" placeholder="What is it?" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>}
                   <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -600,7 +602,7 @@ export function FactFindMock({ id }: { id: string }) {
           continue;
         }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
-        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
+        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
     };
     for (const s of SECTIONS) {
@@ -667,7 +669,7 @@ export function FactFindMock({ id }: { id: string }) {
                 ? <span className="ffm-sum ffm-sum-app">
                     {names.map((n) => <span key={n} className="ffm-name-pill">{n}</span>)}
                     {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
-                    {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{x}</span>)}
+                    {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{tco(String(x))}</span>)}
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
             </button>
