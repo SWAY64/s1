@@ -1530,7 +1530,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-payhow { width: auto; padding: 0 24px 0 10px; background-position: right 7px center; }
 .ffm-pay::before { content: none !important; }
 /* Base pay Calc: a small button beside Base; its panel underneath works out a year + super. */
-.ffm-calcbtn { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: 7px; background: var(--raised); color: var(--action); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.ffm-calcbtn { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: 7px; background: transparent; color: var(--action); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
 .ffm-calcbtn svg { width: 14px; height: 14px; }
 .ffm-calcbtn:hover, .ffm-calcbtn.on { background: #E3EEF4; border-color: #C9DCE7; }
 .ffm-calcbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
