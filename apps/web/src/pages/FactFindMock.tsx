@@ -114,9 +114,9 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', addable: 'Add company', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', addable: 'Add trust', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
-  // Net profit, with the tax return it comes from (free text) beside it; "+ Previous Year" adds the year before.
-  { t: 'money', k: 'taxable', label: 'Net profit', suffix: 'last year', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
-  { t: 'money', k: 'taxable2', label: 'Previous year', suffix: 'year before', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
+  // Net profit, then which year (typed, starts "FY") and a Tax Return toggle (done or not); "+ Previous Year" adds the year before.
+  { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
+  { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
@@ -637,7 +637,11 @@ export function FactFindMock({ id }: { id: string }) {
             : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
-        {f.taxret && <span className="ffm-in wrap ffm-taxret"><span className="ffm-grow wrap" data-v={v[key + '#tr'] || 'Tax return'}><textarea rows={1} aria-label="Tax return" placeholder="Tax return" value={v[key + '#tr'] ?? ''} onChange={(e) => set(key + '#tr', e.target.value)} /></span></span>}
+        {f.taxret && <>
+          {/* The financial year, typed in the label style (starts "FY"), and whether the tax return is done. */}
+          <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>
+          <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
+        </>}
         {f.opens?.map(([k, l, when]) => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
@@ -732,8 +736,8 @@ export function FactFindMock({ id }: { id: string }) {
         }
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
-        const tr = (q as Input).taxret && g(q.k + '#tr').trim();
-        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${tr ? ` (tax return: ${tr})` : ''}`);
+        const fy = (q as Input).taxret ? join(g(q.k + '#fy').trim() !== 'FY' && g(q.k + '#fy').trim(), g(q.k + '#tr') ? 'tax return done' : 'no tax return yet') : '';
+        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
       }
     };
     for (const s of SECTIONS) {

@@ -1581,7 +1581,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-sum-app { padding-left: 12px; }
 .ffm-h .ffm-sum-inc { flex: 1 1 0; min-width: 0; }
 .ffm-sum-app .ffm-inc-p { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
-/* Net profit: the tax return it's from, typed beside it. */
-.ffm .ffm-inrow .ffm-taxret { flex: 0 1 140px; min-width: 0; width: auto; max-width: none; }
-.ffm-inrow:has(.ffm-taxret) { flex-wrap: wrap; row-gap: 6px; }
-.ffm .ffm-inrow:has(.ffm-calcbtn) > .ffm-in.ffm-taxret { flex: 0 1 140px; width: 140px; min-width: 0; }
+/* Net profit's year: typed in the label style, starts "FY". */
+.ffm .ffm-fy { min-width: 56px; }
+.ffm-inrow:has(.ffm-fy) { flex-wrap: wrap; row-gap: 6px; }
+.ffm .ffm-inrow:has(.ffm-fy) > .ffm-in:first-child { min-width: 130px; }
