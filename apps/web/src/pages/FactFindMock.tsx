@@ -254,7 +254,7 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
       { t: 'text', k: 'cash', label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
-      { t: 'text', k: 'price', label: 'Desired purchase price', hint: 'e.g. $700–750k' },
+      { t: 'text', k: 'price', label: 'Desired purchase', hint: 'e.g. $700–750k' },
       { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
       { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: famGuar },
       { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => famGuar(g) && !!g('guarwho') },
