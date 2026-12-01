@@ -174,7 +174,7 @@ const dollarsIn = (t: string) => {
 const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
 const withDollar = (t: string) => (/^\s*\$/.test(t) ? t.trim() : '$' + t.trim());
-// Every Source line's amount (Snapshot), added up.
+// Every Source line's amount (Profile), added up.
 const srcTotal = (g: Get) => { let t = 0; for (let i = 0; i < Number(g('src#') || '0'); i++) t += Number(g(`src.${i}.amt`).replace(/[^\d.]/g, '')) || 0; return t; };
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
@@ -273,7 +273,7 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'snap', title: 'Snapshot',
+    k: 'snap', title: 'Profile',
     summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, srcTotal(g) > 0 && `${dollarsShort(srcTotal(g))} from other sources`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
