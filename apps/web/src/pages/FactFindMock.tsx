@@ -15,7 +15,7 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -52,6 +52,28 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
 // How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
 const UNITS = ['weeks', 'months', 'years'];
+// Base pay: how it was given. Everything is turned into a year's base salary, before tax and plus super.
+const PAY: [string, string][] = [['year', '/year + super'], ['pkg', '/year incl. super'], ['hour', '/hour'], ['wk', '/week after tax'], ['fn', '/fortnight after tax'], ['mo', '/month after tax'], ['yr', '/year after tax']];
+const SG = 0.12;   // super guarantee, 12% from 1 July 2025
+const NET_PER: Record<string, number> = { wk: 52, fn: 26, mo: 12, yr: 1 };
+// Tax on a year's pay, 2026–27 resident rates (16% band now 15%), less the low income tax offset, plus 2% Medicare.
+const takeHome = (g: number) => {
+  const tax = g <= 18200 ? 0 : g <= 45000 ? (g - 18200) * 0.15 : g <= 135000 ? 4020 + (g - 45000) * 0.3 : g <= 190000 ? 31020 + (g - 135000) * 0.37 : 51370 + (g - 190000) * 0.45;
+  const lito = g <= 37500 ? 700 : g <= 45000 ? 700 - (g - 37500) * 0.05 : g <= 66667 ? 325 - (g - 45000) * 0.015 : 0;
+  return g - Math.max(0, tax - lito) - g * 0.02;
+};
+// The year's base salary (before tax, not counting super) for an amount given one of the PAY ways.
+const yearly = (amt: number, how: string, hours: number) => {
+  if (!amt) return 0;
+  if (how === 'year') return amt;
+  if (how === 'pkg') return amt / (1 + SG);
+  if (how === 'hour') return amt * hours * 52;
+  const want = amt * (NET_PER[how] ?? 1);   // take-home for a year: find the pay that leaves that much after tax
+  let lo = 0, hi = 3_000_000;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (takeHome(mid) < want) lo = mid; else hi = mid; }
+  return hi;
+};
+const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-AU');
 // The last choice in each "what it is" list (benefits, deductions, rental income): "Other", then type what it is.
 const FREE = 'Other';
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : tco(kind || first);
@@ -60,7 +82,8 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for ("+ Employer", in the row of + buttons below).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', when: (g) => PAYG.includes(g('type')) },
-  { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
+  // Base pay however they say it (a year + super, a package incl. super, an hourly rate, or take-home); worked out to a year + super.
+  { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
   { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, when: (g) => PAYG.includes(g('type')) },
   // Industry tenure only when asked for ("+ Tenure"), as lenders sometimes want it.
   { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
@@ -550,6 +573,7 @@ export function FactFindMock({ id }: { id: string }) {
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
+        {f.pay && <select className="ffm-kind ffm-payhow" aria-label="How it was given" value={v[key + '#b'] || 'year'} onChange={(e) => set(key + '#b', e.target.value)}>{PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
         {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
@@ -561,6 +585,19 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
+        {f.pay && (() => {
+          // Anything but "a year + super": the hours (hourly rates) and what it comes to a year.
+          const how = v[key + '#b'] || 'year', hrs = Number(v[key + '#h'] || '38') || 0;
+          const base = yearly(Number(val.replace(/[^\d.]/g, '')) || 0, how, hrs);
+          if (how === 'year') return null;
+          return (
+            <span className="ffm-fx ffm-pay">
+              {how === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
+              {base > 0 && <b>= {dollars(base)}/year + {dollars(base * SG)} super</b>}
+              {base > 0 && how !== 'pkg' && how !== 'hour' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
+            </span>
+          );
+        })()}
 
       </label>
     );
@@ -607,6 +644,11 @@ export function FactFindMock({ id }: { id: string }) {
           out.push(`${pad}- ${tc(q.label)}:`);
           notesHtml.push(val);
           out.push(NOTE + (notesHtml.length - 1) + '|' + pad + '  ');
+          continue;
+        }
+        if ((q as Input).pay) {
+          const how = g(q.k + '#b') || 'year', hrs = Number(g(q.k + '#h') || '38') || 0, base = yearly(Number(val.replace(/[^\d.]/g, '')) || 0, how, hrs);
+          out.push(`${pad}- ${tc(q.label)}: ${how === 'year' ? `${money(val)}/year + super` : `${money(val)}${PAY.find(([k]) => k === how)![1]}${how === 'hour' ? ` (${hrs} hrs/week)` : ''} = ${dollars(base)}/year + super`}`);
           continue;
         }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;

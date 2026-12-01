@@ -1523,3 +1523,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-pinc-ctl .ffm-kind { width: auto; max-width: 100%; }
 /* Deductions: what it's for is typed beside the amount (grows and wraps like the other word boxes). */
 .ffm .ffm-pinc-ctl .ffm-kindtext { flex: 1 1 110px; min-width: 0; width: auto; max-width: none; }
+/* Base pay: how it was given, and what it comes to a year + super. */
+.ffm-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ffm-pay b { font-weight: 600; color: var(--ink); }
+.ffm-pay i { font-style: normal; color: var(--muted); }
+.ffm .ffm-pay .ffm-hrs { width: auto; min-width: 0; height: 28px; }
+.ffm-pay .ffm-hrs input { width: 3ch; }
+.ffm-inrow:has(.ffm-payhow) { flex-wrap: wrap; row-gap: 6px; }
+.ffm-payhow { width: auto; padding: 0 24px 0 10px; background-position: right 7px center; }
+.ffm-pay::before { content: none !important; }
