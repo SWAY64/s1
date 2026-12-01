@@ -423,7 +423,7 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
-      // Every list ends with "Free text": pick it and type what it is in a box beside.
+      // Every list ends with "Other": pick it and type what it is in a box beside.
       const PER = ['/week', '/fortnight', '/month', '/year'], KIND = [...(q.kinds ?? ['Rent', 'Boarder', 'Short stay']), FREE];
       // Gross yield: everything it earns in a year divided by its value.
       const num = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
