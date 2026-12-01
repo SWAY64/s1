@@ -1553,9 +1553,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-pinc-ctl .ffm-kind, .ffm .ffm-kind.ffm-payhow, .ffm .ffm-per, .ffm .ffm-unit { width: calc-size(auto, size + 4px); }
 /* Benefits / Deductions / Income lines: what it is, set when added (same size as the boxes beside it). */
 .ffm-kindtag { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mist); font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
-.ffm-pick .ffm-chips { flex-wrap: wrap; }
 .ffm .ffm-add.on { background: #D3E4EE; }
 /* The note and its × stay together (they wrap to the next line as a pair). */
 .ffm-noterm { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .ffm .ffm-noterm .ffm-kindtext { flex: 1 1 auto; }
 .ffm .ffm-pinc-ctl .ffm-noterm .ffm-notex { position: static; margin: 0; }
+/* + Benefits / + Deductions / + Income: the button opens the usual pop-up list (an invisible dropdown over it). */
+.ffm .ffm-addpick { position: relative; cursor: pointer; }
+.ffm-addpick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
+.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -492,10 +492,13 @@ export function FactFindMock({ id }: { id: string }) {
             );
           })}
         </div>,
-        // + Benefits (Deductions, Income) first asks which: pick one and its line is added with that set.
-        v[key + '#pick'] && <div key={key + '#pick'} className="ffm-q ffm-pick"><span className="ffm-l">{n === 0 && tc(q.label)}</span>
-          <span className="ffm-chips">{KIND.map((x) => <button key={x} type="button" className="ffm-chip" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: x, [key + '#pick']: '' }))}>{tco(x)}</button>)}</span></div>,
-        <button key={key + '#link'} type="button" className={'linkbtn dark ffm-add' + (v[key + '#pick'] ? ' on' : '')} aria-expanded={!!v[key + '#pick']} onClick={() => set(key + '#pick', v[key + '#pick'] ? '' : '1')}>{plus(q.add ?? 'Add income')}</button>,
+        // + Benefits (Deductions, Income) opens the list to pick which; its line is added with that set.
+        // (An invisible dropdown over the button, so it's the usual pop-up list.)
+        <span key={key + '#link'} className="linkbtn dark ffm-add ffm-addpick">{plus(q.add ?? 'Add income')}
+          <select aria-label={plus(q.add ?? 'Add income').slice(2)} value="" onChange={(e) => { const x = e.target.value; if (x) setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: x })); }}>
+            <option value="" disabled>Pick one</option>
+            {KIND.map((x) => <option key={x} value={x}>{tco(x)}</option>)}
+          </select></span>,
       ];
     }
     if (q.t === 'title') {
