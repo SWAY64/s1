@@ -52,8 +52,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
 // How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
 const UNITS = ['weeks', 'months', 'years'];
-// Base pay: how it was given. Everything is turned into a year's base salary, before tax and plus super.
-const PAY: [string, string][] = [['year', '/year + super'], ['pkg', '/year incl. super'], ['hour', '/hour'], ['wk', '/week after tax'], ['fn', '/fortnight after tax'], ['mo', '/month after tax'], ['yr', '/year after tax']];
+// Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
+const PAY: [string, string][] = [['pkg', '/year incl. super'], ['hour', '/hour'], ['wk', '/week after tax'], ['fn', '/fortnight after tax'], ['mo', '/month after tax'], ['yr', '/year after tax']];
 const SG = 0.12;   // super guarantee, 12% from 1 July 2025
 const NET_PER: Record<string, number> = { wk: 52, fn: 26, mo: 12, yr: 1 };
 // Tax on a year's pay, 2026–27 resident rates (16% band now 15%), less the low income tax offset, plus 2% Medicare.
@@ -82,7 +82,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for ("+ Employer", in the row of + buttons below).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', when: (g) => PAYG.includes(g('type')) },
-  // Base pay however they say it (a year + super, a package incl. super, an hourly rate, or take-home); worked out to a year + super.
+  // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
   { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, when: (g) => PAYG.includes(g('type')) },
   // Industry tenure only when asked for ("+ Tenure"), as lenders sometimes want it.
@@ -571,9 +571,12 @@ export function FactFindMock({ id }: { id: string }) {
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
+            : f.pay ? <i className="sfx">p.a. + super</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
-        {f.pay && <select className="ffm-kind ffm-payhow" aria-label="How it was given" value={v[key + '#b'] || 'year'} onChange={(e) => set(key + '#b', e.target.value)}>{PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+        {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
+          onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
         {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
@@ -585,15 +588,17 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
-        {f.pay && (() => {
-          // Anything but "a year + super": the hours (hourly rates) and what it comes to a year.
-          const how = v[key + '#b'] || 'year', hrs = Number(v[key + '#h'] || '38') || 0;
-          const base = yearly(Number(val.replace(/[^\d.]/g, '')) || 0, how, hrs);
-          if (how === 'year') return null;
+        {f.pay && v[key + '#calc'] && (() => {
+          // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
+          const how = v[key + '#b'] || 'hour', hrs = Number(v[key + '#h'] || '38') || 0;
+          const base = yearly(Number((v[key + '#ca'] ?? '').replace(/[^\d.]/g, '')) || 0, how, hrs);
+          const use = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => ({ ...o, [key]: commas(String(Math.round(base))), [key + '#calc']: '' })); };
           return (
             <span className="ffm-fx ffm-pay">
+              <span className="ffm-in w-xs ffm-calcamt"><i>$</i><input size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} /></span>
+              <select className="ffm-kind ffm-payhow" aria-label="How they gave it" value={how} onChange={(e) => set(key + '#b', e.target.value)}>{PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
               {how === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
-              {base > 0 && <b>= {dollars(base)}/year + {dollars(base * SG)} super</b>}
+              {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)} p.a. + super</b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
               {base > 0 && how !== 'pkg' && how !== 'hour' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
             </span>
           );
@@ -646,11 +651,7 @@ export function FactFindMock({ id }: { id: string }) {
           out.push(NOTE + (notesHtml.length - 1) + '|' + pad + '  ');
           continue;
         }
-        if ((q as Input).pay) {
-          const how = g(q.k + '#b') || 'year', hrs = Number(g(q.k + '#h') || '38') || 0, base = yearly(Number(val.replace(/[^\d.]/g, '')) || 0, how, hrs);
-          out.push(`${pad}- ${tc(q.label)}: ${how === 'year' ? `${money(val)}/year + super` : `${money(val)}${PAY.find(([k]) => k === how)![1]}${how === 'hour' ? ` (${hrs} hrs/week)` : ''} = ${dollars(base)}/year + super`}`);
-          continue;
-        }
+        if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)} p.a. + super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
