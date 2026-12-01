@@ -93,9 +93,8 @@ const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual', 'Contract'], when: isPAYG },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
-  { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Parental leave', 'Carer', 'Student', 'Unemployed', 'Home duties', 'Illness / disability'], when: (g) => g('type') === 'Not working' },
+  { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], when: (g) => g('type') === 'Not working' },
   { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Part pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
-  { t: 'text', k: 'back', label: 'Back to work', hint: 'e.g. March 2027, same employer', when: (g) => g('type') === 'Not working' && g('nw') === 'Parental leave' },
   { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', isPAYG], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
@@ -127,9 +126,7 @@ const EMPLOYMENT: Q[] = [
     if (t === 'Not working') {
       const nw = g('nw'), r = g('retire');
       if (nw === 'Retired') return [r === 'Self-funded' || r === 'Part pension' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
-      if (nw === 'Parental leave') return ['Return-to-work letter from the employer? Paid leave left?', 'Income while on leave (Parental Leave Pay)?'];
       if (nw === 'Unemployed') return ['How are they supported? Any job starting soon (contract signed)?'];
-      if (nw === 'Carer' || nw === 'Illness / disability') return ['Centrelink payments (statement)? How long for?'];
       return ['How are they supported? Any income starting soon?'];
     }
     return [];
