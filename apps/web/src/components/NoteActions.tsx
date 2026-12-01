@@ -5,7 +5,10 @@ import { api } from '../api';
 import type { NoteType } from '../noteDrafts';
 import { toast } from '../toast';
 import { RichBox } from './RichBox';
-import { TypeChips, hasWords, plainToRich } from './NoteForm';
+import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver } from './NoteForm';
+import { clock } from '../draft';
+import { useNoteBox } from '../noteBackup';
+import type { NoteFields } from '../noteDrafts';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
@@ -17,25 +20,29 @@ const useRefresh = () => {
   return () => { for (const k of [['activity'], ['record'], ['cnotes'], ['bin']]) qc.invalidateQueries({ queryKey: k }); };
 };
 
+// Editing auto-saves as you type, like a new note. Leaving mid-edit saves it too.
 export function NoteEdit({ note, onDone }: { note: NoteRef; onDone: () => void }) {
-  const refresh = useRefresh();
-  const [body, setBody] = useState(() => (/<[a-z]/i.test(note.body) ? note.body : plainToRich(note.body)));
-  const [type, setType] = useState<NoteType>(note.type ?? 'note');
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    if (!hasWords(body)) { toast('A note needs some words. To remove it, use Delete.'); return; }
-    setBusy(true);
-    try { await api(`${baseOf(note)}/${note.id}`, { method: 'PATCH', json: { body, type } }); refresh(); onDone(); }
-    catch { toast('Couldn’t save that. Check your connection and try again.'); setBusy(false); }
+  const contact = { id: note.contactId, name: '' };
+  const [f, setF] = useState<NoteFields>(() => ({ person: contact, recs: [], rec: note.recordId ?? PERSON, body: /<[a-z]/i.test(note.body) ? note.body : plainToRich(note.body), type: note.type ?? 'note' }));
+  const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true });
+  const words = hasWords(f.body);
+  const box = useNoteBox(note.contactId, 'edit', f, words, saver, ids);
+  const done = async () => {
+    if (!words) { toast('A note needs some words. To remove it, use Delete.'); return; }
+    try { await saver.flush(); } catch { return; }
+    if (!saver.saved.current) return;
+    box.close(); onDone();
   };
+  const st = saver.status;
+  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' ? `Auto-saved${st.at ? ' ' + clock(st.at) : ''}` : !words ? 'A note needs some words' : 'Auto-saves as you type';
   return (
     <div className="note-edit" onClick={(e) => e.stopPropagation()}>
-      <TypeChips value={type} onChange={setType} />
-      <RichBox className="note-rich" big autoFocus value={body} label="Edit note" placeholder="What was said, what’s next" onChange={setBody} />
+      <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
+      <RichBox className="note-rich" big autoFocus value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
+        <span className={'note-status' + (st.state === 'error' ? ' error' : st.state === 'saved' ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />
-        <button type="button" className="btn sm" onClick={onDone}>Cancel</button>
-        <button type="button" className="btn sm primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="btn sm primary" onClick={() => void done()}>Done</button>
       </div>
     </div>
   );

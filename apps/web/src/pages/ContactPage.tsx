@@ -8,6 +8,7 @@ import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate } from '../create';
 import { NoteComposer } from '../components/NoteComposer';
+import { getNoteBackup } from '../noteBackup';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
 import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
@@ -69,7 +70,10 @@ const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
   const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
-  const [writing, setWriting] = useState(false);   // the note box at the top of the middle column
+  // The note box at the top of the middle column. A note or edit left unfinished here (tab closed
+  // before it reached S1) opens again straight away.
+  const [resume, setResume] = useState(() => getNoteBackup(id));
+  const [writing, setWriting] = useState(() => !!resume);
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const cols = useCols();
@@ -281,7 +285,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
         {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} onClose={() => setWriting(false)} />}</>} />}
+              top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">

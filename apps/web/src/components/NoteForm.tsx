@@ -39,18 +39,25 @@ export function TypeChips({ value, onChange }: { value: NoteType; onChange: (t: 
 // Saves the note as you type once there's someone and some words; every change after that
 // saves into the same note. Moving it (another opportunity, someone else) or emptying it
 // takes it off where it was.
-type Ids = { base: string; noteId: string };
+export type Ids = { base: string; noteId: string };
 const baseOf = (f: NoteFields) => (f.rec === PERSON ? `/api/contacts/${f.person!.id}/notes` : `/api/pipeline/${f.rec}/activity`);
-export function useNoteSaver(f: NoteFields) {
+// edit: an existing note being changed. It stays where it is, and emptying it doesn't remove it.
+export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: boolean } = {}) {
   const qc = useQueryClient();
-  const ids = useRef<Ids | null>(null);
-  const [saved, setSaved] = useState(false);
+  const ids = useRef<Ids | null>(opts.start ?? null);
+  const [saved, setSaved] = useState(!!opts.start);
   const setIds = (x: Ids | null) => { ids.current = x; setSaved(!!x); };
   const refresh = () => { for (const k of [['activity'], ['record'], ['cnotes']]) qc.invalidateQueries({ queryKey: k }); };
   const saver = useAutoSave([f.person?.id, f.rec, f.body, f.type], async () => {
     const body = hasWords(f.body) ? f.body : '';
     const base = f.person && f.rec ? baseOf(f) : '';
     const was = ids.current;
+    if (opts.edit) {
+      if (!was || !body) return 'draft';
+      await api(`${was.base}/${was.noteId}`, { method: 'PATCH', json: { body, type: f.type } });
+      refresh();
+      return 'saved';
+    }
     if (was && (was.base !== base || !body)) {
       await api(`${was.base}/${was.noteId}`, { method: 'DELETE' });
       setIds(null); refresh();
@@ -71,5 +78,5 @@ export function useNoteSaver(f: NoteFields) {
     const body = f.body, type = f.type;
     return async () => { await api(was.base, { method: 'POST', json: { body, type } }); refresh(); };
   };
-  return { saver, saved, remove };
+  return { saver, saved, remove, ids };
 }
