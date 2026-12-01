@@ -64,6 +64,24 @@ describe('notes on a person', () => {
     expect((await req('GET', `/api/contacts/${id}/notes`, a)).json()).toEqual([]);
   });
 
+  it('a deleted note waits in Recently deleted (owner only) and can be restored or removed for good', async () => {
+    const [a, b] = cookies;
+    const id = await person(a, 'Solicitor');
+    const noteId = (await req('POST', `/api/contacts/${id}/notes`, a, { body: 'Bin me', type: 'call' })).json().id;
+    expect((await req('POST', `/api/contacts/${id}/notes/${noteId}/trash`, b)).statusCode).toBe(404);
+    expect((await req('POST', `/api/contacts/${id}/notes/${noteId}/trash`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${id}/notes`, a)).json()).toEqual([]);
+    expect(((await req('GET', '/api/contacts/note-bin', a)).json() as any[]).find((n) => n.id === noteId)).toMatchObject({ body: 'Bin me', type: 'call', contact_id: id });
+    expect(((await req('GET', '/api/contacts/note-bin', b)).json() as any[]).some((n) => n.id === noteId)).toBe(false);
+    expect((await req('POST', `/api/contacts/note-bin/${noteId}/restore`, b)).statusCode).toBe(404);
+    expect((await req('POST', `/api/contacts/note-bin/${noteId}/restore`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${id}/notes`, a)).json().map((n: any) => n.id)).toEqual([noteId]);
+    await req('POST', `/api/contacts/${id}/notes/${noteId}/trash`, a);
+    expect((await req('DELETE', `/api/contacts/note-bin/${noteId}`, b)).statusCode).toBe(404);
+    expect((await req('DELETE', `/api/contacts/note-bin/${noteId}`, a)).statusCode).toBe(200);
+    expect(((await req('GET', '/api/contacts/note-bin', a)).json() as any[]).some((n) => n.id === noteId)).toBe(false);
+  });
+
   it('keeps the duplicate’s notes when merging', async () => {
     const a = cookies[0];
     const keep = await person(a, 'Keeper'), dupe = await person(a, 'Dupe');

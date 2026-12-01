@@ -25,6 +25,7 @@ const NAV = [
   ['contacts', 'Contacts'],
   ['reports', 'Reports'],
   ['import', 'Import'],
+  ['bin', 'Recently deleted'],
 ] as const;
 
 // Menu icons, one per module.
@@ -33,6 +34,7 @@ const ICON: Record<string, React.ReactNode> = {
   contacts: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></>,
   reports: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   import: <><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
+  bin: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 };
 
 // The left panel folds to icons only. The choice is remembered on this device;

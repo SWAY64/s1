@@ -9,6 +9,7 @@ import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate } from '../create';
 import { NoteComposer } from '../components/NoteComposer';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
+import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
 import { CallPage } from './Call';
@@ -279,7 +280,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
         {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
-          : <ActivityFeed first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+          : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} onClose={() => setWriting(false)} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
@@ -664,11 +665,16 @@ type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a not
 type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
 const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
-function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first }: {
-  first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
+function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first, contactId }: {
+  contactId: string; first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
+  // Click a note to pick it: Edit and Delete show on it (click again, or Escape, to put them away).
+  const [sel, setSel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<NoteRef | null>(null);
+  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, body: x.a.body, type: x.a.type, recordId: x.rec?.id ?? null, contactId } : null);
   const hasRefs = items.some((x) => x.ref);
   const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
@@ -697,20 +703,27 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
       {months.length ? months.map(([m, xs]) => (
         <section key={m} className="pf-month">
           <h3>{m}</h3>
-          {xs.map(({ a, rec, ref }) => (
-            <article key={a.kind + a.id} className="pf-card pf-ev">
+          {xs.map((x) => { const { a, rec, ref } = x; const k = a.kind + a.id, note = refOf(x), on = sel === k, edit = editing === k; return (
+            <article key={k} className={'pf-card pf-ev' + (note ? ' pickable' : '') + (on ? ' on' : '')}
+              {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? undefined : 'Click for Edit and Delete',
+                onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) setSel(on ? null : k); },
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(on ? null : k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
               <header>
                 <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
                 <span className="muted">{when(a.at)}</span>
+                {note && on && !edit && <span className="pf-evacts">
+                  <button type="button" className="btn sm" onClick={() => setEditing(k)}>Edit</button>
+                  <button type="button" className="btn sm dangerlink" onClick={() => setDeleting(note)}>Delete</button>
+                </span>}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
                 : a.kind === 'note'
-                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}<NoteText className="pf-note" body={a.body} /></>
+                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}{edit && note ? <NoteEdit note={note} onDone={() => setEditing(null)} /> : <NoteText className={'pf-note' + (on ? ' full' : '')} body={a.body} />}</>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
               {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
             </article>
-          ))}
+          ); })}
         </section>
       )) : (
         <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : {
@@ -725,6 +738,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           all: 'Nothing has happened yet. Notes, calls and stage moves on their opportunities show here.',
         }[tab]}</p>
       )}
+      {deleting && <DeleteNote note={deleting} onClose={(gone) => { setDeleting(null); if (gone) setSel(null); }} />}
     </main>
   );
 }

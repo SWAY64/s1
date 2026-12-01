@@ -1474,3 +1474,18 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .menu button.menu-sub { padding: 6px 10px 6px 38px; font-size: 13px; color: var(--text); }
 .menu button.menu-sub .drafttag { margin-left: 0; flex: none; }
 .menu button.menu-sub .menu-sub-t { margin-left: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Notes in the activity: click one for Edit and Delete */
+.pf-ev.pickable { cursor: pointer; }
+.pf-ev.pickable:hover { border-color: var(--line-control); }
+.pf-ev.pickable:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pf-ev.on { border-color: var(--action); cursor: default; }
+.pf-ev header .pf-evacts { display: inline-flex; gap: 6px; margin-left: 4px; }
+.pf-ev header .pf-kind { margin-right: auto; }
+.pf-ev header .btn.sm { height: 26px; padding: 0 10px; font-size: 12px; }
+.btn.dangerlink { color: #B3261E; }
+.btn.dangerlink:hover:not(:disabled) { background: #FDECEA; border-color: #F2B8B5; }
+.pf-note.full { -webkit-line-clamp: none; max-height: none; display: block; }
+.note-edit { display: grid; gap: 10px; }
+/* Recently deleted: notes */
+.bin-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: var(--text); }

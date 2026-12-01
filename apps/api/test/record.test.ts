@@ -146,6 +146,21 @@ describe('activity notes', () => {
     expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'hi', type: 'fax' })).statusCode).toBe(400);
   });
 
+  it('a deleted note goes to Recently deleted, hidden from the activity, and can come back or go for good', async () => {
+    const id = (await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'Bin me' })).json().id;
+    expect((await req('POST', `/api/pipeline/${recordId}/activity/${id}/trash`)).statusCode).toBe(200);
+    const acts = () => req('GET', `/api/pipeline/${recordId}/activity`).then((r) => (r.json() as any[]).map((x) => x.id));
+    expect(await acts()).not.toContain(id);
+    expect(((await req('GET', '/api/pipeline/note-bin')).json() as any[]).find((x) => x.id === id)).toMatchObject({ body: 'Bin me', type: 'note', record_id: recordId });
+    expect((await req('PATCH', `/api/pipeline/${recordId}/activity/${id}`, { body: 'nope' })).statusCode).toBe(404);   // can't edit while deleted
+    expect((await req('POST', `/api/pipeline/note-bin/${id}/restore`)).statusCode).toBe(200);
+    expect(await acts()).toContain(id);
+    await req('POST', `/api/pipeline/${recordId}/activity/${id}/trash`);
+    expect((await req('DELETE', `/api/pipeline/note-bin/${id}`)).statusCode).toBe(200);
+    expect(((await req('GET', '/api/pipeline/note-bin')).json() as any[]).some((x) => x.id === id)).toBe(false);
+    expect((await req('POST', `/api/pipeline/note-bin/${id}/restore`)).statusCode).toBe(404);
+  });
+
   it('keeps a type and plain formatting; anything that could run is cleaned out', async () => {
     const r = await req('POST', `/api/pipeline/${recordId}/activity`, { body: '<b>Rang</b> <img src=x onerror=alert(1)><script>alert(1)</script><p onclick="x()">back Tue</p>', type: 'call' });
     expect(r.statusCode).toBe(201);

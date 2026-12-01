@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../../config.js';
-import { asUser, poolFor, sql } from '../../core/db.js';
+import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { NoteBody } from '../../core/sanitize.js';
@@ -55,6 +55,56 @@ export async function registerContactNotes(app: FastifyInstance) {
     const ok = await asUser(pool(), uid, async (tx) => {
       const r = await tx.execute(sql`delete from contacts.note where id = ${noteId} and contact_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'delete_note', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Delete (from the activity): to Recently deleted for 30 days, not gone yet.
+  app.post('/api/contacts/:id/notes/:noteId/trash', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);   // the row must stay visible to this step once marked deleted
+      const r = await tx.execute(sql`update contacts.note set deleted_at = now() where id = ${noteId} and contact_id = ${id} and deleted_at is null returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'trash_note', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Recently deleted: notes on people (whose person isn't deleted themselves).
+  app.get('/api/contacts/note-bin', { preHandler: requireUser }, async (req) => {
+    return asUser(pool(), req.user!.id, async (tx) => {
+      await showBin(tx);
+      await tx.execute(sql`delete from contacts.note where deleted_at < now() - interval '30 days'`);
+      return (await tx.execute(sql`
+        select n.id, n.contact_id, n.body, n.type, n.created_at as at, n.deleted_at, trim(c.first_name || ' ' || c.last_name) as name
+        from contacts.note n join contacts.contact c on c.id = n.contact_id
+        where n.deleted_at is not null and c.deleted_at is null order by n.deleted_at desc`)).rows;
+    });
+  });
+
+  app.post('/api/contacts/note-bin/:noteId/restore', { preHandler: requireUser }, async (req, reply) => {
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);
+      const r = await tx.execute(sql`update contacts.note set deleted_at = null where id = ${noteId} and deleted_at is not null returning contact_id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'restore_note', entity: 'contact', entityId: (r.rows[0] as any).contact_id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  app.delete('/api/contacts/note-bin/:noteId', { preHandler: requireUser }, async (req, reply) => {
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);
+      const r = await tx.execute(sql`delete from contacts.note where id = ${noteId} and deleted_at is not null returning contact_id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'delete_note_forever', entity: 'contact', entityId: (r.rows[0] as any).contact_id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });

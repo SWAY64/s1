@@ -14,7 +14,15 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     const d = el.current;
     if (d && document.activeElement !== d && d.innerHTML !== value) d.innerHTML = value;
   }, [value]);
-  useEffect(() => { if (autoFocus) el.current?.focus(); }, [autoFocus]);
+  // Focused on opening, with the cursor after what's already there (so editing carries on from the end).
+  useEffect(() => {
+    const d = el.current;
+    if (!autoFocus || !d) return;
+    if (d.innerHTML !== value) d.innerHTML = value;
+    d.focus();
+    const r = document.createRange(); r.selectNodeContents(d); r.collapse(false);
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+  }, [autoFocus]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => { const d = el.current; if (d) onChange(d.textContent?.trim() || d.querySelector('li, img') ? d.innerHTML : ''); };
   const cmd = (c: string) => {
     document.execCommand('styleWithCSS', false, c === 'hilite' ? 'true' : 'false');

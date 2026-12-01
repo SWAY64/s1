@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../../config.js';
-import { asUser, poolFor, sql } from '../../core/db.js';
+import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { NoteBody } from '../../core/sanitize.js';
@@ -164,6 +164,59 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const ok = await asUser(pool(), uid, async (tx) => {
       const r = await tx.execute(sql`delete from pipeline.note where id = ${noteId} and record_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Delete (from the activity): to Recently deleted for 30 days, not gone yet.
+  app.post('/api/pipeline/:id/activity/:noteId/trash', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);   // the row must stay visible to this step once marked deleted
+      const r = await tx.execute(sql`update pipeline.note set deleted_at = now() where id = ${noteId} and record_id = ${id} and deleted_at is null returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'trash_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Recently deleted: notes on opportunities (whose opportunity isn't deleted itself).
+  app.get('/api/pipeline/note-bin', { preHandler: requireUser }, async (req) => {
+    const uid = req.user!.id;
+    const rows = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);
+      await tx.execute(sql`delete from pipeline.note where deleted_at < now() - interval '30 days'`);
+      return (await tx.execute(sql`
+        select n.id, n.record_id, r.contact_id, n.body, n.type, n.created_at as at, n.deleted_at, r.grp, g.label as grp_label, r.status
+        from pipeline.note n join pipeline.record r on r.id = n.record_id left join pipeline.grp g on g.key = r.grp
+        where n.deleted_at is not null and r.deleted_at is null order by n.deleted_at desc`)).rows as any[];
+    });
+    const names = await call<Record<string, string>>('contacts.binNames', uid, [...new Set(rows.map((r) => r.contact_id))], {});
+    return rows.map((r) => ({ ...r, name: names[r.contact_id] ?? '—' }));
+  });
+
+  app.post('/api/pipeline/note-bin/:noteId/restore', { preHandler: requireUser }, async (req, reply) => {
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);
+      const r = await tx.execute(sql`update pipeline.note set deleted_at = null where id = ${noteId} and deleted_at is not null returning record_id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'restore_note', entity: 'record', entityId: (r.rows[0] as any).record_id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  app.delete('/api/pipeline/note-bin/:noteId', { preHandler: requireUser }, async (req, reply) => {
+    const noteId = Uuid.parse((req.params as any).noteId);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      await showBin(tx);
+      const r = await tx.execute(sql`delete from pipeline.note where id = ${noteId} and deleted_at is not null returning record_id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete_note_forever', entity: 'record', entityId: (r.rows[0] as any).record_id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
