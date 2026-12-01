@@ -15,7 +15,7 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -94,9 +94,10 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', when: (g) => PAYG.includes(g('type')) },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
-  { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, when: (g) => PAYG.includes(g('type')) },
-  // Industry tenure only when asked for ("+ Tenure"), as lenders sometimes want it.
-  { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
+  // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
+  { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, opens: ['itenure', 'Industry Tenure'], when: (g) => PAYG.includes(g('type')) },
+  // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
+  { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', quiet: true, when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
@@ -575,6 +576,7 @@ export function FactFindMock({ id }: { id: string }) {
       );
     }
     const f = q as Input;
+    if (f.addable && f.quiet && !val && !v[key + '#open']) return null;   // added from a button elsewhere
     if (f.addable && !val && !v[key + '#open']) return (
       <button key={key + '#later'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>{plus(f.addable)}</button>
     );
@@ -602,6 +604,10 @@ export function FactFindMock({ id }: { id: string }) {
             : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
+        {f.opens && (() => {
+          const ok = `${key.slice(0, key.lastIndexOf('.'))}.${f.opens[0]}`;
+          return !v[ok] && !v[ok + '#open'] && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{f.opens[1]}</button>;
+        })()}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
