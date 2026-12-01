@@ -14,7 +14,7 @@ import { RichBox } from '../components/RichBox';
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
-  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
+  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
@@ -93,7 +93,7 @@ const EMPLOYMENT: Q[] = [
   // Under the first choice, before Occupation: PAYG's basis, Self-Employed's structure, or why not working.
   { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual', 'Contract'], when: isPAYG },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
-  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
+  { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], extra: ['Trust'], when: (g) => g('type') === 'Self-employed' },
   { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], when: (g) => g('type') === 'Not working' },
   { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
   { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG], ['business', 'Business', (g) => isSE(g) && has(g('structure'), 'Sole trader')],
@@ -444,14 +444,15 @@ export function FactFindMock({ id }: { id: string }) {
         <span className="ffm-l">{tc(q.label)}</span>
         <span className="ffm-chips">{q.options.map((o) => {
           const on = q.t === 'multi' ? has(val, o) : val === o;
-          return <button key={o} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => {
+          const add = !on && !!q.extra?.includes(o);   // an add-on not picked yet: "+ Trust", dashed
+          return <button key={o} type="button" className={'ffm-chip' + (on ? ' on' : '') + (add ? ' ffm-addchip ffm-chipadd' : '')} aria-pressed={on} onClick={() => {
             if (q.t === 'chips') return set(key, on ? '' : o);
             const cur = val ? val.split('|') : [];
             // "None" and anything marked alone (a sole trader) can't be picked with the others.
             const solo = ['None', ...(q.alone ?? [])];
             const next = on ? cur.filter((x) => x !== o) : solo.includes(o) ? [o] : [...cur.filter((x) => !solo.includes(x)), o];
             set(key, next.join('|'));
-          }}>{tco(o)}</button>;
+          }}>{add ? plus(o) : tco(o)}</button>;
         })}</span>
         {q.fx && val && <span className="ffm-fx">{q.fx}</span>}
       </div>

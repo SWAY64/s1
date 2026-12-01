@@ -1571,3 +1571,4 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tofill { position: relative; }
 .ffm-tofill:disabled { opacity: 0.35; cursor: default; }
 .ffm-tofill-n { position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--action); color: #fff; font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; }
+.ffm-chip.ffm-chipadd { background: transparent; }
