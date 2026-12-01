@@ -271,6 +271,21 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    // Regular costs (not debts): rent, childcare, school fees and so on. Picked from + Expense, each with how
+    // much and how often, and a note; the closed line shows the total a month.
+    k: 'exp', title: 'Expenses', optional: true,
+    summary: (g) => {
+      const n = Number(g('list#') || '0');
+      let yearly = 0;
+      for (let i = 0; i < n; i++) yearly += (Number(g(`list.${i}.amt`).replace(/[^\d.]/g, '')) || 0) * PER_YEAR[g(`list.${i}.per`) || '/week'];
+      return yearly ? `$${Math.round(yearly / 12).toLocaleString('en-AU')} a month` : '';
+    },
+    qs: [
+      { t: 'pinc', k: 'list', label: 'Expenses', add: 'Add expense', kinds: ['Rent / board', 'Childcare', 'School fees', 'Child support', 'Private health', 'Insurance', 'Living expenses'] },
+      { t: 'note', k: 'note', label: 'Notes' },
+    ],
+  },
+  {
     k: 'debt', title: 'Debts & Liabilities', optional: true,
     summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
