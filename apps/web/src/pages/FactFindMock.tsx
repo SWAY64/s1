@@ -16,7 +16,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; picks?: string; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -174,8 +174,8 @@ const dollarsIn = (t: string) => {
 const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
 const withDollar = (t: string) => (/^\s*\$/.test(t) ? t.trim() : '$' + t.trim());
-// Every Source line's amount (Profile), added up.
-const srcTotal = (g: Get) => { let t = 0; for (let i = 0; i < Number(g('src#') || '0'); i++) t += Number(g(`src.${i}.amt`).replace(/[^\d.]/g, '')) || 0; return t; };
+// Where a deposit can come from (ticked in the + Source pop-up).
+const SOURCES = ['Savings', 'Gift', 'Equity', 'Sale of Property', 'Inheritance', 'Shares', 'First Home Super Saver', 'Grant'];
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -274,18 +274,17 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Profile',
-    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, srcTotal(g) > 0 && `${dollarsShort(srcTotal(g))} from other sources`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
-      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', picks: 'src' },
-      // Where else the money's coming from (+ Source beside Deposit opens the list; add as many as apply). Counts towards the surplus.
-      { t: 'pinc', k: 'src', label: 'Source', add: 'Add source', kinds: ['Gift', 'Equity', 'Sale of property', 'Inheritance', 'Shares'], noPer: true, quietAdd: true },
+      // Where the deposit's coming from: "+ Source" under it opens a pop-up to tick every source; they show as labels.
+      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', sources: true },
       // Beside it, a running tally: what's left of their cash once the deposit's taken out.
       { t: 'text', k: 'cash', tally: (g) => {
-        const cash = dollarsIn(g('cash')) + srcTotal(g), dep = dollarsIn(g('dep'));   // their cash plus every other source
+        const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
         if (!cash || !dep) return null;
         const left = cash - dep;
         // Surplus (green) once the deposit's covered; Shortfall (red) when it isn't.
@@ -708,16 +707,6 @@ export function FactFindMock({ id }: { id: string }) {
         {f.taxret && <>
           <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
         </>}
-        {f.picks && (() => {
-          const pq = SECTIONS.flatMap((x) => x.qs).find((x) => x.k === f.picks && x.t === 'pinc') as Extract<Q, { t: 'pinc' }> | undefined;
-          if (!pq) return null;
-          const pk = `${key.slice(0, key.lastIndexOf('.'))}.${pq.k}`, n = Number(v[`${pk}#`] ?? '0');
-          return <span className="ffm-calcbtn ffm-addpick">{plus(pq.add ?? 'Add')}
-            <select aria-label={plus(pq.add ?? 'Add').slice(2)} value="" onChange={(e) => { const x = e.target.value; if (x) setV((o) => ({ ...o, [`${pk}#`]: String(n + 1), [`${pk}.${n}.kind`]: x })); }}>
-              <option value="" hidden />
-              {[...(pq.kinds ?? []), FREE].map((x) => <option key={x} value={x}>{tco(x)}</option>)}
-            </select></span>;
-        })()}
         {f.opens?.map(([k, l, when]) => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
@@ -738,6 +727,7 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
+        {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
         {f.pay && v[key + '#calc'] && (() => {
           // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
           const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';
@@ -813,7 +803,7 @@ export function FactFindMock({ id }: { id: string }) {
         }
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
-        if ((q as Input).dollar) { out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}`); continue; }
+        if ((q as Input).dollar) { const src = (q as Input).sources && g(q.k + '#src'); out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}${src ? ` (from ${src.split('|').join(', ')})` : ''}`); continue; }
         const fy = (q as Input).taxret ? join(g(q.k + '#fy').trim() !== 'FY' && g(q.k + '#fy').trim(), g(q.k + '#tr') ? 'tax return done' : 'no tax return yet') : '';
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
       }
@@ -1076,6 +1066,37 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, a
             <li key={o.name + i} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(i); }}><b>{o.name}</b>{o.sub && <span>{o.sub}</span>}</li>
           ))}
         </ul>
+      )}
+    </span>
+  );
+}
+
+// Deposit sources: the ones ticked show as labels (PAYG style), then "+ Source", which opens a small pop-up list to
+// tick every source that applies. Escape, Done or a click outside closes it.
+function SourcePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const picked = value ? value.split('|') : [];
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const flip = (o: string) => onChange((picked.includes(o) ? picked.filter((x) => x !== o) : SOURCES.filter((x) => x === o || picked.includes(x))).join('|'));
+  return (
+    <span className="ffm-fx ffm-srcs" ref={box}>
+      {picked.map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}
+      <button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit sources' : '+ Source'}</button>
+      {open && (
+        <span className="ffm-srcpop" role="dialog" aria-label="Where the deposit's coming from">
+          <b>Where's the deposit from?</b>
+          {SOURCES.map((o, i) => (
+            <label key={o} className="ffm-srcopt"><input type="checkbox" autoFocus={i === 0} checked={picked.includes(o)} onChange={() => flip(o)} />{o}</label>
+          ))}
+          <button type="button" className="btn sm primary" onClick={() => setOpen(false)}>Done</button>
+        </span>
       )}
     </span>
   );
