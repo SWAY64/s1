@@ -32,6 +32,11 @@ const has = (v: string, o: string) => v.split('|').includes(o);
 const coupledG = (g: Get) => g('status') === 'Married' || g('status') === 'De facto';
 const spouseOn = (g: Get) => coupledG(g) && g('joint') === 'Yes';
 // Amounts get thousands commas as they're typed: 5000 → 5,000 (cents kept if typed).
+// In a $ box's words, numbers of 1,000 or more get their commas as they're typed ("50000 savings" → "50,000 savings").
+const commasIn = (t: string) => t.replace(/\d[\d,]*(\.\d+)?/g, (m, dec: string | undefined) => {
+  const digits = m.slice(0, dec ? -dec.length : undefined).replace(/,/g, '');
+  return digits.length < 4 ? m : Number(digits).toLocaleString('en-AU') + (dec ?? '');
+});
 const commas = (v: string) => {
   const t = v.replace(/[^\d.]/g, '');
   if (!t) return '';
@@ -688,7 +693,7 @@ export function FactFindMock({ id }: { id: string }) {
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
           : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
-              onChange={(e) => set(key, e.target.value)} /></span>
+              onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
