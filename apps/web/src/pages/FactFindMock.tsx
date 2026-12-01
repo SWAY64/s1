@@ -134,7 +134,7 @@ const EMPLOYMENT: Q[] = [
     }
     return [];
   } },
-  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property Assets.)
+  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
         { t: 'money', k: 'amt', label: 'Amount' },
@@ -211,7 +211,7 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    k: 'prop', title: 'Property Assets', optional: true,
+    k: 'prop', title: 'Property', optional: true,
     summary: (g) => `${Number(g('list#') || '1')} propert${Number(g('list#') || '1') === 1 ? 'y' : 'ies'}`,
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
