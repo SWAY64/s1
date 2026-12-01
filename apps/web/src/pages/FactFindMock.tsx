@@ -48,8 +48,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
 // How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
 const UNITS = ['weeks', 'months', 'years'];
-// The last choice in each "what it is" list (benefits, deductions, rental income): type your own.
-const FREE = 'Free text';
+// The last choice in each "what it is" list (benefits, deductions, rental income): "Other", then type what it is.
+const FREE = 'Other';
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : kind || first;
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
