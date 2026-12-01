@@ -1572,3 +1572,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tofill:disabled { opacity: 0.35; cursor: default; }
 .ffm-tofill-n { position: absolute; top: -3px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--action); color: #fff; font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; }
 .ffm-chip.ffm-chipadd { background: transparent; }
+/* Income, closed: one group per person (name pill, how they earn, base), with room between people. */
+.ffm-sum-inc { gap: 14px; }
+.ffm-inc-p { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); }
+.ffm-inc-p i { font-style: normal; color: var(--muted); }
+.ffm-sum-inc { flex-wrap: wrap; row-gap: 4px; white-space: normal; overflow: visible; }

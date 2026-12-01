@@ -804,6 +804,18 @@ export function FactFindMock({ id }: { id: string }) {
                     {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
                     {[g('status')].filter(Boolean).map((x) => <span key={String(x)} className="ffm-sum-meta">{tco(String(x))}</span>)}
                   </span>
+                : s.k === 'emp' && sum
+                // Income, closed: each person's name pill (like Applicants), then how they earn and the base, then other income.
+                ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
+                    {slots.map((i, j) => {
+                      const t = g(`${i}.type`);
+                      if (!t) return null;
+                      const how = tco(t === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : t === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : t);
+                      const pay = g(`${i}.base`) || g(`${i}.taxable`);
+                      return <span key={i} className="ffm-inc-p"><span className="ffm-name-pill">{names[j].split(' ')[0]}</span>{how}{pay && <i>{money(pay)}</i>}</span>;
+                    })}
+                    {(() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && <span className="ffm-sum-meta">+ {n} other income</span>; })()}
+                  </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
             </button>
             {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
