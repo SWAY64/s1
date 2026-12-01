@@ -429,7 +429,7 @@ export function FactFindMock({ id }: { id: string }) {
         <div key={key} className="ffm-q">
           <span className="ffm-l">{tc(q.label)}</span>
           <span className="ffm-chips">{titleOpts.map(([k, o]) => <button key={k} type="button" className={'ffm-chip' + (cur === k ? ' on' : '')} aria-pressed={cur === k} onClick={() => set(key, k)}>{o}</button>)}</span>
-          {cur === 'other' && <span className="ffm-in w-m ffm-split"><span className="ffm-grow" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><input size={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
+          {cur === 'other' && <span className="ffm-in w-m ffm-split wrap"><span className="ffm-grow wrap" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><textarea rows={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
         </div>
       );
     }
