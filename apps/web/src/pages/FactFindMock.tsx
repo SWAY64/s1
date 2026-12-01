@@ -76,7 +76,7 @@ const yearly = (amt: number, per: string, hours: number, adj: string) => {
   return hi;
 };
 const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-AU');
-// The last choice in each "what it is" list (benefits, deductions, rental income): "Other", then type what it is.
+// The last choice in each "what it is" list (benefits, deductions, rental income): "Other", its note says what it is.
 const FREE = 'Other';
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : tco(kind || first);
 const EMPLOYMENT: Q[] = [
@@ -473,24 +473,29 @@ export function FactFindMock({ id }: { id: string }) {
               <div key={i} className="ffm-q ffm-pinc-line">
                 <span className="ffm-l">{i === 0 && <>{tc(q.label)}{yieldPct > 0 && <b className="ffm-yield" title={`$${Math.round(yearly).toLocaleString('en-AU')} a year on a $${worth.toLocaleString('en-AU')} value`}>{yieldPct.toFixed(1)}% yield</b>}</>}</span>
                 {/* What it is first; then the amount and how often (not for a tag like Overtime);
-                    "What is it?" for Other; and a note beside every one. */}
+                    and a note beside every one (for Other, the note says what it is). */}
                 <span className="ffm-pinc-ctl">
-                  <select className="ffm-kind" aria-label="What it is" value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x} value={x}>{tco(x)}</option>)}</select>
+                  {/* What it is, set when it was added (take it off with × and add another to change it). */}
+                  <span className="ffm-kindtag">{tco(gv('kind') || KIND[0])}</span>
                   {!q.tags?.includes(gv('kind') || KIND[0]) && <span className="ffm-in w-s">
                     <i>$</i>
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
                     <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>}
-                  {gv('kind') === FREE && <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('kindx') || 'What is it?'}><textarea rows={1} autoFocus aria-label="What it is" placeholder="What is it?" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>}
-                  <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label="Notes" placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
-                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))}>
+                  <span className="ffm-noterm">
+                  <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || (gv('kind') === FREE ? 'What is it?' : 'Notes')}><textarea rows={1} autoFocus={gv('kind') === FREE && !gv('note')} aria-label="Notes" placeholder={gv('kind') === FREE ? 'What is it?' : 'Notes'} value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
+                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('note'), q.label, KIND[0]))}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                  </span>
                 </span>
               </div>
             );
           })}
         </div>,
-        <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add ?? 'Add income')}</button>,
+        // + Benefits (Deductions, Income) first asks which: pick one and its line is added with that set.
+        v[key + '#pick'] && <div key={key + '#pick'} className="ffm-q ffm-pick"><span className="ffm-l">{n === 0 && tc(q.label)}</span>
+          <span className="ffm-chips">{KIND.map((x) => <button key={x} type="button" className="ffm-chip" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: x, [key + '#pick']: '' }))}>{tco(x)}</button>)}</span></div>,
+        <button key={key + '#link'} type="button" className={'linkbtn dark ffm-add' + (v[key + '#pick'] ? ' on' : '')} aria-expanded={!!v[key + '#pick']} onClick={() => set(key + '#pick', v[key + '#pick'] ? '' : '1')}>{plus(q.add ?? 'Add income')}</button>,
       ];
     }
     if (q.t === 'title') {
@@ -649,7 +654,8 @@ export function FactFindMock({ id }: { id: string }) {
             const gv = (k: string) => v[`${key}.${i}.${k}`] ?? '';
             const first = (q.kinds ?? ['Rent'])[0], tag = !!q.tags?.includes(gv('kind') || first), note = gv('note').trim().replace(/\s*\n\s*/g, '; ');
             if (!tag && !gv('amt') && !note) continue;
-            out.push(`${pad}- ${kindName(gv('kind'), gv('kindx'), q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${gv('per') || '/week'}` : ''}${note ? ` (${note})` : ''}`);
+            const other = gv('kind') === FREE;   // Other: its note is what it is
+            out.push(`${pad}- ${kindName(gv('kind'), note, q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${gv('per') || '/week'}` : ''}${note && !other ? ` (${note})` : ''}`);
             if (!tag) yearly += (Number(gv('amt').replace(/[^\d.]/g, '')) || 0) * PER_YEAR[gv('per') || '/week'];
           }
           const worth = Number(g('value').replace(/[^\d.]/g, '')) || 0;

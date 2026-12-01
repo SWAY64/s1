@@ -1551,3 +1551,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Dropdowns sized to their text: the text area is exactly as wide as the longest choice, so its last letter
    could lose a pixel ("Shift Penalties"). 4px more room (Chrome and Edge; other browsers keep plain auto). */
 .ffm .ffm-pinc-ctl .ffm-kind, .ffm .ffm-kind.ffm-payhow, .ffm .ffm-per, .ffm .ffm-unit { width: calc-size(auto, size + 4px); }
+/* Benefits / Deductions / Income lines: what it is, set when added (same size as the boxes beside it). */
+.ffm-kindtag { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mist); font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.ffm-pick .ffm-chips { flex-wrap: wrap; }
+.ffm .ffm-add.on { background: #D3E4EE; }
+/* The note and its × stay together (they wrap to the next line as a pair). */
+.ffm-noterm { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.ffm .ffm-noterm .ffm-kindtext { flex: 1 1 auto; }
+.ffm .ffm-pinc-ctl .ffm-noterm .ffm-notex { position: static; margin: 0; }
