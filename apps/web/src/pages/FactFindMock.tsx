@@ -15,8 +15,8 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
-  // opens: a + button beside it that adds another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string, ((g: Get) => boolean)?]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -52,6 +52,7 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
+const isSE = (g: Get) => g('type') === 'Self-employed';
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
 // Calc: an amount per hour, week, fortnight or month, and (one or neither) After Tax or Including Super.
 const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
@@ -95,21 +96,23 @@ const EMPLOYMENT: Q[] = [
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], when: (g) => g('type') === 'Not working' },
   { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
-  { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', isPAYG], when: (g) => !!g('type') && g('type') !== 'Not working' },
+  { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG], ['business', 'Business', (g) => isSE(g) && has(g('structure'), 'Sole trader')],
+    ['coname', 'Company', (g) => isSE(g) && has(g('structure'), 'Company')], ['trname', 'Trust', (g) => isSE(g) && has(g('structure'), 'Trust')]], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: isPAYG },
   // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
-  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: ['itenure', 'Industry Tenure'], when: isPAYG },
+  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
   { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
-  { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
-  { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
-  { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
+  // Business, company and trust names: each added with its + button beside Occupation.
+  { t: 'text', k: 'business', label: 'Business name', link: 'company', addable: 'Add business', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
+  { t: 'text', k: 'coname', label: 'Company name', link: 'company', addable: 'Add company', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
+  { t: 'text', k: 'trname', label: 'Trust name', link: 'company', addable: 'Add trust', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
@@ -613,10 +616,10 @@ export function FactFindMock({ id }: { id: string }) {
             : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
-        {f.opens && (() => {
-          const ok = `${key.slice(0, key.lastIndexOf('.'))}.${f.opens[0]}`;
-          return !v[ok] && !v[ok + '#open'] && (f.opens[2]?.(g) ?? true) && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(f.opens[1])}</button>;
-        })()}
+        {f.opens?.map(([k, l, when]) => {
+          const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
+          return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
+        })}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
