@@ -53,9 +53,9 @@ const PAYG = ['Full-time', 'Part-time', 'Casual'];
 // How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
 const UNITS = ['weeks', 'months', 'years'];
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
-const PAY: [string, string][] = [['pkg', '/year incl. super'], ['hour', '/hour'], ['wk', '/week after tax'], ['fn', '/fortnight after tax'], ['mo', '/month after tax'], ['yr', '/year after tax']];
+// Calc: an amount per hour, week, fortnight or month, and (one or neither) After Tax or Including Super.
+const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
 const SG = 0.12;   // super guarantee, 12% from 1 July 2025
-const NET_PER: Record<string, number> = { wk: 52, fn: 26, mo: 12, yr: 1 };
 // Tax on a year's pay, 2026–27 resident rates (16% band now 15%), less the low income tax offset, plus 2% Medicare.
 const takeHome = (g: number) => {
   const tax = g <= 18200 ? 0 : g <= 45000 ? (g - 18200) * 0.15 : g <= 135000 ? 4020 + (g - 45000) * 0.3 : g <= 190000 ? 31020 + (g - 135000) * 0.37 : 51370 + (g - 190000) * 0.45;
@@ -63,14 +63,14 @@ const takeHome = (g: number) => {
   return g - Math.max(0, tax - lito) - g * 0.02;
 };
 // The year's base salary (before tax, not counting super) for an amount given one of the PAY ways.
-const yearly = (amt: number, how: string, hours: number) => {
+const yearly = (amt: number, per: string, hours: number, adj: string) => {
   if (!amt) return 0;
-  if (how === 'year') return amt;
-  if (how === 'pkg') return amt / (1 + SG);
-  if (how === 'hour') return amt * hours * 52;
-  const want = amt * (NET_PER[how] ?? 1);   // take-home for a year: find the pay that leaves that much after tax
-  let lo = 0, hi = 3_000_000;
-  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (takeHome(mid) < want) lo = mid; else hi = mid; }
+  const n = PAY_PER.find(([k]) => k === per)?.[2] || 0;
+  const year = amt * (per === 'hour' ? hours * 52 : n);
+  if (adj === 'pkg') return year / (1 + SG);   // including super: take the super out
+  if (adj !== 'net') return year;
+  let lo = 0, hi = 3_000_000;   // after tax: find the pay that leaves that much a year after tax
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (takeHome(mid) < year) lo = mid; else hi = mid; }
   return hi;
 };
 const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-AU');
@@ -591,16 +591,21 @@ export function FactFindMock({ id }: { id: string }) {
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
         {f.pay && v[key + '#calc'] && (() => {
           // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
-          const how = v[key + '#b'] || 'hour', hrs = Number(v[key + '#h'] || '38') || 0;
-          const base = yearly(Number((v[key + '#ca'] ?? '').replace(/[^\d.]/g, '')) || 0, how, hrs);
+          const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hrs = Number(v[key + '#h'] || '38') || 0;
+          const base = yearly(Number((v[key + '#ca'] ?? '').replace(/[^\d.]/g, '')) || 0, per, hrs, adj);
           const use = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => ({ ...o, [key]: commas(String(Math.round(base))), [key + '#calc']: '' })); };
+          const flip = (k: string) => (e: React.MouseEvent) => { e.preventDefault(); set(key + '#adj', adj === k ? '' : k); };
           return (
             <span className="ffm-fx ffm-pay">
               <span className="ffm-in w-xs ffm-calcamt"><i>$</i><input size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} /></span>
-              <select className="ffm-kind ffm-payhow" aria-label="How they gave it" value={how} onChange={(e) => set(key + '#b', e.target.value)}>{PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              {how === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
+              <select className="ffm-kind ffm-payhow" aria-label="Per" value={per} onChange={(e) => set(key + '#b', e.target.value)}>{PAY_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              {per === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
+              <span className="ffm-chips">
+                <button type="button" className={'ffm-chip' + (adj === 'net' ? ' on' : '')} aria-pressed={adj === 'net'} onClick={flip('net')}>After Tax</button>
+                <button type="button" className={'ffm-chip' + (adj === 'pkg' ? ' on' : '')} aria-pressed={adj === 'pkg'} onClick={flip('pkg')}>Including Super</button>
+              </span>
               {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)}/annum <i>+ Super</i></b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
-              {base > 0 && how !== 'pkg' && how !== 'hour' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
+              {base > 0 && adj === 'net' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
             </span>
           );
         })()}

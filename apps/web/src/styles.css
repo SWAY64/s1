@@ -1545,3 +1545,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-in i.sfx { white-space: nowrap; }
 .ffm-plussuper { flex: none; font-style: italic; font-size: 13px; color: var(--text); white-space: nowrap; }
 .ffm-calcres b i { font-style: italic; font-weight: 500; }
+.ffm-calcres b { white-space: nowrap; }
+.ffm-calcres { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
