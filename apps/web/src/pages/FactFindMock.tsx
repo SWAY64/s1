@@ -271,29 +271,22 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    // Regular costs (not debts): rent, childcare, school fees and so on. Picked from + Expense, each with how
-    // much and how often, and a note; the closed line shows the total a month.
-    k: 'exp', title: 'Expenses', optional: true,
-    summary: (g) => {
-      const n = Number(g('list#') || '0');
-      let yearly = 0;
-      for (let i = 0; i < n; i++) yearly += (Number(g(`list.${i}.amt`).replace(/[^\d.]/g, '')) || 0) * PER_YEAR[g(`list.${i}.per`) || '/week'];
-      return yearly ? `$${Math.round(yearly / 12).toLocaleString('en-AU')} a month` : '';
-    },
-    qs: [
-      { t: 'pinc', k: 'list', label: 'Expenses', add: 'Add expense', kinds: ['Rent / board', 'Childcare', 'School fees', 'Child support', 'Private health', 'Insurance', 'Living expenses'] },
-      { t: 'note', k: 'note', label: 'Notes' },
-    ],
-  },
-  {
     k: 'debt', title: 'Debts & Liabilities', optional: true,
-    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
+    // Closed: the debts ticked, then regular expenses as a monthly total.
+    summary: (g) => {
+      const n = Number(g('exp#') || '0');
+      let yearly = 0;
+      for (let i = 0; i < n; i++) yearly += (Number(g(`exp.${i}.amt`).replace(/[^\d.]/g, '')) || 0) * PER_YEAR[g(`exp.${i}.per`) || '/week'];
+      return join(g('kinds') && g('kinds').split('|').map(tco).join(', '), yearly > 0 && `$${Math.round(yearly / 12).toLocaleString('en-AU')}/month expenses`);
+    },
     qs: [
       { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
       ...DEBTS.flatMap(([d, a, b], i): Q[] => [
         { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
         ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
       ]),
+      // Regular costs (rent, childcare, school fees…): picked from + Expense, each with how much, how often and a note.
+      { t: 'pinc', k: 'exp', label: 'Expenses', add: 'Add expense', kinds: ['Rent / board', 'Childcare', 'School fees', 'Child support', 'Private health', 'Insurance', 'Living expenses'] },
       { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
