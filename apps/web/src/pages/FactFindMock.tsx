@@ -597,8 +597,9 @@ export function FactFindMock({ id }: { id: string }) {
           const flip = (k: string) => (e: React.MouseEvent) => { e.preventDefault(); set(key + '#adj', adj === k ? '' : k); };
           return (
             <span className="ffm-fx ffm-pay">
-              <span className="ffm-in w-xs ffm-calcamt"><i>$</i><input size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} /></span>
-              <select className="ffm-kind ffm-payhow" aria-label="Per" value={per} onChange={(e) => set(key + '#b', e.target.value)}>{PAY_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              {/* Amount and how often in one box, like Benefits and Deductions. */}
+              <span className="ffm-in w-s ffm-calcamt"><i>$</i><input className="ffm-amt" size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} />
+                <select className="ffm-per" aria-label="Per" value={per} onChange={(e) => set(key + '#b', e.target.value)}>{PAY_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>
               {per === 'hour' && <span className="ffm-in w-xs ffm-hrs"><input size={1} inputMode="decimal" aria-label="Hours a week" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i className="sfx">hrs/week</i></span>}
               <span className="ffm-chips">
                 <button type="button" className={'ffm-chip' + (adj === 'net' ? ' on' : '')} aria-pressed={adj === 'net'} onClick={flip('net')}>After Tax</button>

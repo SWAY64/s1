@@ -1537,7 +1537,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-calcbtn:hover, .ffm-calcbtn.on { background: #E3EEF4; border-color: #C9DCE7; }
 .ffm-calcbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-pay { padding: 8px; border-radius: 8px; background: var(--mist); }
-.ffm .ffm-pay .ffm-calcamt { width: 110px; min-width: 0; }
+/* Calc amount box matches Benefits/Deductions: "$ amount /week ⌄" in one box. */
+.ffm .ffm-pay .ffm-calcamt { width: 172px; min-width: 0; max-width: 100%; gap: 4px; }
+.ffm-calcamt .ffm-amt { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-calcamt .ffm-per { padding: 0 16px 0 2px !important; margin-right: -4px; background-position: right 0 center !important; background-size: 12px !important; color: var(--muted); }
 .ffm-calcres { display: inline-flex; align-items: center; gap: 8px; }
 .ffm-inrow:has(.ffm-calcbtn) { flex-wrap: wrap; row-gap: 6px; }
 .ffm .ffm-inrow:has(.ffm-calcbtn) > .ffm-in { flex: none; }
