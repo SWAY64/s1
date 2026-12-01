@@ -2,7 +2,7 @@ import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from '
 import { useQuery } from '@tanstack/react-query';
 import { api, type Contact, type ContactDetail } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
-import { addMockLink, dropMockLink } from '../mockLinks';
+import { addMockLink, dropMockLink, noteMockLink } from '../mockLinks';
 import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
 
@@ -15,7 +15,7 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -46,12 +46,16 @@ const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w 
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
+// How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
+const UNITS = ['weeks', 'months', 'years'];
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', when: (g) => PAYG.includes(g('type')) },
   { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
-  { t: 'number', k: 'years', label: 'In role', suffix: 'years', when: (g) => PAYG.includes(g('type')) },
+  { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, when: (g) => PAYG.includes(g('type')) },
+  // Industry tenure only when asked for ("+ Add tenure"), as lenders sometimes want it.
+  { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Overtime', 'Bonus', 'Commission', 'Allowance', 'Shift penalties', 'Other'], when: (g) => PAYG.includes(g('type')) },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'HECS', 'Extra super', 'Other'], when: (g) => PAYG.includes(g('type')) },
@@ -60,7 +64,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
-  { t: 'number', k: 'trading', label: 'Trading', suffix: 'years', when: (g) => g('type') === 'Self-employed' },
+  { t: 'number', k: 'trading', label: 'Trading', units: UNITS, when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
@@ -217,7 +221,7 @@ const SECTIONS: Section[] = [
 // years are short, names and employers medium, addresses and the objective the full width.
 const SHORT_TEXT = new Set(['p_mobile', 'visa']);
 const LONG_TEXT = new Set(['p_email']);
-const fit = (f: Input) => f.wide ? 'w-full' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
+const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
 export function FactFindMock({ id }: { id: string }) {
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
@@ -235,7 +239,7 @@ export function FactFindMock({ id }: { id: string }) {
   const set = (k: string, val: string) => {
     // Renaming someone already linked: their preview in Connections goes (the tick clears too).
     const was = v[k + '#ok'];
-    if (was && val.trim() !== was) { dropMockLink(id, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '' })); return; }
+    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
   };
   const c = contact.data;
@@ -321,23 +325,41 @@ export function FactFindMock({ id }: { id: string }) {
   // Link (or create) them: picked from the search list or with the button beside the box.
   // Someone already in S1: their mobile and email fill in too (only boxes still empty).
   const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : key === 'snap.guarwho' ? ['snap.guarmobile', 'snap.guaremail'] : /^app\.more\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
+  // Where an applicant's name is typed (0 is this contact): 1 the spouse, 2 onwards anyone added.
+  const nameKeyOf = (slot: number) => (slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`);
+  const slotOf = (key: string) => Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
+  // Take a link off again (the name was changed): from this contact, or for another
+  // applicant's company, from their record and their line in Connections.
+  const unlink = (key: string, was: string) => {
+    const slot = slotOf(key);
+    if (!key.startsWith('emp.') || slot === 0) { dropMockLink(id, was); return; }
+    const nk = nameKeyOf(slot);
+    if (v[nk + '#ok']) noteMockLink(id, v[nk + '#ok'], undefined);
+    if (v[nk + '#id']) dropMockLink(v[nk + '#id'], was);
+  };
   const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
     const was = v[key + '#ok'];
-    if (was && was !== nm) dropMockLink(id, was);
+    if (was && was !== nm) unlink(key, was);
     const p = q.link === 'person' && there ? who ?? findPerson(nm) : undefined;
     const ks = p && contactKeys(key);
     setV((o) => {
-      const n = { ...o, [key]: nm, [key + '#ok']: nm };
+      const n = { ...o, [key]: nm, [key + '#ok']: nm, [key + '#id']: p?.id ?? '' };
       if (ks && p) { if (p.mobile && !o[ks[0]]?.trim()) n[ks[0]] = p.mobile; if (p.email && !o[ks[1]]?.trim()) n[ks[1]] = p.email; }
       return n;
     });
     if (q.link === 'person') addMockLink(id, { name: nm, label: roleFor(key), group: 'rel' });
     else {
-      // Companies: this contact's own employer or business shows on their Company card;
-      // someone else's (a spouse's employer) would go on that person's record instead.
-      const slot = Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
-      if (slot === 0) addMockLink(id, { name: nm, label: q.label, group: 'co' });
-      else toast(`${there ? 'Linked' : 'Created'} ${nm} (mock: would go on ${applicants.find((a) => a.slot === slot)?.name.split(' ')[0] || 'their'}’s Company card)`);
+      // Companies: this contact's own employer or business shows on their Company card.
+      // Another applicant's (the spouse's employer) goes on that person's record: shown under
+      // them in Connections here, and on their own Company card if they're already in S1.
+      const slot = slotOf(key);
+      if (slot === 0) { addMockLink(id, { name: nm, label: q.label, group: 'co' }); return; }
+      const nk = nameKeyOf(slot), person = v[nk + '#ok'], pid = v[nk + '#id'];
+      const first = (applicants.find((a) => a.slot === slot)?.name || 'them').split(' ')[0];
+      if (!person) { toast(`Link or create ${first} first (under Applicants), then this goes on their record.`); return; }
+      noteMockLink(id, person, `${q.label}: ${nm}`);
+      if (pid) addMockLink(pid, { name: nm, label: q.label, group: 'co' });
+      toast(`${nm} would go on ${first}’s record${pid ? ' (on their Company card too)' : ''}.`);
     }
   };
   const effect = (q: Input, val: string, key: string) => {
@@ -488,6 +510,9 @@ export function FactFindMock({ id }: { id: string }) {
       );
     }
     const f = q as Input;
+    if (f.addable && !val && !v[key + '#open']) return (
+      <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>+ {f.addable}</button>
+    );
     if (f.addr) return (
       <div key={key} className="ffm-q wide ffm-q-addr">
         <span className="ffm-l">{tc(q.label)}</span>
@@ -507,9 +532,18 @@ export function FactFindMock({ id }: { id: string }) {
           : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
               onChange={(e) => set(key, e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
-          {f.suffix && <i className="sfx">{f.suffix}</i>}
+          {f.units
+            ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
+            : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.t === 'text' && effect(f, val, key)}
+        {/* An added one (industry tenure) can be taken off again, with undo. */}
+        {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
+          e.preventDefault();
+          const was = val, u = v[key + '#u'];
+          setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; delete n[key + '#u']; return n; });
+          if (was.trim()) toast(`${tc(f.label)} removed`, () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1', ...(u ? { [key + '#u']: u } : {}) })));
+        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
 
@@ -560,7 +594,7 @@ export function FactFindMock({ id }: { id: string }) {
           out.push(NOTE + (notesHtml.length - 1) + '|' + pad + '  ');
           continue;
         }
-        const sfx = q.t === 'money' || q.t === 'number' ? (q as Input).suffix : undefined;
+        const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').join(', ')}${sfx ? ' ' + sfx : ''}`);
       }
     };

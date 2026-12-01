@@ -1511,3 +1511,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-co-preview, .pf-co-preview:hover { border-style: dashed; background: var(--mist); }
 .pf-co-preview + .pf-co-preview, .pf-co-preview + .pf-co { margin-top: 8px; }
 .pf-co-preview .pf-rel { align-self: flex-start; justify-self: start; width: fit-content; }
+.pf-pw .pf-note-line { color: var(--text); }
+/* Fact Find: weeks / months / years beside a length of time (inside the box, where "years" was). */
+.ffm-unit { flex: none; appearance: none; -webkit-appearance: none; border: 0; font: inherit; font-size: 13px; color: var(--muted); padding: 0 14px 0 2px; cursor: pointer; border-radius: 4px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7785' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 1px center / 11px no-repeat; }
+.ffm-in:has(.ffm-unit) .ffm-grow { min-width: 40px; }
+.ffm-unit:hover { color: var(--ink); }
+.ffm-unit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-inrow .ffm-notex { margin-top: 0; align-self: center; }

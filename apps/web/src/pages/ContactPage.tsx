@@ -18,7 +18,7 @@ import { WorkshopPage } from './Workshop';
 import { FactFindMock } from './FactFindMock';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
-import { clearMockLinks, useMockLinks } from '../mockLinks';
+import { holdMockLinks, useMockLinks } from '../mockLinks';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
 
@@ -759,7 +759,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
 }) {
   // Preview only: people linked in the Fact Find mock (not saved; gone when you leave this contact).
   const mock = useMockLinks(id);
-  useEffect(() => () => clearMockLinks(id), [id]);
+  useEffect(() => holdMockLinks(id), [id]);
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
@@ -848,7 +848,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
                 <li key={m.name} className="pf-tile">
                   <span className="pf-person">
                     <span className="avatar"><span className="ink">{initials(m.name)}</span></span>
-                    <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b><span>Preview from the Fact Find, not saved</span></span>
+                    <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b>{m.note && <span className="pf-note-line">{m.note}</span>}<span>Preview from the Fact Find, not saved</span></span>
                   </span>
                 </li>))}
               </ul>
