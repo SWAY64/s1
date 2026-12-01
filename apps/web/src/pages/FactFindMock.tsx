@@ -15,7 +15,8 @@ type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; fx?: string }
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  // opens: a + button beside it that adds another question (when it applies); quiet: added only from such a button.
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; opens?: [string, string, ((g: Get) => boolean)?]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -89,9 +90,9 @@ const labelWidth = (t: string) => {
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
-  { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
-  // Employer only when asked for ("+ Employer", in the row of + buttons below).
-  { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', (g) => PAYG.includes(g('type'))], when: (g) => !!g('type') && g('type') !== 'Not working' },
+  // Employer only when asked for (the "+ Employer" button beside Occupation).
+  { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: (g) => PAYG.includes(g('type')) },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
   // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
@@ -606,7 +607,7 @@ export function FactFindMock({ id }: { id: string }) {
         </span>
         {f.opens && (() => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${f.opens[0]}`;
-          return !v[ok] && !v[ok + '#open'] && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(f.opens[1])}</button>;
+          return !v[ok] && !v[ok + '#open'] && (f.opens[2]?.(g) ?? true) && <button type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(f.opens[1])}</button>;
         })()}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
