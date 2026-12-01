@@ -247,7 +247,7 @@ export function FactFindMock({ id }: { id: string }) {
   const partnerMissing = v['app.joint'] === 'Yes' && ['Married', 'De facto'].includes(v['app.status'] ?? '') && !v['app.p_name']?.trim();
   const slots = applicants.map((a) => a.slot);
   // Title ownership choices from who's applying; the usual split is picked until changed.
-  // Married or de facto but no partner named yet: "Partner" stands in until a name is typed.
+  // Married or de facto but no partner named yet: "Spouse" stands in until a name is typed.
   const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
   const owners = [applicants[0], ...(coupled && !applicants.some((a) => a.slot === 1) ? [{ name: 'Spouse', slot: 1 }] : []), ...applicants.slice(1)]
     .map((a) => ({ first: a.name.split(' ')[0], slot: a.slot }));
