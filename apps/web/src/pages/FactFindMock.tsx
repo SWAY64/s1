@@ -50,7 +50,8 @@ const tco = (t: string) => tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.
 const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
-const PAYG = ['Full-time', 'Part-time', 'Casual'];
+// PAYG (a wage), then which: full-time, part-time or casual.
+const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
 // Calc: an amount per hour, week, fortnight or month, and (one or neither) After Tax or Including Super.
 const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
@@ -87,19 +88,20 @@ const labelWidth = (t: string) => {
 };
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
 const EMPLOYMENT: Q[] = [
-  { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
-  { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', (g) => PAYG.includes(g('type'))], when: (g) => !!g('type') && g('type') !== 'Not working' },
+  { t: 'chips', k: 'type', label: 'Employment', options: ['PAYG', 'Self-employed', 'Not working'] },
+  { t: 'chips', k: 'basis', label: 'Basis', options: ['Full-time', 'Part-time', 'Casual'], when: isPAYG },
+  { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', isPAYG], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
-  { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
-  { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'money', k: 'base', label: 'Base', pay: true, when: isPAYG },
   // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
-  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: ['itenure', 'Industry Tenure'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: ['itenure', 'Industry Tenure'], when: isPAYG },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
-  { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // On top of base pay, and taken out of it: one line each, added as needed.
-  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
-  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
+  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
@@ -110,7 +112,7 @@ const EMPLOYMENT: Q[] = [
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
-    if (PAYG.includes(t)) return ['Anything interesting about the payslip? Deductions or allowances?', ...(t === 'Casual' ? ['How long casual? Regular hours?'] : [])];
+    if (t === 'PAYG') return ['Anything interesting about the payslip? Deductions or allowances?', ...(g('basis') === 'Casual' ? ['How long casual? Regular hours?'] : [])];
     if (t === 'Self-employed' && !st) return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
     if (t === 'Self-employed') return [
       ...(has(st, 'Sole trader') ? ['Tax returns & NOA (last 2 years)'] : []),
@@ -224,7 +226,7 @@ const SECTIONS: Section[] = [
   {
     k: 'emp', title: 'Income', each: true,
     summary: (g, names, slots) => join(
-      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
+      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
       (() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
   },
