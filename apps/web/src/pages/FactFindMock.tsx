@@ -45,6 +45,8 @@ const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', '
 const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(“"]?)([a-z])/, (_, p, c) => p + c.toUpperCase()))).join(' ');
 // Choices (buttons and dropdowns) shown in Title Case, hyphenated words too (Self-Employed). What's stored stays as written.
 const tco = (t: string) => tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase());
+// + buttons: the + says "add", so the word itself is left off ("Add a dependant" → "+ Dependant").
+const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
@@ -56,10 +58,11 @@ const kindName = (kind: string, typed: string, label: string, first: string) => 
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
-  { t: 'text', k: 'employer', label: 'Employer', link: 'company', when: (g) => PAYG.includes(g('type')) },
+  // Employer only when asked for ("+ Employer", in the row of + buttons below).
+  { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', when: (g) => PAYG.includes(g('type')) },
   { t: 'money', k: 'base', label: 'Base', suffix: '+ super', when: (g) => PAYG.includes(g('type')) },
   { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, when: (g) => PAYG.includes(g('type')) },
-  // Industry tenure only when asked for ("+ Add tenure"), as lenders sometimes want it.
+  // Industry tenure only when asked for ("+ Tenure"), as lenders sometimes want it.
   { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Overtime', 'Bonus', 'Commission', 'Allowance', 'Shift penalties'], when: (g) => PAYG.includes(g('type')) },
@@ -300,13 +303,17 @@ export function FactFindMock({ id }: { id: string }) {
   const links = (nodes: React.ReactNode[]) => {
     const out: React.ReactNode[] = [];
     let run: React.ReactElement[] = [];
-    const isLink = (n: React.ReactNode): n is React.ReactElement => isValidElement(n) && String(n.key ?? '').endsWith('#link');
+    const isLink = (n: React.ReactNode): n is React.ReactElement => isValidElement(n) && /#(link|later)$/.test(String(n.key ?? ''));
+    // "#later": a button that waits for the next row of + Add buttons (Add employer joins Add tenure, Add benefits…).
+    let later: React.ReactElement[] = [];
     for (const n of nodes) {
       if (n === false || n == null) continue;   // nothing shown here: doesn't break a run of links
-      if (isLink(n)) { run.push(n); continue; }
+      if (isLink(n) && String(n.key).endsWith('#later')) { later.push(n); continue; }
+      if (isLink(n)) { if (later.length) { run.push(...later); later = []; } run.push(n); continue; }
       if (run.length) { out.push(run.length > 1 ? <div key={String(run[0].key) + 's'} className="ffm-links">{run}</div> : run[0]); run = []; }
       out.push(n);
     }
+    run.push(...later);
     if (run.length) out.push(run.length > 1 ? <div key={String(run[0].key) + 's'} className="ffm-links">{run}</div> : run[0]);
     return out;
   };
@@ -455,7 +462,7 @@ export function FactFindMock({ id }: { id: string }) {
             );
           })}
         </div>,
-        <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ {q.add ?? 'Add income'}</button>,
+        <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add ?? 'Add income')}</button>,
       ];
     }
     if (q.t === 'title') {
@@ -473,7 +480,7 @@ export function FactFindMock({ id }: { id: string }) {
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
     }
     if (q.t === 'note' && q.tucked && !val && !v[key + '#open']) return (
-      <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>+ Add note</button>
+      <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>{plus('Note')}</button>
     );
     if (q.t === 'note') return (
       <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
@@ -507,18 +514,18 @@ export function FactFindMock({ id }: { id: string }) {
             );
           })}
           {q.k === 'src'
-            ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>+ Add income source</button>
+            ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus('Income source')}</button>
             : q.k === 'list'
             // Another property: the dashed section-style button, with a house.
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>Add property</button>
-            : <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>+ {q.add}</button>}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>{plus('Property')}</button>
+            : <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add)}</button>}
         </div>
       );
     }
     const f = q as Input;
     if (f.addable && !val && !v[key + '#open']) return (
-      <button key={key + '#link'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>+ {f.addable}</button>
+      <button key={key + '#later'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>{plus(f.addable)}</button>
     );
     if (f.addr) return (
       <div key={key} className="ffm-q wide ffm-q-addr">
@@ -533,12 +540,12 @@ export function FactFindMock({ id }: { id: string }) {
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '')}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
-          {f.link ? <LinkSearch kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+          {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
           : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
               onChange={(e) => set(key, e.target.value)} /></span>
-          : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
+          : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
@@ -548,7 +555,8 @@ export function FactFindMock({ id }: { id: string }) {
         {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
           e.preventDefault();
           const was = val, u = v[key + '#u'];
-          setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; delete n[key + '#u']; return n; });
+          if (v[key + '#ok']) unlink(key, v[key + '#ok']);   // a linked employer comes off its preview too
+          setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; delete n[key + '#u']; delete n[key + '#ok']; delete n[key + '#id']; return n; });
           if (was.trim()) toast(`${tc(f.label)} removed`, () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1', ...(u ? { [key + '#u']: u } : {}) })));
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
@@ -784,8 +792,8 @@ const plain = (html: string) => { if (!html) return ''; const d = document.creat
 // under the box. Click one (or arrow down to it and press Enter) to link them. Enter on its
 // own does nothing, and creating someone new is only the "+ Create" button beside the box.
 // Mock: picking only shows what would be linked; nothing is saved.
-function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }: {
-  kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
+function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, autoFocus }: {
+  autoFocus?: boolean; kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
   onChange: (v: string) => void; onPick: (name: string, there: boolean, who?: Contact) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -802,7 +810,7 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }:
   const choose = (i: number) => { setOpen(false); setAt(-1); onPick(opts[i].name, true, opts[i].who); };
   return (
     <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
-      <input size={1} value={value} placeholder={hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
+      <input size={1} autoFocus={autoFocus} value={value} placeholder={hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
         onChange={(e) => { onChange(e.target.value); setOpen(true); setAt(-1); }}
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => {
