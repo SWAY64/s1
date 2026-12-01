@@ -248,7 +248,7 @@ const SECTIONS: Section[] = [
     summary: (g) => join(g('cash') && `${money(g('cash'))} cash`, g('price') && `buying at ${money(g('price'))}`, g('guar') && g('guar') !== 'No' && `${tco(g('guar'))} guarantor`, g('bank')),
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
-      { t: 'chips', k: 'cit', label: 'Australian citizens', options: ['Yes', 'PR', 'Visa'] },
+      { t: 'chips', k: 'cit', label: 'Any non-citizens?', options: ['No', 'PR', 'Visa'] },   // No: everyone's an Australian citizen
       { t: 'text', k: 'visa', label: 'Visa', when: (g) => g('cit') === 'Visa' },
       { t: 'chips', k: 'ids', label: 'DL & passport', options: ['Both', 'DL only', 'Passport only', 'Neither'] },
       { t: 'money', k: 'cash', label: 'Net cash position' },
