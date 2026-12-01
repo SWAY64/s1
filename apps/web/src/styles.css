@@ -1521,3 +1521,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-inrow .ffm-notex { margin-top: 0; align-self: center; }
 /* Fact Find: "what it is" dropdowns fit their longest choice, never cut off ("Salary sacrifice", "Shift penalties"). */
 .ffm .ffm-pinc-ctl .ffm-kind { width: auto; max-width: 100%; }
+/* Deductions: what it's for is typed beside the amount (grows and wraps like the other word boxes). */
+.ffm .ffm-pinc-ctl .ffm-kindtext { flex: 1 1 110px; min-width: 0; width: auto; max-width: none; }
