@@ -19,7 +19,7 @@ type Q =
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
-  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; tags?: string[]; add?: string }   // tags: kinds with no amount (just picked, with a note)
+  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -76,9 +76,17 @@ const yearly = (amt: number, per: string, hours: number, adj: string) => {
   return hi;
 };
 const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-AU');
-// The last choice in each "what it is" list (benefits, deductions, rental income): "Other", its note says what it is.
+// The last choice in each "what it is" list (benefits, deductions, rental income): "Other", whose label is typed.
 const FREE = 'Other';
-const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : tco(kind || first);
+// Width of a label in the 13px medium label style, so a list's labels can share one width (their notes line up).
+let measureCtx: CanvasRenderingContext2D | null = null;
+const labelWidth = (t: string) => {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return 0;
+  measureCtx.font = `500 13px ${getComputedStyle(document.body).fontFamily}`;
+  return measureCtx.measureText(t).width;
+};
+const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
@@ -90,8 +98,8 @@ const EMPLOYMENT: Q[] = [
   // Industry tenure only when asked for ("+ Tenure"), as lenders sometimes want it.
   { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
-  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], tags: ['Overtime', 'Allowances', 'Shift penalties'], when: (g) => PAYG.includes(g('type')) },
-  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
@@ -459,9 +467,13 @@ export function FactFindMock({ id }: { id: string }) {
       const n = Number(v[`${key}#`] ?? '0');
       // Every list ends with "Other": pick it and type what it is in a box beside.
       const PER = ['/week', '/fortnight', '/month', '/year'], KIND = [...(q.kinds ?? ['Rent', 'Boarder', 'Short stay']), FREE];
+      // Every label in this list as wide as its longest choice (+ padding and border), so the notes start in a line.
+      // (Benefits and Deductions share one width, as they sit one under the other.)
+      const pool = q.noAmt ? [FREE, ...EMPLOYMENT.flatMap((x) => (x.t === 'pinc' && x.noAmt ? x.kinds ?? [] : []))] : KIND;
+      const tagW = Math.ceil(Math.max(...pool.map((k) => labelWidth(tco(k))))) + 28;
       // Gross yield: everything it earns in a year divided by its value.
       const num = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
-      const yearly = Array.from({ length: n }, (_, i) => (q.tags?.includes(v[`${key}.${i}.kind`] || KIND[0]) ? 0 : num(v[`${key}.${i}.amt`] ?? '')) * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
+      const yearly = Array.from({ length: n }, (_, i) => (q.noAmt ? 0 : num(v[`${key}.${i}.amt`] ?? '')) * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
       const worth = num(g('value'));
       const yieldPct = q.k === 'inc' && yearly && worth ? (yearly / worth) * 100 : 0;
       // The lines, then the "+ Add income" link on its own (so it can sit beside "+ Add note").
@@ -472,19 +484,22 @@ export function FactFindMock({ id }: { id: string }) {
             return (
               <div key={i} className="ffm-q ffm-pinc-line">
                 <span className="ffm-l">{i === 0 && <>{tc(q.label)}{yieldPct > 0 && <b className="ffm-yield" title={`$${Math.round(yearly).toLocaleString('en-AU')} a year on a $${worth.toLocaleString('en-AU')} value`}>{yieldPct.toFixed(1)}% yield</b>}</>}</span>
-                {/* What it is first; then the amount and how often (not for a tag like Overtime);
-                    and a note beside every one (for Other, the note says what it is). */}
+                {/* What it is, then the amount and how often (rental income only; Benefits and Deductions are
+                    just what it is), and a note beside every one (for Other, the label itself is typed). */}
                 <span className="ffm-pinc-ctl">
                   {/* What it is, set when it was added (take it off with × and add another to change it). */}
-                  <span className="ffm-kindtag">{tco(gv('kind') || KIND[0])}</span>
-                  {!q.tags?.includes(gv('kind') || KIND[0]) && <span className="ffm-in w-s">
+                  {gv('kind') === FREE
+                    // Other: the label itself is typed (same look as the others).
+                    ? <span className="ffm-kindtag ffm-kindedit" style={{ minWidth: tagW }}><span className="ffm-grow" data-v={gv('kindx') || 'Other'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="Other" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>
+                    : <span className="ffm-kindtag" style={{ minWidth: tagW }}>{tco(gv('kind') || KIND[0])}</span>}
+                  {!q.noAmt && <span className="ffm-in w-s">
                     <i>$</i>
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
                     <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>}
                   <span className="ffm-noterm">
-                  <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || (gv('kind') === FREE ? 'What is it?' : 'Notes')}><textarea rows={1} autoFocus={gv('kind') === FREE && !gv('note')} aria-label="Notes" placeholder={gv('kind') === FREE ? 'What is it?' : 'Notes'} value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
-                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('note'), q.label, KIND[0]))}>
+                  <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label="Notes" placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
+                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                   </span>
                 </span>
@@ -655,10 +670,9 @@ export function FactFindMock({ id }: { id: string }) {
           let yearly = 0;
           for (let i = 0; i < n; i++) {
             const gv = (k: string) => v[`${key}.${i}.${k}`] ?? '';
-            const first = (q.kinds ?? ['Rent'])[0], tag = !!q.tags?.includes(gv('kind') || first), note = gv('note').trim().replace(/\s*\n\s*/g, '; ');
+            const first = (q.kinds ?? ['Rent'])[0], tag = !!q.noAmt, note = gv('note').trim().replace(/\s*\n\s*/g, '; ');
             if (!tag && !gv('amt') && !note) continue;
-            const other = gv('kind') === FREE;   // Other: its note is what it is
-            out.push(`${pad}- ${kindName(gv('kind'), note, q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${gv('per') || '/week'}` : ''}${note && !other ? ` (${note})` : ''}`);
+            out.push(`${pad}- ${kindName(gv('kind'), gv('kindx'), q.label, first)}${!tag && gv('amt') ? `: ${money(gv('amt'))}${gv('per') || '/week'}` : ''}${note ? ` (${note})` : ''}`);
             if (!tag) yearly += (Number(gv('amt').replace(/[^\d.]/g, '')) || 0) * PER_YEAR[gv('per') || '/week'];
           }
           const worth = Number(g('value').replace(/[^\d.]/g, '')) || 0;

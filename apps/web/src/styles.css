@@ -1555,10 +1555,15 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-kindtag { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mist); font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .ffm .ffm-add.on { background: #D3E4EE; }
 /* The note and its × stay together (they wrap to the next line as a pair). */
-.ffm-noterm { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.ffm-noterm { flex: 1 1 120px; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .ffm .ffm-noterm .ffm-kindtext { flex: 1 1 auto; }
 .ffm .ffm-pinc-ctl .ffm-noterm .ffm-notex { position: static; margin: 0; }
 /* + Benefits / + Deductions / + Income: the button opens the usual pop-up list (an invisible dropdown over it). */
 .ffm .ffm-addpick { position: relative; cursor: pointer; }
 .ffm-addpick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
 .ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Other's label is typed in place, looking like the other labels. */
+.ffm-kindedit { cursor: text; min-width: 64px; }
+.ffm-kindedit:focus-within { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
+.ffm-kindedit input { border: 0; outline: none; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); padding: 0; width: 100%; min-width: 0; }
+.ffm-kindedit .ffm-grow::after { font-weight: 500; }
