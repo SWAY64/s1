@@ -1618,3 +1618,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-srcopt input { width: 15px; height: 15px; accent-color: var(--action); }
 .ffm-srcpop .btn { justify-self: end; margin-top: 6px; }
 .ffm-sec:has(.ffm-srcpop) { z-index: 5; }
+/* + Source beside Deposit: the box keeps the rest of the row. */
+.ffm-srcbtn { position: relative; flex: none; display: inline-flex; }
+.ffm-srcbtn .ffm-srcpop { left: auto; right: 0; }
+.ffm-inrow:has(.ffm-srcbtn) { flex-wrap: nowrap; }
+.ffm .ffm-inrow:has(.ffm-srcbtn) > .ffm-in { flex: 1 1 0; min-width: 120px; }

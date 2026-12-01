@@ -712,6 +712,7 @@ export function FactFindMock({ id }: { id: string }) {
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
         })}
         {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-tally">{t}</span>; })()}
+        {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
         {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
@@ -727,7 +728,7 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
-        {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
+        {f.sources && v[key + '#src'] && <span className="ffm-fx ffm-srcs">{v[key + '#src'].split('|').map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}</span>}
         {f.pay && v[key + '#calc'] && (() => {
           // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
           const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';
@@ -1071,8 +1072,8 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, a
   );
 }
 
-// Deposit sources: the ones ticked show as labels (PAYG style), then "+ Source", which opens a small pop-up list to
-// tick every source that applies. Escape, Done or a click outside closes it.
+// Deposit sources: "+ Source" beside the box opens a small pop-up list to tick every source that applies (they show as
+// labels under the box). Escape, Done or a click outside closes it.
 function SourcePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -1086,9 +1087,8 @@ function SourcePick({ value, onChange }: { value: string; onChange: (v: string) 
   }, [open]);
   const flip = (o: string) => onChange((picked.includes(o) ? picked.filter((x) => x !== o) : SOURCES.filter((x) => x === o || picked.includes(x))).join('|'));
   return (
-    <span className="ffm-fx ffm-srcs" ref={box}>
-      {picked.map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}
-      <button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit sources' : '+ Source'}</button>
+    <span className="ffm-srcbtn" ref={box}>
+      <button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit Sources' : '+ Source'}</button>
       {open && (
         <span className="ffm-srcpop" role="dialog" aria-label="Where the deposit's coming from">
           <b>Where's the deposit from?</b>
