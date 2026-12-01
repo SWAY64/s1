@@ -1507,3 +1507,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Fact Find: "+ Add …" buttons line up with the boxes above them (past the 128px label column and its 12px gap). */
 .ffm .ffm-add, .ffm .ffm-links { margin-left: 140px !important; }
 .ffm .ffm-links .ffm-add { margin-left: 0 !important; }
+/* Company card: an employer or business linked in the Fact Find mock (not saved). */
+.pf-co-preview, .pf-co-preview:hover { border-style: dashed; background: var(--mist); }
+.pf-co-preview + .pf-co-preview, .pf-co-preview + .pf-co { margin-top: 8px; }
+.pf-co-preview .pf-rel { align-self: flex-start; justify-self: start; width: fit-content; }

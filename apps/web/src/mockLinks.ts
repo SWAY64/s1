@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 // Preview only (the Fact Find mock): people "linked" or "created" in the mock show in
 // the contact's Connections card, marked as not saved. Nothing is stored anywhere;
 // it's cleared when you leave the contact or refresh.
-export type MockLink = { name: string; label: string; group: 'rel' | 'pro' };
+// group: which Connections list (rel, pro), or 'co' for the Company card.
+export type MockLink = { name: string; label: string; group: 'rel' | 'pro' | 'co' };
 let links: Record<string, MockLink[]> = {};
 const subs = new Set<() => void>();
 const tell = () => subs.forEach((f) => f());

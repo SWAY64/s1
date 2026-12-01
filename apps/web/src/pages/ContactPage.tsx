@@ -822,7 +822,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
     </li>
   );
   return (
-    <Box k="links" title="Connections" count={links.length + (import.meta.env.DEV ? mock.length : 0)}>
+    <Box k="links" title="Connections" count={links.length + (import.meta.env.DEV ? mock.filter((m) => m.group !== 'co').length : 0)}>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
         const mine = links.filter((x) => groupOf(seenAs(x, first)) === g.k);
@@ -913,6 +913,8 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  // Preview only: an employer or business linked in the Fact Find mock (not saved).
+  const mockCo = useMockLinks(c.id).filter((m) => import.meta.env.DEV && m.group === 'co');
   const company = c.business?.trim() ?? '';
   const key = company.toLowerCase();
   const isCompany = !!company && !c.last_name.trim() && c.first_name.trim().toLowerCase() === key;
@@ -960,7 +962,13 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
           <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></span>
         </div>
       )}
-      {!company ? !adding && <p className="pf-empty">No company yet.</p> : (<>
+      {mockCo.map((m) => (
+        <div key={m.name} className="pf-co none pf-co-preview">
+          <span className="pf-co-mark" aria-hidden="true">{initials(m.name)}</span>
+          <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b><span>Preview from the Fact Find, not saved</span></span>
+        </div>
+      ))}
+      {!company ? !adding && !mockCo.length && <p className="pf-empty">No company yet.</p> : (<>
         {!isCompany && (record ? (
           <button type="button" className="pf-co" {...openPerson(record.id)}>
             <span className="pf-co-mark" aria-hidden="true">{initials(record.first_name)}</span>

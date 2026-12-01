@@ -332,7 +332,13 @@ export function FactFindMock({ id }: { id: string }) {
       return n;
     });
     if (q.link === 'person') addMockLink(id, { name: nm, label: roleFor(key), group: 'rel' });
-    else toast(`${there ? 'Linked' : 'Created'} ${nm} (mock: would show on the Company card)`);
+    else {
+      // Companies: this contact's own employer or business shows on their Company card;
+      // someone else's (a spouse's employer) would go on that person's record instead.
+      const slot = Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
+      if (slot === 0) addMockLink(id, { name: nm, label: q.label, group: 'co' });
+      else toast(`${there ? 'Linked' : 'Created'} ${nm} (mock: would go on ${applicants.find((a) => a.slot === slot)?.name.split(' ')[0] || 'their'}’s Company card)`);
+    }
   };
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
