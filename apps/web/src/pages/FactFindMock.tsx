@@ -511,7 +511,7 @@ export function FactFindMock({ id }: { id: string }) {
         // (An invisible dropdown over the button, so it's the usual pop-up list.)
         <span key={key + '#link'} className="linkbtn dark ffm-add ffm-addpick">{plus(q.add ?? 'Add income')}
           <select aria-label={plus(q.add ?? 'Add income').slice(2)} value="" onChange={(e) => { const x = e.target.value; if (x) setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: x })); }}>
-            <option value="" disabled>Pick one</option>
+            <option value="" hidden />{/* not shown: lets the first choice count as picking */}
             {KIND.map((x) => <option key={x} value={x}>{tco(x)}</option>)}
           </select></span>,
       ];
