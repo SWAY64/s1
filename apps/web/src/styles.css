@@ -1577,3 +1577,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-inc-p { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); }
 .ffm-inc-p i { font-style: normal; color: var(--muted); }
 .ffm-sum-inc { flex-wrap: wrap; row-gap: 4px; white-space: normal; overflow: visible; }
+.ffm-name-pill i { margin-left: 5px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--action); }
+.ffm-sum-app { padding-left: 12px; }
+.ffm-h .ffm-sum-inc { flex: 1 1 0; min-width: 0; }
+.ffm-sum-app .ffm-inc-p { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }

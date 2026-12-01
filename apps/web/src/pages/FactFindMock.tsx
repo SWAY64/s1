@@ -22,7 +22,7 @@ type Q =
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
-  | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean }
+  | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
@@ -114,7 +114,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', addable: 'Add company', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', addable: 'Add trust', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
-  { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
+  { t: 'money', k: 'taxable', label: 'Net profit', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
@@ -201,6 +201,8 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
         { t: 'chips', k: 'rel', label: 'Relationship', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'], when: (g) => !!g('name') },
       ] },
+      // First home buyer: tap each applicant who is (one tap per person, works for one or many).
+      { t: 'whose', k: 'fhb', label: 'First Home Buyer', always: true },
     ],
   },
   // ...into a section of their own: with friends buying together, each child says whose they are.
@@ -474,7 +476,7 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'whose') {
       // One applicant: theirs, nothing to pick. More: tick whose child it is (both, for a couple's).
-      if (names.length < 2) return null;
+      if (names.length < (q.always ? 1 : 2)) return null;
       const picked = val ? val.split('|') : [];
       return (
         <div key={key} className="ffm-q">
@@ -599,7 +601,8 @@ export function FactFindMock({ id }: { id: string }) {
             // Another property: the dashed section-style button, with a house.
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>{plus('Property')}</button>
-            : <button type="button" className="linkbtn dark ffm-add" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add)}</button>}
+            // + Applicant, + Dependant: the dashed style of + Income Source, at the left.
+            : <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add)}</button>}
         </div>
       );
     }
@@ -806,6 +809,7 @@ export function FactFindMock({ id }: { id: string }) {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
         const sum = s.summary(g, names, slots);
+        const fhb = (n: string) => (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
         return (
           <section key={s.k} className={'ffm-sec' + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
@@ -813,17 +817,17 @@ export function FactFindMock({ id }: { id: string }) {
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
               {s.k === 'app' && <span className="ffm-count">{names.length + (partnerMissing ? 1 : 0)}</span>}
               {s.k === 'app'
-                // Applicants, closed: this contact (and their spouse) with their status, then anyone else
+                // Applicants, closed: this contact (and their spouse) with their status (FHB marked in the pill), then anyone else
                 // added with how they're related (a friend buying with a couple isn't "Married").
                 ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
                     <span className="ffm-inc-p">
-                      {applicants.filter((a) => a.slot < 2).map((a) => <span key={a.slot} className="ffm-name-pill">{a.name}</span>)}
+                      {applicants.filter((a) => a.slot < 2).map((a) => <span key={a.slot} className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>)}
                       {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
                       {g('status') && <span className="ffm-sum-meta">{tco(g('status'))}</span>}
                     </span>
                     {applicants.filter((a) => a.slot >= 2).map((a) => {
                       const rel = g(`more.${a.slot - 2}.rel`);
-                      return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
+                      return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
                     })}
                   </span>
                 : s.k === 'emp' && sum
