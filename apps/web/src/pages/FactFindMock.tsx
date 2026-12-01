@@ -149,6 +149,8 @@ const EMPLOYMENT: Q[] = [
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
 // Assets that don't earn anything (Property covers homes and rentals).
 const ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
+// A guarantor who's a person (not "no", and not a government scheme like the First Home Guarantee).
+const famGuar = (g: Get) => !!g('guar').trim() && !/^\s*(no|none|nil|n\/a)\b|gov|scheme|home guarantee|fhbg|fhg/i.test(g('guar'));
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -245,18 +247,18 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Snapshot',
-    summary: (g) => join(g('cash') && `${money(g('cash'))} cash`, g('price') && `buying at ${money(g('price'))}`, g('guar') && g('guar') !== 'No' && `${tco(g('guar'))} guarantor`, g('bank')),
+    summary: (g) => join(g('cash') && `${g('cash')} cash`, g('price') && `buying at ${g('price')}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
-      { t: 'chips', k: 'cit', label: 'Any Non-Citizens?', options: ['No', 'PR', 'Visa'] },   // No: everyone's an Australian citizen
-      { t: 'text', k: 'visa', label: 'Visa', when: (g) => g('cit') === 'Visa' },
-      { t: 'chips', k: 'ids', label: 'DL & passport', options: ['Both', 'DL only', 'Passport only', 'Neither'] },
-      { t: 'money', k: 'cash', label: 'Net cash position' },
-      { t: 'money', k: 'price', label: 'Desired purchase price' },
-      { t: 'chips', k: 'guar', label: 'Guarantor', options: ['No', 'Family', 'Government'] },
-      { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: (g) => g('guar') === 'Family' },
-      { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
-      { t: 'text', k: 'guaremail', label: 'Email', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
+      { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
+      { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
+      { t: 'text', k: 'cash', label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
+      { t: 'text', k: 'price', label: 'Desired purchase price', hint: 'e.g. $700–750k' },
+      { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
+      { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: famGuar },
+      { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => famGuar(g) && !!g('guarwho') },
+      { t: 'text', k: 'guaremail', label: 'Email', when: (g) => famGuar(g) && !!g('guarwho') },
     ],
   },
   {
