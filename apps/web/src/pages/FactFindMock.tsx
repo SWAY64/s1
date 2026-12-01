@@ -623,6 +623,8 @@ export function FactFindMock({ id }: { id: string }) {
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
         <span className="ffm-l">{tc(q.label)}</span>
         <span className="ffm-inrow">
+        {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount. */}
+        {f.taxret && <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '')}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
@@ -638,8 +640,6 @@ export function FactFindMock({ id }: { id: string }) {
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.taxret && <>
-          {/* The financial year, typed in the label style (starts "FY"), and whether the tax return is done. */}
-          <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>
           <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
         </>}
         {f.opens?.map(([k, l, when]) => {
