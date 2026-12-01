@@ -492,11 +492,14 @@ export function FactFindMock({ id }: { id: string }) {
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
         <span className="ffm-l">{tc(q.label)}</span>
         <span className="ffm-inrow">
-        <span className={'ffm-in ' + fit(f)}>
+        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '')}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
+          // Words: past the full width they carry on to a new line and the box gets taller (one paragraph, Enter doesn't add lines).
+          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} onChange={(e) => set(key, e.target.value.replace(/\s*\n\s*/g, ' '))} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
