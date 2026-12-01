@@ -28,6 +28,8 @@ type Section = { k: string; title: string; summary: (g: Get, names: string[], sl
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
+const coupledG = (g: Get) => g('status') === 'Married' || g('status') === 'De facto';
+const spouseOn = (g: Get) => coupledG(g) && g('joint') === 'Yes';
 // Amounts get thousands commas as they're typed: 5000 → 5,000 (cents kept if typed).
 const commas = (v: string) => {
   const t = v.replace(/[^\d.]/g, '');
@@ -125,10 +127,11 @@ const SECTIONS: Section[] = [
     summary: (g, names) => join(names.join(' & '), g('status')),
     qs: [
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
-      { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
-      { t: 'text', k: 'p_name', label: 'Spouse', link: 'person', when: (g) => g('joint') === 'Yes' },
-      { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
-      { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
+      { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
+      // Spouse fields need both answers: un-picking Married hides them again, even if Yes was picked before.
+      { t: 'text', k: 'p_name', label: 'Spouse', link: 'person', when: spouseOn },
+      { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => spouseOn(g) && !!g('p_name') },
+      { t: 'text', k: 'p_email', label: 'Email', when: (g) => spouseOn(g) && !!g('p_name') },
       // Anyone else on the loan (a parent, a sibling, a business partner…), as many as needed.
       { t: 'rows', k: 'more', label: 'More applicants', add: 'Add applicant', zero: true, title: (g, i) => g(`more.${i}.name`).trim() || 'Another applicant', qs: [
         { t: 'text', k: 'name', label: 'Name', link: 'person' },
@@ -239,7 +242,7 @@ export function FactFindMock({ id }: { id: string }) {
   // so their income answers stay with them as people are added or named.
   const applicants = [
     { name, slot: 0 },
-    ...(v['app.joint'] === 'Yes' && v['app.p_name']?.trim() ? [{ name: v['app.p_name'].trim(), slot: 1 }] : []),
+    ...(v['app.joint'] === 'Yes' && ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.p_name']?.trim() ? [{ name: v['app.p_name'].trim(), slot: 1 }] : []),
     ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })).filter((a) => a.name),
   ];
   const names = applicants.map((a) => a.name);
