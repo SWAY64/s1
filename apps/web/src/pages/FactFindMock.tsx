@@ -94,7 +94,7 @@ const EMPLOYMENT: Q[] = [
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], when: (g) => g('type') === 'Not working' },
-  { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Part pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
+  { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
   { t: 'text', k: 'job', label: 'Occupation', opens: ['employer', 'Employer', isPAYG], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
@@ -125,7 +125,7 @@ const EMPLOYMENT: Q[] = [
     ];
     if (t === 'Not working') {
       const nw = g('nw'), r = g('retire');
-      if (nw === 'Retired') return [r === 'Self-funded' || r === 'Part pension' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
+      if (nw === 'Retired') return [r === 'Self-funded' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
       if (nw === 'Unemployed') return ['How are they supported? Any job starting soon (contract signed)?'];
       return ['How are they supported? Any income starting soon?'];
     }
