@@ -497,9 +497,9 @@ export function FactFindMock({ id }: { id: string }) {
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
-          // Words: past the full width they carry on to a new line and the box gets taller (one paragraph, Enter doesn't add lines).
+          // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
           : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} placeholder={f.hint} value={val}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} onChange={(e) => set(key, e.target.value.replace(/\s*\n\s*/g, ' '))} /></span>
+              onChange={(e) => set(key, e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
@@ -733,15 +733,16 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
 
 const plain = (html: string) => { if (!html) return ''; const d = document.createElement('div'); d.innerHTML = html; return toPlainText(d).trim(); };
 
-// Typing a person's or company's name searches Contacts as you go (like the search at the
-// top): matches below the box, then "+ Create … as new" at the end. Arrow keys and Enter work.
+// Typing a person's or company's name searches Contacts as you go: matches show straight
+// under the box. Click one (or arrow down to it and press Enter) to link them. Enter on its
+// own does nothing, and creating someone new is only the "+ Create" button beside the box.
 // Mock: picking only shows what would be linked; nothing is saved.
 function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }: {
   kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
   onChange: (v: string) => void; onPick: (name: string, there: boolean, who?: Contact) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(-1);
   const q = value.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const fits = (s: string) => { const w = s.toLowerCase().split(/[\s-]+/); return words.every((x) => w.some((y) => y.startsWith(x))); };
@@ -750,21 +751,18 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }:
     ? people.filter((p) => p.id !== self && fits(`${p.first_name} ${p.last_name}`)).slice(0, 5)
         .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.join(' · '), who: p }))
     : [...new Map(people.filter((p) => p.business && fits(p.business)).map((p) => [p.business!.trim().toLowerCase(), { name: p.business!.trim(), sub: `${p.first_name} ${p.last_name}`.trim() }])).values()].slice(0, 5);
-  const exact = opts.some((o) => o.name.toLowerCase() === q);
-  const nice = value.trim().replace(/\s+/g, ' ').split(' ').map((w) => (w === w.toLowerCase() ? w.replace(/(^|[-'’])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : w)).join(' ');
-  const total = opts.length + (exact ? 0 : 1);
-  const show = open && !done && q.length >= 1;
-  const choose = (i: number) => { setOpen(false); if (i < opts.length) onPick(opts[i].name, true, opts[i].who); else onPick(nice, false); };
+  const show = open && !done && opts.length > 0;
+  const choose = (i: number) => { setOpen(false); setAt(-1); onPick(opts[i].name, true, opts[i].who); };
   return (
     <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
-      <input size={1} value={value} placeholder={hint} autoComplete="off" role="combobox" aria-expanded={show} aria-autocomplete="list"
-        onChange={(e) => { onChange(e.target.value); setOpen(true); setAt(0); }}
+      <input size={1} value={value} placeholder={hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
+        onChange={(e) => { onChange(e.target.value); setOpen(true); setAt(-1); }}
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); if (show && at >= 0) choose(at); return; }
           if (!show) return;
-          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, total - 1)); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
-          else if (e.key === 'Enter') { e.preventDefault(); choose(at); }
+          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, opts.length - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, -1)); }
           else if (e.key === 'Escape') setOpen(false);
         }} />
       {show && (
@@ -772,9 +770,6 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }:
           {opts.map((o, i) => (
             <li key={o.name + i} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(i); }}><b>{o.name}</b>{o.sub && <span>{o.sub}</span>}</li>
           ))}
-          {!opts.length && <li className="none">No {kind === 'person' ? 'contact' : 'company'} by that name yet.</li>}
-          {!exact && <li className="pp-new" role="option" aria-selected={at === opts.length} onMouseDown={(e) => { e.preventDefault(); choose(opts.length); }}>
-            <i aria-hidden="true">+</i><b>Create “{nice}” as a new {kind === 'person' ? 'contact' : 'company'}</b></li>}
         </ul>
       )}
     </span>
