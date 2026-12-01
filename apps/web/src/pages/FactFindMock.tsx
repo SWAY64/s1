@@ -739,7 +739,7 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <div className="ffm-addr">
       <span className={'ffm-in w-full' + (picked ? ' ok' : '')}>
-        <input value={value} placeholder="Start typing the address" autoComplete="off" aria-label="Address" role="combobox" aria-expanded={open && !!opts}
+        <input value={value} placeholder="Type the address" autoComplete="off" aria-label="Address" role="combobox" aria-expanded={open && !!opts}
           onChange={(e) => { onChange(e.target.value); setPicked(false); setOpen(true); }}
           onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {

@@ -1519,3 +1519,5 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-unit:hover { color: var(--ink); }
 .ffm-unit:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-inrow .ffm-notex { margin-top: 0; align-self: center; }
+/* Fact Find: "what it is" dropdowns fit their longest choice, never cut off ("Salary sacrifice", "Shift penalties"). */
+.ffm .ffm-pinc-ctl .ffm-kind { width: auto; max-width: 100%; }
