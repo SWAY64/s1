@@ -195,6 +195,8 @@ const SECTIONS: Section[] = [
       { t: 'money', k: 'price', label: 'Desired purchase price' },
       { t: 'chips', k: 'guar', label: 'Guarantor', options: ['No', 'Family', 'Government'] },
       { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: (g) => g('guar') === 'Family' },
+      { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
+      { t: 'text', k: 'guaremail', label: 'Email', when: (g) => g('guar') === 'Family' && !!g('guarwho') },
     ],
   },
   {
@@ -318,7 +320,7 @@ export function FactFindMock({ id }: { id: string }) {
   };
   // Link (or create) them: picked from the search list or with the button beside the box.
   // Someone already in S1: their mobile and email fill in too (only boxes still empty).
-  const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : /^app\.more\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
+  const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : key === 'snap.guarwho' ? ['snap.guarmobile', 'snap.guaremail'] : /^app\.more\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
   const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
     const was = v[key + '#ok'];
     if (was && was !== nm) dropMockLink(id, was);
