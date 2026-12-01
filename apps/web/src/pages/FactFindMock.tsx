@@ -316,6 +316,14 @@ export function FactFindMock({ id }: { id: string }) {
     if (key === 'snap.guarwho') return 'Guarantor';
     return 'Co-applicant';
   };
+  // Link (or create) them: picked from the search list or with the button beside the box.
+  const linkIt = (q: Input, key: string, nm: string, there: boolean) => {
+    const was = v[key + '#ok'];
+    if (was && was !== nm) dropMockLink(id, was);
+    setV((o) => ({ ...o, [key]: nm, [key + '#ok']: nm }));
+    if (q.link === 'person') addMockLink(id, { name: nm, label: roleFor(key), group: 'rel' });
+    else toast(`${there ? 'Linked' : 'Created'} ${nm} (mock: would show on the Company card)`);
+  };
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
     if (q.to === 'contact') return <span className="ffm-fx">Saves to contact</span>;
@@ -326,12 +334,7 @@ export function FactFindMock({ id }: { id: string }) {
     if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'Would show in Connections' : 'Would show on the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
     return (
       <button type="button" className={'ffm-linkbtn' + (there ? ' found' : '')} title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
-        onClick={(e) => {
-          e.preventDefault();
-          set(key + '#ok', val.trim());
-          if (q.link === 'person') addMockLink(id, { name: val.trim(), label: roleFor(key), group: 'rel' });
-          else toast(`${there ? 'Linked' : 'Created'} ${val.trim()} (mock: would show on the Company card)`);
-        }}>
+        onClick={(e) => { e.preventDefault(); linkIt(q, key, val.trim(), there); }}>
         {there ? 'Link' : `+ Create ${what}`}</button>
     );
   };
@@ -482,7 +485,9 @@ export function FactFindMock({ id }: { id: string }) {
         <span className={'ffm-in ' + fit(f)}>
           {f.t === 'money' && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
-          <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>
+          {f.link ? <LinkSearch kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+            onChange={(x) => set(key, x)} onPick={(nm, there) => linkIt(f, key, nm, there)} />
+          : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.t === 'text' && effect(f, val, key)}
@@ -714,3 +719,51 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 const plain = (html: string) => { if (!html) return ''; const d = document.createElement('div'); d.innerHTML = html; return toPlainText(d).trim(); };
+
+// Typing a person's or company's name searches Contacts as you go (like the search at the
+// top): matches below the box, then "+ Create … as new" at the end. Arrow keys and Enter work.
+// Mock: picking only shows what would be linked; nothing is saved.
+function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick }: {
+  kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
+  onChange: (v: string) => void; onPick: (name: string, there: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
+  const q = value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const fits = (s: string) => { const w = s.toLowerCase().split(/[\s-]+/); return words.every((x) => w.some((y) => y.startsWith(x))); };
+  type Opt = { name: string; sub: string };
+  const opts: Opt[] = !q ? [] : kind === 'person'
+    ? people.filter((p) => p.id !== self && fits(`${p.first_name} ${p.last_name}`)).slice(0, 5)
+        .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.join(' · ') }))
+    : [...new Map(people.filter((p) => p.business && fits(p.business)).map((p) => [p.business!.trim().toLowerCase(), { name: p.business!.trim(), sub: `${p.first_name} ${p.last_name}`.trim() }])).values()].slice(0, 5);
+  const exact = opts.some((o) => o.name.toLowerCase() === q);
+  const nice = value.trim().replace(/\s+/g, ' ').split(' ').map((w) => (w === w.toLowerCase() ? w.replace(/(^|[-'’])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : w)).join(' ');
+  const total = opts.length + (exact ? 0 : 1);
+  const show = open && !done && q.length >= 1;
+  const choose = (i: number) => { setOpen(false); if (i < opts.length) onPick(opts[i].name, true); else onPick(nice, false); };
+  return (
+    <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
+      <input size={1} value={value} placeholder={hint} autoComplete="off" role="combobox" aria-expanded={show} aria-autocomplete="list"
+        onChange={(e) => { onChange(e.target.value); setOpen(true); setAt(0); }}
+        onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (!show) return;
+          if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, total - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
+          else if (e.key === 'Enter') { e.preventDefault(); choose(at); }
+          else if (e.key === 'Escape') setOpen(false);
+        }} />
+      {show && (
+        <ul className="results small ffm-look-list" role="listbox">
+          {opts.map((o, i) => (
+            <li key={o.name + i} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(i); }}><b>{o.name}</b>{o.sub && <span>{o.sub}</span>}</li>
+          ))}
+          {!opts.length && <li className="none">No {kind === 'person' ? 'contact' : 'company'} by that name yet.</li>}
+          {!exact && <li className="pp-new" role="option" aria-selected={at === opts.length} onMouseDown={(e) => { e.preventDefault(); choose(opts.length); }}>
+            <i aria-hidden="true">+</i><b>Create “{nice}” as a new {kind === 'person' ? 'contact' : 'company'}</b></li>}
+        </ul>
+      )}
+    </span>
+  );
+}
