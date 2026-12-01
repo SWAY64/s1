@@ -19,7 +19,7 @@ type Q =
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
-  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; add?: string; free?: string }   // free: what it is is typed (placeholder), not picked
+  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; add?: string }
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -48,6 +48,9 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
 // How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
 const UNITS = ['weeks', 'months', 'years'];
+// The last choice in each "what it is" list (benefits, deductions, rental income): type your own.
+const FREE = 'Free text';
+const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || label.replace(/s$/, '') : kind || first;
 const EMPLOYMENT: Q[] = [
   { t: 'chips', k: 'type', label: 'Employment', options: ['Full-time', 'Part-time', 'Casual', 'Self-employed', 'Not working'] },
   { t: 'text', k: 'job', label: 'Occupation', when: (g) => !!g('type') && g('type') !== 'Not working' },
@@ -58,7 +61,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Overtime', 'Bonus', 'Commission', 'Allowance', 'Shift penalties'], when: (g) => PAYG.includes(g('type')) },
-  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', free: 'What for?', when: (g) => PAYG.includes(g('type')) },
+  { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'HECS', 'Extra super'], when: (g) => PAYG.includes(g('type')) },
   // A company and a trust can go together; a sole trader is on their own. Each gets its own name.
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], when: (g) => g('type') === 'Self-employed' },
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
@@ -420,7 +423,8 @@ export function FactFindMock({ id }: { id: string }) {
     );
     if (q.t === 'pinc') {
       const n = Number(v[`${key}#`] ?? '0');
-      const PER = ['/week', '/fortnight', '/month', '/year'], KIND = q.kinds ?? ['Rent', 'Boarder', 'Short stay'];
+      // Every list ends with "Free text": pick it and type what it is in a box beside.
+      const PER = ['/week', '/fortnight', '/month', '/year'], KIND = [...(q.kinds ?? ['Rent', 'Boarder', 'Short stay']), FREE];
       // Gross yield: everything it earns in a year divided by its value.
       const num = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
       const yearly = Array.from({ length: n }, (_, i) => num(v[`${key}.${i}.amt`] ?? '') * PER_YEAR[v[`${key}.${i}.per`] || '/week']).reduce((a, b) => a + b, 0);
@@ -440,10 +444,9 @@ export function FactFindMock({ id }: { id: string }) {
                     <input className="ffm-amt" size={1} inputMode="decimal" aria-label="Amount" value={gv('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} />
                     <select className="ffm-per" aria-label="How often" value={gv('per') || '/week'} onChange={(e) => set(`${sub}.per`, e.target.value)}>{PER.map((x) => <option key={x}>{x}</option>)}</select>
                   </span>
-                  {q.free
-                    ? <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('kind') || q.free}><textarea rows={1} aria-label="What it is" placeholder={q.free} value={gv('kind')} onChange={(e) => set(`${sub}.kind`, e.target.value)} /></span></span>
-                    : <select className="ffm-kind" aria-label="What it is" value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>}
-                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, gv('kind') || (q.free ? q.label.replace(/s$/, '') : KIND[0]))}>
+                  <select className="ffm-kind" aria-label="What it is" value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>{KIND.map((x) => <option key={x}>{x}</option>)}</select>
+                  {gv('kind') === FREE && <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('kindx') || 'What is it?'}><textarea rows={1} autoFocus aria-label="What it is" placeholder="What is it?" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>}
+                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                 </span>
               </div>
@@ -578,7 +581,7 @@ export function FactFindMock({ id }: { id: string }) {
           for (let i = 0; i < n; i++) {
             const gv = (k: string) => v[`${key}.${i}.${k}`] ?? '';
             if (!gv('amt')) continue;
-            out.push(`${pad}- ${gv('kind') || (q.free ? q.label.replace(/s$/, '') : (q.kinds ?? ['Rent'])[0])}: ${money(gv('amt'))}${gv('per') || '/week'}`);
+            out.push(`${pad}- ${kindName(gv('kind'), gv('kindx'), q.label, (q.kinds ?? ['Rent'])[0])}: ${money(gv('amt'))}${gv('per') || '/week'}`);
             yearly += (Number(gv('amt').replace(/[^\d.]/g, '')) || 0) * PER_YEAR[gv('per') || '/week'];
           }
           const worth = Number(g('value').replace(/[^\d.]/g, '')) || 0;
