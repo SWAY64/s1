@@ -51,8 +51,6 @@ const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
 
 const PAYG = ['Full-time', 'Part-time', 'Casual'];
-// How long (in a role, in the industry, trading): a number plus weeks, months or years (years unless changed).
-const UNITS = ['weeks', 'months', 'years'];
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
 // Calc: an amount per hour, week, fortnight or month, and (one or neither) After Tax or Including Super.
 const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
@@ -96,9 +94,9 @@ const EMPLOYMENT: Q[] = [
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: (g) => PAYG.includes(g('type')) },
   // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
-  { t: 'number', k: 'years', label: 'Time in Role', units: UNITS, opens: ['itenure', 'Industry Tenure'], when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: ['itenure', 'Industry Tenure'], when: (g) => PAYG.includes(g('type')) },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
-  { t: 'number', k: 'itenure', label: 'Industry Tenure', units: UNITS, addable: 'Add tenure', quiet: true, when: (g) => PAYG.includes(g('type')) },
+  { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: (g) => PAYG.includes(g('type')) },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: (g) => PAYG.includes(g('type')) },
@@ -107,7 +105,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'business', label: 'Business name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
   { t: 'text', k: 'coname', label: 'Company name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
   { t: 'text', k: 'trname', label: 'Trust name', link: 'company', when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
-  { t: 'number', k: 'trading', label: 'Trading', units: UNITS, when: (g) => g('type') === 'Self-employed' },
+  { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
   { t: 'money', k: 'taxable', label: 'Taxable income', suffix: 'last year', when: (g) => g('type') === 'Self-employed' },
   // What to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
