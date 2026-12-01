@@ -151,7 +151,7 @@ const EMPLOYMENT: Q[] = [
 const ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
-  ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Child support', 'Paid p.m.'], ['School fees', 'Per year'], ['Private health', 'Per month'],
+  ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
 ];
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
@@ -272,21 +272,13 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'debt', title: 'Debts & Liabilities', optional: true,
-    // Closed: the debts ticked, then regular expenses as a monthly total.
-    summary: (g) => {
-      const n = Number(g('exp#') || '0');
-      let yearly = 0;
-      for (let i = 0; i < n; i++) yearly += (Number(g(`exp.${i}.amt`).replace(/[^\d.]/g, '')) || 0) * PER_YEAR[g(`exp.${i}.per`) || '/week'];
-      return join(g('kinds') && g('kinds').split('|').map(tco).join(', '), yearly > 0 && `$${Math.round(yearly / 12).toLocaleString('en-AU')}/month expenses`);
-    },
+    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
       { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
       ...DEBTS.flatMap(([d, a, b], i): Q[] => [
         { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
         ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
       ]),
-      // Regular costs (rent, childcare, school fees…): picked from + Expense, each with how much, how often and a note.
-      { t: 'pinc', k: 'exp', label: 'Expenses', add: 'Add expense', kinds: ['Rent / board', 'Childcare', 'School fees', 'Child support', 'Private health', 'Insurance', 'Living expenses'] },
       { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
