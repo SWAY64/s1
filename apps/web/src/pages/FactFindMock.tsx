@@ -16,7 +16,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; taxret?: boolean; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
@@ -154,6 +154,18 @@ const EMPLOYMENT: Q[] = [
 const ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
 // A guarantor who's a person (not "no", and not a government scheme like the First Home Guarantee).
 const famGuar = (g: Get) => !!g('guar').trim() && !/^\s*(no|none|nil|n\/a)\b|gov|scheme|home guarantee|fhbg|fhg/i.test(g('guar'));
+// Every dollar amount in what was typed, added up: "$80k savings + $20k gift" is 100,000. Amounts need a $ or a
+// k/m (or be 1,000 or more), and anything followed by % is skipped ("$100k (20%)" is 100,000).
+const dollarsIn = (t: string) => {
+  let sum = 0;
+  for (const m of t.matchAll(/(\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|m|mil|million)?(?![\d.]|\s*%)/gi)) {
+    const n = Number(m[2].replace(/,/g, '')), unit = (m[3] ?? '').toLowerCase();
+    const x = n * (unit === 'k' ? 1e3 : unit ? 1e6 : 1);
+    if (m[1] || unit || x >= 1000) sum += x;
+  }
+  return sum;
+};
+const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/\.?0+$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -259,7 +271,13 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
       { t: 'text', k: 'dep', label: 'Deposit', hint: 'e.g. $100k (20%)' },
-      { t: 'text', k: 'cash', label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
+      // Beside it, a running tally: what's left of their cash once the deposit's taken out.
+      { t: 'text', k: 'cash', tally: (g) => {
+        const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
+        if (!cash || !dep) return null;
+        const left = cash - dep;
+        return left >= 0 ? <>Left after deposit: <b>{dollarsShort(left)}</b></> : <span className="short">Short of the deposit by <b>{dollarsShort(-left)}</b></span>;
+      }, label: 'Net cash position', hint: 'e.g. $80k savings + $20k gift' },
       { t: 'text', k: 'price', label: 'Desired purchase', hint: 'e.g. $700–750k' },
       { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
       { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: famGuar },
@@ -696,6 +714,7 @@ export function FactFindMock({ id }: { id: string }) {
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
+        {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-fx ffm-tally">{t}</span>; })()}
         {f.pay && v[key + '#calc'] && (() => {
           // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
           const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';

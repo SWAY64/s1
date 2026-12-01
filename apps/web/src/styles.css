@@ -1591,3 +1591,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-chaintag { height: 28px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
 .ffm .ffm-chaintag:hover { border-color: var(--line-control); }
 .ffm .ffm-chaintag:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Net cash position: what's left after the deposit (red when it doesn't cover it). */
+.ffm-tally b { font-weight: 600; color: var(--ink); }
+.ffm-tally .short, .ffm-tally .short b { color: #B42318; }
