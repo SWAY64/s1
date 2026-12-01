@@ -126,7 +126,7 @@ const SECTIONS: Section[] = [
     k: 'app', title: 'Applicants',
     summary: (g, names) => join(names.join(' & '), g('status')),
     qs: [
-      { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
+      { t: 'chips', k: 'status', label: 'Status', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
       // Spouse fields need both answers: un-picking Married hides them again, even if Yes was picked before.
       { t: 'text', k: 'p_name', label: 'Spouse', link: 'person', when: spouseOn },
