@@ -125,7 +125,7 @@ const SECTIONS: Section[] = [
     summary: (g, names) => join(names.join(' & '), g('status')),
     qs: [
       { t: 'chips', k: 'status', label: 'Relationship', options: ['Single', 'Married', 'De facto', 'Separated'] },
-      { t: 'chips', k: 'joint', label: 'Partner applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
+      { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: (g) => g('status') === 'Married' || g('status') === 'De facto' },
       { t: 'text', k: 'p_name', label: 'Partner', link: 'person', when: (g) => g('joint') === 'Yes' },
       { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
       { t: 'text', k: 'p_email', label: 'Email', when: (g) => g('joint') === 'Yes' && !!g('p_name') },
