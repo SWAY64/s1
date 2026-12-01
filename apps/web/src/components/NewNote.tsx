@@ -81,7 +81,15 @@ export function NewNote({ recordId, onClose, preset }: { recordId?: string; onCl
   const pickLatest = useRef<(h: SearchHit) => void>(() => {});
   pickLatest.current = (h) => pick({ id: h.id, name: h.name }, h);
 
-  const done = () => { if (ids) d.clear(); onClose(); };
+  // Done saves what's typed first (the auto-save waits 0.7s after typing stops, so
+  // pressing Done straight after typing used to close before the note was saved).
+  const done = async () => {
+    if (f.person && f.rec && f.body.trim()) {
+      try { await saver.flush(); } catch { /* status shows the error */ }
+    }
+    if (saver.saved.current) d.clear();
+    onClose();
+  };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
     <CreatePanel empty={d.empty} title="Call / Note" status={saver.status} saved={!!ids}

@@ -38,14 +38,19 @@ export function useDraft<F extends object, I extends object>(kind: string, init:
 export function useAutoSave(deps: unknown[], save: () => Promise<'draft' | 'saved' | void>) {
   const [status, setStatus] = useState<Status>({ state: 'draft' });
   const busy = useRef(false), again = useRef(false), first = useRef(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saved = useRef(false);   // the last save stored it (not just a draft)
+  const latest = useRef(save); latest.current = save;   // always the newest fields
   const run = async () => {
     if (busy.current) { again.current = true; return; }
     busy.current = true;
     try {
       setStatus((s) => (s.state === 'draft' ? s : { state: 'saving' }));
-      const r = await save();
+      const r = await latest.current();
+      saved.current = r !== 'draft';
       setStatus(r === 'draft' ? { state: 'draft' } : { state: 'saved', at: new Date() });
     } catch (e) {
+      saved.current = false;
       setStatus({ state: 'error', why: e instanceof ApiError && e.status === 400 ? 'Check the email address: it doesn’t look right.' : 'Couldn’t save. Check your connection; it will try again.' });
       if (!(e instanceof ApiError && e.status === 400)) setTimeout(() => void run(), 5000);   // a typo waits for the next change; a lost connection retries
     } finally {
@@ -55,10 +60,17 @@ export function useAutoSave(deps: unknown[], save: () => Promise<'draft' | 'save
   };
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    const t = setTimeout(() => void run(), 700);
-    return () => clearTimeout(t);
+    timer.current = setTimeout(() => void run(), 700);
+    return () => clearTimeout(timer.current);
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return { status, setStatus, flush: run };
+  // Save right now and wait for it (Done): skips the 0.7s wait, and waits out a save already running.
+  const flush = async () => {
+    clearTimeout(timer.current);
+    while (busy.current) await new Promise((r) => setTimeout(r, 50));
+    again.current = false;
+    await run();
+  };
+  return { status, setStatus, flush, saved };
 }
 
 export const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
