@@ -18,7 +18,7 @@ import { registerContactRemove } from './remove.js';
 import { registerCardSettings } from './cards.js';
 import { registerContactMethods } from './methods.js';
 import { registerContactBin } from './bin.js';
-import { registerFactFind, bindFactFind } from './factfind.js';
+import { registerFactFind, bindFactFind, cleanStored } from './factfind.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
@@ -96,7 +96,7 @@ export const contactsModule: S1Module = {
         for (const f of d.fact_find ?? []) {
           const id = to(f.contact_id);
           if (!id || typeof f.html !== 'string') continue;
-          const s = await seal(sanitizeNotes(f.html), bindFactFind(id));            // encrypted again, for the new contact
+          const s = await seal(cleanStored(f.html), bindFactFind(id));            // cleaned and encrypted again, for the new contact
           await tx.execute(sql`insert into contacts.fact_find (contact_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
         }
         await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });

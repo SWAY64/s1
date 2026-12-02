@@ -1623,3 +1623,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-srcbtn .ffm-srcpop { left: auto; right: 0; }
 .ffm-inrow:has(.ffm-srcbtn) { flex-wrap: nowrap; }
 .ffm .ffm-inrow:has(.ffm-srcbtn) > .ffm-in { flex: 1 1 0; min-width: 120px; }
+/* Fact Find: how saving is going (beside the tools), opening, and the "changed on another device" note. */
+.ffm-tools { align-items: center; }
+.ffm-save { margin-right: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ffm-save.error, .ffm-save.conflict { color: #B42318; }
+.ffm-opening { margin: 16px; font-size: 13px; color: var(--muted); }
+.ffm-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px 0; }
+.ffm, .ffm-card { min-width: 0; max-width: 100%; }

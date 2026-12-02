@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
-import { latestFor } from './Call';
+import { latestFor } from '../latest';
 import { cleanHtml, pasteRich, tidyLists } from '../notes';
 import { go, useTitle } from '../router';
 import { toast } from '../toast';

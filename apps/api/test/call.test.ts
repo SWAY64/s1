@@ -88,16 +88,26 @@ describe('what a note may contain', () => {
   });
 });
 
+describe('restoring a backup', () => {
+  it('keeps a new Fact Find as one (cleaned) and cleans an old page as notes', async () => {
+    const { cleanStored } = await import('../src/modules/contacts/factfind.js');
+    const doc = JSON.parse(cleanStored(JSON.stringify({ ff: 2, vals: { 'call.text': '<p>x<script>y</script></p>', 'snap.bank': 'A < B' } })));
+    expect(doc).toEqual({ ff: 2, vals: { 'call.text': '<p>x</p>', 'snap.bank': 'A < B' } });
+    expect(cleanStored('<p>old<script>z</script></p>')).toBe('<p>old</p>');
+    expect(cleanStored('{"ff":2,"vals":{"a":1}}<b>')).toBe('{"ff":2,"vals":{"a":1}}<b>');   // not a valid document: treated as a page (cleaned as notes)
+  });
+});
+
 describe('saving notes', () => {
   const notes = (who = cookie) => req('GET', `/api/contacts/${contactId}/fact-find`, undefined, who);
   const save = (payload: unknown, who = cookie) => req('PUT', `/api/contacts/${contactId}/fact-find`, payload, who);
 
   it('starts empty, cleans what it is given, and counts each save', async () => {
-    expect((await notes()).json()).toEqual({ html: '', rev: 0 });
+    expect((await notes()).json()).toEqual({ html: '', doc: null, rev: 0 });
     const first = await save({ html: '<h4 onclick="x()">Deal Summary</h4><ul><li>Wants a <b>pre-approval</b><script>alert(1)</script></li></ul>', rev: 0 });
     expect(first.statusCode).toBe(200);
     expect(first.json().rev).toBe(1);
-    expect((await notes()).json()).toEqual({ html: '<h4>Deal Summary</h4><ul><li>Wants a <b>pre-approval</b></li></ul>', rev: 1 });
+    expect((await notes()).json()).toEqual({ html: '<h4>Deal Summary</h4><ul><li>Wants a <b>pre-approval</b></li></ul>', doc: null, rev: 1 });
     expect((await save({ html: '<p>Second</p>', rev: 1 })).json().rev).toBe(2);
   });
 
@@ -112,6 +122,21 @@ describe('saving notes', () => {
     expect((await save({ html: '<p>From the laptop</p>' })).statusCode).toBe(200);
     expect((await notes()).json().html).toBe('<p>From the laptop</p>');
     expect((await save({ html: 'x', rev: 0 })).statusCode).toBe(409);   // "new" when notes already exist
+  });
+
+  it('the new Fact Find saves its answers: notes cleaned, plain answers as typed, the old page kept', async () => {
+    const cur = (await notes()).json();
+    const doc = { ff: 2, vals: { 'snap.bank': 'ANZ & ING', 'snap.cit': 'No, 3 < 4 visas', 'call.text': '<p>Called <b>Tue</b><img src=x onerror=alert(1)></p>', '#added': 'debt' }, legacy: '<p>old<script>x()</script></p>' };
+    const r = await save({ doc, rev: cur.rev });
+    expect(r.statusCode).toBe(200);
+    const got = (await notes()).json();
+    expect(got.html).toBe('');
+    expect(got.doc).toEqual({ ff: 2, vals: { 'snap.bank': 'ANZ & ING', 'snap.cit': 'No, 3 < 4 visas', 'call.text': '<p>Called <b>Tue</b></p>', '#added': 'debt' }, legacy: '<p>old</p>' });
+    expect((await save({ doc: { ff: 2, vals: { x: 'y' }, extra: 1 } })).statusCode).toBe(400);
+    expect((await save({ doc: { ff: 3, vals: {} } })).statusCode).toBe(400);
+    expect((await save({ doc, html: '<p>both</p>' })).statusCode).toBe(400);
+    const raw = (await db(env.DATABASE_URL_CONTACTS, uid, `select encode(ciphertext, 'escape') as t from contacts.fact_find where contact_id = $1`, [contactId])).rows[0].t;
+    expect(raw).not.toContain('ANZ');
   });
 
   it('stays private, and nothing readable is stored', async () => {
@@ -155,6 +180,17 @@ describe('notes saved the old way, on an opportunity', () => {
     expect((await req('POST', `/api/contacts/${a}/merge`, { from: b })).statusCode).toBe(200);
     const html = (await req('GET', `/api/contacts/${a}/fact-find`)).json().html;
     expect(html).toBe('<p>Kept notes</p><p><b>From the merged contact</b></p><p>Duplicate notes</p>');
+  });
+
+  it('a merge into a new Fact Find adds the other person’s notes under its Call Notes', async () => {
+    const a = (await req('POST', '/api/contacts', { firstName: 'Xqn', lastName: 'Keep', confirmNew: true })).json().id;
+    const b = (await req('POST', '/api/contacts', { firstName: 'Xqo', lastName: 'Gone', confirmNew: true })).json().id;
+    await req('PUT', `/api/contacts/${a}/fact-find`, { doc: { ff: 2, vals: { 'snap.bank': 'CBA', 'call.text': '<p>Kept call</p>' } } });
+    await req('PUT', `/api/contacts/${b}/fact-find`, { html: '<p>Old page</p>' });
+    expect((await req('POST', `/api/contacts/${a}/merge`, { from: b })).statusCode).toBe(200);
+    const doc = (await req('GET', `/api/contacts/${a}/fact-find`)).json().doc;
+    expect(doc.vals['snap.bank']).toBe('CBA');
+    expect(doc.vals['call.text']).toBe('<p>Kept call</p><p><b>From the merged contact</b></p><p>Old page</p>');
   });
 });
 

@@ -37,6 +37,38 @@ async function write(tx: Tx, id: string, html: string) {
 const join = (first: string, more: { html: string; from: string }[]) =>
   [first, ...more.filter((m) => m.html.trim()).map((m) => (first.trim() || more.length > 1 ? `<p><b>${esc(m.from)}</b></p>` : '') + m.html)].filter((x) => x.trim()).join('');
 
+// The new Fact Find is stored as its answers (one value per question, "income.0.base" and so on), plus
+// the old page it was made from (legacy), kept so nothing typed before is ever lost. Old ones are one
+// rich text page. Both are encrypted the same way. Answers that hold formatting (notes) are cleaned
+// like any other notes; plain answers are stored as typed.
+export const FfDoc = z.object({
+  ff: z.literal(2),
+  vals: z.record(z.string().min(1).max(120), z.string().max(60_000)).refine((o) => Object.keys(o).length <= 3000, 'too many answers'),
+  legacy: z.string().max(400_000).optional(),
+}).strict();
+export type FfDoc = z.infer<typeof FfDoc>;
+const RICH = /<[a-z!/]/i;   // looks like formatting (a tag), not just a "<" typed in a sentence
+export function cleanDoc(d: FfDoc): FfDoc {
+  const vals: Record<string, string> = {};
+  for (const [k, val] of Object.entries(d.vals)) vals[k] = RICH.test(val) ? sanitizeNotes(val) : val;
+  return { ff: 2, vals, ...(d.legacy ? { legacy: sanitizeNotes(d.legacy) } : {}) };
+}
+// What's stored, read back: the new kind or an old page.
+export const parseStored = (text: string): { doc: FfDoc | null; html: string } => {
+  if (text.startsWith('{"ff":2')) { try { return { doc: cleanDoc(FfDoc.parse(JSON.parse(text))), html: '' }; } catch { /* not a valid document: treat as a page */ } }
+  return { doc: null, html: text };
+};
+const storeDoc = (d: FfDoc) => JSON.stringify(cleanDoc(d));
+// Anything stored again from elsewhere (a backup being restored): a document stays one, a page is cleaned as notes.
+export const cleanStored = (text: string) => { const p = parseStored(text); return p.doc ? storeDoc(p.doc) : sanitizeNotes(p.html); };
+// Adds a page of notes to what's stored: under the Call Notes of a new Fact Find, or after an old page.
+const addNotes = (stored: string, more: { html: string; from: string }[]) => {
+  const p = parseStored(stored);
+  if (!p.doc) return sanitizeNotes(join(p.html, more));
+  const call = p.doc.vals['call.text'] ?? '';
+  return storeDoc({ ...p.doc, vals: { ...p.doc.vals, 'call.text': sanitizeNotes(join(call, more.map((m) => ({ ...m, html: m.html })))) } });
+};
+
 // Notes saved the old way (one per opportunity) are added to the person's
 // Fact Find, re-encrypted for them, then removed from the old place.
 async function moveOldNotes(uid: string, id: string, ip?: string) {
@@ -46,8 +78,7 @@ async function moveOldNotes(uid: string, id: string, ip?: string) {
     await tx.execute(sql`select 1 from contacts.contact where id = ${id} for update`);   // one move at a time per person
     const cur = await read(tx, id);
     const had = cur ? await open(cur, bindFactFind(id)) : '';
-    const html = join(had, old.map((o) => ({ html: o.html, from: `From the ${o.label} opportunity, received ${day(o.receivedOn)}` })));
-    await write(tx, id, sanitizeNotes(html));
+    await write(tx, id, addNotes(had, old.map((o) => ({ html: o.html, from: `From the ${o.label} opportunity, received ${day(o.receivedOn)}` }))));
     await audit(tx, { userId: uid, module: 'contacts', action: 'move_fact_find', entity: 'contact', entityId: id, detail: { from_records: old.map((o) => o.recordId) }, ip });
   });
   await call('pipeline.dropLegacyNotes', uid, old.map((o) => o.recordId), 0);
@@ -59,8 +90,10 @@ export async function mergeFactFind(tx: Tx, from: string, to: string) {
   if (!gone) return;
   const kept = await read(tx, to);
   const a = kept ? await open(kept, bindFactFind(to)) : '';
-  const b = await open(gone, bindFactFind(from));
-  await write(tx, to, sanitizeNotes(join(a, [{ html: b, from: 'From the merged contact' }])));
+  const b = parseStored(await open(gone, bindFactFind(from)));
+  // The one going away: its old page, or its new Fact Find's notes (Call Notes, then the page it came from).
+  const goneHtml = b.doc ? [b.doc.vals['call.text'] ?? '', b.doc.legacy ?? ''].filter((x) => x.trim()).join('') : b.html;
+  await write(tx, to, a ? addNotes(a, [{ html: goneHtml, from: 'From the merged contact' }]) : (b.doc ? storeDoc(b.doc) : sanitizeNotes(b.html)));
   await tx.execute(sql`delete from contacts.fact_find where contact_id = ${from}`);
 }
 
@@ -75,15 +108,19 @@ export async function registerFactFind(app: FastifyInstance) {
       const n = await read(tx, id);
       await audit(tx, { userId: uid, module: 'contacts', action: 'read_fact_find', entity: 'contact', entityId: id, ip: req.ip });
       // rev: which save this is. The page sends it back when saving, so two devices can't overwrite each other unnoticed.
-      return { html: n ? await open(n, bindFactFind(id)) : '', rev: n ? n.rev : 0 };
+      // doc: the new Fact Find's answers; html: an old page (not yet made into answers), or '' when there's nothing yet.
+      const p = parseStored(n ? await open(n, bindFactFind(id)) : '');
+      return { html: p.html, doc: p.doc, rev: n ? n.rev : 0 };
     });
   });
 
-  app.put('/api/contacts/:id/fact-find', { preHandler: requireUser, bodyLimit: 512 * 1024 }, async (req, reply) => {
+  app.put('/api/contacts/:id/fact-find', { preHandler: requireUser, bodyLimit: 1024 * 1024 }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     // rev: the save this device last saw (0 = none yet). Left out, the save always goes through.
-    const b = z.object({ html: z.string().max(400_000), rev: z.number().int().min(0).optional() }).strict().parse(req.body);
-    const html = sanitizeNotes(b.html);
+    // doc: the new Fact Find (its answers); html: an old-style page.
+    const b = z.object({ html: z.string().max(400_000).optional(), doc: FfDoc.optional(), rev: z.number().int().min(0).optional() }).strict()
+      .refine((o) => !!o.doc !== (o.html !== undefined), 'one of html or doc').parse(req.body);
+    const html = b.doc ? storeDoc(b.doc) : sanitizeNotes(b.html!);
     const uid = req.user!.id;
     const res = await asUser(pool(), uid, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return 'missing' as const;

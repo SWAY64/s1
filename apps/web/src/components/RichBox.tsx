@@ -12,13 +12,13 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
   useEffect(() => {
     const d = el.current;
-    if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = value; tidyLists(d); }
+    if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }   // cleaned first: saved notes are never trusted as-is
   }, [value]);
   // Focused on opening, with the cursor after what's already there (so editing carries on from the end).
   useEffect(() => {
     const d = el.current;
     if (!autoFocus || !d) return;
-    if (d.innerHTML !== value) { d.innerHTML = value; tidyLists(d); }
+    if (d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }
     d.focus();
     const r = document.createRange(); r.selectNodeContents(d); r.collapse(false);
     const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);

@@ -13,12 +13,10 @@ import { NoteText, textOf, typeName } from '../components/NoteForm';
 import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
-import { CallPage } from './Call';
 import { WorkshopPage } from './Workshop';
-import { FactFindMock } from './FactFindMock';
+import { FactFind } from './FactFind';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
-import { holdMockLinks, useMockLinks } from '../mockLinks';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
 
@@ -40,7 +38,7 @@ const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).m
 // Connections come in three kinds, each with its own list of links.
 const LINK_GROUPS = [
   { k: 'rel', title: 'Relationships', add: 'Link family or partner', empty: 'No family or partner linked.',
-    labels: ['Spouse', 'De facto', 'Partner', 'Co-applicant', 'Primary applicant', 'Parent', 'Child', 'Brother', 'Sister', 'Sibling', 'Family', 'Friend'] },
+    labels: ['Spouse', 'De facto', 'Partner', 'Co-applicant', 'Primary applicant', 'Parent', 'Child', 'Brother', 'Sister', 'Sibling', 'Family', 'Friend', 'Guarantor', 'Guarantor for'] },
   { k: 'ref', title: 'Referrer', add: 'Add who referred them', empty: 'No referrer yet.', labels: ['Referred by', 'Referral'] },
   { k: 'pro', title: 'Professionals', add: 'Link a professional', empty: 'No accountant, solicitor or agent linked.',
     labels: ['Accountant', 'Solicitor', 'Conveyancer', 'Sales agent', 'Buyers agent', 'Financial planner', 'Insurance broker', 'Builder', 'Works at', 'Employee', 'Client', 'Other'] },
@@ -53,6 +51,7 @@ const groupOf = (label: string) => LINK_GROUPS.find((g) => (g.labels as readonly
 // The same link seen from the other side: if Mia is Chris's co-applicant, Chris is Mia's primary applicant.
 const REVERSE: Record<string, string> = {
   'Partner': 'Partner', 'Spouse': 'Spouse', 'De facto': 'De facto', 'Primary applicant': 'Co-applicant', 'Co-applicant': 'Primary applicant',
+  'Guarantor': 'Guarantor for', 'Guarantor for': 'Guarantor',
   'Parent': 'Child', 'Child': 'Parent', 'Brother': 'Sibling', 'Sister': 'Sibling', 'Sibling': 'Sibling', 'Family': 'Family', 'Friend': 'Friend',
   'Works at': 'Employee', 'Employee': 'Works at',
   'Accountant': 'Client', 'Solicitor': 'Client', 'Conveyancer': 'Client', 'Financial planner': 'Client', 'Sales agent': 'Client', 'Buyers agent': 'Client',
@@ -757,9 +756,6 @@ const when = (d: string) => {
 function Connections({ id, first, name, links, openPerson, stage }: {
   id: string; first: string; name: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
-  // Preview only: people linked in the Fact Find mock (not saved; gone when you leave this contact).
-  const mock = useMockLinks(id);
-  useEffect(() => holdMockLinks(id), [id]);
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
@@ -822,11 +818,10 @@ function Connections({ id, first, name, links, openPerson, stage }: {
     </li>
   );
   return (
-    <Box k="links" title="Connections" count={links.length + (import.meta.env.DEV ? mock.filter((m) => m.group !== 'co').length : 0)}>
+    <Box k="links" title="Connections" count={links.length}>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
         const mine = links.filter((x) => groupOf(seenAs(x, first)) === g.k);
-        const previews = import.meta.env.DEV ? mock.filter((m) => m.group === g.k) : [];
         const open = adding?.k === g.k;
         return (
           <div key={g.k} className="pf-lg">
@@ -842,17 +837,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
                 <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(null); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
               </div>
             )}
-            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && !previews.length && <p className="pf-empty">{g.empty}</p>}
-            {previews.length > 0 && (
-              <ul className="pf-people pf-preview">{previews.map((m) => (
-                <li key={m.name} className="pf-tile">
-                  <span className="pf-person">
-                    <span className="avatar"><span className="ink">{initials(m.name)}</span></span>
-                    <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b>{m.note && <span className="pf-note-line">{m.note}</span>}<span>Preview from the Fact Find, not saved</span></span>
-                  </span>
-                </li>))}
-              </ul>
-            )}
+            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && <p className="pf-empty">{g.empty}</p>}
           </div>
         );
       })}
@@ -913,8 +898,6 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
-  // Preview only: an employer or business linked in the Fact Find mock (not saved).
-  const mockCo = useMockLinks(c.id).filter((m) => import.meta.env.DEV && m.group === 'co');
   const company = c.business?.trim() ?? '';
   const key = company.toLowerCase();
   const isCompany = !!company && !c.last_name.trim() && c.first_name.trim().toLowerCase() === key;
@@ -962,13 +945,7 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
           <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></span>
         </div>
       )}
-      {mockCo.map((m) => (
-        <div key={m.name} className="pf-co none pf-co-preview">
-          <span className="pf-co-mark" aria-hidden="true">{initials(m.name)}</span>
-          <span className="pf-pw"><i className="pf-rel">{m.label}</i><b>{m.name}</b><span>Preview from the Fact Find, not saved</span></span>
-        </div>
-      ))}
-      {!company ? !adding && !mockCo.length && <p className="pf-empty">No company yet.</p> : (<>
+      {!company ? !adding && <p className="pf-empty">No company yet.</p> : (<>
         {!isCompany && (record ? (
           <button type="button" className="pf-co" {...openPerson(record.id)}>
             <span className="pf-co-mark" aria-hidden="true">{initials(record.first_name)}</span>
@@ -1037,10 +1014,9 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
   );
 }
 
-// Preview only: the new Fact Find (still a mock, nothing saves). The live site
-// (a production build) keeps the current Fact Find until the new one is built for real.
+// The Fact Find, in the middle column.
 function FactFindSwitch({ id }: { id: string }) {
-  return import.meta.env.DEV ? <FactFindMock id={id} /> : <CallPage id={id} embedded />;
+  return <FactFind id={id} />;
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).

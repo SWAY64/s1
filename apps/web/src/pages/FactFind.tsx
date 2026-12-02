@@ -1,15 +1,18 @@
 import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api, type Contact, type ContactDetail } from '../api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError, type Contact, type ContactDetail, type Rec, type RecDetail, type Relationship } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
-import { addMockLink, dropMockLink, noteMockLink } from '../mockLinks';
 import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
+import { latestFor } from '../latest';
+import { applicantsFrom, mapLegacy } from '../ffLegacy';
 
-// MOCK of the new Fact Find (preview only, nothing is saved). Free-text call
-// notes at the top; below, short sections that stay closed until needed and
-// open further questions depending on the answers. People and employers show
-// what would be added to S1 automatically. Money stays in the Fact Find only.
+// The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
+// needed and open further questions depending on the answers. Saved as you type, encrypted with
+// the person (one Fact Find per person, carried across every loan). People and companies typed in
+// are linked (or created) in S1 when you say so: people in Connections, companies on the Company
+// card. Money stays in the Fact Find only. An old Fact Find (one page of notes) is made into these
+// answers the first time it's opened; the old page is kept with it.
 
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
@@ -191,7 +194,7 @@ const SECTIONS: Section[] = [
     k: 'deal', title: 'Deal Summary',
     summary: (g) => join(g('obj'), g('when') && tco(g('when'))),
     qs: [
-      { t: 'text', k: 'obj', label: 'Objective', wide: true, hint: 'e.g. OO Buy (FHB) + GTR', fx: 'Saves as the opportunity’s purpose' },
+      { t: 'text', k: 'obj', label: 'Objective', wide: true, hint: 'e.g. OO Buy (FHB) + GTR' },   // the opportunity's purpose (saved there too)
       { t: 'chips', k: 'found', label: 'Property', options: ['Found one', 'Still looking'], when: buying },
       { t: 'text', k: 'address', label: 'Address', wide: true, addr: true, when: (g) => buying(g) && g('found') === 'Found one' },
       { t: 'text', k: 'suburbs', label: 'Suburbs', wide: true, when: (g) => buying(g) && g('found') === 'Still looking' },
@@ -328,13 +331,124 @@ const SHORT_TEXT = new Set(['p_mobile', 'visa']);
 const LONG_TEXT = new Set(['p_email']);
 const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
-export function FactFindMock({ id }: { id: string }) {
+type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number };
+type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
+const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
+
+export function FactFind({ id }: { id: string }) {
+  const qc = useQueryClient();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
+  const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
+  // Their latest opportunity: Objective is its purpose, Timeframe its bucket (both saved there too).
+  const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
+  const latest = latestFor(own.data, id);
+  const rec = useQuery({ queryKey: ['record', latest?.id], queryFn: () => api<RecDetail>(`/api/pipeline/${latest!.id}`), enabled: !!latest, retry: false });
   const [v, setV] = useState<Vals>({});
   const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
+
+  // ---- Saving. The answers (and which extra sections are added) go to S1 as you type, encrypted
+  // with the person. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
+  // so a second device saving from an older copy is told rather than overwriting.
+  const url = `/api/contacts/${id}/fact-find`;
+  const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
+  const [saveState, setSaveState] = useState<SaveState>({ s: 'loading' });
+  const now = useRef({ v, added });
+  now.current = { v, added };
+  const payload = () => ({
+    ff: 2 as const,
+    vals: Object.fromEntries(Object.entries({ ...now.current.v, '#added': [...now.current.added].join('|') }).filter(([, x]) => x !== '')),
+    ...(st.current.legacy ? { legacy: st.current.legacy } : {}),
+  });
+  const save = async (force = false) => {
+    const x = st.current;
+    if (!x.loaded || x.saving) return;
+    x.saving = true; x.dirty = false;
+    setSaveState({ s: 'saving' });
+    try {
+      const r = await api<{ rev: number }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
+      x.rev = r.rev;
+      setSaveState({ s: 'saved', at: new Date() });
+      qc.invalidateQueries({ queryKey: ['contact', id] });
+    } catch (e) {
+      x.dirty = true; x.saving = false;
+      if (e instanceof ApiError && e.status === 409) { setSaveState({ s: 'conflict' }); return; }
+      setSaveState({ s: 'error' });
+      x.timer = setTimeout(() => void save(), 5000);   // keep trying: nothing typed is lost while the page is open
+      return;
+    }
+    x.saving = false;
+    if (x.dirty) void save();                            // typed more while saving
+  };
+  // What's saved, shown: the new Fact Find's answers, or an old page made into answers (then saved straight away).
+  const show = (n: Saved, first: boolean) => {
+    const x = st.current;
+    let vals: Vals, made = false;
+    if (n.doc) { vals = n.doc.vals; x.legacy = n.doc.legacy ?? ''; }
+    else {
+      vals = n.html.trim() ? mapLegacy(n.html) : {};
+      x.legacy = n.html;
+      if (first) vals = { ...vals, ...applicantsFrom(rels.data ?? [], vals) };   // co-applicants already linked
+      made = Object.keys(vals).length > 0;
+    }
+    const { ['#added']: extra = '', ...rest } = vals;
+    x.quiet = true;
+    setAdded(new Set(extra.split('|').filter(Boolean)));
+    setV(rest);
+    x.rev = n.rev; x.loaded = true; x.dirty = false;
+    setSaveState({ s: n.rev ? 'saved' : 'idle' });
+    if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
+  };
+  // Open once (after their links are known, so an old Fact Find can pick up its co-applicants).
+  useEffect(() => {
+    if (!rels.data || st.current.loaded) return;
+    let gone = false;
+    api<Saved>(url).then((n) => { if (!gone) show(n, true); }).catch(() => { if (!gone) setSaveState({ s: 'error' }); });
+    return () => { gone = true; };
+  }, [rels.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each change: saved a moment after typing stops.
+  useEffect(() => {
+    const x = st.current;
+    if (!x.loaded) return;
+    if (x.quiet) { x.quiet = false; return; }
+    x.dirty = true;
+    clearTimeout(x.timer as number);
+    if (saveState.s !== 'conflict') x.timer = setTimeout(() => void save(), 900);
+  }, [v, added]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving (another page, tab hidden or closed): anything not yet saved is sent. Coming back: another device's save is shown.
+  useEffect(() => {
+    const x = st.current;
+    const flush = () => {
+      if (!x.dirty || !x.loaded) return;
+      x.dirty = false; clearTimeout(x.timer as number);
+      void fetch(url, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: payload(), rev: x.rev }) });
+    };
+    const focus = () => { if (x.loaded && !x.dirty && !x.saving) api<Saved>(url).then((n) => { if (!x.dirty && n.rev !== x.rev) show(n, false); }).catch(() => {}); };
+    const hidden = () => { if (document.visibilityState === 'hidden') flush(); };
+    addEventListener('pagehide', flush); addEventListener('focus', focus); document.addEventListener('visibilitychange', hidden);
+    return () => { flush(); removeEventListener('pagehide', flush); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
+  const theirs = () => { setSaveState({ s: 'loading' }); api<Saved>(url).then((n) => show(n, false)).catch(() => setSaveState({ s: 'error' })); };
+
+  // ---- Objective and Timeframe are the opportunity's purpose and bucket: filled from it, and saved to it.
+  const r = rec.data;
+  useEffect(() => {
+    if (!r || !st.current.loaded) return;
+    setV((o) => (o['deal.obj'] || o['deal.when'] ? o : { ...o, 'deal.obj': r.purpose ?? '', 'deal.when': r.bucket ?? '' }));
+  }, [r?.id, saveState.s === 'loading']); // eslint-disable-line react-hooks/exhaustive-deps
+  const recTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
+  const toRecord = (k: string, val: string) => {
+    if (!r || (k !== 'deal.obj' && k !== 'deal.when')) return;
+    clearTimeout(recTimer.current as number);
+    recTimer.current = setTimeout(() => {
+      const fields = k === 'deal.obj' ? { purpose: val.trim() } : { bucket: val || null };
+      api(`/api/pipeline/${r.id}`, { method: 'PATCH', json: fields })
+        .then(() => { for (const q of [['record', r.id], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); })
+        .catch(() => toast('Couldn’t update the opportunity. Check your connection.'));
+    }, 700);
+  };
   const add = (k: string) => { setAdded((s) => new Set(s).add(k)); setOpen((s) => new Set(s).add(k)); };
   const drop = (k: string, title: string) => {
     setAdded((s) => { const n = new Set(s); n.delete(k); return n; });
@@ -342,9 +456,10 @@ export function FactFindMock({ id }: { id: string }) {
   };
   const [preview, setPreview] = useState(false);
   const set = (k: string, val: string) => {
-    // Renaming someone already linked: their preview in Connections goes (the tick clears too).
+    toRecord(k, val);
+    // Renaming someone already linked: the link comes off (the tick clears too).
     const was = v[k + '#ok'];
-    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '' })); return; }
+    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
   };
   const c = contact.data;
@@ -437,39 +552,50 @@ export function FactFindMock({ id }: { id: string }) {
   // Where an applicant's name is typed (0 is this contact): 1 the spouse, 2 onwards anyone added.
   const nameKeyOf = (slot: number) => (slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`);
   const slotOf = (key: string) => Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
-  // Take a link off again (the name was changed): from this contact, or for another
-  // applicant's company, from their record and their line in Connections.
-  const unlink = (key: string, was: string) => {
-    const slot = slotOf(key);
-    if (!key.startsWith('emp.') || slot === 0) { dropMockLink(id, was); return; }
-    const nk = nameKeyOf(slot);
-    if (v[nk + '#ok']) noteMockLink(id, v[nk + '#ok'], undefined);
-    if (v[nk + '#id']) dropMockLink(v[nk + '#id'], was);
+  // The link as S1 shows it in Connections (a business partner or "other" is simply a co-applicant).
+  const relLabel = (key: string) => { const l = roleFor(key); return ['Business partner', 'Other'].includes(l) ? 'Co-applicant' : l; };
+  const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
+  // Take a link off again (the name was changed, or the question removed): the person's link in
+  // Connections, or the company put on this contact (their previous company goes back).
+  const unlink = (key: string, _was: string) => {
+    const rel = v[key + '#rel'];
+    if (rel) { api(`/api/contacts/${id}/relationships/${rel}`, { method: 'DELETE' }).then(() => refresh(), () => toast('Couldn’t take that link off. Remove it in Connections.')); return; }
+    if (key.startsWith('emp.') && slotOf(key) === 0 && v[key + '#ok']) {
+      const prev = v[key + '#prev'] || null;
+      api(`/api/contacts/${id}`, { method: 'PATCH', json: { business: prev } }).then(() => refresh(id), () => {});
+    }
   };
   const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
     const was = v[key + '#ok'];
     if (was && was !== nm) unlink(key, was);
     const p = q.link === 'person' && there ? who ?? findPerson(nm) : undefined;
-    const ks = p && contactKeys(key);
+    const ks = contactKeys(key);
+    if (q.link === 'company') {
+      // A company goes on this contact (their own employer or business), or on the other applicant it belongs to.
+      const slot = slotOf(key);
+      const target = slot === 0 ? id : v[nameKeyOf(slot) + '#id'];
+      const first = (applicants.find((a) => a.slot === slot)?.name || 'them').split(' ')[0];
+      if (!target) { toast(`Link or create ${first} first (under Applicants), then their company can go on their record.`); return; }
+      setV((o) => ({ ...o, [key]: nm, [key + '#ok']: nm, ...(slot === 0 ? { [key + '#prev']: c?.business ?? '' } : {}) }));
+      (async () => {
+        if (!there) await api('/api/contacts', { method: 'POST', json: { firstName: nm, lastName: '', business: nm } }).catch(() => {});   // already in S1: fine
+        await api(`/api/contacts/${target}`, { method: 'PATCH', json: { business: nm } });
+        refresh(target);
+        if (slot !== 0) toast(`${nm} is now ${first}’s company`);
+      })().catch(() => { setV((o) => ({ ...o, [key + '#ok']: '' })); toast('Couldn’t save the company. Try again.'); });
+      return;
+    }
+    // A person: linked in Connections (someone new is added to Contacts first, with any mobile and email typed).
     setV((o) => {
       const n = { ...o, [key]: nm, [key + '#ok']: nm, [key + '#id']: p?.id ?? '' };
       if (ks && p) { if (p.mobile && !o[ks[0]]?.trim()) n[ks[0]] = p.mobile; if (p.email && !o[ks[1]]?.trim()) n[ks[1]] = p.email; }
       return n;
     });
-    if (q.link === 'person') addMockLink(id, { name: nm, label: roleFor(key), group: 'rel' });
-    else {
-      // Companies: this contact's own employer or business shows on their Company card.
-      // Another applicant's (the spouse's employer) goes on that person's record: shown under
-      // them in Connections here, and on their own Company card if they're already in S1.
-      const slot = slotOf(key);
-      if (slot === 0) { addMockLink(id, { name: nm, label: q.label, group: 'co' }); return; }
-      const nk = nameKeyOf(slot), person = v[nk + '#ok'], pid = v[nk + '#id'];
-      const first = (applicants.find((a) => a.slot === slot)?.name || 'them').split(' ')[0];
-      if (!person) { toast(`Link or create ${first} first (under Applicants), then this goes on their record.`); return; }
-      noteMockLink(id, person, `${q.label}: ${nm}`);
-      if (pid) addMockLink(pid, { name: nm, label: q.label, group: 'co' });
-      toast(`${nm} would go on ${first}’s record${pid ? ' (on their Company card too)' : ''}.`);
-    }
+    const [firstName, ...last] = nm.split(' ');
+    const typed = ks ? { mobile: v[ks[0]]?.trim() || undefined, email: /@/.test(v[ks[1]] ?? '') ? v[ks[1]].trim() : undefined } : {};
+    api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: relLabel(key), toId: p.id } : { label: relLabel(key), firstName, lastName: last.join(' '), ...typed } })
+      .then((r) => { setV((o) => ({ ...o, [key + '#id']: r.contactId, [key + '#rel']: r.id })); refresh(r.contactId); if (!p) toast(`${nm} added to Contacts`); })
+      .catch(() => { setV((o) => ({ ...o, [key + '#ok']: '', [key + '#id']: '' })); toast('Couldn’t link them. Try again.'); });
   };
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
@@ -478,7 +604,7 @@ export function FactFindMock({ id }: { id: string }) {
     const done = v[key + '#ok'] === val.trim();
     const there = q.link === 'company' ? companies.has(val.trim().toLowerCase()) : !!findPerson(val);
     const what = q.link === 'company' ? 'company' : 'contact';
-    if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'Would show in Connections' : 'Would show on the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
+    if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'In their Connections' : 'On the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
     return (
       <button type="button" className={'ffm-linkbtn' + (there ? ' found' : '')} title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
         onClick={(e) => { e.preventDefault(); linkIt(q, key, val.trim(), there); }}>
@@ -722,8 +848,8 @@ export function FactFindMock({ id }: { id: string }) {
         {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
           e.preventDefault();
           const was = val, u = v[key + '#u'];
-          if (v[key + '#ok']) unlink(key, v[key + '#ok']);   // a linked employer comes off its preview too
-          setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; delete n[key + '#u']; delete n[key + '#ok']; delete n[key + '#id']; return n; });
+          if (v[key + '#ok']) unlink(key, v[key + '#ok']);   // a linked employer comes off the contact too
+          setV((o) => { const n = { ...o }; for (const s2 of ['', '#open', '#u', '#ok', '#id', '#rel', '#prev']) delete n[key + s2]; return n; });
           if (was.trim()) toast(`${tc(f.label)} removed`, () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1', ...(u ? { [key + '#u']: u } : {}) })));
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </span>
@@ -837,12 +963,13 @@ export function FactFindMock({ id }: { id: string }) {
   const copy = async () => {
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text()], { type: 'text/plain' }), 'text/html': new Blob([html()], { type: 'text/html' }) })]);
-      toast('Copied (mock)');
+      toast('Copied, ready to paste into EFFI');
     } catch {
-      try { await navigator.clipboard.writeText(text()); toast('Copied as plain text (mock)'); } catch { toast('Copying is blocked here'); }
+      try { await navigator.clipboard.writeText(text()); toast('Copied as plain text, ready to paste into EFFI'); } catch { toast('Copying is blocked in this browser.'); }
     }
   };
   if (!c) return null;
+  if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
   // Still to fill: a question showing with no answer. Notes, ticks and the optional extras (+ Employer,
   // + Benefits…) don't count; Goals & Objectives does, and so do Call Notes.
@@ -865,8 +992,18 @@ export function FactFindMock({ id }: { id: string }) {
   return (
     <div className="ffm">
       <div className="ffm-card">
+      {saveState.s === 'conflict' && (
+        <div className="imp-problem conflict ffm-conflict" role="alert">
+          This Fact Find was changed on another device since you opened it.
+          <button type="button" className="btn sm" onClick={theirs}>Show that version</button>
+          <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
+        </div>
+      )}
       {/* Top right of the card: close or open every section, and Copy for EFFI. */}
       <div className="ffm-tools">
+        {/* How saving is going. */}
+        <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
+          : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
         {/* Open every section that still has something to fill in. */}
         <button type="button" className="pf-cog sm ffm-tofill" disabled={!toFill.length} aria-label={toFill.length ? `Open the ${toFill.length} section${toFill.length === 1 ? '' : 's'} still to fill` : 'Nothing left to fill'}
           title={toFill.length ? `Open what's still to fill (${toFill.length})` : 'Nothing left to fill'} onClick={openToFill}>
@@ -1032,7 +1169,6 @@ function plain(html: string) { if (!html) return ''; return toPlainText(new DOMP
 // Typing a person's or company's name searches Contacts as you go: matches show straight
 // under the box. Click one (or arrow down to it and press Enter) to link them. Enter on its
 // own does nothing, and creating someone new is only the "+ Create" button beside the box.
-// Mock: picking only shows what would be linked; nothing is saved.
 function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, autoFocus }: {
   autoFocus?: boolean; kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
   onChange: (v: string) => void; onPick: (name: string, there: boolean, who?: Contact) => void;
