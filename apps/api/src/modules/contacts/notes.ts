@@ -5,6 +5,7 @@ import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { NoteBody } from '../../core/sanitize.js';
+import { dropImagesIn } from './images.js';
 
 // Notes on a person (not on one of their loans). Anyone can have them.
 // The Call / Note panel saves as you type, so notes can be edited and removed.
@@ -78,7 +79,8 @@ export async function registerContactNotes(app: FastifyInstance) {
   app.get('/api/contacts/note-bin', { preHandler: requireUser }, async (req) => {
     return asUser(pool(), req.user!.id, async (tx) => {
       await showBin(tx);
-      await tx.execute(sql`delete from contacts.note where deleted_at < now() - interval '30 days'`);
+      // Gone for good after 30 days, with any images pasted into them.
+      for (const n of (await tx.execute(sql`delete from contacts.note where deleted_at < now() - interval '30 days' returning body`)).rows as { body: string }[]) await dropImagesIn(tx, n.body);
       return (await tx.execute(sql`
         select n.id, n.contact_id, n.body, n.type, n.created_at as at, n.deleted_at, trim(c.first_name || ' ' || c.last_name) as name
         from contacts.note n join contacts.contact c on c.id = n.contact_id
@@ -103,7 +105,8 @@ export async function registerContactNotes(app: FastifyInstance) {
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
       await showBin(tx);
-      const r = await tx.execute(sql`delete from contacts.note where id = ${noteId} and deleted_at is not null returning contact_id`);
+      const r = await tx.execute(sql`delete from contacts.note where id = ${noteId} and deleted_at is not null returning contact_id, body`);
+      if (r.rows.length) await dropImagesIn(tx, (r.rows[0] as any).body);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'delete_note_forever', entity: 'contact', entityId: (r.rows[0] as any).contact_id, ip: req.ip });
       return r.rows.length > 0;
     });

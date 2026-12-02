@@ -47,6 +47,16 @@ export function cleanHtml(html: string): string {
       if (n.nodeType !== Node.ELEMENT_NODE) return;
       const el = n as HTMLElement;
       const tag = el.tagName;
+      // A pasted image: kept only when it's one of S1's own stored images (by id), shown from S1 itself.
+      if (tag === 'IMG') {
+        const id = el.getAttribute('data-s1-img') ?? '';
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+          const img = doc.createElement('img');
+          img.setAttribute('data-s1-img', id.toLowerCase()); img.setAttribute('src', `/api/contacts/images/${id.toLowerCase()}`); img.setAttribute('alt', 'Pasted image');
+          to.appendChild(img);
+        }
+        return;
+      }
       if (DROP.has(tag)) return;
       let into: Node = to;
       const wrap = (name: string) => { const w = doc.createElement(name); into.appendChild(w); into = w; };

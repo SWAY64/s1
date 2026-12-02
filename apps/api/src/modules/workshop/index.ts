@@ -25,6 +25,8 @@ const Card = z.discriminatedUnion('t', [
   z.object({ t: z.literal('check'), ...at, items: z.array(z.tuple([z.string().max(300), z.boolean()])).max(100) }).strict(),
   z.object({ t: z.literal('repay'), ...at, loan: dollars, rate: z.number().min(0).max(100), yrs: z.number().min(0).max(60) }).strict(),
   z.object({ t: z.literal('lvr'), ...at, price: dollars, dep: dollars }).strict(),
+  // A pasted picture: one of the person's stored (encrypted) images, by id.
+  z.object({ t: z.literal('image'), ...at, img: z.string().uuid() }).strict(),
 ]);
 const Board = z.object({
   x: z.number().min(-1e6).max(1e6), y: z.number().min(-1e6).max(1e6), z: z.number().min(0.2).max(3),

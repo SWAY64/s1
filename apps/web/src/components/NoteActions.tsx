@@ -38,7 +38,7 @@ export function NoteEdit({ note, onDone }: { note: NoteRef; onDone: () => void }
   return (
     <div className="note-edit" onClick={(e) => e.stopPropagation()}>
       <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
-      <RichBox className="note-rich" big autoFocus value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big autoFocus images={note.recordId ? null : note.contactId} noImages="Pictures can only go in notes on the person (not an opportunity), for now." value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
         <span className={'note-status' + (st.state === 'error' ? ' error' : st.state === 'saved' ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />

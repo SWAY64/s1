@@ -41,13 +41,13 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
       <div className="note-top">
         <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
         {recs.length > 0 && !editing && (
-          <select className="note-where" aria-label="Save to" value={f.rec} onChange={(e) => setF((o) => ({ ...o, rec: e.target.value }))}>
+          <select className="note-where" aria-label="Save to" value={f.rec} onChange={(e) => { const rec = e.target.value; if (rec !== PERSON && /data-s1-img/.test(f.body)) { toast('This note has a picture, so it stays on the person (pictures can’t go on an opportunity yet).'); return; } setF((o) => ({ ...o, rec })); }}>
             {recs.map((r) => <option key={r.id} value={r.id}>Opportunity: {r.where}</option>)}
             <option value={PERSON}>Just {first}, not an opportunity</option>
           </select>
         )}
       </div>
-      <RichBox className="note-rich" big autoFocus value={f.body} label={`Note for ${first}`} placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big autoFocus images={f.rec === PERSON ? contact.id : null} noImages={`Pictures can go in notes saved to just ${first}, not an opportunity (for now). Change “Save to” first.`} value={f.body} label={`Note for ${first}`} placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
         <span className={'note-status' + (s.state === 'error' ? ' error' : saved ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />

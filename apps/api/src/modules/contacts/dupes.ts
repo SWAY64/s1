@@ -169,6 +169,7 @@ export async function registerDuplicates(app: FastifyInstance) {
         await keepAs('phone', b.phone, b.phone_label, 'Other');
       }
       await mergeFactFind(tx, from, id);                                      // both Fact Finds kept, as one
+      await tx.execute(sql`update contacts.image set contact_id = ${id} where contact_id = ${from}`);   // their pasted images move across too
       await tx.execute(sql`delete from contacts.contact where id = ${from}`);
       await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved, chose: chosen.map(([k]) => k) }, ip: req.ip });
     });

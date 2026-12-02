@@ -13,7 +13,8 @@ export const typeName = (t?: string) => NOTE_TYPES.find(([k]) => k === t)?.[1] ?
 
 // Rich text with any words in it (an empty bullet isn't a note).
 const inert = (html: string) => new DOMParser().parseFromString(html, 'text/html').body;   // parsed inert: nothing in it runs
-export const hasWords = (html: string) => !!inert(html).textContent?.trim();
+// (A pasted image counts: a note can be just a picture.)
+export const hasWords = (html: string) => { const b = inert(html); return !!b.textContent?.trim() || !!b.querySelector('img[data-s1-img]'); };
 export const textOf = (html: string) => (/<[a-z]/i.test(html) ? inert(html).textContent ?? '' : html);
 // Plain text (an Auto-Fill message) as rich text lines.
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

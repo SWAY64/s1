@@ -9,6 +9,10 @@ const KEEP = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol
 const HIGHLIGHT = /background(?:-color)?\s*:\s*(?:rgb\(\s*255\s*,\s*242\s*,\s*122\s*\)|#fff27a)/i;
 export const HIGHLIGHT_OPEN = '<span style="background-color: rgb(255, 242, 122);">';
 const text = (t: string) => t.replace(/</g, '&lt;');
+// A pasted image is kept only as a reference to one of S1's own stored images (its id), never a web address:
+// <img data-s1-img="…id…">. The page fills in where to load it from.
+const IMG_ID = /\bdata-s1-img\s*=\s*["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
+export const imageIds = (html: string) => [...html.matchAll(/<img data-s1-img="([0-9a-f-]{36})">/g)].map((m) => m[1]);
 
 export function sanitizeNotes(html: string): string {
   // Things whose contents must go too, not just their tags.
@@ -28,6 +32,9 @@ export function sanitizeNotes(html: string): string {
       const keep = name === 'mark' || HIGHLIGHT.test(style?.[1] ?? style?.[2] ?? '');
       spans.push(keep);
       if (keep) out.push(HIGHLIGHT_OPEN);
+    } else if (name === 'img') {
+      const ref = IMG_ID.exec(m[0] + ' ');
+      if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}">`);
     } else if (KEEP.has(name)) {
       if (name === 'br') { if (!closing) out.push('<br>'); } else out.push(closing ? `</${name}>` : `<${name}>`);
     }
@@ -41,6 +48,6 @@ export function sanitizeNotes(html: string): string {
 // every save, and a type saying what it was (a note, a call, an SMS or an email).
 export const NoteBody = z.object({
   body: z.string().trim().min(1).max(20000).transform(sanitizeNotes)
-    .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0, 'empty'),
+    .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
   type: z.enum(['note', 'call', 'sms', 'email']).optional(),
 }).strict();

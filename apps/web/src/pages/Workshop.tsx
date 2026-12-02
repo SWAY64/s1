@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
 import { latestFor } from '../latest';
 import { cleanHtml, pasteRich, tidyLists } from '../notes';
+import { clipboardImage, imgSrc, uploadImage } from '../images';
 import { go, useTitle } from '../router';
 import { toast } from '../toast';
 
@@ -14,9 +15,10 @@ type Card =
   | (At & { t: 'text' | 'note'; body: string })
   | (At & { t: 'check'; items: [string, boolean][] })
   | (At & { t: 'repay'; loan: number; rate: number; yrs: number })
-  | (At & { t: 'lvr'; price: number; dep: number });
+  | (At & { t: 'lvr'; price: number; dep: number })
+  | (At & { t: 'image'; img: string });
 type Board = { x: number; y: number; z: number; cards: Card[] };
-type Kind = Card['t'];
+type Kind = Exclude<Card['t'], 'image'>;
 type Status = { state: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
 
 const EMPTY: Board = { x: 40, y: 30, z: 1, cards: [] };
@@ -168,6 +170,31 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
       return { ...b, cards: [...b.cards, card] };
     }, 300);
   };
+  // A pasted picture becomes its own card (shrunk, stored encrypted with the person), in the middle of what's in view.
+  const pasteImage = (file: File) => {
+    uploadImage(id, file).then(({ id: img, w: pw, h: ph }) => {
+      const r = canvas.current?.getBoundingClientRect();
+      change((b) => {
+        const vw = (r?.width ?? 800) / b.z, vh = (r?.height ?? 500) / b.z;
+        const w = snap(Math.max(160, Math.min(480, pw, vw - 40))), h = (w * ph) / pw;   // fits in view to start with
+        const card: Card = { id: Math.max(0, ...b.cards.map((k) => k.id)) + 1, t: 'image', img, w, x: snap(-b.x / b.z + vw / 2 - w / 2), y: snap(-b.y / b.z + vh / 2 - h / 2) };
+        return { ...b, cards: [...b.cards, card] };
+      }, 300);
+    }).catch((err) => toast(String(err?.message) === 'too big' ? 'That picture is too big, even shrunk. Try a smaller one.' : 'Couldn’t add the picture. Try again.'));
+  };
+  // Pasting a picture anywhere on the Workshop (the board, a text card, or nothing in particular).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const file = clipboardImage(e.clipboardData);
+      if (!file || !s.current.loaded) return;
+      const t = document.activeElement;
+      if (t && t !== document.body && !t.closest?.('.ws')) return;   // typing somewhere else on the page
+      e.preventDefault(); e.stopPropagation();
+      pasteImage(file);
+    };
+    document.addEventListener('paste', onPaste, true);
+    return () => document.removeEventListener('paste', onPaste, true);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (k: Card) => {
     change((b) => ({ ...b, cards: b.cards.filter((x) => x.id !== k.id) }), 300);
     toast('Removed from Workshop', () => { change((b) => ({ ...b, cards: [...b.cards, k] }), 300); setGen((g) => g + 1); });
@@ -256,6 +283,10 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
                   <div className="out sub"><span>Weekly</span><span className="num">{money(m * 12 / 52)}</span></div>
                 </div>
               </>; })()}
+              {k.t === 'image' && <>
+                <div className="ws-h ws-h-min" data-drag={k.id}>{x(k)}</div>
+                <img className="ws-img" src={imgSrc(k.img)} alt="Pasted picture" draggable={false} />
+              </>}
               {k.t === 'lvr' && (() => { const loan = Math.max(0, k.price - k.dep), l = k.price ? (loan / k.price) * 100 : 0; return <>
                 <div className="ws-h" data-drag={k.id}><span>Deposit &amp; LVR</span>{x(k)}</div>
                 <div className="calc">
@@ -269,7 +300,7 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
           ))}
         </div>
         {status.state !== 'loading' && board.cards.length === 0 && (
-          <p className="ws-hint">Add text, a note, a checklist or a calculator from the bar above.<br />Drag empty space to move around. There’s no edge.</p>
+          <p className="ws-hint">Add text, a note, a checklist or a calculator from the bar above, or paste a picture.<br />Drag empty space to move around. There’s no edge.</p>
         )}
       </div>
     </div>

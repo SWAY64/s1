@@ -74,7 +74,7 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
         </div>
         {f.person && f.recs.length > 0 && (
           <label className="field"><span>Save to</span>
-            <select value={f.rec} onChange={(e) => setF((o) => ({ ...o, rec: e.target.value }))}>
+            <select value={f.rec} onChange={(e) => { const rec = e.target.value; if (rec !== PERSON && /data-s1-img/.test(f.body)) { toast('This note has a picture, so it stays on the person (pictures can’t go on an opportunity yet).'); return; } setF((o) => ({ ...o, rec })); }}>
               {f.recs.map((r) => <option key={r.id} value={r.id}>Opportunity: {r.where}</option>)}
               <option value={PERSON}>Just {f.person.name.split(' ')[0]}, not an opportunity</option>
             </select>
@@ -83,7 +83,7 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
       </div>
       <div className="field"><span>Type</span><TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} /></div>
       <div className={'field' + (g('body') ? ' glowwrap' : '')}><span id="nn-note">Note</span>
-        <RichBox className="note-rich" big value={f.body} label="Note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+        <RichBox className="note-rich" big images={f.person && f.rec === PERSON ? f.person.id : null} noImages={f.person ? 'Pictures can go in notes saved to the person, not an opportunity (for now).' : 'Pick who the note is for first, then paste the picture.'} value={f.body} label="Note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       </div>
       {onLoan && <div><button type="button" className="btn sm" onClick={() => void attempt()}>Log a call attempt</button></div>}
     </CreatePanel>

@@ -270,3 +270,49 @@ describe('notes on a person', () => {
     expect(acts.filter((x: any) => x.kind === 'call')).toHaveLength(2);
   });
 });
+
+describe('pasted images', () => {
+  // A real 1×1 PNG.
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  it('are checked, encrypted, private to their owner, and shown only to them', async () => {
+    const [a, b] = cookies;
+    const id = await person(a, 'Img');
+    const up = await req('POST', `/api/contacts/${id}/images`, a, { mime: 'image/png', data: PNG });
+    expect(up.statusCode).toBe(201);
+    const img = up.json().id as string;
+    const got = await req('GET', `/api/contacts/images/${img}`, a);
+    expect(got.statusCode).toBe(200);
+    expect(got.headers['content-type']).toBe('image/png');
+    expect(got.headers['cache-control']).toBe('private, max-age=86400');
+    expect(got.rawPayload.equals(Buffer.from(PNG, 'base64'))).toBe(true);
+    // Someone else can't see it or add to this person; a file that isn't an image is refused.
+    expect((await req('GET', `/api/contacts/images/${img}`, b)).statusCode).toBe(404);
+    expect((await req('POST', `/api/contacts/${id}/images`, b, { mime: 'image/png', data: PNG })).statusCode).toBe(404);
+    expect((await req('POST', `/api/contacts/${id}/images`, a, { mime: 'image/png', data: Buffer.from('<svg onload=alert(1)>').toString('base64') })).statusCode).toBe(400);
+    expect((await req('POST', `/api/contacts/${id}/images`, a, { mime: 'image/gif', data: PNG })).statusCode).toBe(400);
+    // Nothing of the picture is stored readable.
+    const c = new pg.Client({ connectionString: env.DATABASE_URL_CONTACTS });
+    await c.connect();
+    try {
+      await c.query('begin');
+      await c.query("select set_config('app.user_id', $1, true)", [uids[0]]);
+      expect((await c.query(`select encode(ciphertext, 'base64') as t from contacts.image where id = $1`, [img])).rows[0].t).not.toContain(PNG.slice(0, 20));
+      await c.query('commit');
+    } finally { await c.end(); }
+  });
+
+  it('a note keeps only the image reference (no web address), can be just an image, and takes it when deleted for good', async () => {
+    const [a] = cookies;
+    const id = await person(a, 'Imgnote');
+    const img = (await req('POST', `/api/contacts/${id}/images`, a, { mime: 'image/png', data: PNG })).json().id as string;
+    const n = await req('POST', `/api/contacts/${id}/notes`, a, { body: `<p><img src="https://evil.example/x.png" data-s1-img="${img}" onerror="alert(1)"></p>` });
+    expect(n.statusCode).toBe(201);
+    const notes = (await req('GET', `/api/contacts/${id}/notes`, a)).json();
+    expect(notes[0].body).toBe(`<p><img data-s1-img="${img}"></p>`);
+    expect((await req('POST', `/api/contacts/${id}/notes`, a, { body: '<p><img src="https://evil.example/x.png"></p>' })).statusCode).toBe(400);   // no stored image: an empty note
+    await req('POST', `/api/contacts/${id}/notes/${n.json().id}/trash`, a);
+    expect((await req('GET', `/api/contacts/images/${img}`, a)).statusCode).toBe(200);    // in Recently deleted: still there
+    expect((await req('DELETE', `/api/contacts/note-bin/${n.json().id}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/images/${img}`, a)).statusCode).toBe(404);    // deleted for good: gone
+  });
+});

@@ -1630,3 +1630,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-opening { margin: 16px; font-size: 13px; color: var(--muted); }
 .ffm-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px 0; }
 .ffm, .ffm-card { min-width: 0; max-width: 100%; }
+/* Pasted pictures: in notes (fit the box) and as Workshop cards. */
+.note-rich img, .ffm-rich img, .pf-note img, .ws-text img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 6px; border: 1px solid var(--line-soft); }
+.pf-note.rich img { max-height: 320px; width: auto; }
+.ws-image { padding: 0; overflow: hidden; }
+.ws-img { display: block; width: 100%; height: auto; user-select: none; }

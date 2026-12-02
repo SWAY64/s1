@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { cleanHtml, indentItem, outdentItem, pasteRich, tidyLists } from '../notes';
+import { clipboardImage, imgTag, uploadImage } from '../images';
+import { toast } from '../toast';
 
 // Notes as rich text: the same keys as the current Fact Find. ⌘B bold, ⌘I italic,
 // ⌘U underline, ⌘⇧H highlight, Tab / ⇧Tab indent, "- " or ⌘⇧8 bullets, ⌘⇧7 numbers, Backspace at a line's start steps it back.
 // Pasted text is cleaned (no stray fonts or colours).
 const HILITE = /255,\s*242,\s*122|fff27a/i;
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich' }: {
+// images: the person a pasted image is stored with (contact notes); left out, pasting a picture explains it can't go here.
+// noImages: what to say then.
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
+  images?: string | null; noImages?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
@@ -72,7 +77,22 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
       }
     }
   };
-  const onPaste = (e: React.ClipboardEvent) => { pasteRich(e); changed(); };
+  const onPaste = (e: React.ClipboardEvent) => {
+    const file = clipboardImage(e.clipboardData);
+    if (!file) { pasteRich(e); changed(); return; }
+    // A picture: shrunk, stored (encrypted) with the person, then put where the cursor was.
+    e.preventDefault();
+    if (!images) { toast(noImages ?? 'Pictures can’t be pasted here.'); return; }
+    const sel = getSelection(), at = sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    uploadImage(images, file).then(({ id }) => {
+      const d = el.current;
+      if (!d) return;
+      d.focus();
+      if (at && d.contains(at.startContainer)) { const s2 = getSelection(); s2?.removeAllRanges(); s2?.addRange(at); }
+      document.execCommand('insertHTML', false, imgTag(id) + '<br>');
+      changed();
+    }).catch((err) => toast(String(err?.message) === 'too big' ? 'That picture is too big, even shrunk. Try a smaller one.' : 'Couldn’t add the picture. Try again.'));
+  };
   return <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={changed} onKeyDown={onKeyDown} onPaste={onPaste} />;
 }

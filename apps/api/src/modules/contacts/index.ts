@@ -14,6 +14,7 @@ import { registerContactDetail } from './detail.js';
 import { registerContactImport, setBadge } from './import.js';
 import { findMatches, registerDuplicates } from './dupes.js';
 import { registerContactNotes } from './notes.js';
+import { registerImages, bindImage } from './images.js';
 import { registerContactRemove } from './remove.js';
 import { registerCardSettings } from './cards.js';
 import { registerContactMethods } from './methods.js';
@@ -49,6 +50,7 @@ export const contactsModule: S1Module = {
     await registerContactImport(app);
     await registerDuplicates(app);
     await registerContactNotes(app);
+    await registerImages(app);
     await registerContactRemove(app);
     await registerCardSettings(app);
     await registerContactMethods(app);
@@ -70,11 +72,14 @@ export const contactsModule: S1Module = {
         const data: Part = {
           contact: await dump(tx, sql`contacts.contact`), badge: await dump(tx, sql`contacts.badge`),
           referral_terms: await dump(tx, sql`contacts.referral_terms`), relationship: await dump(tx, sql`contacts.relationship`),
-          note: await dump(tx, sql`contacts.note`), method: await dump(tx, sql`contacts.method`), fact_find: [],
+          note: await dump(tx, sql`contacts.note`), method: await dump(tx, sql`contacts.method`), fact_find: [], image: [],
         };
         // Fact Finds are decrypted into the file: it is the user's own copy.
         for (const f of (await tx.execute(sql`select contact_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from contacts.fact_find`)).rows as any[])
           data.fact_find.push({ contact_id: f.contact_id, html: await open(f, bindFactFind(f.contact_id)) });
+        // So are pasted images (as base64), keeping their ids so the notes that show them still do.
+        for (const i of (await tx.execute(sql`select id, contact_id, mime, ciphertext, iv, tag, wrapped_key as "wrappedKey" from contacts.image`)).rows as any[])
+          data.image.push({ id: i.id, contact_id: i.contact_id, mime: i.mime, data: await open(i, bindImage(i.id)) });
         await audit(tx, { userId, module: 'contacts', action: 'export', detail: { contacts: data.contact.length }, ip: arg.ip });
         return data;
       }));
@@ -98,6 +103,13 @@ export const contactsModule: S1Module = {
           if (!id || typeof f.html !== 'string') continue;
           const s = await seal(cleanStored(f.html), bindFactFind(id));            // cleaned and encrypted again, for the new contact
           await tx.execute(sql`insert into contacts.fact_find (contact_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
+        }
+        for (const i of d.image ?? []) {
+          const cid = to(i.contact_id), bytes = typeof i.data === 'string' ? Buffer.from(i.data, 'base64') : null;
+          if (!cid || !bytes?.length || bytes.length > 3 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(String(i.mime)) || !/^[0-9a-f-]{36}$/.test(String(i.id))) continue;
+          const s = await seal(bytes.toString('base64'), bindImage(String(i.id)));     // encrypted again
+          await tx.execute(sql`insert into contacts.image (id, contact_id, mime, bytes, ciphertext, iv, tag, key_id, wrapped_key)
+            values (${String(i.id)}, ${cid}, ${String(i.mime)}, ${bytes.length}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey}) on conflict (id) do nothing`);
         }
         await audit(tx, { userId, module: 'contacts', action: 'restore', detail: { contacts: ids.size }, ip: arg.ip });
         return Object.fromEntries(ids);
