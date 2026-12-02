@@ -10,7 +10,8 @@ import { toast } from '../toast';
 // Workshop: an open board for working a deal out. Add text, sticky notes,
 // checklists and calculators, and lay them out however you like. Drag empty
 // space to move around; there is no edge. Saved as it changes, encrypted.
-type At = { id: number; x: number; y: number; w: number };
+// h: a height the card was pulled to (left out, it fits what's in it).
+type At = { id: number; x: number; y: number; w: number; h?: number };
 type Card =
   | (At & { t: 'text' | 'note'; body: string })
   | (At & { t: 'check'; items: [string, boolean][] })
@@ -103,12 +104,19 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Moving around: drag empty space to pan, drag a card by its top edge.
-  const drag = useRef<{ mode: 'pan' | 'card'; sx: number; sy: number; ox: number; oy: number; card?: number } | null>(null);
+  // Resizing: drag an edge (wider or taller) or a corner (both). edge: which sides move.
+  const drag = useRef<{ mode: 'pan' | 'card' | 'size'; sx: number; sy: number; ox: number; oy: number; card?: number; edge?: string; ow?: number; oh?: number } | null>(null);
   const down = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
     const handle = t.closest<HTMLElement>('[data-drag]');
+    const grip = t.closest<HTMLElement>('[data-size]');
     const b = s.current.latest;
-    if (handle && !t.closest('button')) {
+    if (grip) {
+      const k = b.cards.find((x) => x.id === Number(grip.dataset.card));
+      if (!k) return;
+      const el = canvas.current?.querySelector<HTMLElement>(`[data-card="${k.id}"]`);
+      drag.current = { mode: 'size', sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, card: k.id, edge: grip.dataset.size, ow: k.w, oh: k.h ?? el?.offsetHeight ?? 120 };
+    } else if (handle && !t.closest('button')) {
       const k = b.cards.find((x) => x.id === Number(handle.dataset.drag));
       if (!k) return;
       drag.current = { mode: 'card', sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, card: k.id };
@@ -125,6 +133,20 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
     if (!d) return;
     const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
     if (d.mode === 'pan') change((b) => ({ ...b, x: d.ox + dx, y: d.oy + dy }), 1500);
+    else if (d.mode === 'size') change((b) => {
+      const ex = dx / b.z, ey = dy / b.z, edge = d.edge ?? '';
+      let { ox: x, oy: y } = d, w = d.ow ?? 200, h = d.oh ?? 120;
+      if (edge.includes('r')) w = d.ow! + ex;
+      if (edge.includes('l')) { w = d.ow! - ex; x = d.ox + ex; }
+      if (edge.includes('b')) h = d.oh! + ey;
+      if (edge.includes('t')) { h = d.oh! - ey; y = d.oy + ey; }
+      // Not smaller than a card can be; the far side stays put when the near one moves.
+      const W2 = Math.min(2400, Math.max(160, snap(w))), H2 = Math.min(4000, Math.max(60, snap(h)));
+      if (edge.includes('l')) x = d.ox + d.ow! - W2;
+      if (edge.includes('t')) y = d.oy + d.oh! - H2;
+      const sized = edge.includes('t') || edge.includes('b');
+      return { ...b, cards: b.cards.map((k) => (k.id === d.card ? { ...k, x, y, w: W2, ...(sized ? { h: H2 } : {}) } : k)) };
+    });
     else change((b) => ({ ...b, cards: b.cards.map((k) => (k.id === d.card ? { ...k, x: snap(d.ox + dx / b.z), y: snap(d.oy + dy / b.z) } : k)) }));
   };
   const up = () => { drag.current = null; canvas.current?.classList.remove('panning'); };
@@ -258,7 +280,9 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className="ws-board" style={{ transform: `translate(${board.x}px, ${board.y}px) scale(${board.z})` }}>
           {board.cards.map((k) => (
-            <div key={k.id} data-card={k.id} className={'ws-card ws-' + k.t} style={{ left: k.x, top: k.y, width: k.w }}>
+            <div key={k.id} data-card={k.id} className={'ws-card ws-' + k.t + (k.h ? ' sized' : '')} style={{ left: k.x, top: k.y, width: k.w, ...(k.h ? { height: k.h } : {}) }}>
+              {/* Pull an edge to widen or heighten it, or a corner to do both. */}
+              {['l', 'r', 't', 'b', 'tl', 'tr', 'bl', 'br'].map((g) => <span key={g} className={'ws-grip ' + g} data-size={g} data-card={k.id} aria-hidden="true" />)}
               {(k.t === 'text' || k.t === 'note') && <>
                 <div className="ws-h ws-h-min" data-drag={k.id}>{x(k)}</div>
                 <RichCard key={gen} html={k.body} label={k.t === 'note' ? 'Note' : 'Text'} onChange={(body) => edit(k.id, { body })} />

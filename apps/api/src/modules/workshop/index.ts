@@ -17,7 +17,8 @@ const pool = () => poolFor('workshop', config.DATABASE_URL_WORKSHOP);
 const Uuid = z.string().uuid();
 
 // What a board may hold. Anything else is refused.
-const at = { id: z.number().int().min(1).max(1e9), x: z.number().min(-1e6).max(1e6), y: z.number().min(-1e6).max(1e6), w: z.number().min(160).max(900) };
+// h: a height the card was pulled to (left out, it fits what's in it).
+const at = { id: z.number().int().min(1).max(1e9), x: z.number().min(-1e6).max(1e6), y: z.number().min(-1e6).max(1e6), w: z.number().min(160).max(2400), h: z.number().min(60).max(4000).optional() };
 const dollars = z.number().min(0).max(1e10);
 const Card = z.discriminatedUnion('t', [
   z.object({ t: z.literal('text'), ...at, body: z.string().max(20_000) }).strict(),

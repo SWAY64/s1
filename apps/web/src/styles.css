@@ -1649,3 +1649,17 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws-spread.on:hover .br { transform: translate(-1.5px, -1.5px); } .ws-spread.on:hover .bl { transform: translate(1.5px, -1.5px); }
 .ws-spread:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ws-spread .c { transition: none; } }
+/* Workshop cards: invisible grips on each edge (wider / taller) and corner (both). A card pulled to a height scrolls inside if needed. */
+.ws-grip { position: absolute; z-index: 2; }
+.ws-grip.l, .ws-grip.r { top: 10px; bottom: 10px; width: 10px; cursor: ew-resize; }
+.ws-grip.l { left: -5px; } .ws-grip.r { right: -5px; }
+.ws-grip.t, .ws-grip.b { left: 10px; right: 10px; height: 10px; cursor: ns-resize; }
+.ws-grip.t { top: -5px; } .ws-grip.b { bottom: -5px; }
+.ws-grip.tl, .ws-grip.tr, .ws-grip.bl, .ws-grip.br { width: 14px; height: 14px; }
+.ws-grip.tl { top: -6px; left: -6px; cursor: nwse-resize; } .ws-grip.br { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.ws-grip.tr { top: -6px; right: -6px; cursor: nesw-resize; } .ws-grip.bl { bottom: -6px; left: -6px; cursor: nesw-resize; }
+/* A small corner mark shows where to pull, on hover. */
+.ws-card:hover .ws-grip.br::after { content: ''; position: absolute; right: 8px; bottom: 8px; width: 7px; height: 7px; border-right: 2px solid var(--line-control); border-bottom: 2px solid var(--line-control); border-radius: 0 0 2px 0; }
+.ws-card.sized { display: flex; flex-direction: column; }
+.ws-card.sized > :not(.ws-grip):not(.ws-h) { flex: 1; min-height: 0; overflow: auto; }
+.ws-card.sized.ws-image .ws-img { height: 100%; object-fit: contain; }
