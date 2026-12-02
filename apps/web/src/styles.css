@@ -379,7 +379,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .ws-x { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; width: 22px; height: 22px; border-radius: 6px; cursor: pointer; opacity: 0; }
 .ws-card:hover .ws-x, .ws-x:focus-visible { opacity: 1; }
 .ws-x:hover { background: var(--mist); color: var(--ink); }
-.ws-text { padding: 2px 16px 14px; font-size: 14px; line-height: 21px; color: var(--ink); outline: none; cursor: text; overflow-wrap: anywhere; min-height: 24px; }
+.ws-text { padding: 0; font-size: 14px; line-height: 21px; color: var(--ink); outline: none; cursor: text; overflow-wrap: anywhere; min-height: 24px; }
 .ws-text h2, .ws-text h3, .ws-text h4 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
 .ws-text p { margin: 0; }
 .ws-text ul, .ws-text ol { margin: 4px 0; padding-left: 22px; }
@@ -1663,3 +1663,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws-card.sized { display: flex; flex-direction: column; }
 .ws-card.sized > :not(.ws-grip):not(.ws-h) { flex: 1; min-height: 0; overflow: auto; }
 .ws-card.sized.ws-image .ws-img { height: 100%; object-fit: contain; }
+/* Cards move from anywhere that isn't for typing or clicking (grab cursor shows where). */
+.ws-card { cursor: grab; }
+.ws-board:has(.ws-card:active) .ws-card:active { cursor: grabbing; }
+.ws-card input, .ws-card textarea, .ws-card select { cursor: text; }
+.ws-card button, .ws-card input[type="checkbox"] { cursor: pointer; }
+.ws-body { padding: 2px 16px 14px; }
+.ws-card.sized .ws-body { display: flex; flex-direction: column; }
+.ws-card.sized .ws-body .ws-text { flex: 1; }

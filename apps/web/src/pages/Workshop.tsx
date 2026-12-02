@@ -103,12 +103,14 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
     return () => { gone = true; flush(); removeEventListener('pagehide', flush); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Moving around: drag empty space to pan, drag a card by its top edge.
+  // Moving around: drag empty space to pan; drag a card from anywhere on it except where you type or click
+  // (text, boxes, buttons). Its very outer edge resizes it.
   // Resizing: drag an edge (wider or taller) or a corner (both). edge: which sides move.
   const drag = useRef<{ mode: 'pan' | 'card' | 'size'; sx: number; sy: number; ox: number; oy: number; card?: number; edge?: string; ow?: number; oh?: number } | null>(null);
   const down = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
-    const handle = t.closest<HTMLElement>('[data-drag]');
+    const onCard = t.closest<HTMLElement>('[data-card]');
+    const handle = onCard && !t.closest('[contenteditable], input, textarea, select, button, a, [data-size]') ? onCard : null;
     const grip = t.closest<HTMLElement>('[data-size]');
     const b = s.current.latest;
     if (grip) {
@@ -117,7 +119,7 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
       const el = canvas.current?.querySelector<HTMLElement>(`[data-card="${k.id}"]`);
       drag.current = { mode: 'size', sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, card: k.id, edge: grip.dataset.size, ow: k.w, oh: k.h ?? el?.offsetHeight ?? 120 };
     } else if (handle && !t.closest('button')) {
-      const k = b.cards.find((x) => x.id === Number(handle.dataset.drag));
+      const k = b.cards.find((x) => x.id === Number(handle.dataset.card));
       if (!k) return;
       drag.current = { mode: 'card', sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, card: k.id };
     } else if (!t.closest('.ws-card')) {
@@ -285,7 +287,8 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
               {['l', 'r', 't', 'b', 'tl', 'tr', 'bl', 'br'].map((g) => <span key={g} className={'ws-grip ' + g} data-size={g} data-card={k.id} aria-hidden="true" />)}
               {(k.t === 'text' || k.t === 'note') && <>
                 <div className="ws-h ws-h-min" data-drag={k.id}>{x(k)}</div>
-                <RichCard key={gen} html={k.body} label={k.t === 'note' ? 'Note' : 'Text'} onChange={(body) => edit(k.id, { body })} />
+                {/* The words are the typing area; the margin around them moves the card. */}
+                <div className="ws-body"><RichCard key={gen} html={k.body} label={k.t === 'note' ? 'Note' : 'Text'} onChange={(body) => edit(k.id, { body })} /></div>
               </>}
               {k.t === 'check' && <>
                 <div className="ws-h" data-drag={k.id}><span>Checklist</span>{x(k)}</div>
