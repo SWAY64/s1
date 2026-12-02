@@ -1635,3 +1635,17 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-note.rich img { max-height: 320px; width: auto; }
 .ws-image { padding: 0; overflow: hidden; }
 .ws-img { display: block; width: 100%; height: auto; user-select: none; }
+/* Workshop: the corner button that spreads the board across the whole contact page (side columns step aside). */
+.pf-cols.pf-spread { grid-template-columns: minmax(0, 1fr); }
+.pf-spread > .pf-left, .pf-spread > .pf-right { display: none; }
+.pf-spread .ws-canvas { min-height: calc(100vh - 240px); }
+.ws-spread { position: absolute; top: 8px; right: 8px; z-index: 3; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .85); color: #111; cursor: pointer; }
+.ws-spread svg { width: 20px; height: 20px; overflow: visible; }
+.ws-spread .c { transition: transform .18s ease; }
+/* Hover: the corners open out (spreading), or close in (back to normal). */
+.ws-spread:hover .tl { transform: translate(-2px, -2px); } .ws-spread:hover .tr { transform: translate(2px, -2px); }
+.ws-spread:hover .br { transform: translate(2px, 2px); } .ws-spread:hover .bl { transform: translate(-2px, 2px); }
+.ws-spread.on:hover .tl { transform: translate(1.5px, 1.5px); } .ws-spread.on:hover .tr { transform: translate(-1.5px, 1.5px); }
+.ws-spread.on:hover .br { transform: translate(-1.5px, -1.5px); } .ws-spread.on:hover .bl { transform: translate(1.5px, -1.5px); }
+.ws-spread:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ws-spread .c { transition: none; } }

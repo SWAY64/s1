@@ -30,7 +30,8 @@ const clampZ = (z: number) => Math.max(0.4, Math.min(2, Math.round(z * 100) / 10
 const pmt = (loan: number, rate: number, yrs: number) => { const i = rate / 1200, n = yrs * 12; return !n ? 0 : i ? (loan * i) / (1 - Math.pow(1 + i, -n)) : loan / n; };
 
 // embedded: shown in the middle column of their contact page, with a close button instead of Back.
-export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean }) {
+// wide / onWide: on the contact page, the board spread across the whole page (the corner button), and how to change it.
+export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embedded?: boolean; wide?: boolean; onWide?: (wide: boolean) => void }) {
   // id: the person. Their board carries across every loan; a new loan calculator starts from their latest opportunity's value.
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`), retry: false });
   const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
@@ -195,6 +196,13 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
     document.addEventListener('paste', onPaste, true);
     return () => document.removeEventListener('paste', onPaste, true);
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Escape puts a spread-out board back.
+  useEffect(() => {
+    if (!wide || !onWide) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest?.('[contenteditable], input, textarea')) onWide(false); };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [wide, onWide]);
   const remove = (k: Card) => {
     change((b) => ({ ...b, cards: b.cards.filter((x) => x.id !== k.id) }), 300);
     toast('Removed from Workshop', () => { change((b) => ({ ...b, cards: [...b.cards, k] }), 300); setGen((g) => g + 1); });
@@ -299,6 +307,17 @@ export function WorkshopPage({ id, embedded }: { id: string; embedded?: boolean 
             </div>
           ))}
         </div>
+        {/* Top right: spread the board across the whole contact page, or back to normal. The corners open out on hover. */}
+        {onWide && (
+          <button type="button" className={'ws-spread' + (wide ? ' on' : '')} aria-pressed={!!wide} aria-label={wide ? 'Back to normal size' : 'Spread the board across the page'}
+            title={wide ? 'Back to normal size (Esc)' : 'Spread across the page'} onPointerDown={(e) => e.stopPropagation()} onClick={() => onWide(!wide)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {wide
+                ? <><path className="c tl" d="M9 4v5H4" /><path className="c tr" d="M15 4v5h5" /><path className="c br" d="M20 15h-5v5" /><path className="c bl" d="M4 15h5v5" /></>
+                : <><path className="c tl" d="M4 9V4h5" /><path className="c tr" d="M15 4h5v5" /><path className="c br" d="M20 15v5h-5" /><path className="c bl" d="M9 20H4v-5" /></>}
+            </svg>
+          </button>
+        )}
         {status.state !== 'loading' && board.cards.length === 0 && (
           <p className="ws-hint">Add text, a note, a checklist or a calculator from the bar above, or paste a picture.<br />Drag empty space to move around. There’s no edge.</p>
         )}

@@ -77,6 +77,10 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const cols = useCols();
   const wide = cols === 3;
+  // The Workshop board can spread across the whole contact page (the side columns step aside); back to normal on leaving it.
+  const [boardWide, setBoardWide] = useState(false);
+  useEffect(() => { if (open !== 'workshop') setBoardWide(false); }, [open, id]);
+  const spread = boardWide && open === 'workshop';
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   // Browser tab: the person's name, plus the tool that's open (Fact Find is short: "Chris Burling · FF").
   useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + (open === 'call' ? 'FF' : TOOL_NAMES[open]) : '') : null);
@@ -219,7 +223,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
-      <div className={`pf-cols c${cols}`}>
+      <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
           <header className="pf-card pf-head">
@@ -282,7 +286,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
