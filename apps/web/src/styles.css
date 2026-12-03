@@ -1816,3 +1816,8 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-row-line .ffm-in { flex: none; --w: 136px; width: 136px; }
 .ffm-row-line .ffm-rowx { top: 50%; transform: translateY(-50%); }
 .ffm-age { height: 28px; font-size: 12px; font-weight: 600; }
+
+/* An empty date box: DD/MM/YYYY in capitals, the letters grey (the slashes as they are). */
+.ffm input.ffm-noday::-webkit-datetime-edit-day-field,
+.ffm input.ffm-noday::-webkit-datetime-edit-month-field,
+.ffm input.ffm-noday::-webkit-datetime-edit-year-field { text-transform: uppercase; color: var(--muted); }
