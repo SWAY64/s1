@@ -1809,3 +1809,10 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-gname .ffm-gpen { margin: -4px 0; opacity: 0; transition: opacity .12s; }
 .ffm-gcell:hover .ffm-gpen, .ffm-gcard:hover .ffm-gpen, .ffm-gpen:focus-visible { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ffm-gname .ffm-gpen { transition: none; } }
+
+/* A dependant on one thin line: name, date of birth, age (and household when there are two). */
+.ffm .ffm-row.ffm-row-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 40px 6px 12px; }
+.ffm-row-line .ffm-name { flex: 0 1 120px; width: auto; min-width: 70px; margin: 0 0 0 -6px; }   /* same width on every line, so the dates line up */
+.ffm-row-line .ffm-in { flex: none; --w: 136px; width: 136px; }
+.ffm-row-line .ffm-rowx { top: 50%; transform: translateY(-50%); }
+.ffm-age { height: 28px; font-size: 12px; font-weight: 600; }

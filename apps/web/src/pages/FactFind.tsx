@@ -1001,6 +1001,20 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`;
             const sg: Get = (k) => v[`${sub}.${k}`] ?? '';
+            // A dependant: one thin line with their name, date of birth (no label) and, once it's in, their age.
+            if (q.named) {
+              const age = ageOf(sg('dob')), hh = sg('hh') || '1';
+              return (
+                <div key={i} className="ffm-row ffm-row-line">
+                  <input className="ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
+                  <span className="ffm-in w-s"><input type="date" aria-label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(e) => set(`${sub}.dob`, e.target.value)} /></span>
+                  {age && <span className="ffm-kindtag ffm-age" title="Age today">{age}</span>}
+                  {households.length > 1 && <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + (hh === h ? ' on' : '')} aria-pressed={hh === h} onClick={() => set(`${sub}.hh`, h)}>Household {h}</button>)}</span>}
+                  <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                </div>
+              );
+            }
             return (
               <div key={i} className="ffm-row">
                 {q.named
@@ -1412,6 +1426,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   );
 }
 
+
+// Age from a date of birth (yyyy-mm-dd), short: "2yrs", "16yrs 9months", "1yr 1month", "5months".
+function ageOf(dob: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return '';
+  const b = new Date(dob + 'T00:00'), now = new Date();
+  let m = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
+  if (now.getDate() < b.getDate()) m--;
+  if (m < 0) return '';
+  const y = Math.floor(m / 12), mo = m % 12;
+  return [y && `${y}yr${y === 1 ? '' : 's'}`, (mo || !y) && `${mo}month${mo === 1 ? '' : 's'}`].filter(Boolean).join(' ');
+}
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
 function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel' | 'email'; value: string; onSave: (v: string) => void }) {
