@@ -1682,3 +1682,13 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Contact Details: the Network / Service tags (the Fact Find's chips, a size down to sit in a row). */
 .pf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .pf-tags .ffm-chip { height: 26px; padding: 0 10px; font-size: 12px; }
+/* Contact page name: copy beside it; the pencil (top right of the name block) opens first and last name to edit. */
+.pf-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.pf-name > span { min-width: 0; overflow-wrap: anywhere; }   /* a long name wraps, never cut off */
+.pf-name .pf-copy { flex: none; }
+.pf-id { align-items: flex-start; }
+.pf-id .pf-avatar { align-self: center; }
+.pf-editname { flex: none; margin: -4px -4px 0 0; }
+.pf-editname svg { width: 17px; height: 17px; }
+.pf-nameedit { display: grid; gap: 8px; }
+.pf-nameedit-btns { display: flex; justify-content: flex-end; gap: 6px; }

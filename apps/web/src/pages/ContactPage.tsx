@@ -76,6 +76,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [writing, setWriting] = useState(() => !!resume);
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
+  const [editName, setEditName] = useState(false);
   const cols = useCols();
   const wide = cols === 3;
   // The Workshop board can spread across the whole contact page (the side columns step aside); back to normal on leaving it.
@@ -279,13 +280,17 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             <div className="pf-id">
               <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
               <div className="pf-who">
-                <h1 className="pf-name">
-                  <Editable label="First name" value={c.first_name} onSave={(v) => { if (v) void patch({ firstName: v }, { first_name: v }); }} />{' '}
-                  {!isCompanyRecord && <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />}
-                </h1>
+                {/* The name, with copy beside it. Changed only with the pencil (first and last name on their own lines). */}
+                {editName ? <NameEdit company={isCompanyRecord} first={c.first_name} last={c.last_name} onCancel={() => setEditName(false)}
+                  onSave={(first, last) => { setEditName(false);
+                    if (isCompanyRecord) { if (first !== c.first_name) void patch({ firstName: first, business: first }, { first_name: first, business: first }); }
+                    else if (first !== c.first_name || last !== c.last_name) void patch({ firstName: first, lastName: last }, { first_name: first, last_name: last }); }} />
+                  : <h1 className="pf-name"><span>{name}</span><CopyBtn text={name} what={isCompanyRecord ? 'Company name' : 'Name'} /></h1>}
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
                 {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
               </div>
+              {!editName && <button type="button" className="pf-cog pf-editname" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
             </div>
             {(c.email || c.mobile) && (
               <div className="pf-reach">
@@ -359,6 +364,22 @@ async function copy(plain: string, html?: string) {
   }
 }
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+// Editing a name: first and last name on their own lines (a company has just its name). Enter saves, Esc cancels.
+function NameEdit({ company, first, last, onSave, onCancel }: { company: boolean; first: string; last: string; onSave: (first: string, last: string) => void; onCancel: () => void }) {
+  const [f, setF] = useState(first), [l, setL] = useState(last);
+  const save = () => { if (f.trim()) onSave(f.trim(), l.trim()); };
+  const keys = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { e.preventDefault(); onCancel(); } };
+  return (
+    <div className="pf-nameedit">
+      <label className="field"><span>{company ? 'Company Name' : 'First Name'}</span><input autoFocus value={f} maxLength={80} onChange={(e) => setF(e.target.value)} onKeyDown={keys} /></label>
+      {!company && <label className="field"><span>Last Name</span><input value={l} maxLength={80} onChange={(e) => setL(e.target.value)} onKeyDown={keys} /></label>}
+      <div className="pf-nameedit-btns">
+        <button type="button" className="btn sm" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn sm primary" disabled={!f.trim()} onClick={save}>Save</button>
+      </div>
+    </div>
+  );
+}
 function CopyBtn({ text, what }: { text: string; what: string }) {
   return (
     <button type="button" className="pf-copy" aria-label={`Copy ${what.toLowerCase()}`} title={`Copy ${what.toLowerCase()}`} onClick={async () => toast(await copy(text) ? `${what} copied` : 'Couldn’t copy. Try again.')}>
