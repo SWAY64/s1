@@ -130,7 +130,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
           ? <span className="lc-ref lc-refsearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRefEdit(false); }}
               onKeyDown={(e) => { if (e.key === 'Escape') setRefEdit(false); }}
               ref={(el) => { if (el && !el.contains(document.activeElement)) el.querySelector('input')?.focus(); }}>
-              <PersonPicker value={null} placeholder="Who referred?" onClear={() => setRefEdit(false)}
+              <PersonPicker value={null} placeholder="Who referred?" create={false} none="Not in Contacts. Add them there first." onClear={() => setRefEdit(false)}
                 onPick={(p) => { setRefEdit(false); void setReferrer(p.id === rid ? null : p, true); }} /></span>
           : r.referrer
             ? <span className="lc-ref"><button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button>
