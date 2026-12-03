@@ -1755,5 +1755,12 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-cline { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; font-size: 12px; line-height: 18px; }
 .pf-cline a { color: var(--action); text-decoration: none; overflow-wrap: anywhere; }   /* as in the contact's own header */
 .pf-cline a:hover { text-decoration: underline; }
+.pf-cline .pf-copy { margin: -2px 0; }   /* the copy button doesn't make the line taller: 4px between mobile and email */
 .pf-ctile .avatar { width: 32px; height: 32px; font-size: 11px; }
 .pf-ctile .pf-rel { margin-top: 4px; }
+/* A picked choice (Self-Employed, Company, Full-Time…): a small × at its top right on hover says a click takes it off. */
+.ffm button.ffm-chaintag { position: relative; }
+.ffm button.ffm-chaintag::after { content: ''; position: absolute; top: -6px; right: -6px; width: 15px; height: 15px; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .12s;
+  background: var(--ink) no-repeat center / 9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
+.ffm button.ffm-chaintag:hover::after, .ffm button.ffm-chaintag:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ffm button.ffm-chaintag::after { transition: none; } }
