@@ -78,7 +78,7 @@ export const pipelineModule: S1Module = {
         const kept = (d.record ?? []).filter((r) => person(r.contact_id));       // a record needs its client
         const ids = remap(kept.map((r) => r.id));
         const to = (v: unknown) => ids.get(String(v));
-        await load(tx, 'pipeline', 'record', kept.map((r) => ({ ...r, id: to(r.id), owner_id: userId, contact_id: person(r.contact_id), referrer_contact_id: r.referrer_contact_id ? person(r.referrer_contact_id) ?? null : null })));
+        await load(tx, 'pipeline', 'record', kept.map((r) => ({ ...r, id: to(r.id), owner_id: userId, contact_id: person(r.contact_id), referrer_contact_id: r.referrer_contact_id ? person(r.referrer_contact_id) ?? null : null, source_company_id: r.source_company_id ? person(r.source_company_id) ?? null : null })));
         await load(tx, 'pipeline', 'status_change', (d.status_change ?? []).filter((s) => to(s.record_id)).map((s) => ({ ...s, record_id: to(s.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'note', (d.note ?? []).filter((n) => to(n.record_id)).map((n) => ({ ...n, record_id: to(n.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'co_applicant', (d.co_applicant ?? []).filter((a) => to(a.record_id) && person(a.contact_id)).map((a) => ({ ...a, record_id: to(a.record_id), contact_id: person(a.contact_id) })));
@@ -104,6 +104,7 @@ export const pipelineModule: S1Module = {
       asUser(pool(), userId, async (tx) => {
         const a = await tx.execute(sql`update pipeline.record set contact_id = ${arg.to} where contact_id = ${arg.from}`);
         await tx.execute(sql`update pipeline.record set referrer_contact_id = ${arg.to} where referrer_contact_id = ${arg.from}`);
+        await tx.execute(sql`update pipeline.record set source_company_id = ${arg.to} where source_company_id = ${arg.from}`);
         await tx.execute(sql`delete from pipeline.co_applicant a where a.contact_id = ${arg.from} and (exists (select 1 from pipeline.co_applicant b where b.record_id = a.record_id and b.contact_id = ${arg.to})
                                or exists (select 1 from pipeline.record r where r.id = a.record_id and r.contact_id = ${arg.to}))`);
         await tx.execute(sql`update pipeline.co_applicant set contact_id = ${arg.to} where contact_id = ${arg.from}`);
@@ -177,7 +178,7 @@ export const pipelineModule: S1Module = {
       const uid = req.user!.id;
       const rows = await asUser(pool(), uid, async (tx) => {
         const r = await tx.execute(sql`
-          select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
+          select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id, r.referrer_text,
                  r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step,
                  coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
           from pipeline.record r join pipeline.grp g on g.key = r.grp
@@ -196,7 +197,7 @@ export const pipelineModule: S1Module = {
       return rows.map(({ co_ids, ...r }) => ({
         ...r, name: [names[r.contact_id] ?? '—', ...co_ids.map((c: string) => first(names[c])).filter(Boolean)].join(' & '),
         applicant: names[r.contact_id] ?? '—', co: co_ids.map((c: string) => ({ id: c, name: names[c] ?? '—' })),
-        referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null,
+        referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : r.referrer_text ?? null,   // typed-in ones shown too (not counted anywhere)
       }));
     });
 

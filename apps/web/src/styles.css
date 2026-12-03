@@ -1880,3 +1880,6 @@ input[list]::-webkit-list-button { display: none !important; }
 .lc-refsearch .results li b, .lc-refsearch .results li span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 /* Edit properties: which type of contact the list is for. */
 .ep-type { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--text); }
+/* A Source or Referrer typed in rather than linked. */
+.lc-unlinked { margin-left: 2px; padding: 0 6px; border-radius: var(--r-pill); background: var(--mist); color: var(--muted); font-style: normal; font-size: 11px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+.lc-astext i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }

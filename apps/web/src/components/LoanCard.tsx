@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type ContactDetail, type Group, type RecDetail } from '../api';
+import { api, type Contact, type ContactDetail, type Group, type RecDetail } from '../api';
 import { Editable, EditableSelect } from './Editable';
 import { StatusPill } from './StatusPill';
 import { toast } from '../toast';
@@ -9,6 +9,7 @@ import { before, remember } from '../undo';
 import { go, opens } from '../router';
 import { PersonPicker } from './PersonPicker';
 import { ConfirmX } from './ConfirmX';
+import { LinkOrText, type LinkOpt } from './LinkOrText';
 import type { Sel } from '../wheel';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
@@ -28,7 +29,6 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
   const qc = useQueryClient();
   const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ state: 'idle' });
   const [prio, setPrio] = useState(false);
-  const [refEdit, setRefEdit] = useState(false);   // the Referrer row's person search is open
   const [ask, setAsk] = useState(false);
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const rid = rec.data?.referrer_contact_id;
@@ -45,6 +45,8 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
       ))}
     </div>
   );
+  // Everyone in Contacts: the people a Referrer, and the companies a Source, can link to.
+  const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const cls = compact ? 'lc compact' : 'pf-card lc';
   if (!rec.data) return <section className={cls}>{tabs}<p className="pf-empty">{rec.isError ? 'Couldn’t load this opportunity.' : 'Loading…'}</p></section>;
   const r = rec.data;
@@ -62,11 +64,20 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
     await run(() => api(`/api/pipeline/${id}`, { method: 'PATCH', json: fields }));
     refresh(['record', id], ['pipeline']);
   };
-  // Change (or clear) the referrer, with Undo putting back whoever it was.
-  const setReferrer = async (p: { id: string; name: string } | null, offerUndo: boolean) => {
-    const was = rid && r ? { id: rid, name: r.referrer ?? '' } : null;
-    await patchRec({ referrerId: p?.id ?? null }, { referrer_contact_id: p?.id ?? null, referrer: p?.name ?? null } as Partial<RecDetail>, true);
-    if (offerUndo) toast(p ? `Referrer: ${p.name}` : 'Referrer removed', () => void setReferrer(was, false));
+  // Source and Referrer: linked to a record, typed as plain text, or cleared. Undo puts back what was there.
+  const isCo = (c: Contact) => !c.last_name.trim() && !!c.business && c.business.trim().toLowerCase() === c.first_name.trim().toLowerCase();
+  const companyOpts: LinkOpt[] = (everyone.data ?? []).filter(isCo).map((c) => ({ id: c.id, name: c.first_name, sub: c.category }));
+  const personOpts: LinkOpt[] = (everyone.data ?? []).filter((c) => !isCo(c)).map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name}`.trim(), sub: c.business }));
+  type Now = { link: LinkOpt | null; text: string | null };
+  const nowOf = (f: 'source' | 'referrer'): Now => (f === 'source'
+    ? { link: r?.source_company_id ? { id: r.source_company_id, name: r.source ?? '' } : null, text: r?.source_company_id ? null : r?.source ?? null }
+    : { link: rid ? { id: rid, name: r?.referrer ?? '' } : null, text: rid ? null : r?.referrer_text ?? null });
+  const setLinked = async (f: 'source' | 'referrer', link: LinkOpt | null, text: string | null = null, offerUndo = true) => {
+    const was = nowOf(f);
+    if (f === 'source') await patchRec({ sourceCompanyId: link?.id ?? null, source: link ? link.name : text }, { source_company_id: link?.id ?? null, source: link ? link.name : text } as Partial<RecDetail>, true);
+    else await patchRec({ referrerId: link?.id ?? null, referrerText: link ? null : text }, { referrer_contact_id: link?.id ?? null, referrer: link?.name ?? null, referrer_text: link ? null : text } as Partial<RecDetail>, true);
+    const label = f === 'source' ? 'Source' : 'Referrer';
+    if (offerUndo) toast(link ? `${label}: ${link.name}` : text ? `${label}: ${text} (not linked)` : `${label} removed`, () => void setLinked(f, was.link, was.text, false));
   };
   const changeStatus = async (to: Sel, from: Sel, offerUndo = true) => {
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status } : old));
@@ -122,22 +133,14 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
 
       <dl className="lc-kv">
         <div><dt>Received</dt><dd className="num">{day(r.received_on)} · {r.days}d ago</dd></div>
-        <div><dt>Source</dt><dd><Editable label="Source" value={r.source} onSave={(v) => patchRec({ source: v }, { source: v || null })} /></dd></div>
-        {/* Referrer: their name opens their page; the pencil (or "Add") picks someone else from Contacts, with Undo.
-            Picking them links them as "Referred by" and makes them a Referral Partner (the server does both). */}
-        <div><dt>Referrer</dt><dd>{refEdit
-          // The search closes when you click away from it (or press Esc); picking someone saves them.
-          ? <span className="lc-ref lc-refsearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRefEdit(false); }}
-              onKeyDown={(e) => { if (e.key === 'Escape') setRefEdit(false); }}
-              ref={(el) => { if (el && !el.contains(document.activeElement)) el.querySelector('input')?.focus(); }}>
-              <PersonPicker value={null} placeholder="Who referred?" create={false} none="Not in Contacts. Add them there first." onClear={() => setRefEdit(false)}
-                onPick={(p) => { setRefEdit(false); void setReferrer(p.id === rid ? null : p, true); }} /></span>
-          : r.referrer
-            ? <span className="lc-ref"><button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button>
-                <button type="button" className="pf-copy lc-refpen" aria-label="Change the referrer" title="Change referrer" onClick={() => setRefEdit(true)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
-                <ConfirmX className="lc-refpen" label="Remove the referrer" confirm="Remove referrer" onConfirm={() => void setReferrer(null, true)} /></span>
-            : <button type="button" className="linkbtn dark lc-refadd" onClick={() => setRefEdit(true)}>Add</button>}</dd></div>
+        {/* Source: a company record (linked, counted in reports) or plain text (not linked). */}
+        <div><dt>Source</dt><dd><LinkOrText what="Source" placeholder="Which company?" options={companyOpts} onOpen={(cid) => go('contact/' + cid)}
+          linked={r.source_company_id ? { id: r.source_company_id, name: r.source ?? '—' } : null} text={r.source_company_id ? null : r.source}
+          onLink={(o) => void setLinked('source', o)} onText={(t) => void setLinked('source', null, t)} onClear={() => void setLinked('source', null)} /></dd></div>
+        {/* Referrer: a contact (linked: "Referred by", Referral Partner, counted in reports) or plain text (not linked). */}
+        <div><dt>Referrer</dt><dd><LinkOrText what="Referrer" placeholder="Who referred?" options={personOpts} onOpen={(cid) => go('contact/' + cid)}
+          linked={rid ? { id: rid, name: r.referrer ?? '—' } : null} text={rid ? null : r.referrer_text ?? null}
+          onLink={(o) => void setLinked('referrer', o)} onText={(t) => void setLinked('referrer', null, t)} onClear={() => void setLinked('referrer', null)} /></dd></div>
         <div><dt>Referral fee</dt><dd className="num">{feeText}</dd></div>
         <div><dt>Credit Analyst</dt><dd><Editable label="Credit Analyst" value={r.credit_analyst} placeholder="Not assigned" onSave={(v) => patchRec({ creditAnalyst: v }, { credit_analyst: v || null })} /></dd></div>
         <div><dt>Loan Processor</dt><dd><Editable label="Loan Processor" value={r.loan_processor} placeholder="Not assigned" onSave={(v) => patchRec({ loanProcessor: v }, { loan_processor: v || null })} /></dd></div>

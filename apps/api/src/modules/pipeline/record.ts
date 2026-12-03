@@ -29,6 +29,8 @@ const Patch = z.object({
   docsReturnedDays: z.number().int().min(0).max(3650).nullable(),
   referralFeePayable: z.boolean(),
   referrerId: Uuid.nullable(),
+  referrerText: text(120),            // who referred them, typed in (not linked to a contact)
+  sourceCompanyId: Uuid.nullable(),   // the company record the Source links to
   lodgedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   settledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   loanId: text(60),
@@ -40,7 +42,7 @@ const COLUMN: Record<string, string> = {
   loanProcessor: 'loan_processor', lender: 'lender', nextStep: 'next_step', inEffi: 'in_effi',
   referralFee: 'referral_fee', referralFeePaidOn: 'referral_fee_paid_on', docsReturnedDays: 'docs_returned_days',
   lodgedOn: 'lodged_on', settledOn: 'settled_on', loanId: 'loan_id', broker: 'broker', referralFeePayable: 'referral_fee_payable',
-  referrerId: 'referrer_contact_id',
+  referrerId: 'referrer_contact_id', referrerText: 'referrer_text', sourceCompanyId: 'source_company_id',
 };
 
 export async function registerRecordRoutes(app: FastifyInstance) {
@@ -49,7 +51,7 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const uid = req.user!.id;
     const r = await asUser(pool(), uid, async (tx) =>
       (await tx.execute(sql`
-        select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id,
+        select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id, r.referrer_text, r.source_company_id,
                r.referral_fee, r.referral_fee_payable, r.referral_fee_paid_on::text as referral_fee_paid_on, r.lodged_on::text as lodged_on, r.settled_on::text as settled_on, r.loan_id, r.broker, r.credit_analyst, r.loan_processor, r.lender, r.in_effi,
                r.received_on, r.call_attempts, r.docs_returned_days, r.next_step, r.updated_at,
                (current_date - r.received_on)::int as days,
@@ -57,12 +59,14 @@ export async function registerRecordRoutes(app: FastifyInstance) {
                coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
         from pipeline.record r where r.id = ${id}`)).rows[0] as any);
     if (!r) return reply.code(404).send({ error: 'not_found' });
-    const names = await call<Record<string, string>>('contacts.names', uid, [r.contact_id, r.referrer_contact_id, ...r.co_ids].filter(Boolean), {});
+    const names = await call<Record<string, string>>('contacts.names', uid, [r.contact_id, r.referrer_contact_id, r.source_company_id, ...r.co_ids].filter(Boolean), {});
     return {
       ...r,
       name: names[r.contact_id] ?? '—',
       co: (r.co_ids as string[]).map((c) => ({ id: c, name: names[c] ?? '—' })), co_ids: undefined,
       referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : null,
+      // A linked Source shows the company's name as it is now (the saved text if that company has gone).
+      source: r.source_company_id ? names[r.source_company_id] ?? r.source : r.source,
       score: score({ days: r.days, value: r.value == null ? null : Number(r.value), bucket: r.bucket, docsReturnedDays: r.docs_returned_days, callAttempts: r.call_attempts }),
     };
   });
@@ -72,10 +76,12 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const id = Uuid.parse((req.params as any).id);
     const b = Patch.parse(req.body);
     const uid = req.user!.id;
-    // A referrer must be one of the user's own contacts.
-    if (b.referrerId) {
-      const known = await call<Record<string, string>>('contacts.names', uid, [b.referrerId], {});
-      if (!known[b.referrerId]) return reply.code(400).send({ error: 'unknown_referrer' });
+    // A referrer (or a Source's company) must be one of the user's own contacts.
+    for (const [k, err] of [['referrerId', 'unknown_referrer'], ['sourceCompanyId', 'unknown_company']] as const) {
+      const v = b[k];
+      if (!v) continue;
+      const known = await call<Record<string, string>>('contacts.names', uid, [v], {});
+      if (!known[v]) return reply.code(400).send({ error: err });
     }
     const fields = Object.keys(b);
     const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);

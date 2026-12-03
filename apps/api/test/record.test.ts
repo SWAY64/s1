@@ -187,3 +187,16 @@ describe('contact detail', () => {
     expect((await req('GET', `/api/contacts/${referrerId}/relationships`)).json()).toMatchObject([{ label: 'Referred by', direction: 'in', name: 'Zed Testcase' }]);
   });
 });
+
+describe('source and referrer: linked or plain text', () => {
+  it('a typed-in referrer or source is kept as text and links nothing', async () => {
+    await req('PATCH', `/api/pipeline/${recordId}`, { referrerId: null, referrerText: 'Uncle Bob', sourceCompanyId: null, source: 'Instagram' });
+    const r = (await req('GET', `/api/pipeline/${recordId}`)).json();
+    expect(r).toMatchObject({ referrer: null, referrer_text: 'Uncle Bob', referrer_contact_id: null, source: 'Instagram', source_company_id: null });
+  });
+  it('a Source can only link to one of the user’s own contacts', async () => {
+    const r = await req('PATCH', `/api/pipeline/${recordId}`, { sourceCompanyId: '00000000-0000-4000-8000-000000000000' });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error).toBe('unknown_company');
+  });
+});
