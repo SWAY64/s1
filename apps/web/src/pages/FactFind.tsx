@@ -467,6 +467,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     x.quiet = true;
     setAdded(new Set(had.filter((k) => k !== 'deps' && k !== 'prop' && k !== 'asset')));
     setV(rest);
+    if (first) setTimeout(() => void syncPartners({}, rest), 0);   // older ones: Connections catches up with Relationship
     x.rev = n.rev; x.loaded = true; x.dirty = false;
     setSaveState({ s: n.rev ? 'saved' : 'idle' });
     if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
@@ -636,10 +637,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // typing a name). Beside the box: "Link" when they're already in S1, "+ Create" when they're not,
   // then a tick once done. Changing the name afterwards undoes the tick.
   const roleFor = (key: string, vals: Vals = v) => {
-    // An applicant married to (or de facto with) the primary is their Spouse (De facto) in Connections.
-    const m = key.match(/^app\.more\.(\d+)\.name$/), slot = key === 'app.p_name' ? 1 : m ? 2 + Number(m[1]) : -1;
-    if (slot > 0 && vals[`app.rs.${slot}`] === 'Married:0') return 'Spouse';
-    if (slot > 0 && vals[`app.rs.${slot}`] === 'De facto:0') return 'De facto';
+    // Their part in the loan (Co-applicant, or how they're related: Parent…). Spouse / De facto is a link of its
+    // own, kept in step with Relationship (see syncPartners).
+    const m = key.match(/^app\.more\.(\d+)\.name$/);
     if (m) return vals[`app.more.${m[1]}.rel`] || 'Co-applicant';
     if (/^app\.guar\.\d+\.name$/.test(key)) return 'Guarantor';
     return 'Co-applicant';
@@ -653,6 +653,36 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // The link as S1 shows it in Connections (a business partner or "other" is simply a co-applicant).
   const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Business partner', 'Other'].includes(l) ? 'Co-applicant' : l; };
   const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
+  // ---- Relationship -> Connections. Two applicants married (or de facto) have a Spouse (De facto) link between
+  // their contacts, however they were added. Changing Relationship swaps it; Single, Separated or removing one of
+  // them takes it off. Found by person, so it's never doubled.
+  const idIn = (vals: Vals, slot: number) => { if (slot === 0) return id; const k = nameKeyOf(slot); return vals[k + '#id'] && vals[k + '#ok'] && vals[k + '#ok'] === (vals[k] ?? '').trim() ? vals[k + '#id'] : ''; };
+  const partnerLinks = (vals: Vals) => {
+    const out = new Map<string, [string, string, string]>();
+    for (const [k, val] of Object.entries(vals)) {
+      const m = k.match(/^app\.rs\.(\d+)$/), p = val.match(/^(Married|De facto):(\d+)$/);
+      if (!m || !p) continue;
+      const a = idIn(vals, Number(m[1])), b = idIn(vals, Number(p[2]));
+      if (!a || !b || a === b) continue;
+      const [x, y] = [a, b].sort(), label = p[1] === 'Married' ? 'Spouse' : 'De facto';
+      out.set(`${x}|${y}|${label}`, [x, y, label]);
+    }
+    return out;
+  };
+  const syncPartners = async (prev: Vals, next: Vals) => {
+    const was = partnerLinks(prev), now = partnerLinks(next);
+    let changed = false;
+    for (const [k, [a, b, label]] of was) {
+      if (now.has(k)) continue;
+      const r = (await api<Relationship[]>(`/api/contacts/${a}/relationships`).catch(() => [])).find((x) => x.contact_id === b && x.label === label);
+      if (r) { await api(`/api/contacts/${a}/relationships/${r.id}`, { method: 'DELETE' }).catch(() => {}); changed = true; }
+    }
+    for (const [k, [a, b, label]] of now) {
+      if (was.has(k)) continue;
+      await api(`/api/contacts/${a}/relationships`, { method: 'POST', json: { toId: b, label } }).catch(() => {}); changed = true;
+    }
+    if (changed) { refresh(); for (const [a, b] of [...was.values(), ...now.values()]) qc.invalidateQueries({ queryKey: ['rels', a === id ? b : a] }); }
+  };
   // Take a link off again (the name was changed, or the question removed): the person's link in
   // Connections, or the company put on this contact (their previous company goes back).
   // An applicant (spouse, or anyone added under Applicants) also goes on their opportunity as a co-applicant.
@@ -710,6 +740,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           if (te && /@/.test(te) && te !== (p.email ?? '')) { push.email = te; was.email = p.email; }
           if (Object.keys(push).length) await saveContact(p.id, push, nm, was);
         }
+        // A Relationship already chosen for them (Married to…) now has two people to link.
+        if (isApplicant(key)) void syncPartners({ ...v, [key + '#ok']: '' }, { ...v, [key]: nm, [key + '#ok']: nm, [key + '#id']: res.contactId });
         // On this opportunity, as a co-applicant.
         if (isApplicant(key)) {
           const ok = await api(`/api/pipeline/${recId}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);
@@ -743,7 +775,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const before = v, key = nameKeyOf(slot), coRec = v[key + '#co'], pid = v[key + '#id'], who = colName(slot);
     // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
     const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
-    setV((o) => {
+    const after = ((o: Vals) => {
       const next: Vals = {};
       for (const [k, val] of Object.entries(o)) {
         let m: RegExpMatchArray | null;
@@ -765,7 +797,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const lived = new Set(cols.filter((x) => x.slot !== slot).map((x) => next[`app.hh.${move(x.slot)}`] || '1'));
       for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
       return next;
-    });
+    })(v);
+    setV(after);
+    void syncPartners(v, after);   // their Spouse / De facto link comes off
     const sync = (how: 'DELETE' | 'POST') => coRec && pid && api(how === 'DELETE' ? `/api/pipeline/${coRec}/applicants/${pid}` : `/api/pipeline/${coRec}/applicants`, how === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', json: { contactId: pid } })
       .then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
     // The Connections link the Fact Find made for them comes off too (Undo makes it again).
@@ -773,7 +807,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (rel) api(`/api/contacts/${id}/relationships/${rel}`, { method: 'DELETE' }).then(() => refresh(), () => {});
     void sync('DELETE');
     toast(`${who} removed`, () => {
-      holdHeading(); setV(before); void sync('POST');
+      holdHeading(); setV(before); void sync('POST'); void syncPartners(after, before);
       if (rel && pid) api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: pid, label: relAs } })
         .then((r) => { setV((o) => (o[key + '#id'] === pid ? { ...o, [key + '#rel']: r.id } : o)); refresh(); }, () => {});
     });
@@ -794,13 +828,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       next[`app.hh.${to}`] = next[`app.hh.${slot}`] || '1';
     }
     setV(next);
-    for (const sl of new Set([slot, Number(to ?? -1), Number(was ?? -1)])) {
-      if (sl < 1) continue;
-      const k = nameKeyOf(sl), rel = v[k + '#rel'];
-      // (Relabelled to one these two already have, the two links become one: keep that one's id.)
-      if (rel && relLabel(k, next) !== relLabel(k)) api<{ id?: string }>(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: relLabel(k, next) } })
-        .then((r) => { if (r.id && r.id !== rel) setV((o) => ({ ...o, [k + '#rel']: r.id! })); refresh(); }, () => {});
-    }
+    void syncPartners(v, next);
   };
   // Household: a couple moves together. Dependants of a household nobody's left in move with them.
   const setHh = (slot: number, h: string) => {
