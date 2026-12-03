@@ -215,7 +215,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'mobile', label: 'Mobile', empty: !c.mobile && !c.methods.some((m) => m.kind === 'phone'), node: <Ways c={c} kind="phone" main="mobile" patch={patch} /> },
             { k: 'phone', label: 'Phone', empty: !c.phone, node: <Ways c={c} kind="phone" main="phone" patch={patch} /> },
             { k: 'email', label: 'Email', empty: !c.email && !c.methods.some((m) => m.kind === 'email'), node: <Ways c={c} kind="email" main="email" patch={patch} /> },
-            { k: 'business', label: 'Company', empty: !c.business, node: field('Company', 'business', 'business') },
+            // (No Company row: the Company card shows and links it. Sam, 3 Dec 2026.)
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
             ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Position', empty: !c.position, node: field('Position', 'position', 'position') }]),
@@ -534,7 +534,7 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 // every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
-const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['business', 'Company'], ['category', 'Category'], ['industry', 'Industry'],
+const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['category', 'Category'], ['industry', 'Industry'],
   ['position', 'Position'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
   ['suburb', 'Suburb'], ['state', 'State'], ['status', 'Status'], ['birthday', 'Birthday'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
