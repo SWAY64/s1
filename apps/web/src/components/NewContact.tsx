@@ -121,7 +121,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
         {company ? <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, conveyancer…" autoComplete="off" /></label>
           : <label className="field"><span>Company</span><input className={g('business')} value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
         <label className="field"><span>They are a</span>
-          <select className={g('badge')} value={f.badge} onChange={set('badge')}><option value="">Just a contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+          <select className={g('badge')} value={f.badge} onChange={set('badge')}><option value="">Contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>
       </div>
       {!company && <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, accountant, building & pest…" autoComplete="off" /></label>}

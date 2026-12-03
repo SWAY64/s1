@@ -6,7 +6,7 @@
 // note: only what the message adds beyond the contact details (for a new lead).
 // text: the whole message, tidied (for a call note, where the message is the note).
 // company: an agency or firm named in the message, if one is.
-export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string };   // birthday: yyyy-mm-dd or ''
+export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string; title: string };   // title: their job title, from a signature ("Buyers Agent & Director")   // birthday: yyyy-mm-dd or ''
 
 // ---- Reading the screenshot ----
 // Read twice: once tuned for dark text on a light background, once for light
@@ -91,9 +91,13 @@ const NOT_NAMES = new Set(('hi hey hello dear thanks thank cheers regards kind b
   'email: mob tel ph name client buyer buyers vendor purchaser today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may june july august ' +
   'september october november december street st road rd avenue ave drive dr court ct place pl lane crescent parade unit level suite nsw vic qld wa sa tas act nt australia ' +
   'please could can would will just also they he she we i the a an and or to for of re fwd ok yes no new lead referral pre approval preapproval property house apartment auction contract sold ' +
-  'contact contacts photo poster notes note message video mail edit share add favourites favorites ringtone directions').split(' '));
+  'contact contacts photo poster notes note message video mail edit share add favourites favorites ringtone directions call ring text sms phoned called').split(' '));
 
 const WORD = "[A-Z][a-zA-Z'’-]+";
+// Words that make the second half of a signature line a job title.
+const ROLE = /\b(agent|director|manager|principal|broker|partner|sales|buyers?|property|consultant|advis[eo]r|lawyer|solicitor|conveyancer|accountant|associate|head|ceo|cfo|coo|founder|owner|specialist|officer|coordinator|executive|assistant|planner|valuer|inspector|builder|realtor|licensee|auctioneer|leasing|lending|mortgage|finance|analyst|engineer|architect)\b/i;
+// "FOKAS" → "Fokas", "O'NEIL" → "O'Neil", "SMITH-JONES" → "Smith-Jones"; mixed case ("McDonald") is kept as written.
+const normalCase = (w: string) => (w === w.toUpperCase() || w === w.toLowerCase() ? w.toLowerCase().replace(/(^|['’-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()) : w);
 const isName = (w: string) => /^[A-Z][a-zA-Z'’-]+$/.test(w) && !NOT_NAMES.has(w.toLowerCase()) && w.length > 1;
 
 export function parseMessage(raw: string): Found {
@@ -119,6 +123,19 @@ export function parseMessage(raw: string): Found {
   };
   tryPattern(new RegExp(`(?:name|client|buyer|purchaser|vendor|customer)s?(?: name)?\\s*(?:is|:|-|–)\\s*(${WORD}(?: ${WORD}){0,2})`, 'g'));
   tryPattern(new RegExp(`(?:refer(?:ring|red)?|introduc(?:e|ing)|intro|meet|call|contact|ring|speak (?:to|with)|chat (?:to|with)|in touch with|details for|number for|this is)\\s+(?:you\\s+(?:to\\s+)?)?(?:my\\s+|our\\s+|a\\s+)?(?:(?:client|buyer|purchaser|friend|customer)s?,?\\s+)?(${WORD}(?:\\s+(?:and|&)\\s+${WORD})?(?: ${WORD}){0,2})`, 'g'));
+  let title = '', sigLine = -1;
+  // A signature line: name, then their job title after a slash, bar or dash ("LILY FOKAS / BUYERS AGENT & DIRECTOR",
+  // "Tom Nguyen | Sales Agent"). Often all in capitals, which is put into normal case.
+  lines.forEach((l, i) => {
+    const parts = l.split(/\s+[/|–—·•]\s+|\s+-\s+/);
+    if (parts.length < 2) return;
+    const who = parts[0].split(/\s+/).filter(Boolean), role = parts.slice(1).join(' ').trim();
+    // In capitals only two words count ("RAY WHITE BONDI / SALES" is a firm, not a person).
+    const named = who.length >= 2 && who.length <= (parts[0] === parts[0].toUpperCase() ? 2 : 3) && who.every((w) => /^[A-Za-z][A-Za-z'’-]+$/.test(w) && !NOT_NAMES.has(w.toLowerCase()));
+    if (!named || !(ROLE.test(role) || l === l.toUpperCase())) return;
+    if (!name.length) { name = who.map(normalCase); sigLine = i; }
+    if (!title && name.length && who.map(normalCase).join(' ') === name.join(' ')) title = role.split(/\s+/).map((w, j) => (j > 0 && /^(and|of|the|for|in)$/i.test(w) ? w.toLowerCase() : normalCase(w))).join(' ');
+  });
   if (!name.length) {
     // A name written next to the phone or email on the same line.
     for (const l of lines) if ((mobile && /\d{3}/.test(l) && /4\d/.test(l)) || (email && l.toLowerCase().includes(email))) {
@@ -139,7 +156,16 @@ export function parseMessage(raw: string): Found {
       const words = l.split(/\s+/).map((w) => w.replace(/^[^A-Za-z]+|[^A-Za-z'’-]+$/g, '')).filter(Boolean);
       if (words.length >= 2 && words.length <= 3 && words.every(isName) && l !== l.toUpperCase()) { name = words; nameLine = i; }
     });
-  } else nameLine = lines.findIndex((l) => l.includes(name[0]) && (!name[1] || l.includes(name[1])));
+  } else nameLine = sigLine >= 0 ? sigLine : lines.findIndex((l) => l.includes(name[0]) && (!name[1] || l.includes(name[1])));
+  // A name line all in capitals ("LILY FOKAS") counts when the email is theirs (lily@…).
+  if (!name.length && email) {
+    const local = email.split('@')[0].split(/[._-]/)[0];
+    lines.forEach((l, i) => {
+      if (name.length) return;
+      const words = l.split(/\s+/);
+      if (l === l.toUpperCase() && words.length >= 2 && words.length <= 3 && words.every((w) => /^[A-Z][A-Z'’-]+$/.test(w)) && words[0].toLowerCase() === local) { name = words.map(normalCase); nameLine = sigLine = i; }
+    });
+  }
   // Only when no name is written in the message: a guess from the email address
   // (john.smith@… gives John Smith; a single word like jsmith@… gives nothing).
   if (!name.length && email) {
@@ -151,7 +177,7 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines, name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  return { title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
 }
 
 // A birthday, only where the message says it is one ("DOB 12/03/1985",
