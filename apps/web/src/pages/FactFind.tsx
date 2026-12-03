@@ -233,30 +233,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    k: 'prop', title: 'Property', optional: true,
-    summary: (g) => `${Number(g('list#') || '1')} propert${Number(g('list#') || '1') === 1 ? 'y' : 'ies'}`,
-    qs: [
-      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', title: (_, i) => `Property ${i + 1}`, qs: [
-        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
-        // What's happening with it; picking one can be undone by clicking it again.
-        { t: 'chips', k: 'plan', label: 'Plan', options: ['Keep', 'Selling', 'REFI', 'REFI + CO'] },
-        { t: 'money', k: 'sale', label: 'Expected sale price', when: (g) => g('plan') === 'Selling' },
-        { t: 'money', k: 'co', label: 'Cash out', when: (g) => g('plan') === 'REFI + CO' },
-        { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
-        { t: 'money', k: 'value', label: 'Value (est.)' },
-        // Some are unencumbered: lender and balance only when there's a loan.
-        { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
-        { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
-        { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
-        // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
-        { t: 'title', k: 'title', label: 'Title ownership' },
-        // What the property earns, one line each: amount, how often, and what it is.
-        { t: 'pinc', k: 'inc', label: 'Income' },
-        { t: 'note', k: 'note', label: 'Notes', tucked: true },
-      ] },
-    ],
-  },
-  {
     k: 'emp', title: 'Income', each: true,
     summary: (g, names, slots) => join(
       names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`) === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
@@ -285,10 +261,29 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    // Assets that don't earn an income (shares, crypto, super, cars…): tick what they have, each asks its value. Same shape as Debts.
-    k: 'asset', title: 'Assets', optional: true,
-    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
+    // Assets: each property first (added with + Property in the heading), then anything else they own
+    // (shares, crypto, super, cars…): tick what they have, each asks its value. Same shape as Debts.
+    k: 'asset', title: 'Assets',
+    summary: (g) => { const n = Number(g('list#') || '0'); return join(n > 0 && `${n} propert${n === 1 ? 'y' : 'ies'}`, g('kinds') && g('kinds').split('|').map(tco).join(', ')); },
     qs: [
+      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', zero: true, noAdd: true, title: (_, i) => `Property ${i + 1}`, qs: [
+        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
+        // What's happening with it; picking one can be undone by clicking it again.
+        { t: 'chips', k: 'plan', label: 'Plan', options: ['Keep', 'Selling', 'REFI', 'REFI + CO'] },
+        { t: 'money', k: 'sale', label: 'Expected sale price', when: (g) => g('plan') === 'Selling' },
+        { t: 'money', k: 'co', label: 'Cash out', when: (g) => g('plan') === 'REFI + CO' },
+        { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
+        { t: 'money', k: 'value', label: 'Value (est.)' },
+        // Some are unencumbered: lender and balance only when there's a loan.
+        { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
+        { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
+        { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
+        // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
+        { t: 'title', k: 'title', label: 'Title ownership' },
+        // What the property earns, one line each: amount, how often, and what it is.
+        { t: 'pinc', k: 'inc', label: 'Income' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },
+      ] },
       { t: 'multi', k: 'kinds', label: 'Any?', options: [...ASSETS, 'None'] },
       { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
       ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: `${a}: value`, when: (g) => has(g('kinds'), a) })),
@@ -436,6 +431,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       Object.assign(rest, addOldApplicants(rest, people), { '#appsread': '1' });
       made = true;
     }
+    // Property became part of Assets (Dec 2026): its answers move across (a Property section that had been
+    // added with nothing in it was one empty property).
+    if (Object.keys(rest).some((k) => k.startsWith('prop.')) || had.includes('prop')) {
+      for (const [k, val] of Object.entries(rest)) if (k.startsWith('prop.')) { rest['asset.' + k.slice(5)] = val; delete rest[k]; }
+      if (had.includes('prop') && !rest['asset.list#']) rest['asset.list#'] = '1';
+      made = true;
+    }
     // Applicants became columns (Dec 2026): Status, "Spouse applying?" and the spouse's name became each applicant's
     // Relationship ("Married to Faith"). A spouse said to be applying but not named yet gets an empty column; one
     // named but not applying stays out of the columns (their name is kept).
@@ -461,7 +463,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       made = true;
     }
     x.quiet = true;
-    setAdded(new Set(had.filter((k) => k !== 'deps')));
+    setAdded(new Set(had.filter((k) => k !== 'deps' && k !== 'prop' && k !== 'asset')));
     setV(rest);
     x.rev = n.rev; x.loaded = true; x.dirty = false;
     setSaveState({ s: n.rev ? 'saved' : 'idle' });
@@ -711,7 +713,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const [k, val] of Object.entries(next)) {
         const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
         if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
-        const t = /^prop\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
+        const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
         if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
       }
       if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
@@ -1326,6 +1328,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             </button>
             {/* + Applicant: in the Applicants heading, top right (opens the section too). */}
             {s.k === 'app' && <button type="button" className="ffm-chip ffm-addchip ffm-addhouse ffm-hadd" onClick={() => { addCol(); setOpen((o) => new Set(o).add('app')); }}>{plus('Applicant')}</button>}
+            {s.k === 'asset' && <button type="button" className="ffm-chip ffm-addchip ffm-addhouse ffm-hadd" onClick={() => { setV((o) => ({ ...o, 'asset.list#': String(Number(o['asset.list#'] ?? '0') + 1) })); setOpen((o) => new Set(o).add('asset')); }}>{plus('Property')}</button>}
             {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (

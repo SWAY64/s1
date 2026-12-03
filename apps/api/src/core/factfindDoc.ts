@@ -73,7 +73,7 @@ export function swapPrimary(vals: Record<string, string>, to: Who, from: Who, re
   // "Married to the applicant in place 1" points at the person, wherever they now are.
   for (const [k, val] of Object.entries(out)) { const p = k.startsWith('app.rs.') ? val.match(/^(.*):(\d+)$/) : null; if (p) out[k] = `${p[1]}:${swap(Number(p[2]))}`; }
   // Title ownership is saved by place ("a0" = 100% the primary): those follow the people too.
-  for (const [k, val] of Object.entries(out)) if (/^prop\.list\.\d+\.title$/.test(k)) out[k] = val === 'a0' ? `a${slot}` : val === `a${slot}` ? 'a0' : val;
+  for (const [k, val] of Object.entries(out)) if (/^(prop|asset)\.list\.\d+\.title$/.test(k)) out[k] = val === 'a0' ? `a${slot}` : val === `a${slot}` ? 'a0' : val;
   // The old primary goes in the new primary's box. Their mobile and email are on their contact, so the box's are cleared.
   for (const k of Object.keys(out)) if (k === box.name || k.startsWith(box.name + '#') || k === box.mobile || k === box.email) delete out[k];
   if (slot === 1) delete out['app.p#off'];   // the spouse place is shown again (it holds the old primary now)
