@@ -1778,14 +1778,14 @@ input[list]::-webkit-list-button { display: none !important; }
 /* + Applicant, at the right of the Applicants heading. */
 .ffm-sec .ffm-hadd { position: absolute; top: 8px; right: 12px; height: 28px; margin: 0; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
-/* Connections tile spacing, measured on the letters themselves (not their boxes): 4px between the mobile and
+/* Connections tile spacing, measured on the letters themselves (not their boxes): 10px between the mobile and
    the email, about 11px under the name and above the link label, so the contact details read as one block.
    Their lines are only 11px tall, and the copy buttons are kept from making them taller. */
 .pf-ctile .pf-cbody { gap: 0; }
 .pf-ctile .pf-cline { line-height: 11px; }
 .pf-ctile .pf-cline .pf-copy { width: 18px; height: 16px; margin: -2.5px 0; }
 .pf-ctile .pf-cline .pf-copy svg { width: 13px; height: 13px; }
-.pf-cline + .pf-cline { margin-top: 2.2px; }
+.pf-cline + .pf-cline { margin-top: 8.2px; }
 .pf-ctile .pf-cname { margin-bottom: 8.5px; }
 .pf-ctile .pf-rel { margin-top: 12.5px; }
 /* Connections tile: the link label is the way to change it. On hover, a small pencil floats at its top right. */
