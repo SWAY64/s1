@@ -1764,3 +1764,6 @@ input[list]::-webkit-list-button { display: none !important; }
   background: var(--ink) no-repeat center / 9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
 .ffm button.ffm-chaintag:hover::after, .ffm button.ffm-chaintag:focus-visible::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .ffm button.ffm-chaintag::after { transition: none; } }
+/* A mobile number while calls are off: the same look as before, but just text (nothing to tap). */
+.pf-tel { color: var(--action); cursor: text; user-select: text; }
+.pf-reach .pf-tel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

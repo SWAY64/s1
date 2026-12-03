@@ -294,14 +294,14 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             </div>
             {(c.email || c.mobile) && (
               <div className="pf-reach">
-                {c.mobile && <span><a className="num" href={`tel:${tel}`}>{c.mobile}</a><CopyBtn text={c.mobile} what="Mobile" /></span>}
+                {c.mobile && <span><Mobile value={c.mobile} /><CopyBtn text={c.mobile} what="Mobile" /></span>}
                 {c.email && <span><a href={`mailto:${c.email}`}>{c.email}</a><CopyBtn text={c.email} what="Email" /></span>}
               </div>
             )}
             <div className="pf-actions">
               <a className="pf-act" href={meetUrl} target="_blank" rel="noopener noreferrer" title="Set up a meeting in Google Calendar">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</a>
-              <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `tel:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
+              <a className={'pf-act' + (c.mobile && CALLS_ON ? '' : ' off')} href={c.mobile && CALLS_ON ? `tel:${tel}` : undefined} aria-disabled={!c.mobile || !CALLS_ON} title={!CALLS_ON ? 'Calls from S1 are off for now' : c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
               <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `sms:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg></i>Text</a>
@@ -379,6 +379,13 @@ function NameEdit({ company, first, last, onSave, onCancel }: { company: boolean
       </div>
     </div>
   );
+}
+// Calls off the site are switched off for now (Sam, 3 Dec 2026): mobile numbers are plain text (copy still
+// works) and the Call button is greyed out. Set to true to make numbers tap-to-call again.
+const CALLS_ON = false;
+// A mobile number: tap-to-call while calls are on, plain text while they're off.
+function Mobile({ value }: { value: string }) {
+  return CALLS_ON ? <a className="num" href={`tel:${value.replace(/[^\d+]/g, '')}`}>{value}</a> : <span className="num pf-tel">{value}</span>;
 }
 function CopyBtn({ text, what }: { text: string; what: string }) {
   return (
@@ -858,7 +865,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
       <button type="button" className="pf-cav" tabIndex={-1} aria-hidden="true" {...openPerson(x.contact_id)}><span className="avatar"><span className="ink">{initials(x.name)}</span></span></button>
       <div className="pf-cbody">
         <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
-        {x.mobile && <span className="pf-cline"><a className="num" href={`tel:${x.mobile.replace(/[^\d+]/g, '')}`}>{x.mobile}</a><CopyBtn text={x.mobile} what="Mobile" /></span>}
+        {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
         {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
         {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
       </div>
