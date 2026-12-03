@@ -44,8 +44,18 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: s
     let thumb: string | undefined;
     try { thumb = await asDataUrl(img); } catch { /* no preview, still read it */ }
     setState({ s: 'reading', p: 0, thumb });
-    try { fromText(await readImage(img, (p) => setState({ s: 'reading', p, thumb })), thumb); }
-    catch { setState({ s: 'error', msg: 'Couldn’t read that image. Try pasting the text instead.', thumb }); }
+    let text: string;
+    try { text = await readImage(img, (p) => setState({ s: 'reading', p, thumb })); }
+    catch (e) {
+      // The reason, in a few words, so a picture that won't read can be looked into.
+      const why = (e instanceof Error ? e.message : String(e ?? '')).replace(/\s+/g, ' ').slice(0, 80);
+      console.error('Auto-Fill: reading the picture failed', e);
+      setState({ s: 'error', msg: `Couldn’t read that picture${why ? ` (${why})` : ''}. Click here and paste the message text instead.`, thumb });
+      box.current?.focus();
+      return;
+    }
+    try { fromText(text, thumb); }
+    catch (e) { console.error('Auto-Fill: filling the form failed', e); setState({ s: 'error', msg: 'Read it, but couldn’t fill the form. Try again.', thumb }); }
   };
 
   // A screenshot pasted anywhere in the panel (fields can't take images anyway).
@@ -56,7 +66,7 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: s
       const cd = (e as ClipboardEvent).clipboardData;
       const img = cd && [...cd.files].find((f) => f.type.startsWith('image/'));
       if (img) { e.preventDefault(); if (!busy) void fromImage(img); }
-      else if (e.target === box.current && cd) { e.preventDefault(); fromText(cd.getData('text/plain')); }
+      else if (cd && (e.target === box.current || !(e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"]')) && cd.getData('text/plain').trim()) { e.preventDefault(); fromText(cd.getData('text/plain')); }
     };
     panel.addEventListener('paste', paste);
     return () => panel.removeEventListener('paste', paste);
@@ -80,7 +90,7 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: s
         <b className="af-h"><span className="af-ic" key={state.s}>{icon}</span>{over ? 'Drop to fill' : 'Auto-Fill'}</b>
         <span role="status" aria-live="polite">
           {state.s === 'reading' ? `Reading the screenshot… ${Math.round((state.p ?? 0) * 100)}%`
-            : state.s === 'idle' ? 'Paste a screenshot or drop an image'
+            : state.s === 'idle' ? 'Click, then paste a screenshot or text'
             : state.msg}
         </span>
         {busy && <span className="af-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, Math.round((state.p ?? 0) * 100))}%` }} /></span>}

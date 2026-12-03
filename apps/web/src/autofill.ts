@@ -54,8 +54,18 @@ export function mergeReadings(first: string, second: string): string {
 
 // Grey, enlarged if small, and each pixel compared with its surroundings
 // (local contrast), so faint text on a gradient or photo still stands out.
+// Some browsers can't decode every pasted picture with createImageBitmap; an <img> from a data: URL is the fallback.
+async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  try { return await createImageBitmap(file); }
+  catch {
+    const url = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('couldn’t open the picture')); r.readAsDataURL(file); });
+    const im = new Image(); im.src = url;
+    await im.decode().catch(() => { throw new Error(`picture type ${file.type || 'unknown'} not supported`); });
+    return im;
+  }
+}
 export async function prepare(file: Blob): Promise<[HTMLCanvasElement, HTMLCanvasElement]> {
-  const img = await createImageBitmap(file);
+  const img = await decode(file);
   // Small crops (a name on a card) are enlarged more, so the letters are big enough to read.
   const scale = img.width < 600 ? 3 : img.width < 1200 ? 2 : 1;
   const W = img.width * scale, H = img.height * scale;
