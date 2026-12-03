@@ -1185,7 +1185,6 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       </div>
     );
     return (
-      // The + Applicant button sits in the top-left corner, above the questions.
       <div key={key} className="ffm-grid" style={{ gridTemplateColumns: `${LABEL_W}px repeat(${heads.length}, minmax(0, 1fr))` }}>
         <div className="ffm-gh ffm-gcorner">{tail}</div>{heads.map((h, j) => <div key={j} className="ffm-gh">{h}</div>)}
         {live.map((r) => <Fragment key={r.k}><div className="ffm-gl">{r.label}</div>{r.cells.map((x, j) => <div key={j} className="ffm-gcell">{x}</div>)}</Fragment>)}
@@ -1227,7 +1226,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
             onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>
         : <span className="ffm-in w-xs ffm-off" title={`Counted under ${colName(cols.find((y) => hhOf(y.slot) === hhOf(x.slot))!.slot)}`}><input size={1} disabled value={String(kidsIn(hhOf(x.slot)).length)} /></span>)) },
     ];
-    return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
+    return grid('app', heads, rows);
   };
   const empGrid = (s: Section) => grid('emp',
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
@@ -1321,6 +1320,8 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
                   </span>
                 : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
             </button>
+            {/* + Applicant: in the Applicants heading, top right (opens the section too). */}
+            {s.k === 'app' && <button type="button" className="ffm-chip ffm-addchip ffm-addhouse ffm-hadd" onClick={() => { addCol(); setOpen((o) => new Set(o).add('app')); }}>{plus('Applicant')}</button>}
             {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (

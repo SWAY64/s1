@@ -1767,3 +1767,14 @@ input[list]::-webkit-list-button { display: none !important; }
 /* A mobile number while calls are off: the same look as before, but just text (nothing to tap). */
 .pf-tel { color: var(--action); cursor: text; user-select: text; }
 .pf-reach .pf-tel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fact Find section headings: a light grey bar, so each heading stands apart from its questions. */
+.ffm-h { background: var(--mist); }
+.ffm-h:hover { background: #EDF0F3; }
+.ffm-sec.open > .ffm-h { border-bottom: 1px solid var(--line-soft); }
+.ffm-sec.open > .ffm-b { padding-top: 12px; }
+.ffm-sec:last-of-type:not(.open) > .ffm-h { border-radius: 0 0 var(--r-md) var(--r-md); }
+.ffm-card:has(.ffm-addrow) .ffm-sec:last-of-type:not(.open) > .ffm-h { border-radius: 0; }
+/* + Applicant, at the right of the Applicants heading. */
+.ffm-sec .ffm-hadd { position: absolute; top: 8px; right: 12px; height: 28px; margin: 0; }
+.ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
