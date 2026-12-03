@@ -1692,3 +1692,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-editname svg { width: 17px; height: 17px; }
 .pf-nameedit { display: grid; gap: 8px; }
 .pf-nameedit-btns { display: flex; justify-content: flex-end; gap: 6px; }
+/* The pencil shows when the pointer is over the name block (or it has keyboard focus). Touch screens can't hover, so it stays. */
+@media (hover: hover) {
+  .pf-editname { opacity: 0; transition: opacity .12s; }
+  .pf-id:hover .pf-editname, .pf-editname:focus-visible { opacity: 1; }
+}
