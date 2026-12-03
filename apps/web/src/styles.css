@@ -1788,3 +1788,11 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-cline + .pf-cline { margin-top: 2.2px; }
 .pf-ctile .pf-cname { margin-bottom: 8.5px; }
 .pf-ctile .pf-rel { margin-top: 12.5px; }
+/* Connections tile: the link label is the way to change it. On hover, a small pencil floats at its top right. */
+.pf-relbtn { position: relative; border: 0; font-family: inherit; cursor: pointer; }
+.pf-relbtn::after { content: ''; position: absolute; top: -6px; right: -7px; width: 15px; height: 15px; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .12s;
+  background: var(--ink) no-repeat center / 9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E"); }
+.pf-relbtn:hover::after, .pf-relbtn:focus-visible::after { opacity: 1; }
+.pf-relbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pf-relbtn::after { transition: none; } }
+.pf-tile.pf-ctile .pf-relabel { position: static; justify-self: start; margin-top: 12.5px; }

@@ -867,17 +867,16 @@ function Connections({ id, first, name, links, openPerson, stage }: {
         <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
         {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
         {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
-        {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
+        {/* How they're linked: click the label to change it (a small pencil shows on hover). */}
+        {editing === x.id ? (
+          <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
+            onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
+            {[...new Set([seenAs(x, first), ...offered(g)])].map((l) => <option key={l}>{l}</option>)}
+          </select>
+        ) : <button type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(x, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>{seenAs(x, first)}</button>}
       </div>
-      {editing === x.id ? (
-        <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
-          onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
-          {[...new Set([seenAs(x, first), ...offered(g)])].map((l) => <option key={l}>{l}</option>)}
-        </select>
-      ) : (
+      {editing !== x.id && (
         <span className="pf-rowacts">
-          <button type="button" className="pf-copy" aria-label={`Change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
           <button type="button" className="pf-copy" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </span>
