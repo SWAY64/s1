@@ -106,8 +106,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], extra: ['Trust'], inChain: true, when: (g) => g('type') === 'Self-employed' },
   { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], inChain: true, when: (g) => g('type') === 'Not working' },
   { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], inChain: true, when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
-  { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG], ['business', 'Business', (g) => isSE(g) && has(g('structure'), 'Sole trader')],
-    ['coname', 'Company', (g) => isSE(g) && has(g('structure'), 'Company')], ['trname', 'Trust', (g) => isSE(g) && has(g('structure'), 'Trust')]], when: (g) => !!g('type') && g('type') !== 'Not working' },
+  { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG]], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
@@ -119,10 +118,7 @@ const EMPLOYMENT: Q[] = [
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
-  // Business, company and trust names: each added with its + button beside Occupation.
-  { t: 'text', k: 'business', label: 'Business name', link: 'company', addable: 'Add business', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Sole trader') },
-  { t: 'text', k: 'coname', label: 'Company name', link: 'company', addable: 'Add company', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Company') },
-  { t: 'text', k: 'trname', label: 'Trust name', link: 'company', addable: 'Add trust', quiet: true, when: (g) => g('type') === 'Self-employed' && has(g('structure'), 'Trust') },
+  // (Business, company and trust names aren't asked: Sam doesn't need them in the Fact Find, 3 Dec 2026.)
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
   // Net profit, then which year (typed, starts "FY") and a Tax Return toggle (done or not); "+ Previous Year" adds the year before.
   { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
