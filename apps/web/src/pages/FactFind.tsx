@@ -575,11 +575,33 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // A linked applicant's mobile and email are their contact's, shown from (and saved to) the contact record.
   // Place 0 is the primary (this contact); anyone else is linked once their name has its tick.
   const linkedId = (slot: number) => { if (slot === 0) return id; const k = nameKeyOf(slot); return v[k + '#id'] && v[k + '#ok'] && v[k + '#ok'] === (v[k] ?? '').trim() ? v[k + '#id'] : ''; };
-  const personOf = (slot: number): { mobile: string | null; email: string | null } | null => {
+  const personOf = (slot: number): { mobile: string | null; email: string | null; first_name: string; last_name: string } | null => {
     const pid = linkedId(slot);
     if (!pid) return null;
-    if (slot === 0) return c ? { mobile: c.mobile, email: c.email } : null;
+    if (slot === 0) return c ? { mobile: c.mobile, email: c.email, first_name: c.first_name, last_name: c.last_name } : null;
     return people.find((x) => x.id === pid) ?? null;
+  };
+  // A linked applicant's first and last name, as on their contact (or split from the name here until it loads).
+  const namesOf = (slot: number) => {
+    const p = personOf(slot);
+    if (p) return { first: p.first_name, last: p.last_name };
+    const [first, ...last] = (slot === 0 ? name : (v[nameKeyOf(slot)] ?? '')).trim().split(' ');
+    return { first: first ?? '', last: last.join(' ') };
+  };
+  // Correct a linked applicant's name: their contact is renamed everywhere (contact page, opportunities, Pipeline),
+  // with Undo. It's the same person; to put someone else in the column, remove it and add them.
+  const renameContact = async (slot: number, pid: string, to: { first: string; last: string }) => {
+    const was = namesOf(slot), first = to.first.trim(), last = to.last.trim();
+    if (!first) { toast('A first name is needed.'); return; }
+    if (first === was.first && last === was.last) return;
+    const apply = async (n: { first: string; last: string }) => {
+      await api(`/api/contacts/${pid}`, { method: 'PATCH', json: { firstName: n.first, lastName: n.last } });
+      const full = `${n.first} ${n.last}`.trim();
+      if (slot > 0) { const k = nameKeyOf(slot); setV((o) => ({ ...o, [k]: full, [k + '#ok']: full })); }
+      for (const q of [['contacts'], ['contact', pid], ['rels', id], ['search'], ['pipeline'], ['record', recId]]) qc.invalidateQueries({ queryKey: q });
+    };
+    try { await apply({ first, last }); } catch { toast('Couldn’t rename them. Try again.'); return; }
+    toast(`Renamed to ${`${first} ${last}`.trim()}`, () => void apply(was).catch(() => {}));
   };
   // Save to a contact record. Replacing something already there can be undone.
   const saveContact = async (pid: string, fields: { mobile?: string; email?: string }, who: string, was?: { mobile?: string | null; email?: string | null }) => {
@@ -1313,23 +1335,30 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</>
     ));
     const rows: GridRow[] = [
-      // A linked applicant: name, mobile and email as text (from their contact). The pencil beside the name opens
-      // them for editing (saved to the contact record); Done closes them again. Not linked yet: the boxes as usual.
+      // A linked applicant is a name bubble. Confirmed (linked, with a mobile and an email), their Mobile and Email
+      // rows fold away. ▾ on the bubble opens first name, last name, mobile and email as boxes, saved to their
+      // contact (with Undo); clicking the bubble again closes them. Not linked yet: the boxes as usual.
       { k: 'name', label: 'Name', cells: cols.map((x) => {
-        const on = editing.has(x.slot), pid = linkedId(x.slot);
-        const done = <button key="done" type="button" className="linkbtn dark ffm-add ffm-done" onClick={() => setEditing((o) => { const n = new Set(o); n.delete(x.slot); return n; })}>Done</button>;
+        const pid = linkedId(x.slot), open = editing.has(x.slot), nm = x.slot === 0 ? name : x.name;
         if (!pid) return colField(COL_NAME, x.slot);
-        if (on) return x.slot === 0 ? [cellQ('Name', <span className="ffm-gtext"><b>{name}</b></span>), done] : [colField(COL_NAME, x.slot), done];
-        return cellQ('Name', <span className="ffm-gname"><b>{x.slot === 0 ? name : x.name}</b>
-          <button type="button" className="pf-copy ffm-gpen" aria-label={`Edit ${x.slot === 0 ? name : x.name}’s details`} title="Edit details" onClick={() => setEditing((o) => new Set(o).add(x.slot))}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button></span>);
+        return cellQ('Name', <button type="button" className={'ffm-bub' + (open ? ' open' : '')} aria-expanded={open} title={open ? 'Close their details' : 'Open their details'}
+          onClick={() => setEditing((o) => { const n = new Set(o); if (n.has(x.slot)) n.delete(x.slot); else n.add(x.slot); return n; })}>
+          {nm}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>);
       }) },
+      ...(['first', 'last'] as const).map((f): GridRow => ({ k: f, label: f === 'first' ? 'First Name' : 'Last Name', cells: cols.map((x) => {
+        const pid = linkedId(x.slot);
+        if (!pid || !editing.has(x.slot)) return null;
+        const parts = namesOf(x.slot), val = parts[f];
+        return cellQ(f === 'first' ? 'First Name' : 'Last Name', <ContactBox label={`${f === 'first' ? 'First' : 'Last'} name of ${x.slot === 0 ? name : x.name}`} kind="text" value={val}
+          onSave={(t) => void renameContact(x.slot, pid, { ...parts, [f]: t })} />);
+      }) })),
       ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
         const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
         if (!pid) return colField(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot);
         const p = personOf(x.slot), val = p?.[f] ?? '';
         if (editing.has(x.slot)) return cellQ(label, <ContactBox label={`${who}’s ${f}`} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
           onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) { const [k] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot); const sc = x.slot === 1 ? 'app' : `app.more.${x.slot - 2}`; setV((o) => ({ ...o, [`${sc}.${k.k}`]: t })); } }} />);
+        if (p?.mobile && p?.email) return null;   // confirmed: folded away
         // A long email breaks after the @ (not mid-word) in a narrow column.
         const shown = f === 'email' && val.includes('@') ? <>{val.slice(0, val.indexOf('@') + 1)}<wbr />{val.slice(val.indexOf('@') + 1)}</> : val;
         return cellQ(label, <span className={'ffm-gtext' + (val ? '' : ' muted')}>{shown || 'None'}</span>);
@@ -1510,7 +1539,7 @@ function ageOf(dob: string) {
 }
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
-function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel' | 'email'; value: string; onSave: (v: string) => void }) {
+function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel' | 'email' | 'text'; value: string; onSave: (v: string) => void }) {
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (

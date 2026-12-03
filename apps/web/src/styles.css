@@ -1848,3 +1848,12 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-richnotes .ffm-rich { border-color: transparent; background: transparent; margin: -6px -9px; }
 .pf-richnotes .ffm-rich:hover { border-color: #DDE3E9; background: var(--raised); }
 .pf-richnotes .ffm-rich:focus { background: var(--raised); margin: -6px -9px; }
+
+/* A linked applicant as a name bubble; ▾ shows on hover (and stays, turned up, while their details are open). */
+.ffm-bub { display: inline-flex; align-items: center; gap: 4px; justify-self: start; height: 26px; margin: 3px 0; padding: 0 8px 0 11px; border: 0; border-radius: var(--r-pill); background: #E3EEF4; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ffm-bub:hover { background: #D3E4EE; }
+.ffm-bub svg { width: 12px; height: 12px; color: var(--muted); opacity: 0; transition: opacity .12s, transform .15s; }
+.ffm-bub:hover svg, .ffm-bub:focus-visible svg, .ffm-bub.open svg { opacity: 1; }
+.ffm-bub.open svg { transform: rotate(180deg); }
+.ffm-bub:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ffm-bub svg { transition: none; } }
