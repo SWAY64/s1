@@ -1835,3 +1835,12 @@ input[list]::-webkit-list-button { display: none !important; }
 /* Connections tile: every way they're linked, as badges on one line (wrapping if needed). */
 .pf-rels { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12.5px; }
 .pf-ctile .pf-rels .pf-rel, .pf-tile.pf-ctile .pf-rels .pf-relabel { margin-top: 0; }
+/* A connection card opens their page from anywhere on it. */
+.pf-ctile.pf-cclick { cursor: pointer; }
+.pf-ctile.pf-cclick:hover { background: var(--mist); }
+.pf-cav { display: flex; }
+/* "Remove connection": the second click after ×. */
+.pf-tile .pf-rowacts.on { opacity: 1; background: none; }
+.pf-rmconfirm { height: 26px; padding: 0 10px; border: 1px solid #F2B8B5; border-radius: 7px; background: #FDECEA; color: #B3261E; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pf-rmconfirm:hover { background: #FAD9D6; }
+.pf-rmconfirm:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

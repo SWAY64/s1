@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Edit-in-place field. Click (or Enter) to edit; it saves when you press
 // Enter or click away, and Esc cancels. There are no Save buttons in S1.
@@ -55,6 +55,8 @@ export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { va
   const area = useRef<HTMLTextAreaElement>(null);
   const cancelled = useRef(false);
   useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
+  const fit = (a: HTMLTextAreaElement) => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
+  useLayoutEffect(() => { if (editing && area.current) fit(area.current); }, [editing]);
   useEffect(() => { if (editing) { const a = area.current; a?.focus(); a?.setSelectionRange(a.value.length, a.value.length); } }, [editing]);
   const commit = () => {
     setEditing(false);
@@ -63,8 +65,9 @@ export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { va
   };
   if (editing) {
     return (
-      <textarea ref={area} className="edit-area" aria-label={label} value={draft} rows={Math.min(10, Math.max(3, draft.split('\n').length + 1))} maxLength={4000}
-        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+      // As tall as everything in it (never smaller than what was showing), growing as you type.
+      <textarea ref={area} className="edit-area" aria-label={label} value={draft} rows={3} maxLength={4000}
+        onChange={(e) => { setDraft(e.target.value); fit(e.target); }} onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) area.current?.blur();
           if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; area.current?.blur(); }

@@ -840,6 +840,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   const qc = useQueryClient();
   const [adding, setAdding] = useState<LinkGroup | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);   // the connection whose × was clicked, waiting for "Remove connection"
   const [who, setWho] = useState<Picked | null>(null);
   const [label, setLabel] = useState('');
   const startAdd = (g: LinkGroup) => { setAdding(g); setWho(null); setLabel(offered(g)[0]); };
@@ -881,9 +882,12 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   const tile = (xs: Relationship[], g: LinkGroup) => {
     const x = xs[0];
     const has = new Set(xs.map((r) => seenAs(r, first)));
+    const go2 = openPerson(x.contact_id);
+    // The whole card opens their page (copy, email, the badges and × do their own thing).
+    const own = (e: React.MouseEvent) => !!(e.target as Element).closest('button, a, select, input');
     return (
-      <li key={x.contact_id} className="pf-tile pf-ctile">
-        <button type="button" className="pf-cav" tabIndex={-1} aria-hidden="true" {...openPerson(x.contact_id)}><span className="avatar"><span className="ink">{initials(x.name)}</span></span></button>
+      <li key={x.contact_id} className="pf-tile pf-ctile pf-cclick" onClick={(e) => { if (!own(e)) go2.onClick(e); }} onAuxClick={(e) => { if (!own(e)) go2.onAuxClick(e); }}>
+        <span className="pf-cav" aria-hidden="true"><span className="avatar"><span className="ink">{initials(x.name)}</span></span></span>
         <div className="pf-cbody">
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
           {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
@@ -895,9 +899,15 @@ function Connections({ id, first, name, links, openPerson, stage }: {
             </select>
           ) : <button key={r.id} type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
         </div>
-        {!xs.some((r) => editing === r.id) && (
+        {/* × asks once more: "Remove connection" has to be clicked to remove them (clicking anywhere else cancels). */}
+        {confirming === x.contact_id ? (
+          <span className="pf-rowacts on">
+            <button type="button" className="pf-rmconfirm" autoFocus onBlur={() => setConfirming(null)} onKeyDown={(e) => { if (e.key === 'Escape') setConfirming(null); }}
+              onClick={() => { setConfirming(null); void remove(xs); }}>Remove connection</button>
+          </span>
+        ) : !xs.some((r) => editing === r.id) && (
           <span className="pf-rowacts">
-            <button type="button" className="pf-copy" aria-label={`Remove ${x.name} from Connections`} title="Remove" onClick={() => void remove(xs)}>
+            <button type="button" className="pf-copy" aria-label={`Remove ${x.name} from Connections`} title="Remove" onClick={() => setConfirming(x.contact_id)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </span>
         )}
