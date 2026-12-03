@@ -100,7 +100,9 @@ export const contactsModule: S1Module = {
         await load(tx, 'contacts', 'contact', (d.contact ?? []).filter((c) => to(c.id)).map((c) => ({ ...c, id: to(c.id), owner_id: userId })));
         await load(tx, 'contacts', 'badge', (d.badge ?? []).filter((b) => to(b.contact_id)).map((b) => ({ ...b, contact_id: to(b.contact_id) })));
         await load(tx, 'contacts', 'referral_terms', (d.referral_terms ?? []).filter((t) => to(t.contact_id)).map((t) => ({ ...t, contact_id: to(t.contact_id) })));
-        await load(tx, 'contacts', 'relationship', (d.relationship ?? []).filter((r) => to(r.from_id) && to(r.to_id)).map((r) => ({ ...r, from_id: to(r.from_id), to_id: to(r.to_id) })), ['id']);
+        // Links one at a time: an older copy may hold the same link twice, and the database now keeps only one.
+        for (const r of (d.relationship ?? []).filter((x) => to(x.from_id) && to(x.to_id)))
+          await tx.execute(sql`insert into contacts.relationship (from_id, to_id, label, created_at) values (${to(r.from_id)!}, ${to(r.to_id)!}, ${String(r.label)}, ${r.created_at ?? new Date().toISOString()}) on conflict do nothing`);
         await load(tx, 'contacts', 'method', (d.method ?? []).filter((m) => to(m.contact_id)).map((m) => ({ ...m, contact_id: to(m.contact_id) })), ['id']);
         await load(tx, 'contacts', 'note', (d.note ?? []).filter((n) => to(n.contact_id)).map((n) => ({ ...n, contact_id: to(n.contact_id), by_user: userId })), ['id']);
         for (const f of d.fact_find ?? []) {

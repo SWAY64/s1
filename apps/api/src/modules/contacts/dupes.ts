@@ -122,8 +122,10 @@ export async function registerDuplicates(app: FastifyInstance) {
       await tx.execute(sql`insert into contacts.badge (contact_id, badge) select ${id}, badge from contacts.badge where contact_id = ${from} on conflict do nothing`);
       // Links: point them at the kept contact; drop any that would now link it to itself or repeat one it has.
       await tx.execute(sql`delete from contacts.relationship r where (r.from_id = ${from} and r.to_id = ${id}) or (r.from_id = ${id} and r.to_id = ${from})`);
-      await tx.execute(sql`delete from contacts.relationship r where r.from_id = ${from} and exists (select 1 from contacts.relationship x where x.from_id = ${id} and x.to_id = r.to_id and x.label = r.label)`);
-      await tx.execute(sql`delete from contacts.relationship r where r.to_id = ${from} and exists (select 1 from contacts.relationship x where x.to_id = ${id} and x.from_id = r.from_id and x.label = r.label)`);
+      // A link the kept contact already has (made either way round: see contacts.link_key) is dropped, not doubled.
+      await tx.execute(sql`delete from contacts.relationship r where (r.from_id = ${from} or r.to_id = ${from}) and exists (
+        select 1 from contacts.relationship x where (x.from_id = ${id} or x.to_id = ${id})
+          and contacts.link_key(x.from_id, x.to_id, x.label) = contacts.link_key(case when r.from_id = ${from} then ${id}::uuid else r.from_id end, case when r.to_id = ${from} then ${id}::uuid else r.to_id end, r.label))`);
       await tx.execute(sql`update contacts.relationship set from_id = ${id} where from_id = ${from}`);
       await tx.execute(sql`update contacts.relationship set to_id = ${id} where to_id = ${from}`);
       await tx.execute(sql`update contacts.note set contact_id = ${id} where contact_id = ${from}`);

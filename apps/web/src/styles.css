@@ -1831,3 +1831,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm input.ffm-noday::-webkit-datetime-edit-year-field { text-transform: uppercase; color: var(--muted); }
 .ffm-namebadge input[readonly] { cursor: pointer; }
 .ffm-namebadge::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; grid-area: 1 / 1; }
+
+/* Connections tile: every way they're linked, as badges on one line (wrapping if needed). */
+.pf-rels { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12.5px; }
+.pf-ctile .pf-rels .pf-rel, .pf-tile.pf-ctile .pf-rels .pf-relabel { margin-top: 0; }

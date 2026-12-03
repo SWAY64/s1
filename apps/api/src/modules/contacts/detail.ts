@@ -142,10 +142,14 @@ export async function registerContactDetail(app: FastifyInstance) {
         if (stage) await setBadge(tx, to, stage.badge);
         await audit(tx, { userId: uid, module: 'contacts', action: 'create', entity: 'contact', entityId: to, ip: req.ip });
       }
-      const rel = await tx.execute(sql`insert into contacts.relationship (from_id, to_id, label) values (${id}, ${to}, ${b.label})
-        on conflict (from_id, to_id, label) do update set label = excluded.label returning id`);
+      // The same link already there (made either way round, see contacts.link_key): that one, not a second copy.
+      const same = async () => (await tx.execute(sql`select id from contacts.relationship where contacts.link_key(from_id, to_id, label) = contacts.link_key(${id}::uuid, ${to}::uuid, ${b.label})`)).rows[0] as { id: string } | undefined;
+      const had = await same();
+      if (had) return { id: had.id, contactId: to, created: false, existed: true };
+      const rel = await tx.execute(sql`insert into contacts.relationship (from_id, to_id, label) values (${id}, ${to}, ${b.label}) on conflict do nothing returning id`);
+      const made = (rel.rows[0] as { id: string } | undefined) ?? await same();
       await audit(tx, { userId: uid, module: 'contacts', action: 'link', entity: 'contact', entityId: id, ip: req.ip });
-      return { id: (rel.rows[0] as { id: string }).id, contactId: to, created: !b.toId };
+      return { id: made!.id, contactId: to, created: !b.toId };
     });
     return out ? reply.code(201).send(out) : reply.code(404).send({ error: 'not_found' });
   });
@@ -161,14 +165,18 @@ export async function registerContactDetail(app: FastifyInstance) {
       const cur = (await tx.execute(sql`select from_id, to_id from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id})`)).rows[0] as { from_id: string; to_id: string } | undefined;
       if (!cur) return null;
       const from = mine ? id : cur.from_id, to = mine ? (cur.from_id === id ? cur.to_id : cur.from_id) : cur.to_id;
-      const r = await tx.execute(sql`update contacts.relationship x set label = ${label}, from_id = ${from}, to_id = ${to}
-        where x.id = ${relId}
-          and not exists (select 1 from contacts.relationship y where y.from_id = ${from} and y.to_id = ${to} and y.label = ${label} and y.id <> x.id)
-        returning id`);
-      if (r.rows.length) { await audit(tx, { userId: uid, module: 'contacts', action: 'relabel', entity: 'contact', entityId: id, ip: req.ip }); return 'ok'; }
-      return (await tx.execute(sql`select 1 from contacts.relationship where id = ${relId} and (from_id = ${id} or to_id = ${id})`)).rows.length ? 'taken' : null;
+      // Changed to a label these two already have (either way round): the two become one (that one is kept).
+      const other = (await tx.execute(sql`select id from contacts.relationship where id <> ${relId} and contacts.link_key(from_id, to_id, label) = contacts.link_key(${from}::uuid, ${to}::uuid, ${label})`)).rows[0] as { id: string } | undefined;
+      if (other) {
+        await tx.execute(sql`delete from contacts.relationship where id = ${relId}`);
+        await audit(tx, { userId: uid, module: 'contacts', action: 'relabel', entity: 'contact', entityId: id, detail: { merged_into: other.id }, ip: req.ip });
+        return { id: other.id, merged: true };
+      }
+      await tx.execute(sql`update contacts.relationship set label = ${label}, from_id = ${from}, to_id = ${to} where id = ${relId}`);
+      await audit(tx, { userId: uid, module: 'contacts', action: 'relabel', entity: 'contact', entityId: id, ip: req.ip });
+      return { id: relId, merged: false };
     });
-    return out === 'ok' ? { ok: true } : out === 'taken' ? reply.code(409).send({ error: 'already_linked' }) : reply.code(404).send({ error: 'not_found' });
+    return out ? { ok: true, ...out } : reply.code(404).send({ error: 'not_found' });
   });
 
   // Remove a link. The people themselves stay in Contacts.

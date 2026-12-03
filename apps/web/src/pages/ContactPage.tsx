@@ -847,7 +847,9 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   const add = async () => {
     if (!who) return;
     try {
-      const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(null); setWho(null); refresh();
+      const r = await api<{ id: string; existed?: boolean }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: who.id, label } }); setAdding(null); setWho(null); refresh();
+      // Already linked that way: nothing new was added (and Undo mustn't take the existing link away).
+      if (r.existed) { toast(`${who.name} is already linked as ${label}`); return; }
       if (label === 'Co-applicant') setOffer({ co: who, primary: { id, name } });
       if (label === 'Primary applicant') setOffer({ co: { id, name }, primary: who });
       remember(`link to ${who.name}`, async () => { await api(`/api/contacts/${id}/relationships/${r.id}`, { method: 'DELETE' }); refresh(); });
@@ -862,45 +864,53 @@ function Connections({ id, first, name, links, openPerson, stage }: {
       // Put it back exactly: the old label, running the way it did.
       remember(`${x.name} link change`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships/${x.id}`, { method: 'PATCH', json: { label: x.label, mine: true } }); refresh(); });
     }
-    catch { toast('Couldn’t change that link. They may already be linked that way.'); }
+    catch { toast('Couldn’t change that link.'); }
   };
-  const remove = async (x: Relationship) => {
+  // Remove a person from Connections: every link with them here (Undo puts them all back).
+  const remove = async (xs: Relationship[]) => {
     try {
-      await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh();
-      toast(`Link to ${x.name} removed`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
+      for (const x of xs) await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' });
+      refresh();
+      toast(`${xs[0].name} removed from Connections`, async () => { for (const x of xs) await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
     }
-    catch { toast('Couldn’t remove that link.'); }
+    catch { toast('Couldn’t remove that link.'); refresh(); }
   };
-  // A connection's tile: their picture top left; beside it the name, then mobile and email (each with copy),
-  // then how they're linked. The picture and name open their page.
-  const tile = (x: Relationship, g: LinkGroup) => (
-    <li key={x.id + x.direction} className="pf-tile pf-ctile">
-      <button type="button" className="pf-cav" tabIndex={-1} aria-hidden="true" {...openPerson(x.contact_id)}><span className="avatar"><span className="ink">{initials(x.name)}</span></span></button>
-      <div className="pf-cbody">
-        <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
-        {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
-        {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
-        {/* How they're linked: click the label to change it (a small pencil shows on hover). */}
-        {editing === x.id ? (
-          <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
-            onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
-            {[...new Set([seenAs(x, first), ...offered(g)])].map((l) => <option key={l}>{l}</option>)}
-          </select>
-        ) : <button type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(x, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(x.id)}>{seenAs(x, first)}</button>}
-      </div>
-      {editing !== x.id && (
-        <span className="pf-rowacts">
-          <button type="button" className="pf-copy" aria-label={`Remove the link to ${x.name}`} title="Remove link" onClick={() => void remove(x)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-        </span>
-      )}
-    </li>
-  );
+  // A connection's tile, one per person: their picture top left; beside it the name, then mobile and email (each
+  // with copy), then every way they're linked as badges (the same label never twice). Click a badge to change it
+  // (a small pencil shows on hover). The picture and name open their page; × removes them from Connections.
+  const tile = (xs: Relationship[], g: LinkGroup) => {
+    const x = xs[0];
+    const has = new Set(xs.map((r) => seenAs(r, first)));
+    return (
+      <li key={x.contact_id} className="pf-tile pf-ctile">
+        <button type="button" className="pf-cav" tabIndex={-1} aria-hidden="true" {...openPerson(x.contact_id)}><span className="avatar"><span className="ink">{initials(x.name)}</span></span></button>
+        <div className="pf-cbody">
+          <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
+          {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
+          {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
+          <span className="pf-rels">{xs.map((r) => editing === r.id ? (
+            <select key={r.id} className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
+              onChange={(e) => void relabel(r, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
+              {[...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])].map((l) => <option key={l}>{l}</option>)}
+            </select>
+          ) : <button key={r.id} type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
+        </div>
+        {!xs.some((r) => editing === r.id) && (
+          <span className="pf-rowacts">
+            <button type="button" className="pf-copy" aria-label={`Remove ${x.name} from Connections`} title="Remove" onClick={() => void remove(xs)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </span>
+        )}
+      </li>
+    );
+  };
+  // Each group's links, gathered per person (in the order they first appear).
+  const byPerson = (rs: Relationship[]) => [...rs.reduce((m, r) => m.set(r.contact_id, [...(m.get(r.contact_id) ?? []), r]), new Map<string, Relationship[]>()).values()];
   return (
-    <Box k="links" title="Connections" count={links.length}>
+    <Box k="links" title="Connections" count={new Set(links.map((x) => x.contact_id)).size}>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
-        const mine = links.filter((x) => groupOf(seenAs(x, first)) === g.k);
+        const mine = byPerson(links.filter((x) => groupOf(seenAs(x, first)) === g.k));
         const open = adding?.k === g.k;
         return (
           <div key={g.k} className="pf-lg">
@@ -916,7 +926,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
                 <span className="pf-link-btns"><button type="button" className="btn sm" onClick={() => { setAdding(null); setWho(null); }}>Cancel</button><button type="button" className="btn sm primary" disabled={!who} onClick={() => void add()}>Add</button></span>
               </div>
             )}
-            {mine.length ? <ul className="pf-people">{mine.map((x) => tile(x, g))}</ul> : !open && <p className="pf-empty">{g.empty}</p>}
+            {mine.length ? <ul className="pf-people">{mine.map((xs) => tile(xs, g))}</ul> : !open && <p className="pf-empty">{g.empty}</p>}
           </div>
         );
       })}

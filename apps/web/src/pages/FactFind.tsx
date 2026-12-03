@@ -768,8 +768,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     });
     const sync = (how: 'DELETE' | 'POST') => coRec && pid && api(how === 'DELETE' ? `/api/pipeline/${coRec}/applicants/${pid}` : `/api/pipeline/${coRec}/applicants`, how === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', json: { contactId: pid } })
       .then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
+    // The Connections link the Fact Find made for them comes off too (Undo makes it again).
+    const rel = v[key + '#rel'], relAs = relLabel(key);
+    if (rel) api(`/api/contacts/${id}/relationships/${rel}`, { method: 'DELETE' }).then(() => refresh(), () => {});
     void sync('DELETE');
-    toast(`${who} removed`, () => { holdHeading(); setV(before); void sync('POST'); });
+    toast(`${who} removed`, () => {
+      holdHeading(); setV(before); void sync('POST');
+      if (rel && pid) api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: pid, label: relAs } })
+        .then((r) => { setV((o) => (o[key + '#id'] === pid ? { ...o, [key + '#rel']: r.id } : o)); refresh(); }, () => {});
+    });
   };
   // Relationship: pairing two applicants pairs them both ways (and puts them in one household); whoever either
   // was paired with before isn't any more. Connections follows (Spouse or De facto when it's the primary).
@@ -790,7 +797,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     for (const sl of new Set([slot, Number(to ?? -1), Number(was ?? -1)])) {
       if (sl < 1) continue;
       const k = nameKeyOf(sl), rel = v[k + '#rel'];
-      if (rel && relLabel(k, next) !== relLabel(k)) api(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: relLabel(k, next) } }).then(() => refresh(), () => {});
+      // (Relabelled to one these two already have, the two links become one: keep that one's id.)
+      if (rel && relLabel(k, next) !== relLabel(k)) api<{ id?: string }>(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: relLabel(k, next) } })
+        .then((r) => { if (r.id && r.id !== rel) setV((o) => ({ ...o, [k + '#rel']: r.id! })); refresh(); }, () => {});
     }
   };
   // Household: a couple moves together. Dependants of a household nobody's left in move with them.
@@ -1258,7 +1267,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     );
   };
   // One answer in a column, with its label (shown only when the column is a card).
-  const cellQ = (label: string, node: React.ReactNode) => <div className="ffm-q"><span className="ffm-l">{label}</span>{node}</div>;
+  const cellQ = (label: string, node: React.ReactNode) => <div key={label} className="ffm-q"><span className="ffm-l">{label}</span>{node}</div>;
   const colField = (q: Input | Q, slot: number) => { const [qq, sc] = q.t === 'chips' ? [q, `app.more.${slot - 2}`] as const : colQ(q as Input, slot); return field(qq, sc, (k) => v[`${sc}.${k}`] ?? ''); };
   const appGrid = () => {
     const most = Math.max(...households.map(Number)) + 1;
