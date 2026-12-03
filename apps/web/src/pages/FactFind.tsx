@@ -720,9 +720,26 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       .catch(() => { setV((o) => ({ ...o, [key + '#ok']: '', [key + '#id']: '' })); toast('Couldn’t link them. Try again.'); });
   };
   // ---- Applicant columns: add, remove, relationship, household and dependants.
-  const addCol = () => setV((o) => ({ ...o, 'app.more#': String(Number(o['app.more#'] ?? '0') + 1) }));
+  // Adding or removing a column can reflow the page (the Fact Find widens over the right panel at 3 applicants,
+  // and the boxes above get shorter). The Applicants heading is held where it was on screen while that settles,
+  // so the page doesn't jump under the pointer.
+  const holdHeading = () => {
+    const view = document.querySelector<HTMLElement>('.view'), head = () => document.querySelector('.ffm-sec:has(.ffm-hadd) > .ffm-h');
+    const at = head()?.getBoundingClientRect().top;
+    if (!view || at === undefined) return;
+    view.style.overflowAnchor = 'none';   // the browser's own scroll anchoring would fight this
+    let n = 0;
+    const fix = () => {
+      const now = head()?.getBoundingClientRect().top;
+      if (now !== undefined && Math.abs(now - at) > 0.5) view.scrollTop += now - at;
+      if (++n < 30) requestAnimationFrame(fix); else view.style.overflowAnchor = '';
+    };
+    requestAnimationFrame(fix);
+  };
+  const addCol = () => { holdHeading(); setV((o) => ({ ...o, 'app.more#': String(Number(o['app.more#'] ?? '0') + 1) })); };
   // Take a column out: later places move up with their answers, and they come off the opportunity. Undo puts it back.
   const removeCol = (slot: number) => {
+    holdHeading();
     const before = v, key = nameKeyOf(slot), coRec = v[key + '#co'], pid = v[key + '#id'], who = colName(slot);
     // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
     const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
@@ -752,7 +769,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const sync = (how: 'DELETE' | 'POST') => coRec && pid && api(how === 'DELETE' ? `/api/pipeline/${coRec}/applicants/${pid}` : `/api/pipeline/${coRec}/applicants`, how === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', json: { contactId: pid } })
       .then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
     void sync('DELETE');
-    toast(`${who} removed`, () => { setV(before); void sync('POST'); });
+    toast(`${who} removed`, () => { holdHeading(); setV(before); void sync('POST'); });
   };
   // Relationship: pairing two applicants pairs them both ways (and puts them in one household); whoever either
   // was paired with before isn't any more. Connections follows (Spouse or De facto when it's the primary).
