@@ -26,19 +26,21 @@ const fullOrder = (o?: ColKey[]) => { const k = (o ?? []).filter((c) => c in COL
 
 // Where you were, so coming back to Pipeline from another module lands you in
 // the same place: the stage and status, and how far each side was scrolled.
-// Kept for this browser tab (sessionStorage).
+// Kept in memory only, so a fresh page load always starts on All Stages with every card closed.
 // grp: the stage being shown (null = All Stages). sg: on All Stages, the stage of the chosen status
 // (status names repeat across stages, e.g. On Hold).
 type View = { grp: string | null; status: string | null; sg?: string | null };
 type Place = View & { list: number; table: number };
-const PLACE = 's1.pipe.place';
-const readPlace = (): Place | null => { try { return JSON.parse(sessionStorage.getItem(PLACE) ?? 'null'); } catch { return null; } };
-const savePlace = (p: Place) => { try { sessionStorage.setItem(PLACE, JSON.stringify(p)); } catch { /* fine */ } };
+let place: Place | null = null;
+const readPlace = () => place;
+const savePlace = (p: Place) => { place = p; };
+// Stage cards opened on All Stages. Same lifetime as the place: closed again on a fresh load.
+let opened = new Set<string>();
 
 // `group` opens the list on that stage (used after an import: #/pipeline/Lead).
 export function Pipeline({ group }: { group?: string }) {
   const [start] = useState(() => (group ? null : readPlace()));
-  const [sel, setSelRaw] = useState<View>(() => (start ? { grp: start.grp, status: start.status, sg: start.sg ?? null } : { grp: group || 'Deal', status: null }));
+  const [sel, setSelRaw] = useState<View>(() => (start ? { grp: start.grp, status: start.status, sg: start.sg ?? null } : { grp: group || null, status: null }));
   const listRef = useRef<HTMLElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const pending = useRef(start ? { list: start.list, table: start.table } : null);   // scroll to put back once the rows are in
@@ -90,9 +92,9 @@ export function Pipeline({ group }: { group?: string }) {
     }
   };
 
-  // On All, each stage can be folded away. Remembered on this device.
-  const [shut, setShut] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('s1.pipe.shut') ?? '[]')); } catch { return new Set(); } });
-  const fold = (k: string) => setShut((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); try { localStorage.setItem('s1.pipe.shut', JSON.stringify([...n])); } catch { /* fine */ } return n; });
+  // On All, each stage card opens to show its statuses. All closed on a fresh load.
+  const [open, setOpen] = useState<Set<string>>(() => new Set(opened));
+  const fold = (k: string) => setOpen((old) => { const n = new Set(old); if (n.has(k)) n.delete(k); else n.add(k); opened = n; return n; });
   // Remember the place on every change and on leaving.
   // (Scroll is read as it happens: on leaving, the elements are already gone.)
   const scroll = useRef({ list: start?.list ?? 0, table: start?.table ?? 0 });
@@ -134,11 +136,11 @@ export function Pipeline({ group }: { group?: string }) {
               {groups.data?.map((g) => (
                 <div key={g.key} className="stgroup">
                   {/* The heading only opens and closes its statuses. To show one stage on its own, use the title's dropdown. */}
-                  <button className="grp" aria-expanded={!shut.has(g.key)} onClick={() => fold(g.key)}>
+                  <button className="grp" aria-expanded={open.has(g.key)} onClick={() => fold(g.key)}>
                     <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                     {g.label}<span className="n num">{groupN(g) || ''}</span>
                   </button>
-                  {!shut.has(g.key) && <ul>{g.statuses.map((st) => (
+                  {open.has(g.key) && <ul>{g.statuses.map((st) => (
                     <li key={st.name}>
                       <button className={st.n ? '' : 'zero'} aria-current={sel.sg === g.key && sel.status === st.name} onClick={() => setSel({ grp: null, status: st.name, sg: g.key })}>
                         <i className="dot" style={{ background: st.colour }} />{st.name}<span className="n num">{st.n || ''}</span>
