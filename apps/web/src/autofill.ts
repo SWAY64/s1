@@ -185,14 +185,17 @@ export function parseMessage(raw: string): Found {
 
 // Email domains that belong to everyone (no company in them).
 const PERSONAL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|bigpond|optusnet|iinet|tpg|internode|westnet|dodo|protonmail|proton|zoho|gmx|mail|fastmail|hey)\./i;
-// What a job title says about someone (industry and role), from the most specific words to the least.
+// What a job title says about the business they work for (its industry, and what the company does),
+// from the most specific words to the least: a Buyers Agent works at a Buyers Agency.
 const ROLES: [RegExp, string, string][] = [
-  [/buyers?'?\s*agen/i, 'Property', 'Buyers Agent'], [/property\s*manag|leasing/i, 'Property', 'Property Manager'],
-  [/building\s*(&|and)?\s*pest|pest\s*inspect|building\s*inspect/i, 'Property', 'Building & Pest'], [/valuer|valuation/i, 'Property', 'Valuer'],
-  [/sales\s*(agent|associate|consultant|executive)|real\s*estate|licensee|auctioneer|principal\b.*(estate|realty)/i, 'Property', 'Sales Agent'],
-  [/conveyanc/i, 'Legal', 'Conveyancer'], [/solicitor|lawyer|legal/i, 'Legal', 'Solicitor'],
-  [/mortgage|lending|broker/i, 'Finance', 'Mortgage Broker'], [/financial\s*(planner|advis)|wealth/i, 'Finance', 'Financial Planner'],
-  [/accountant|accounting|tax\s*agent|bookkeep/i, 'Accounting', 'Accountant'], [/insurance/i, 'Insurance', 'Insurance Broker'],
+  [/buyers?'?\s*agen/i, 'Real Estate', 'Buyers Agency'], [/property\s*manag|leasing/i, 'Real Estate', 'Property Management'],
+  [/commercial\s*(agent|sales|leasing)/i, 'Real Estate', 'Commercial Agency'],
+  [/sales\s*(agent|associate|consultant|executive)|real\s*estate|licensee|auctioneer|principal\b.*(estate|realty)/i, 'Real Estate', 'Sales Agency'],
+  [/building\s*(&|and)?\s*pest|pest\s*inspect|building\s*inspect/i, 'Property', 'Building & Pest'], [/valuer|valuation/i, 'Property', 'Valuation'],
+  [/developer|development/i, 'Property', 'Development'], [/strata/i, 'Property', 'Strata Management'],
+  [/conveyanc/i, 'Legal', 'Conveyancing'], [/solicitor|lawyer|legal/i, 'Legal', 'Law Firm'],
+  [/mortgage|lending|broker/i, 'Finance', 'Mortgage Broking'], [/financial\s*(planner|advis)|wealth/i, 'Finance', 'Financial Planning'],
+  [/accountant|accounting|tax\s*agent/i, 'Accounting', 'Accounting Firm'], [/bookkeep/i, 'Accounting', 'Bookkeeping'], [/insurance/i, 'Insurance', 'Insurance Broking'],
   [/builder|construction/i, 'Building & Trades', 'Builder'],
 ];
 function guessFrom(email: string, title: string, text: string): Guess {

@@ -6,20 +6,24 @@ import { AutoFill, filledMsg, useGlow } from './AutoFill';
 import type { Found } from '../autofill';
 
 // MOCK (preview only, nothing is saved): the new New Contact and New Company forms.
-//  - What they do: Industry → Role (picked, or typed under Other), Position (Director / Principal, Employee, Contractor).
-//    No separate job title: "Buyers Agent & Director" is Role Buyers Agent + Position Director / Principal.
+//  - People: Position (Director / Principal, Employee, Contractor). What they do comes from their company.
+//  - Companies: Industry → What They Do (picked, or typed under Other).
+//    "Buyers Agent & Director" makes her Director / Principal, and her company a Real Estate · Buyers Agency.
 //  - Where they stand with us: one stage (Contact, Prospect, Referrer, Partner; Joint Venture for companies),
 //    plus tags that sit beside it (Network: in the professional network; Service: someone clients are sent to).
 //  - Their company: created and linked when the form is done (untick to keep it as text only), guessed from a
 //    work email when none is written.
 //  - Website and City on companies only, Owner on both. Field names in Title Case.
+// Companies only: the industry, then what the business does (a Buyers Agency, not a buyers agent).
+// People take theirs from the company they're linked to.
 export const INDUSTRIES: Record<string, string[]> = {
-  Property: ['Sales Agent', 'Buyers Agent', 'Property Manager', 'Building & Pest', 'Valuer', 'Developer'],
-  Finance: ['Mortgage Broker', 'Financial Planner', 'Lender BDM'],
-  Legal: ['Solicitor', 'Conveyancer'],
-  Accounting: ['Accountant', 'Bookkeeper'],
-  Insurance: ['Insurance Broker'],
-  'Building & Trades': ['Builder', 'Tradie'],
+  'Real Estate': ['Sales Agency', 'Buyers Agency', 'Property Management', 'Commercial Agency'],
+  Property: ['Building & Pest', 'Valuation', 'Development', 'Strata Management'],
+  Finance: ['Mortgage Broking', 'Financial Planning', 'Lender'],
+  Legal: ['Law Firm', 'Conveyancing'],
+  Accounting: ['Accounting Firm', 'Bookkeeping'],
+  Insurance: ['Insurance Broking'],
+  'Building & Trades': ['Builder', 'Trades'],
   Other: [],
 };
 const POSITIONS = ['Director / Principal', 'Employee', 'Contractor'];
@@ -63,12 +67,8 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
       if (!f.business.trim() && (x.company || x.guess.company)) { next.business = x.company || x.guess.company; next.coGuess = x.company ? '' : x.guess.website; got.push(x.company ? 'company' : 'company (a guess)'); keys.push('business'); }
       if (x.guess.website) next.coSite = x.guess.website;
     }
-    put('industry', x.guess.industry, 'industry'); put('role', x.guess.role, company ? 'what they do' : 'role');
-    // A job title S1 doesn't know: typed in as the Role under Other (the Director / Principal part goes to Position).
-    if (!x.guess.role && x.title && !f.role.trim()) {
-      const typed = x.title.replace(/\s*(&|and|\/)?\s*\b(director|principal|owner|founder|managing director)\b\s*(&|and)?\s*/gi, ' ').replace(/\s+/g, ' ').trim();
-      if (typed) { next.role = typed; next.roleOther = true; if (!f.industry) next.industry = x.guess.industry || 'Other'; got.push('role'); keys.push('role'); }
-    }
+    // The industry and what the business does: on a company, its own; for a person, kept for the company made with them.
+    put('industry', x.guess.industry, company ? 'industry' : 'company industry'); put('role', x.guess.role, company ? 'what they do' : 'what the company does');
     // A professional (a work email or job title): a Prospect in the network, not a Referrer until they refer.
     if ((x.title || x.guess.company) && f.stage === 'Contact') { next.stage = 'Prospect'; next.network = true; got.push('Prospect · Network'); keys.push('stage'); }
     setF(next); flash(keys);
@@ -79,7 +79,7 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
   const name = company ? co : `${f.firstName} ${f.lastName}`.trim();
   const tags = [f.stage, f.network && 'Network', f.service && 'Service'].filter(Boolean).join(' · ');
   const plan = !name ? [] : company ? [`Create ${name} as a company (${tags})`]
-    : [`Create ${name} (${tags})`, ...(co ? [f.linkCo ? (existing ? `Link ${first} to ${existing.first_name} (already in S1)` : `Create ${co} as a company${f.coSite ? `, website ${f.coSite}` : ''}, and link ${first} to it`) : `Keep “${co}” as text on ${first} only (no company record)`] : [])];
+    : [`Create ${name} (${[f.position, tags].filter(Boolean).join(' · ')})`, ...(co ? [f.linkCo ? (existing ? `Link ${first} to ${existing.first_name} (already in S1)` : `Create ${co} as a company (${[f.industry, f.role].filter(Boolean).join(' · ') || 'industry not set'}${f.coSite ? `, website ${f.coSite}` : ''}), and link ${first} to it`) : `Keep “${co}” as text on ${first} only (no company record)`] : [])];
 
   return (
     <CreatePanel empty={!name} title={company ? 'New Company' : 'New Contact'} status={{ state: 'draft' }} saved={false}
@@ -105,11 +105,14 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
             {f.coGuess && <p className="ncm-guess">A guess from their email ({f.coGuess}). Check it’s right.</p>}
             <label className="ncm-tick"><input type="checkbox" checked={f.linkCo} onChange={(e) => set('linkCo', e.target.checked)} />
               <span>{existing ? <>Link {first} to <b>{existing.first_name}</b> (already in S1)</> : <>Create <b>{co}</b> as a company and link {first} to it</>}</span></label>
+            {/* The company being made: its industry and what it does (guessed from their title; changed on the company afterwards). */}
+            {f.linkCo && !existing && (f.industry || f.role) && <p className="ncm-guess">{co}: {[f.industry, f.role].filter(Boolean).join(' · ')}{f.role ? ' (from their title)' : ''}</p>}
             {!f.linkCo && <p className="ncm-guess">Kept as text on {first} only. Nothing else is made.</p>}
           </div>
         )}
       </>)}
 
+      {company && (<>
       <div className="two">
         <label className="field"><span>Industry</span>
           <select className={g('industry')} value={f.industry} onChange={(e) => setF((o) => ({ ...o, industry: e.target.value, role: INDUSTRIES[e.target.value]?.includes(o.role) ? o.role : '' }))}>
@@ -126,6 +129,7 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
       {roles.length > 0 && f.roleOther && (
         <label className="field"><span>{company ? 'What They Do (Other)' : 'Role (Other)'}</span><input autoFocus={!f.role} className={g('role')} value={f.role} onChange={text('role')} maxLength={60} placeholder="Type it" /></label>
       )}
+      </>)}
       {!company && (
         <label className="field"><span>Position</span>
           <select className={g('position')} value={f.position} onChange={text('position')}><option value="">Not Sure</option>{POSITIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
