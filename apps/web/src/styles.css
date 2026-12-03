@@ -1778,10 +1778,10 @@ input[list]::-webkit-list-button { display: none !important; }
 /* + Applicant, at the right of the Applicants heading. */
 .ffm-sec .ffm-hadd { position: absolute; top: 8px; right: 12px; height: 28px; margin: 0; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
-/* Connections tile spacing: mobile and email close together (3px), a clearer gap above them (under the name)
+/* Connections tile spacing: mobile and email close together (2px), a clearer gap above them (under the name)
    and below them (before the link label). */
 .pf-ctile .pf-cbody { gap: 0; }
 .pf-cline .pf-copy { margin: -3px 0; }
-.pf-cline + .pf-cline { margin-top: 3px; }
+.pf-cline + .pf-cline { margin-top: 2px; }
 .pf-ctile .pf-cname { margin-bottom: 5px; }
 .pf-ctile .pf-rel { margin-top: 9px; }
