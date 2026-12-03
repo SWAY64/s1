@@ -211,8 +211,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'business', label: 'Company', empty: !c.business, node: field('Company', 'business', 'business') },
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
-            ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Position', empty: !c.position, node: <div><dt>Position</dt><dd>
-                <EditableSelect label="Position" placeholder="Add" value={c.position} options={['Director / Principal', 'Employee', 'Contractor']} onSave={(v) => patch({ position: v }, { position: v })} /></dd></div> }]),
+            ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Position', empty: !c.position, node: field('Position', 'position', 'position') }]),
             ...(isCompanyRecord ? [
               { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
               { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },

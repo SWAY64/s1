@@ -28,7 +28,8 @@ export const INDUSTRIES: Record<string, string[]> = {
   'Building & Trades': ['Builder', 'Trades'],
   Other: [],
 };
-const POSITIONS = ['Director / Principal', 'Employee', 'Contractor'];
+// Position is typed ("Associate Director", "Sales Agent"); these are only suggestions in its list.
+const POSITIONS = ['Director', 'Associate Director', 'Principal', 'Employee', 'Contractor'];
 
 type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; position: string; industry: string; role: string; roleOther: boolean;
   website: string; city: string; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string; confirmNew?: boolean };
@@ -104,7 +105,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       put('business', x.company || x.guess.company, 'company name'); put('mobile', x.phone, 'phone'); put('email', x.email, 'email'); put('website', x.guess.website, 'website');
     } else {
       put('firstName', x.firstName, 'first name'); put('lastName', x.lastName, 'last name'); put('mobile', x.mobile, 'mobile'); put('email', x.email, 'email');
-      put('position', x.guess.position, 'position');
+      put('position', (x.title || x.guess.position).slice(0, 60), 'position');   // their job title as written ("Managing Director")
       if (!f.business.trim() && (x.company || x.guess.company)) { next.business = x.company || x.guess.company; next.coGuess = x.company ? '' : x.guess.website; got.push(x.company ? 'company' : 'company (a guess)'); keys.push('business'); }
       if (x.guess.website) next.coSite = x.guess.website;
     }
@@ -194,7 +195,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
           </div>
         )}
         <label className="field"><span>Position</span>
-          <select className={g('position')} value={f.position} onChange={text('position')}><option value="">Not Sure</option>{POSITIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
+          <input className={g('position')} value={f.position} onChange={text('position')} maxLength={60} list="nc-positions" placeholder="e.g. Associate Director" autoComplete="off" /></label>
+        <datalist id="nc-positions">{POSITIONS.map((x) => <option key={x} value={x} />)}</datalist>
       </>)}
 
       {company && (<>
