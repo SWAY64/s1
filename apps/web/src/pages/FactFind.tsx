@@ -216,7 +216,7 @@ const SECTIONS: Section[] = [
   },
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => plain(g('text')).split('\n').find((l) => l.trim()) ?? '', qs: [] },   // first line, as words (not the formatting)
   {
-    // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, First Home Buyer,
+    // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
     k: 'app', title: 'Applicants & Dependants',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
@@ -1145,7 +1145,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
           const rel = x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? v[`app.more.${x.slot - 2}.rel`] : '';
           const [mob, em] = x.slot === 0 ? [c?.mobile, c?.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'First home buyer', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
+            (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
         });
         walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
       }
@@ -1218,13 +1218,13 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       { k: 'name', label: 'Name', cells: cols.map((x) => x.slot === 0 ? cellQ('Name', <span className="ffm-gtext"><b>{name}</b></span>) : colField(COL_NAME, x.slot)) },
       { k: 'mobile', label: 'Mobile', cells: cols.map((x) => x.slot === 0 ? cellQ('Mobile', <span className={'ffm-gtext' + (c?.mobile ? '' : ' muted')}>{c?.mobile || 'None'}</span>) : colField(COL_MOBILE, x.slot)) },
       { k: 'email', label: 'Email', cells: cols.map((x) => x.slot === 0 ? cellQ('Email', <span className={'ffm-gtext' + (c?.email ? '' : ' muted')}>{c?.email || 'None'}</span>) : colField(COL_EMAIL, x.slot)) },
-      { k: 'hh', label: 'Which Household', cells: cols.map((x) => cellQ('Which Household',
+      { k: 'hh', label: 'Household', cells: cols.map((x) => cellQ('Household',
         <SelBox label={`Household of ${colName(x.slot)}`} value={hhOf(x.slot)} options={Array.from({ length: most }, (_, i) => [String(i + 1), `Household ${i + 1}`])} onChange={(h) => setHh(x.slot, h)} />)) },
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
         <SelBox label={`Relationship of ${colName(x.slot)}`} value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} />)) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? colField(COL_REL, x.slot) : null) },
-      { k: 'fhb', label: 'First Home Buyer', cells: cols.map((x) => cellQ('First Home Buyer',
+      { k: 'fhb', label: 'FHB', cells: cols.map((x) => cellQ('FHB',
         <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />Yes</label>)) },
       { k: 'deps', label: 'Dependants', cells: cols.map((x) => cellQ('Dependants', firstOfHh(x.slot)
         ? <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
