@@ -216,8 +216,9 @@ const SECTIONS: Section[] = [
   },
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => plain(g('text')).split('\n').find((l) => l.trim()) ?? '', qs: [] },   // first line, as words (not the formatting)
   {
-    k: 'app', title: 'Applicants',
-    summary: (g, names) => join(names.join(' & '), g('status') && tco(g('status'))),
+    k: 'app', title: 'Applicants & Dependants',
+    summary: (g, names) => { const kids = Number(g('kids#') || '0');
+      return join(names.join(' & '), g('status') && tco(g('status')), kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
     qs: [
       { t: 'chips', k: 'status', label: 'Status', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
@@ -234,14 +235,8 @@ const SECTIONS: Section[] = [
       ] },
       // First home buyer: tap each applicant who is (one tap per person, works for one or many).
       { t: 'whose', k: 'fhb', label: 'First Home Buyer', always: true },
-    ],
-  },
-  // ...into a section of their own: with friends buying together, each child says whose they are.
-  {
-    k: 'deps', title: 'Dependants', optional: true,
-    summary: (g) => `${Number(g('kids#') || '1')} dependant${Number(g('kids#') || '1') === 1 ? '' : 's'}`,
-    qs: [
-      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add a dependant', named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
+      // Dependants: none until added. With friends buying together, each child says whose they are.
+      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add dependant', zero: true, named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
         { t: 'date', k: 'dob', label: 'DOB' },
         { t: 'whose', k: 'of', label: 'Whose' },
       ] },
@@ -396,9 +391,16 @@ export function FactFind({ id }: { id: string }) {
       if (first) vals = { ...vals, ...applicantsFrom(rels.data ?? [], vals) };   // co-applicants already linked
       made = Object.keys(vals).length > 0;
     }
-    const { ['#added']: extra = '', ...rest } = vals;
+    const { ['#added']: extra = '', ...kept } = vals;
+    // Dependants used to be a section of their own (added with + Dependants); they're part of Applicants now.
+    const had = extra.split('|').filter(Boolean), rest: Vals = {};
+    for (const [k, val] of Object.entries(kept)) {
+      if (!k.startsWith('deps.')) rest[k] = val;
+      else if (had.includes('deps')) { rest['app.' + k.slice(5)] = val; made = true; }
+    }
+    if (had.includes('deps')) { if (!rest['app.kids#']) rest['app.kids#'] = '1'; made = true; }
     x.quiet = true;
-    setAdded(new Set(extra.split('|').filter(Boolean)));
+    setAdded(new Set(had.filter((k) => k !== 'deps')));
     setV(rest);
     x.rev = n.rev; x.loaded = true; x.dirty = false;
     setSaveState({ s: n.rev ? 'saved' : 'idle' });
@@ -1059,6 +1061,7 @@ export function FactFind({ id }: { id: string }) {
                       const rel = g(`more.${a.slot - 2}.rel`);
                       return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
                     })}
+                    {(() => { const n = Number(g('kids#') || '0'); return n > 0 && <span className="ffm-sum-meta">{n} dependant{n === 1 ? '' : 's'}</span>; })()}
                   </span>
                 : s.k === 'emp' && sum
                 // Income, closed: each person's name pill (like Applicants), then how they earn and the base, then other income.
