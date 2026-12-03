@@ -218,7 +218,8 @@ const SECTIONS: Section[] = [
   {
     k: 'app', title: 'Applicants & Dependants',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
-      return join(names.join(' & '), g('status') && tco(g('status')), kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
+      const gs = Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean);
+      return join(names.join(' & '), g('status') && tco(g('status')), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
     qs: [
       { t: 'chips', k: 'status', label: 'Status', options: ['Single', 'Married', 'De facto', 'Separated'] },
       { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
@@ -235,6 +236,12 @@ const SECTIONS: Section[] = [
       ] },
       // First home buyer: tap each applicant who is (one tap per person, works for one or many).
       { t: 'whose', k: 'fhb', label: 'First Home Buyer', always: true },
+      // Guarantors: none until added (+ Guarantor), each linked as a contact.
+      { t: 'rows', k: 'guar', label: 'Guarantors', add: 'Add guarantor', zero: true, title: (g, i) => g(`guar.${i}.name`).trim() || 'Guarantor', qs: [
+        { t: 'text', k: 'name', label: 'Name', link: 'person' },
+        { t: 'text', k: 'mobile', label: 'Mobile', when: (g) => !!g('name') },
+        { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
+      ] },
       // Dependants: none until added. With friends buying together, each child says whose they are.
       { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add dependant', zero: true, named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
         { t: 'date', k: 'dob', label: 'DOB' },
@@ -275,8 +282,8 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Profile',
-    summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
-    // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
+    summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('bank')),
+    // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
       { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
@@ -292,10 +299,6 @@ const SECTIONS: Section[] = [
         return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
       }, label: 'Net cash position', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
       { t: 'text', k: 'price', label: 'Desired purchase', dollar: true, hint: 'e.g. 700–750k' },
-      { t: 'text', k: 'guar', label: 'Guarantor', hint: 'e.g. No, Mum, or First Home Guarantee' },
-      { t: 'text', k: 'guarwho', label: 'Who', link: 'person', when: famGuar },
-      { t: 'text', k: 'guarmobile', label: 'Mobile', when: (g) => famGuar(g) && !!g('guarwho') },
-      { t: 'text', k: 'guaremail', label: 'Email', when: (g) => famGuar(g) && !!g('guarwho') },
     ],
   },
   {
@@ -399,6 +402,23 @@ export function FactFind({ id }: { id: string }) {
       else if (had.includes('deps')) { rest['app.' + k.slice(5)] = val; made = true; }
     }
     if (had.includes('deps')) { if (!rest['app.kids#']) rest['app.kids#'] = '1'; made = true; }
+    // The guarantor used to be asked in Profile; they're added under Applicants now (a scheme like the
+    // First Home Guarantee, not a person, goes to the Call Notes).
+    if (Object.keys(rest).some((k) => k.startsWith('snap.guar'))) {
+      const said = (rest['snap.guar'] ?? '').trim(), who = (rest['snap.guarwho'] ?? '').trim(), person = { ...rest };
+      const famG = famGuar((k) => person['snap.' + k] ?? '');
+      if (who || (said && famG)) {
+        for (const [k, val] of Object.entries(rest)) if (k.startsWith('snap.guarwho')) rest['app.guar.0.name' + k.slice('snap.guarwho'.length)] = val;
+        if (!who) rest['app.guar.0.name'] = said;
+        if (rest['snap.guarmobile']) rest['app.guar.0.mobile'] = rest['snap.guarmobile'];
+        if (rest['snap.guaremail']) rest['app.guar.0.email'] = rest['snap.guaremail'];
+        rest['app.guar#'] = '1';
+      } else if (said && !/^\s*(no|none|nil|n\/a)\b/i.test(said)) {
+        rest['call.text'] = (rest['call.text'] ?? '') + `<p>Guarantor: ${said.replace(/[<>&]/g, '')}</p>`;
+      }
+      for (const k of Object.keys(rest)) if (k.startsWith('snap.guar')) delete rest[k];
+      made = true;
+    }
     x.quiet = true;
     setAdded(new Set(had.filter((k) => k !== 'deps')));
     setV(rest);
@@ -548,12 +568,12 @@ export function FactFind({ id }: { id: string }) {
     if (key === 'app.p_name') return v['app.status'] === 'De facto' ? 'De facto' : 'Spouse';
     const m = key.match(/^app\.more\.(\d+)\.name$/);
     if (m) return v[`app.more.${m[1]}.rel`] || 'Co-applicant';
-    if (key === 'snap.guarwho') return 'Guarantor';
+    if (/^app\.guar\.\d+\.name$/.test(key)) return 'Guarantor';
     return 'Co-applicant';
   };
   // Link (or create) them: picked from the search list or with the button beside the box.
   // Someone already in S1: their mobile and email fill in too (only boxes still empty).
-  const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : key === 'snap.guarwho' ? ['snap.guarmobile', 'snap.guaremail'] : /^app\.more\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
+  const contactKeys = (key: string) => key === 'app.p_name' ? ['app.p_mobile', 'app.p_email'] : /^app\.(more|guar)\.\d+\.name$/.test(key) ? [key.replace(/name$/, 'mobile'), key.replace(/name$/, 'email')] : null;
   // Where an applicant's name is typed (0 is this contact): 1 the spouse, 2 onwards anyone added.
   const nameKeyOf = (slot: number) => (slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`);
   const slotOf = (key: string) => Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
@@ -1061,6 +1081,8 @@ export function FactFind({ id }: { id: string }) {
                       const rel = g(`more.${a.slot - 2}.rel`);
                       return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
                     })}
+                    {Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean).map((n, i) => (
+                      <span key={'g' + i} className="ffm-inc-p"><span className="ffm-name-pill">{n}</span><span className="ffm-sum-meta">Guarantor</span></span>))}
                     {(() => { const n = Number(g('kids#') || '0'); return n > 0 && <span className="ffm-sum-meta">{n} dependant{n === 1 ? '' : 's'}</span>; })()}
                   </span>
                 : s.k === 'emp' && sum
