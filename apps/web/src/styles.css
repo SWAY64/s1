@@ -1864,3 +1864,6 @@ input[list]::-webkit-list-button { display: none !important; }
 .lc-kv div:hover .lc-refpen, .lc-refpen:focus-visible { opacity: 1; }
 .lc-refadd { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .lc-ref .lc-refpen { transition: none; } }
+/* While a two-step remove is asking, its hover-only row of buttons stays visible. */
+.lc-appacts:has(.pf-rmconfirm) { display: inline-flex; }
+.lc-ref .pf-rmconfirm { opacity: 1; }

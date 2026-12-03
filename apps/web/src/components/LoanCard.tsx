@@ -8,6 +8,7 @@ import { toast } from '../toast';
 import { before, remember } from '../undo';
 import { go, opens } from '../router';
 import { PersonPicker } from './PersonPicker';
+import { ConfirmX } from './ConfirmX';
 import type { Sel } from '../wheel';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
@@ -132,8 +133,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
             ? <span className="lc-ref"><button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button>
                 <button type="button" className="pf-copy lc-refpen" aria-label="Change the referrer" title="Change referrer" onClick={() => setRefEdit(true)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
-                <button type="button" className="pf-copy lc-refpen" aria-label="Remove the referrer" title="Remove referrer" onClick={() => void setReferrer(null, true)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>
+                <ConfirmX className="lc-refpen" label="Remove the referrer" confirm="Remove referrer" onConfirm={() => void setReferrer(null, true)} /></span>
             : <button type="button" className="linkbtn dark lc-refadd" onClick={() => setRefEdit(true)}>Add</button>}</dd></div>
         <div><dt>Referral fee</dt><dd className="num">{feeText}</dd></div>
         <div><dt>Credit Analyst</dt><dd><Editable label="Credit Analyst" value={r.credit_analyst} placeholder="Not assigned" onSave={(v) => patchRec({ creditAnalyst: v }, { credit_analyst: v || null })} /></dd></div>
@@ -183,8 +183,7 @@ function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChan
             <span className="lc-appacts">
               <button type="button" className="pf-copy" aria-label={`Make ${p.name} the primary applicant`} title="Make primary" onClick={() => void primary(p)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></button>
-              <button type="button" className="pf-copy" aria-label={`Take ${p.name} off this opportunity`} title="Remove" onClick={() => void remove(p)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              <ConfirmX label={`Take ${p.name} off this opportunity`} confirm="Remove co-applicant" onConfirm={() => void remove(p)} />
             </span>
           </span>
         ))}
