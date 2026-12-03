@@ -36,7 +36,11 @@ export function AutoFillUpdate({ c, onClose }: { c: ContactDetail; onClose: () =
     add('mobile', 'Mobile', c.mobile, f.mobile);
     if (f.phone && f.phone !== f.mobile) add('phone', 'Phone', c.phone, f.phone);
     add('email', 'Email', c.email, f.email);
-    add('business', 'Company', c.business, f.company);
+    // A company record (just its name): the company itself, so the company line doesn't apply; its website does.
+    const firm = !c.last_name.trim() && c.business?.trim().toLowerCase() === c.first_name.trim().toLowerCase();
+    if (!firm) add('business', 'Company', c.business, f.company);
+    if (firm) add('website', 'Website', c.website, f.website || f.guess.website);
+    else add('position', 'Position', c.position, f.title.slice(0, 60));
     add('birthday', 'Birthday', c.birthday, f.birthday, dateText);
     setChanges(list);
     setOn(Object.fromEntries(list.map((x) => [x.key, !x.now])));

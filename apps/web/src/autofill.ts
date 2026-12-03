@@ -6,7 +6,8 @@
 // note: only what the message adds beyond the contact details (for a new lead).
 // text: the whole message, tidied (for a call note, where the message is the note).
 // company: an agency or firm named in the message, if one is.
-export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string; title: string; guess: Guess };   // title: their job title, from a signature ("Buyers Agent & Director"); guess: see Guess
+// website: a web address written in it ("https://www.tooheypm.com.au/" gives tooheypm.com.au).
+export type Found = { website: string; firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string; title: string; guess: Guess };   // title: their job title, from a signature ("Buyers Agent & Director"); guess: see Guess
 // Best guesses, shown as guesses: the company and website from a work email (never a personal one like
 // Gmail), and from the job title whether they run the business, and what industry and role they're in.
 export type Guess = { company: string; website: string; position: string; industry: string; role: string };   // birthday: yyyy-mm-dd or ''
@@ -108,6 +109,8 @@ const NOT_NAMES = new Set(('hi hey hello dear thanks thank cheers regards kind b
   'contact contacts photo poster notes note message video mail edit share add favourites favorites ringtone directions call ring text sms phoned called').split(' '));
 
 const WORD = "[A-Z][a-zA-Z'’-]+";
+// A web address: https://…, www.…, or a bare domain with a known ending (tooheypm.com.au, raywhite.com/bondi).
+const SITE = /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|biz|info|io|co|au|nz|uk)(?:\.[a-z]{2})?(?:\/[^\s]*)?/gi;
 // Words that make the second half of a signature line a job title.
 const ROLE = /\b(agent|director|manager|principal|broker|partner|sales|buyers?|property|consultant|advis[eo]r|lawyer|solicitor|conveyancer|accountant|associate|head|ceo|cfo|coo|founder|owner|specialist|officer|coordinator|executive|assistant|planner|valuer|inspector|builder|realtor|licensee|auctioneer|leasing|lending|mortgage|finance|analyst|engineer|architect)\b/i;
 // "FOKAS" → "Fokas", "O'NEIL" → "O'Neil", "SMITH-JONES" → "Smith-Jones"; mixed case ("McDonald") is kept as written.
@@ -201,7 +204,10 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { guess: guessFrom(email, title, text), title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine && i !== titleLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  // A web address: written with https:// or www., or a bare domain like tooheypm.com.au (never the email's own).
+  const site = (text.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ' ').match(SITE) ?? [])[0];
+  const website = site ? site.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[/.,;:)]+$/, '').toLowerCase().slice(0, 200) : '';
+  return { website, guess: guessFrom(email, title, text), title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine && i !== titleLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
 }
 
 // Email domains that belong to everyone (no company in them).
@@ -281,7 +287,7 @@ function noteFrom(lines: string[], name: string[], mobile: string, email: string
   const body = lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l)));
   // Sentences, also broken where a phone number or email sits (messages often run on without full stops).
   const sentences = body.join(' ')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:\+?61[\s-]?|0)4(?:[\s-]?[\dOo]){8}/g, '\n')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:\+?61[\s-]?|0)4(?:[\s-]?[\dOo]){8}|\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|biz|info|io|co|au|nz|uk)(?:\.[a-z]{2})?(?:\/[^\s]*)?/gi, '\n')
     .split(/(?<=[.!?])\s+|\s*\n\s*/).map((x) => x.replace(/^[\s,;:–-]+/, ''));
   const keep: string[] = [];
   for (let s of sentences) {

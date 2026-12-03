@@ -102,12 +102,12 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
     const next = { ...f }, got: string[] = [], keys: string[] = [];
     const put = (k: keyof F, val: string, label: string) => { if (val && !String(f[k]).trim()) { (next[k] as string) = val; got.push(label); keys.push(k); } };
     if (company) {
-      put('business', x.company || x.guess.company, 'company name'); put('mobile', x.phone, 'phone'); put('email', x.email, 'email'); put('website', x.guess.website, 'website');
+      put('business', x.company || x.guess.company, 'company name'); put('mobile', x.phone, 'phone'); put('email', x.email, 'email'); put('website', x.website || x.guess.website, 'website');
     } else {
       put('firstName', x.firstName, 'first name'); put('lastName', x.lastName, 'last name'); put('mobile', x.mobile, 'mobile'); put('email', x.email, 'email');
       put('position', (x.title || x.guess.position).slice(0, 60), 'position');   // their job title as written ("Managing Director")
       if (!f.business.trim() && (x.company || x.guess.company)) { next.business = x.company || x.guess.company; next.coGuess = x.company ? '' : x.guess.website; got.push(x.company ? 'company' : 'company (a guess)'); keys.push('business'); }
-      if (x.guess.website) next.coSite = x.guess.website;
+      if (x.website || x.guess.website) next.coSite = x.website || x.guess.website;
     }
     put('industry', x.guess.industry, company ? 'industry' : 'company industry'); put('role', x.guess.role, company ? 'what they do' : 'what the company does');
     if ((x.title || x.company || (company && x.guess.industry)) && !f.stage) { next.stage = 'Business'; got.push('Business Contact'); keys.push('stage'); }
