@@ -27,6 +27,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
   const qc = useQueryClient();
   const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ state: 'idle' });
   const [prio, setPrio] = useState(false);
+  const [refEdit, setRefEdit] = useState(false);   // the Referrer row's person search is open
   const [ask, setAsk] = useState(false);
   const rec = useQuery({ queryKey: ['record', id], queryFn: () => api<RecDetail>(`/api/pipeline/${id}`), retry: false });
   const rid = rec.data?.referrer_contact_id;
@@ -59,6 +60,12 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, ...local } : old));
     await run(() => api(`/api/pipeline/${id}`, { method: 'PATCH', json: fields }));
     refresh(['record', id], ['pipeline']);
+  };
+  // Change (or clear) the referrer, with Undo putting back whoever it was.
+  const setReferrer = async (p: { id: string; name: string } | null, offerUndo: boolean) => {
+    const was = rid && r ? { id: rid, name: r.referrer ?? '' } : null;
+    await patchRec({ referrerId: p?.id ?? null }, { referrer_contact_id: p?.id ?? null, referrer: p?.name ?? null } as Partial<RecDetail>, true);
+    if (offerUndo) toast(p ? `Referrer: ${p.name}` : 'Referrer removed', () => void setReferrer(was, false));
   };
   const changeStatus = async (to: Sel, from: Sel, offerUndo = true) => {
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status } : old));
@@ -115,7 +122,19 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
       <dl className="lc-kv">
         <div><dt>Received</dt><dd className="num">{day(r.received_on)} · {r.days}d ago</dd></div>
         <div><dt>Source</dt><dd><Editable label="Source" value={r.source} onSave={(v) => patchRec({ source: v }, { source: v || null })} /></dd></div>
-        <div><dt>Referrer</dt><dd>{r.referrer ? <button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button> : <span className="muted">None</span>}</dd></div>
+        {/* Referrer: their name opens their page; the pencil (or "Add") picks someone else from Contacts, with Undo.
+            Picking them links them as "Referred by" and makes them a Referral Partner (the server does both). */}
+        <div><dt>Referrer</dt><dd>{refEdit
+          ? <span className="lc-ref"><PersonPicker value={null} placeholder="Who referred them?" onClear={() => setRefEdit(false)}
+              onPick={(p) => { setRefEdit(false); void setReferrer(p.id === rid ? null : p, true); }} />
+              <button type="button" className="btn sm" onClick={() => setRefEdit(false)}>Cancel</button></span>
+          : r.referrer
+            ? <span className="lc-ref"><button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button>
+                <button type="button" className="pf-copy lc-refpen" aria-label="Change the referrer" title="Change referrer" onClick={() => setRefEdit(true)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button>
+                <button type="button" className="pf-copy lc-refpen" aria-label="Remove the referrer" title="Remove referrer" onClick={() => void setReferrer(null, true)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>
+            : <button type="button" className="linkbtn dark lc-refadd" onClick={() => setRefEdit(true)}>Add</button>}</dd></div>
         <div><dt>Referral fee</dt><dd className="num">{feeText}</dd></div>
         <div><dt>Credit Analyst</dt><dd><Editable label="Credit Analyst" value={r.credit_analyst} placeholder="Not assigned" onSave={(v) => patchRec({ creditAnalyst: v }, { credit_analyst: v || null })} /></dd></div>
         <div><dt>Loan Processor</dt><dd><Editable label="Loan Processor" value={r.loan_processor} placeholder="Not assigned" onSave={(v) => patchRec({ loanProcessor: v }, { loan_processor: v || null })} /></dd></div>

@@ -1857,3 +1857,10 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-bub.open svg { transform: rotate(180deg); }
 .ffm-bub:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ffm-bub svg { transition: none; } }
+
+/* Opportunity card: the Referrer row (name, then change/remove on hover; or the person search). */
+.lc-ref { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.lc-ref .lc-refpen { opacity: 0; transition: opacity .12s; }
+.lc-kv div:hover .lc-refpen, .lc-refpen:focus-visible { opacity: 1; }
+.lc-refadd { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .lc-ref .lc-refpen { transition: none; } }
