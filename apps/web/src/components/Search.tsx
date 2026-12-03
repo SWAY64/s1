@@ -3,12 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, type SearchHit } from '../api';
 import { go, newTab } from '../router';
 import { openContact } from '../sheet';
+import { badgeName } from '../badges';
 
 // The search bar: always there. Type a name, business, email or phone number;
 // arrow keys move, Enter opens. A client opens their record; anyone else
 // opens in the contact panel. ⌘K jumps here from anywhere.
 type Item = { key: string; title: string; sub: string; open: () => void; path: string };
-const OTHER = ['Referrer', 'Service', 'Network'];
+const OTHER = ['Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'];
 
 export function Search() {
   const input = useRef<HTMLInputElement>(null);
@@ -28,7 +29,7 @@ export function Search() {
   const items: Item[] = !ready ? [] : (res.data ?? []).flatMap((p) => {
     const out: Item[] = p.records.map((r) => ({ key: r.id, title: p.name, sub: `${r.grpLabel} · ${r.status}`, open: () => go('record/' + r.id), path: 'record/' + r.id }));
     const other = p.badges.filter((b) => OTHER.includes(b));
-    if (!out.length || other.length) out.push({ key: p.id, title: p.name, sub: [...(other.length ? other : p.badges), p.business].filter(Boolean).join(' · ') || 'Contact', open: () => openContact(p.id), path: 'contact/' + p.id });
+    if (!out.length || other.length) out.push({ key: p.id, title: p.name, sub: [...(other.length ? other : p.badges).map(badgeName), p.business].filter(Boolean).join(' · ') || 'Contact', open: () => openContact(p.id), path: 'contact/' + p.id });
     return out;
   });
   useEffect(() => { setSel(0); }, [dq]);

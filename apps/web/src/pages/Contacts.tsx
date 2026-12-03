@@ -3,8 +3,11 @@ import { api, type Contact } from '../api';
 import { openContact } from '../sheet';
 import { opens } from '../router';
 import { usePlace } from '../place';
+import { badgeName } from '../badges';
 
-const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'];
+// The filters along the top: the client ladder, the partner ladder, then the tags.
+const BADGES: [string, string][] = [['Lead', 'Leads'], ['Deal', 'Deals'], ['Client', 'Clients'], ['Business', 'Business'], ['Target', 'Target Partners'],
+  ['Referrer', 'Referral Partners'], ['JV', 'JV Partners'], ['Service', 'Service'], ['Network', 'Network']];
 const place = (c: Contact) => [c.suburb, c.state].filter(Boolean).join(', ') || c.location || '';
 
 // Everyone is a contact; badges say what they are. Click a row to open the person.
@@ -19,7 +22,7 @@ export function Contacts() {
     <div className="contacts">
       <div className="filters" role="group" aria-label="Show">
         <button type="button" className="seg" aria-pressed={badge === null} onClick={() => setBadge(null)}>Everyone</button>
-        {BADGES.map((b) => <button key={b} type="button" className="seg" aria-pressed={badge === b} onClick={() => setBadge(b)}>{b === 'Network' ? b : b + 's'}</button>)}
+        {BADGES.map(([b, label]) => <button key={b} type="button" className="seg" aria-pressed={badge === b} onClick={() => setBadge(b)}>{label}</button>)}
         {!!dupeIds.data?.length && <button type="button" className="seg warn" aria-pressed={dupes} onClick={() => setBadge('dupes')}>Duplicates <span className="num">{dupeIds.data.length}</span></button>}
         <span className="muted num count">{rows ? `${rows.length}${rows.length === 500 ? '+' : ''}` : ''}</span>
       </div>
@@ -30,7 +33,7 @@ export function Contacts() {
             {rows?.length ? rows.map((c) => (
               <tr key={c.id} className="rowlink" tabIndex={0} {...opens('contact/' + c.id, () => openContact(c.id))} onKeyDown={(e) => { if (e.key === 'Enter') openContact(c.id); }}>
                 <td className="name">{c.first_name} {c.last_name}</td>
-                <td><span style={{ display: 'inline-flex', gap: 4 }}>{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</span></td>
+                <td><span style={{ display: 'inline-flex', gap: 4 }}>{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</span></td>
                 <td>{c.business ?? <span className="muted">–</span>}</td>
                 <td>{c.category ?? <span className="muted">–</span>}</td>
                 <td className="num">{c.mobile}</td>

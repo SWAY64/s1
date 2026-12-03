@@ -4,7 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { setBadge } from './import.js';
+import { PARTNER, setBadge } from './import.js';
 
 // One contact: details, badges, referral terms, and who they're linked to.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
@@ -24,6 +24,10 @@ const Patch = z.object({
   state: text(40),
   industry: text(80),
   status: text(80),
+  position: text(60),
+  businessType: text(60),
+  website: text(200),
+  city: text(60),
   mobileLabel: z.enum(['Mobile', 'Work', 'Personal', 'Home', 'Other']).nullable(),
   phoneLabel: z.enum(['Mobile', 'Work', 'Personal', 'Home', 'Other']).nullable(),
   emailLabel: z.enum(['Work', 'Personal', 'Other']).nullable(),
@@ -37,7 +41,7 @@ const Patch = z.object({
 export const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
-  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi',
+  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', position: 'position', businessType: 'business_type', website: 'website', city: 'city', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi',
 };
 
 export async function registerContactDetail(app: FastifyInstance) {
@@ -46,7 +50,7 @@ export async function registerContactDetail(app: FastifyInstance) {
     const out = await asUser(pool(), req.user!.id, async (tx) => {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
-               c.phone, c.suburb, c.state, c.industry, c.status, to_char(c.birthday, 'YYYY-MM-DD') as birthday, c.mobile_label, c.phone_label, c.email_label,
+               c.phone, c.suburb, c.state, c.industry, c.status, c.position, c.business_type, c.website, c.city, to_char(c.birthday, 'YYYY-MM-DD') as birthday, c.mobile_label, c.phone_label, c.email_label,
                coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
@@ -95,12 +99,15 @@ export async function registerContactDetail(app: FastifyInstance) {
   // Add or remove badges (Referrer, Service, Network...). Lead, Deal and Client follow the pipeline.
   app.post('/api/contacts/:id/badges', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const kinds = z.enum(['Referrer', 'Service', 'Network']);
-    const b = z.object({ add: z.array(kinds).max(3).default([]), remove: z.array(kinds).max(3).default([]) }).strict().parse(req.body);
+    const kinds = z.enum(['Business', 'Target', 'Referrer', 'JV', 'Service', 'Network']);
+    const b = z.object({ add: z.array(kinds).max(6).default([]), remove: z.array(kinds).max(6).default([]) }).strict()
+      .refine((o) => o.add.filter((k) => PARTNER.includes(k)).length <= 1, 'one partner stage at most').parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return false;
       for (const k of b.remove) await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge = ${k}`);
+      // Picking a partner stage by hand replaces whichever one they had (up or down the ladder).
+      if (b.add.some((k) => PARTNER.includes(k))) await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge in ${PARTNER}`);
       for (const k of b.add) await tx.execute(sql`insert into contacts.badge (contact_id, badge) values (${id}, ${k}) on conflict do nothing`);
       await audit(tx, { userId: uid, module: 'contacts', action: 'badges', entity: 'contact', entityId: id, detail: { add: b.add, remove: b.remove }, ip: req.ip });
       return true;

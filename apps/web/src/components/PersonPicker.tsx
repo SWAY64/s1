@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type SearchHit } from '../api';
 import { toast } from '../toast';
+import { badgeName } from '../badges';
 
 // Pick anyone in Contacts by typing part of their name. If they aren't there,
 // "Create … as a new contact" adds them on the spot (checked for duplicates
@@ -70,7 +71,7 @@ export function PersonPicker({ value, onPick, onClear, badge, newBadge, labelled
             <li className="pp-new" onMouseDown={(e) => e.preventDefault()} onClick={() => !busy && void make(true)}>
               <i aria-hidden="true">+</i><b>No, add {nice} as someone new</b></li>
           </>) : (<>
-            {hits.slice(0, 5).map((p) => <li key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}><b>{p.name}</b><span>{p.business ?? p.badges.join(' · ')}</span></li>)}
+            {hits.slice(0, 5).map((p) => <li key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)}><b>{p.name}</b><span>{p.business ?? p.badges.map(badgeName).join(' · ')}</span></li>)}
             {!hits.length && !create && <li className="none">{none}</li>}
             {create && !exact && (
               <li className="pp-new" onMouseDown={(e) => e.preventDefault()} onClick={() => !busy && void make()}>

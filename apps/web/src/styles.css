@@ -1014,8 +1014,8 @@ select {
 select:focus { background-position: right 9px center !important; padding-right: 35px !important; }
 select:disabled { cursor: default; opacity: .6; }
 /* Small pill dropdowns (Bucket, Financial year, import mapping). */
-select.edit-select, .imp select.pick { background-position: right 9px center !important; background-size: 13px !important; padding-right: 28px !important; }
-select.edit-select:focus, .imp select.pick:focus { background-position: right 8px center !important; padding-right: 27px !important; }
+select.edit-select, .imp select.pick { background-position: right 9px center !important; background-size: 13px !important; padding-right: 31px !important; }
+select.edit-select:focus, .imp select.pick:focus { background-position: right 8px center !important; padding-right: 30px !important; }
 .field select, .pf-link select { padding-left: 10px; }
 .field select:focus, .pf-link select:focus { padding-left: 9px; }
 /* Labelled emails and phones on the Details card: the label sits under the
@@ -1679,6 +1679,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ncm-guess, .ncm-help { margin: 0; font-size: 12px; color: var(--muted); }
 .ncm-help { margin-top: -6px; }
 .ncm-tags { display: grid; gap: 6px; }
-.ncm-plan { padding: 10px 12px; border: 1px dashed var(--line-control); border-radius: 8px; background: var(--mist); font-size: 12px; color: var(--text); }
-.ncm-plan b { font-weight: 600; color: var(--ink); }
-.ncm-plan ul { margin: 4px 0 0; padding-left: 18px; }
+/* Contact Details: the Network / Service tags (the Fact Find's chips, a size down to sit in a row). */
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-tags .ffm-chip { height: 26px; padding: 0 10px; font-size: 12px; }

@@ -1,5 +1,6 @@
 import { api, ApiError, type ContactDetail } from '../api';
 import { go } from '../router';
+import { badgeName } from '../badges';
 
 // Shown in a Create panel when the person being added looks like someone
 // already in S1 (same name, mobile or email). Nothing new is created until you
@@ -35,7 +36,7 @@ export function DupeCheck({ matches, onMerge, onNew, onDiscard, saved = false }:
       <span className="dc-sub">{saved ? 'This now looks like someone you already have. Merge, and what you’ve entered moves onto them.' : 'This looks like someone you already have, so it hasn’t been saved yet.'}</span>
       {matches.map((m) => (
         <div key={m.id} className="dc-row">
-          <div className="dc-who"><b>{m.name}</b><span>{[...m.badges, m.business].filter(Boolean).join(' · ') || 'Contact'}</span><em>{m.why.map((w) => WHY[w]).join(', ')}</em></div>
+          <div className="dc-who"><b>{m.name}</b><span>{[...m.badges.map(badgeName), m.business].filter(Boolean).join(' · ') || 'Contact'}</span><em>{m.why.map((w) => WHY[w]).join(', ')}</em></div>
           <span className="dc-acts">
             <button type="button" className="btn sm" onClick={() => go('contact/' + m.id)}>Open</button>
             <button type="button" className="btn sm primary" title={m.why.includes('name') ? 'Add what you’ve entered to them' : `Add what you’ve entered to them; they’ll take the name you entered`} onClick={() => onMerge(m)}>Merge</button>

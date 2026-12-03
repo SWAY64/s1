@@ -15,7 +15,6 @@ import { ContactSheet } from './components/ContactSheet';
 import { TopActions, type AddKind } from './components/TopActions';
 import { startCreate, useCreate } from './create';
 import { NewContact } from './components/NewContact';
-import { NewContactMock } from './components/NewContactMock';
 import { NewNote } from './components/NewNote';
 import { Assistant } from './components/Assistant';
 import { useRoute, go, useTitle } from './router';
@@ -140,7 +139,7 @@ export function App() {
       {chat && <Assistant onClose={() => setChat(false)} />}
       {adding === 'lead' && <NewLead key={create.n} preset={create.preset} onClose={() => setAdding(null)} />}
       {/* Preview only: the new contact and company forms (a mock, nothing saves). The live site keeps the current form. */}
-      {(adding === 'contact' || adding === 'company') && (import.meta.env.DEV ? <NewContactMock company={adding === 'company'} onClose={() => setAdding(null)} /> : <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />)}
+      {(adding === 'contact' || adding === 'company') && <NewContact company={adding === 'company'} onClose={() => setAdding(null)} />}
       {adding === 'note' && <NewNote key={create.n} draftId={create.preset?.draft} onClose={() => setAdding(null)} />}
     </div>
   );

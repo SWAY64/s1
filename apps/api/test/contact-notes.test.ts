@@ -182,6 +182,24 @@ describe('notes on a person', () => {
     expect((await req('GET', `/api/contacts/${ref}`, a)).json().badges).toContain('Referrer');
   });
 
+  it('keeps one partner stage: a referral moves a Business Contact up, never a JV partner down', async () => {
+    const a = cookies[0];
+    const biz = (await req('POST', '/api/contacts', a, { firstName: 'Ladderbiz', lastName: 'Agent', position: 'Employee', badges: ['Business', 'Network'] })).json().id;
+    const c = (await req('GET', `/api/contacts/${biz}`, a)).json();
+    expect(c.position).toBe('Employee');
+    const client = await person(a, 'Ladderclient');
+    expect((await req('POST', '/api/pipeline/leads', a, { contactId: client, referrerId: biz })).statusCode).toBe(201);
+    expect((await req('GET', `/api/contacts/${biz}`, a)).json().badges.sort()).toEqual(['Network', 'Referrer']);
+    // Picked by hand: replaces whatever stage they had, up or down.
+    expect((await req('POST', `/api/contacts/${biz}/badges`, a, { add: ['JV'], remove: [] })).statusCode).toBe(200);
+    expect((await req('POST', `/api/contacts/${biz}/badges`, a, { add: ['Business', 'Target'], remove: [] })).statusCode).toBe(400);
+    const client2 = await person(a, 'Ladderclienttwo');
+    await req('POST', '/api/pipeline/leads', a, { contactId: client2, referrerId: biz });
+    expect((await req('GET', `/api/contacts/${biz}`, a)).json().badges.sort()).toEqual(['JV', 'Network']);
+    expect((await req('POST', `/api/contacts/${biz}/badges`, a, { add: ['Target'], remove: [] })).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${biz}`, a)).json().badges.sort()).toEqual(['Network', 'Target']);
+  });
+
   it('changes or removes a link from either person’s page', async () => {
     const [a, b] = cookies;
     const x = await person(a, 'Linkfrom'), y = await person(a, 'Linkto');

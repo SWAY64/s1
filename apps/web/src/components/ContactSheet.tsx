@@ -6,6 +6,7 @@ import { closeSheet, openContact, sheetBack, useSheet } from '../sheet';
 import { go, opens } from '../router';
 import { toast } from '../toast';
 import { DupeBanner } from './DupeBanner';
+import { badgeName } from '../badges';
 
 // One person: their details (edit in place, saved as you go), their loans,
 // who they've referred, and who they're linked to.
@@ -63,7 +64,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
   // People this person referred are listed with their loans above, so they aren't repeated as links.
   const links = (rels.data ?? []).filter((x) => !(x.direction === 'in' && x.label === 'Referred by'));
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
-  const isReferrer = !!c?.badges.includes('Referrer');
+  const isReferrer = !!c?.badges.includes('Referrer') || !!c?.badges.includes('JV');
   const t = c?.referral_terms;
   const terms = !t ? null : t.fee_type === 'pct' ? `${Number(t.rate_pct)}% of the loan` : t.fee_type === 'flat' ? `${money(t.amount)} flat` : t.fee_type === 'none' ? 'No fee' : 'To be confirmed';
 
@@ -89,7 +90,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
         {contact.isError ? <p className="empty">That person isn’t here.</p> : !c ? null : (
           <>
             <DupeBanner id={id} name={name} />
-            {c.badges.length > 0 && <div className="sheet-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
+            {c.badges.length > 0 && <div className="sheet-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
 
             <dl className="kv wide">
               {text('Mobile', 'mobile', 'mobile', { kind: 'tel', num: true })}

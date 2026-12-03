@@ -79,14 +79,14 @@ export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { va
   );
 }
 
-export function EditableSelect({ value, options, onSave, label, placeholder = 'Set' }: {
-  value: string | null; options: string[]; onSave: (next: string | null) => void; label: string; placeholder?: string;
+export function EditableSelect({ value, options, onSave, label, placeholder = 'Set', names }: {
+  value: string | null; options: string[]; onSave: (next: string | null) => void; label: string; placeholder?: string; names?: (o: string) => string;
 }) {
   return (
     <select className={'edit-select' + (value ? '' : ' unset')} aria-label={label} value={value ?? ''}
       onChange={(e) => onSave(e.target.value || null)}>
       <option value="">{placeholder}</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      {options.map((o) => <option key={o} value={o}>{names ? names(o) : o}</option>)}
     </select>
   );
 }

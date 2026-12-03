@@ -58,12 +58,16 @@ async function loadKnown(tx: Tx) {
 
 // A person can be a Lead, then a Deal, then a Client: they hold the furthest one only.
 const STAGE = ['Lead', 'Deal', 'Client'];
+// The partner track: Business Contact → Target Partner → Referral Partner → JV Referral Partner (one at most).
+export const PARTNER = ['Business', 'Target', 'Referrer', 'JV'];
+// Both ladders only move up here: a Client isn't made a Lead again, a JV partner isn't made a Referral Partner.
 export async function setBadge(tx: Tx, id: string, badge: string) {
-  const at = STAGE.indexOf(badge);
-  if (at >= 0) {
-    const have = (await tx.execute(sql`select badge from contacts.badge where contact_id = ${id}`)).rows.map((b: any) => STAGE.indexOf(b.badge));
+  for (const ladder of [STAGE, PARTNER]) {
+    const at = ladder.indexOf(badge);
+    if (at < 0) continue;
+    const have = (await tx.execute(sql`select badge from contacts.badge where contact_id = ${id}`)).rows.map((b: any) => ladder.indexOf(b.badge));
     if (have.some((h) => h > at)) return;
-    for (const lower of STAGE.slice(0, at)) await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge = ${lower}`);
+    for (const lower of ladder.slice(0, at)) await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge = ${lower}`);
   }
   await tx.execute(sql`insert into contacts.badge (contact_id, badge) values (${id}, ${badge}) on conflict do nothing`);
 }

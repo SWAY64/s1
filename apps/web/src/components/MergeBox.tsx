@@ -4,6 +4,7 @@ import { api, type Activity, type ContactDetail, type Rec, type Relationship } f
 import { PersonPicker, type Picked } from './PersonPicker';
 import { go } from '../router';
 import { toast } from '../toast';
+import { badgeName } from '../badges';
 
 // Merging two contacts, laid out so you can see what you'll end up with:
 // the two records side by side (pick which one stays), a choice for each
@@ -84,7 +85,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
         <span className="mg-rw">
           <b>{full(c) || '…'}</b>
           <span>{c?.email || c?.mobile || 'No email or mobile'}</span>
-          {!!c?.badges.length && <span className="mg-badges">{c.badges.map((x) => <i key={x} className="chip">{x}</i>)}</span>}
+          {!!c?.badges.length && <span className="mg-badges">{c.badges.map((x) => <i key={x} className="chip">{badgeName(x)}</i>)}</span>}
           <span className="mg-n">{[plural(n.loans, 'opportunity'), n.referred && `${n.referred} referred`, plural(n.notes, 'note'), plural(n.links, 'link')].filter(Boolean).join(' · ')}</span>
           <em>{keep === s ? 'Stays' : 'Removed after merging'}</em>
         </span>
@@ -145,7 +146,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
             {B ? (
               <div className="mg-prev">
                 <b className="mg-name">{`${result('first_name', 'firstName')} ${result('last_name', 'lastName')}`.trim()}</b>
-                {!!badges.length && <span className="mg-badges">{badges.map((x) => <i key={x} className="chip">{x}</i>)}</span>}
+                {!!badges.length && <span className="mg-badges">{badges.map((x) => <i key={x} className="chip">{badgeName(x)}</i>)}</span>}
                 <dl>
                   {FIELDS.slice(2).map(([key, col, label]) => { const v = result(col, key); return <div key={key} className={key === 'email' || key === 'business' ? 'wide' : undefined}><dt>{label}</dt><dd>{v || <span className="muted">Blank</span>}</dd></div>; })}
                   <div><dt>OK to email</dt><dd>{A?.email_consent || B?.email_consent ? 'Yes' : 'No'}</dd></div>

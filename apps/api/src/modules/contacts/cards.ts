@@ -9,7 +9,7 @@ import { requireUser } from '../../core/auth.js';
 // card shows, in what order, and whether empty ones are hidden. Saved to the
 // account, so every contact's card (on any device) follows them.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
-export const PROPS = ['mobile', 'phone', 'email', 'business', 'category', 'industry', 'suburb', 'state', 'status', 'birthday', 'consent', 'effi', 'fee'] as const;
+export const PROPS = ['mobile', 'phone', 'email', 'business', 'category', 'industry', 'position', 'businessType', 'website', 'city', 'type', 'tags', 'suburb', 'state', 'status', 'birthday', 'consent', 'effi', 'fee'] as const;
 const Prop = z.enum(PROPS);
 const unique = (a: string[]) => new Set(a).size === a.length;
 const Details = z.object({

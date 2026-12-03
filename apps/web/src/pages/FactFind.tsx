@@ -6,6 +6,7 @@ import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
 import { latestFor } from '../latest';
 import { applicantsFrom, mapLegacy } from '../ffLegacy';
+import { badgeName } from '../badges';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -1193,7 +1194,7 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, a
   type Opt = { name: string; sub: string; who?: Contact };
   const opts: Opt[] = !q ? [] : kind === 'person'
     ? people.filter((p) => p.id !== self && fits(`${p.first_name} ${p.last_name}`)).slice(0, 5)
-        .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.join(' · '), who: p }))
+        .map((p) => ({ name: `${p.first_name} ${p.last_name}`.trim(), sub: p.business || p.suburb || p.mobile || p.badges.map(badgeName).join(' · '), who: p }))
     : [...new Map(people.filter((p) => p.business && fits(p.business)).map((p) => [p.business!.trim().toLowerCase(), { name: p.business!.trim(), sub: `${p.first_name} ${p.last_name}`.trim() }])).values()].slice(0, 5);
   const show = open && !done && opts.length > 0;
   const choose = (i: number) => { setOpen(false); setAt(-1); onPick(opts[i].name, true, opts[i].who); };

@@ -19,6 +19,7 @@ import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
+import { badgeName, PARTNER, partnerChoices, partnerOf, PARTNER_HELP } from '../badges';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -106,6 +107,17 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div><dt>{label}</dt><dd title={(c?.[key] as string | null) ?? undefined}><Editable className={kind === 'tel' ? 'num' : ''} kind={kind} label={label} value={(c?.[key] as string | null) ?? null}
       onSave={(v) => patch({ [apiKey]: v }, { [key]: v || null } as Partial<ContactDetail>)} /></dd></div>
   );
+  // They Are A (the partner ladder) and the Network / Service tags, with undo.
+  const setBadges = async (add: string[], remove: string[], undo?: string) => {
+    const isP = (b: string) => (PARTNER as readonly string[]).includes(b);
+    const had = c?.badges ?? [];
+    qc.setQueryData<ContactDetail>(['contact', id], (old) => (old ? { ...old, badges: [...old.badges.filter((b) => !remove.includes(b) && !(add.some(isP) && isP(b))), ...add].sort() } : old));
+    try { await api(`/api/contacts/${id}/badges`, { method: 'POST', json: { add, remove } }); }
+    catch { toast('Couldn’t save that. Check your connection and try again.'); }
+    for (const k of [['contact', id], ['contacts'], ['search']]) qc.invalidateQueries({ queryKey: k });
+    // Undo puts back what was taken off (including the partner stage a new one replaced) and takes off what was added.
+    if (undo) toast(undo, () => void setBadges(had.filter((b) => remove.includes(b) || (isP(b) && add.some(isP))), add.filter((b) => !had.includes(b))));
+  };
   const stage = (grp: string) => groups.data?.find((g) => g.key === grp)?.label ?? grp;
   const colour = (grp: string, status: string) => groups.data?.find((g) => g.key === grp)?.statuses.find((s) => s.name === status)?.colour ?? '#999';
   const openRecord = (rid: string) => opens('record/' + rid, () => go('record/' + rid));
@@ -120,7 +132,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const pick = (rid: string) => { setOpenOpps((s) => new Set(s).add(rid)); requestAnimationFrame(() => document.querySelector(`[data-opp="${rid}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); };
   // Back goes where you came from, and says where that is.
   const back = backLabel(cameFrom(), qc);
-  const isReferrer = c.badges.includes('Referrer');
+  const isReferrer = c.badges.includes('Referrer') || c.badges.includes('JV');
   // A company record: just a name (no last name) that matches its own Company.
   const isCompanyRecord = !c.last_name.trim() && !!c.business && c.business.trim().toLowerCase() === c.first_name.trim().toLowerCase();
   const links = (rels.data ?? []).filter((x) => !(x.direction === 'in' && x.label === 'Referred by'));
@@ -198,6 +210,20 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'business', label: 'Company', empty: !c.business, node: field('Company', 'business', 'business') },
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
+            ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Position', empty: !c.position, node: <div><dt>Position</dt><dd>
+                <EditableSelect label="Position" placeholder="Add" value={c.position} options={['Director / Principal', 'Employee', 'Contractor']} onSave={(v) => patch({ position: v }, { position: v })} /></dd></div> }]),
+            ...(isCompanyRecord ? [
+              { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
+              { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
+              { k: 'city', label: 'City', empty: !c.city, node: field('City', 'city', 'city') },
+            ] : []),
+            { k: 'type', label: 'They Are A', empty: false, node: <div><dt>They Are A</dt><dd title={PARTNER_HELP[partnerOf(c.badges)]}>
+                <EditableSelect label="They are a" placeholder="Contact" value={partnerOf(c.badges) || null} options={partnerChoices(isCompanyRecord)} names={badgeName}
+                  onSave={(v) => { const was = partnerOf(c.badges); void setBadges(v ? [v] : [], !v && was ? [was] : [], v ? `Now a ${badgeName(v)}` : 'Now just a Contact'); }} /></dd></div> },
+            { k: 'tags', label: 'Tags', empty: !c.badges.some((b) => b === 'Network' || b === 'Service'), node: <div><dt>Tags</dt><dd className="pf-tags">
+                {(['Network', 'Service'] as const).map((t) => { const on = c.badges.includes(t);
+                  return <button key={t} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} title={t === 'Network' ? 'Good business people outside the industry' : 'Someone you send clients to'}
+                    onClick={() => void setBadges(on ? [] : [t], on ? [t] : [])}>{t}</button>; })}</dd></div> },
             { k: 'suburb', label: 'Suburb', empty: !c.suburb, node: field('Suburb', 'suburb', 'suburb') },
             { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
             { k: 'status', label: 'Status', empty: !c.status, node: field('Status', 'status', 'status') },
@@ -258,7 +284,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   {!isCompanyRecord && <Editable label="Last name" placeholder="Last name" value={c.last_name || null} onSave={(v) => patch({ lastName: v }, { last_name: v })} />}
                 </h1>
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
-                {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{b}</span>)}</div>}
+                {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
               </div>
             </div>
             {(c.email || c.mobile) && (
@@ -470,6 +496,7 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
 const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['business', 'Company'], ['category', 'Category'], ['industry', 'Industry'],
+  ['position', 'Position'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
   ['suburb', 'Suburb'], ['state', 'State'], ['status', 'Status'], ['birthday', 'Birthday'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
@@ -930,7 +957,7 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
     <li key={p.id} className="pf-tile">
       <button type="button" className="pf-person" {...openPerson(p.id)}>
         <span className="avatar"><span className="ink">{initials(`${p.first_name} ${p.last_name}`)}</span></span>
-        <span className="pf-pw"><b>{`${p.first_name} ${p.last_name}`.trim()}</b><span>{[p.category, ...p.badges].filter(Boolean).join(' · ') || 'Contact'}</span></span>
+        <span className="pf-pw"><b>{`${p.first_name} ${p.last_name}`.trim()}</b><span>{[p.category, ...p.badges.map(badgeName)].filter(Boolean).join(' · ') || 'Contact'}</span></span>
       </button>
     </li>
   );

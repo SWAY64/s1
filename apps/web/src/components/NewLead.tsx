@@ -11,6 +11,7 @@ import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { go } from '../router';
 import { toast } from '../toast';
+import { badgeName } from '../badges';
 
 // New lead: the person and their lead. Saves itself once there's a first name
 // (or someone already in S1 is picked); every change after that saves as you type.
@@ -137,7 +138,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
           {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} onDiscard={ids ? undefined : discard} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
           {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
             <div className="already"><span className="label">Already in S1?</span>
-              {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => d.setF({ ...f, existing: { id: p.id, name: p.name } })}><b>{p.name}</b><span>{[...p.badges, p.business].filter(Boolean).join(' · ')}</span><em>Use</em></button>)}
+              {same.data.slice(0, 3).map((p) => <button key={p.id} type="button" onClick={() => d.setF({ ...f, existing: { id: p.id, name: p.name } })}><b>{p.name}</b><span>{[...p.badges.map(badgeName), p.business].filter(Boolean).join(' · ')}</span><em>Use</em></button>)}
             </div>
           )}
           <div className="two">

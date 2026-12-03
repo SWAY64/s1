@@ -22,7 +22,7 @@ import { registerContactBin } from './bin.js';
 import { registerFactFind, bindFactFind, cleanStored } from './factfind.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
-const BADGES = ['Lead', 'Deal', 'Client', 'Referrer', 'Service', 'Network'] as const;
+const BADGES = ['Lead', 'Deal', 'Client', 'Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'] as const;
 
 // % and _ mean "anything" in a search pattern; typed by a person, they are just characters.
 const literal = (q: string) => q.replace(/[\\%_]/g, '\\$&');
@@ -34,6 +34,11 @@ const NewContact = z.object({
   email: z.string().trim().email().max(200).optional(),
   business: z.string().trim().max(120).optional(),
   category: z.string().trim().max(80).optional(),
+  industry: z.string().trim().max(80).optional(),
+  position: z.string().trim().max(60).optional(),
+  businessType: z.string().trim().max(60).optional(),
+  website: z.string().trim().max(200).optional(),
+  city: z.string().trim().max(60).optional(),
   badges: z.array(z.enum(BADGES)).default([]),
   emailConsent: z.boolean().default(false),
   consentSource: z.string().trim().max(120).optional(),
@@ -184,8 +189,9 @@ export const contactsModule: S1Module = {
       }
       const id = await asUser(pool(), uid, async (tx) => {
         const r = await tx.execute(sql`
-          insert into contacts.contact (owner_id, first_name, last_name, mobile, email, business, category, email_consent, consent_at, consent_source)
+          insert into contacts.contact (owner_id, first_name, last_name, mobile, email, business, category, industry, position, business_type, website, city, email_consent, consent_at, consent_source)
           values (${uid}, ${b.firstName}, ${b.lastName}, ${b.mobile ?? null}, ${b.email ?? null}, ${b.business ?? null}, ${b.category ?? null},
+                  ${b.industry || null}, ${b.position || null}, ${b.businessType || null}, ${b.website || null}, ${b.city || null},
                   ${b.emailConsent}, ${b.emailConsent ? sql`now()` : null}, ${b.consentSource ?? null})
           returning id`);
         const cid = (r.rows[0] as { id: string }).id;

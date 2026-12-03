@@ -5,6 +5,7 @@ import { api } from '../api';
 import { go } from '../router';
 import { toast } from '../toast';
 import { textOf, typeName } from '../components/NoteForm';
+import { badgeName } from '../badges';
 
 // Recently deleted: opportunities and contacts that were deleted in the last
 // 30 days. Restore puts them back as they were; Delete forever removes them
@@ -74,7 +75,7 @@ export function BinPage() {
             <h2 className="pf-h">Contacts <span className="num">{people.data.length}</span></h2>
             <ul className="bin-list">{people.data.map((p) => (
               <li key={p.id}>
-                <span className="bin-what"><b>{p.name}</b><span>{[p.business, ...p.badges].filter(Boolean).join(' · ') || 'Contact'}</span></span>
+                <span className="bin-what"><b>{p.name}</b><span>{[p.business, ...p.badges.map(badgeName)].filter(Boolean).join(' · ') || 'Contact'}</span></span>
                 <span className="bin-when">{when(p.deleted_at)} · {left(p.deleted_at)}</span>
                 <span className="bin-acts">
                   <button type="button" className="btn sm" onClick={() => setForever({ kind: 'contacts', id: p.id, name: p.name })}>Delete forever</button>

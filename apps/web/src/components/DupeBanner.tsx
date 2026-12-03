@@ -4,6 +4,7 @@ import { api } from '../api';
 import { go, opens } from '../router';
 import type { Match } from './DupeCheck';
 import { MergeBox } from './MergeBox';
+import { badgeName } from '../badges';
 
 const WHY = { name: 'same name', mobile: 'same mobile', email: 'same email' };
 
@@ -25,7 +26,7 @@ export function DupeBanner({ id, name }: { id: string; name: string }) {
         <div key={m.id} className="dc-row">
           <div className="dc-who">
             <button type="button" className="linkbtn dark" {...opens('contact/' + m.id, () => go('contact/' + m.id))}><b>{m.name}</b></button>
-            <span>{[...m.badges, m.business].filter(Boolean).join(' · ') || 'Contact'}</span><em>{m.why.map((w) => WHY[w]).join(', ')}</em>
+            <span>{[...m.badges.map(badgeName), m.business].filter(Boolean).join(' · ') || 'Contact'}</span><em>{m.why.map((w) => WHY[w]).join(', ')}</em>
           </div>
           <button type="button" className="btn sm" onClick={() => setMerging(m)}>Merge…</button>
         </div>
