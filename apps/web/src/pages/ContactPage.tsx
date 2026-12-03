@@ -233,7 +233,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                     onClick={() => void setBadges(on ? [] : [t], on ? [t] : [])}>{t}</button>; })}</dd></div> },
             { k: 'suburb', label: 'Suburb', empty: !c.suburb, node: field('Suburb', 'suburb', 'suburb') },
             { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
-            { k: 'status', label: 'Status', empty: !c.status, node: field('Status', 'status', 'status') },
+            // (No Status row: it only held the WORKFLOW sheet's referrer status; kept in the data, not shown. Sam, 3 Dec 2026.)
             { k: 'birthday', label: 'Birthday', empty: !c.birthday, node: <div><dt>Birthday</dt><dd><Editable className="num" kind="date" label="Birthday" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div> },
             { k: 'consent', label: 'OK to email', empty: false, node: <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
@@ -536,7 +536,7 @@ type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
 const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['category', 'Category'], ['industry', 'Industry'],
   ['position', 'Position'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
-  ['suburb', 'Suburb'], ['state', 'State'], ['status', 'Status'], ['birthday', 'Birthday'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
+  ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'Birthday'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
 const ordered = (order: string[]) => { const at = (k: string) => { const i = order.indexOf(k); return i < 0 ? 100 + PROPS.findIndex(([x]) => x === k) : i; }; return [...PROPS].sort((x, y) => at(x[0]) - at(y[0])); };
