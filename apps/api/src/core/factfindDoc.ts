@@ -61,18 +61,22 @@ export function swapPrimary(vals: Record<string, string>, to: Who, from: Who, re
   if (slot < 0) { slot = 2 + n; v['app.more#'] = String(n + 1); }   // not named in the Fact Find yet: the old primary is added under More applicants
   const box = slot === 1 ? { name: 'app.p_name', mobile: 'app.p_mobile', email: 'app.p_email' }
     : { name: `app.more.${slot - 2}.name`, mobile: `app.more.${slot - 2}.mobile`, email: `app.more.${slot - 2}.email` };
-  // Income: places 0 and `slot` trade answers.
+  // Income, relationship and household: places 0 and `slot` trade answers.
+  const swap = (n: number) => (n === 0 ? slot : n === slot ? 0 : n);
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v)) {
-    const m = k.match(/^emp\.(\d+)\.(.*)$/);
-    if (!m) { out[k] = val; continue; }
-    const at = Number(m[1]);
-    out[at === 0 ? `emp.${slot}.${m[2]}` : at === slot ? `emp.0.${m[2]}` : k] = val;
+    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh)\.(\d+)$/);
+    if (m) out[`emp.${swap(Number(m[1]))}.${m[2]}`] = val;
+    else if (r) out[`app.${r[1]}.${swap(Number(r[2]))}`] = val;
+    else out[k] = val;
   }
+  // "Married to the applicant in place 1" points at the person, wherever they now are.
+  for (const [k, val] of Object.entries(out)) { const p = k.startsWith('app.rs.') ? val.match(/^(.*):(\d+)$/) : null; if (p) out[k] = `${p[1]}:${swap(Number(p[2]))}`; }
   // Title ownership is saved by place ("a0" = 100% the primary): those follow the people too.
   for (const [k, val] of Object.entries(out)) if (/^prop\.list\.\d+\.title$/.test(k)) out[k] = val === 'a0' ? `a${slot}` : val === `a${slot}` ? 'a0' : val;
   // The old primary goes in the new primary's box. Their mobile and email are on their contact, so the box's are cleared.
   for (const k of Object.keys(out)) if (k === box.name || k.startsWith(box.name + '#') || k === box.mobile || k === box.email) delete out[k];
+  if (slot === 1) delete out['app.p#off'];   // the spouse place is shown again (it holds the old primary now)
   Object.assign(out, { [box.name]: from.name, [box.name + '#ok']: from.name, [box.name + '#id']: from.id, [box.name + '#co']: recordId });
   return out;
 }

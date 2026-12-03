@@ -1704,3 +1704,42 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
    The suggestions still show as you type. */
 input[list]::-webkit-calendar-picker-indicator { display: none !important; }
 input[list]::-webkit-list-button { display: none !important; }
+
+/* Fact Find: Applicants and Income as one column per applicant, the questions down the left. Each answer's own
+   label is hidden in the grid (the row says it); where there's no room for every column, each person is a card. */
+.ffm-grid { display: grid; column-gap: 12px; align-items: stretch; }
+.ffm-gh { display: flex; align-items: center; gap: 6px; min-height: 32px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--ink); min-width: 0; }
+.ffm-gh .ffm-whoname { padding: 0; margin: 0; border: 0; font-size: 13px; }
+.ffm-gcorner .ffm-addchip { margin: 0; }
+.ffm-gx { margin-left: auto; }
+.ffm-gl { display: flex; align-items: flex-start; padding: 13px 0 7px; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--text); border-bottom: 1px solid var(--line-soft); }
+.ffm-gcell { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.ffm-grid .ffm-gcell > .ffm-q, .ffm-grid .ffm-gcell .ffm-pinc-line { grid-template-columns: minmax(0, 1fr); }
+.ffm-grid .ffm-gcell > .ffm-q > .ffm-l, .ffm-grid .ffm-gcell .ffm-pinc-line > .ffm-l { display: none; }
+.ffm-grid .ffm-gcell .ffm-row .ffm-q { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ffm-gtext { font-size: 13px; line-height: 18px; padding: 7px 0; color: var(--ink); overflow-wrap: break-word; }
+.ffm-gtext.muted { color: var(--muted); }
+.ffm-gcards { display: grid; gap: 10px; justify-items: start; }
+.ffm-gcards > .ffm-gcard { justify-self: stretch; }
+.ffm-gcard { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--mist); container-type: inline-size; }
+/* A narrow card (a phone): each label above its answer. */
+@container (max-width: 380px) { .ffm-gcard .ffm-gcell > .ffm-q, .ffm-gcard .ffm-gcell .ffm-pinc-line, .ffm-gcard .ffm-gcell .ffm-row .ffm-q { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ffm-gcard .ffm-gcell .ffm-pinc-line > .ffm-l:empty { display: none; } .ffm-gcard .ffm-gcell .ffm-q > .ffm-fx { grid-column: 1; }
+  .ffm .ffm-gcard .ffm-add, .ffm .ffm-gcard .ffm-links { margin-left: 0 !important; } }
+.ffm-gcard .ffm-gcell { padding: 0; border: 0; }
+.ffm-selbox { position: relative; height: auto; min-height: 32px; width: 100%; padding: 6px 26px 6px 9px; cursor: pointer;
+  background: var(--raised) no-repeat right 8px center / 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.ffm-in.ffm-selbox:focus-within { padding: 5px 25px 5px 8px; background-position: right 7px center; }
+.ffm-seltext { font-size: 13px; line-height: 18px; color: var(--ink); overflow-wrap: break-word; }
+.ffm-selbox.empty .ffm-seltext { color: var(--muted); }
+.ffm-selbox select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
+.ffm-gcell .ffm-inrow { flex-wrap: wrap; row-gap: 6px; }
+.ffm-gcell .ffm-inrow .ffm-in { flex-basis: 100%; max-width: 100%; }
+.ffm-off { background: var(--mist); }
+.ffm-off input { color: var(--muted); }
+/* In a grid cell the + links start at the cell's edge (not under a label), and keep to one line. */
+.ffm .ffm-gcell .ffm-add, .ffm .ffm-gcell .ffm-links { margin-left: 0 !important; white-space: nowrap; }
+.ffm-gcard .ffm-gcell .ffm-add, .ffm-gcard .ffm-gcell .ffm-links { margin-left: 0 !important; }
+/* In a grid cell an answer is one column, so what goes under it (Calc, sources, "Saves to contact") stays under it. */
+.ffm-gcell .ffm-q > .ffm-fx { grid-column: 1; }

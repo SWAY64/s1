@@ -109,6 +109,15 @@ describe('Fact Find per opportunity', () => {
 });
 
 describe('swapPrimary', () => {
+  it('relationships and households follow the people', () => {
+    const v = swapPrimary({ 'app.p_name': 'Faith', 'app.p_name#id': 'f', 'app.rs.0': 'Married:1', 'app.rs.1': 'Married:0', 'app.more#': '1', 'app.more.0.name': 'Mum', 'app.rs.2': 'Single', 'app.hh.2': '2' },
+      { id: 'f', name: 'Faith' }, { id: 'm', name: 'Mitch' }, 'r');
+    expect(v['app.p_name']).toBe('Mitch');
+    expect(v['app.rs.0']).toBe('Married:1');
+    expect(v['app.rs.1']).toBe('Married:0');
+    expect(v['app.hh.2']).toBe('2');
+  });
+
   it('someone not named in the Fact Find: the old primary goes under More applicants', () => {
     const v = swapPrimary({ 'emp.0.base': '1', 'app.more#': '1', 'app.more.0.name': 'Kid', 'emp.2.base': '3' }, { id: 'n', name: 'New One' }, { id: 'o', name: 'Old One' }, 'r');
     expect(v['app.more#']).toBe('2');

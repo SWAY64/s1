@@ -22,7 +22,8 @@ type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
-  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean }
+  | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
+  | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
@@ -34,8 +35,6 @@ type Section = { k: string; title: string; summary: (g: Get, names: string[], sl
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
-const coupledG = (g: Get) => g('status') === 'Married' || g('status') === 'De facto';
-const spouseOn = (g: Get) => coupledG(g) && g('joint') === 'Yes';
 // Amounts get thousands commas as they're typed: 5000 → 5,000 (cents kept if typed).
 // In a $ box's words, numbers of 1,000 or more get their commas as they're typed ("50000 savings" → "50,000 savings").
 const commasIn = (t: string) => t.replace(/\d[\d,]*(\.\d+)?/g, (m, dec: string | undefined) => {
@@ -217,36 +216,23 @@ const SECTIONS: Section[] = [
   },
   { k: 'call', title: 'Call Notes', free: true, summary: (g) => plain(g('text')).split('\n').find((l) => l.trim()) ?? '', qs: [] },   // first line, as words (not the formatting)
   {
+    // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, First Home Buyer,
+    // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
     k: 'app', title: 'Applicants & Dependants',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
       const gs = Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean);
-      return join(names.join(' & '), g('status') && tco(g('status')), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
+      return join(names.join(' & '), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
     qs: [
-      { t: 'chips', k: 'status', label: 'Status', options: ['Single', 'Married', 'De facto', 'Separated'] },
-      { t: 'chips', k: 'joint', label: 'Spouse applying?', options: yes, when: coupledG },
-      // Spouse fields need both answers: un-picking Married hides them again, even if Yes was picked before.
-      { t: 'text', k: 'p_name', label: 'Spouse', link: 'person', when: spouseOn },
-      { t: 'text', k: 'p_mobile', label: 'Mobile', when: (g) => spouseOn(g) && !!g('p_name') },
-      { t: 'text', k: 'p_email', label: 'Email', when: (g) => spouseOn(g) && !!g('p_name') },
-      // Anyone else on the loan (a parent, a sibling, a business partner…), as many as needed.
-      { t: 'rows', k: 'more', label: 'More applicants', add: 'Add applicant', zero: true, title: (g, i) => g(`more.${i}.name`).trim() || 'Another applicant', qs: [
-        { t: 'text', k: 'name', label: 'Name', link: 'person' },
-        { t: 'text', k: 'mobile', label: 'Mobile', when: (g) => !!g('name') },
-        { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
-        { t: 'chips', k: 'rel', label: 'Relationship', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'], when: (g) => !!g('name') },
+      // How many is set per household in the grid; here, each one's name, date of birth and (with two households) whose.
+      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add dependant', zero: true, named: true, noAdd: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
+        { t: 'date', k: 'dob', label: 'DOB' },
+        { t: 'hh', k: 'hh', label: 'Household' },
       ] },
-      // First home buyer: tap each applicant who is (one tap per person, works for one or many).
-      { t: 'whose', k: 'fhb', label: 'First Home Buyer', always: true },
-      // Guarantors: none until added (+ Guarantor), each linked as a contact.
+      // Guarantors: none until added (+ Guarantor), each linked as a contact. Not applicants, so not columns.
       { t: 'rows', k: 'guar', label: 'Guarantors', add: 'Add guarantor', zero: true, title: (g, i) => g(`guar.${i}.name`).trim() || 'Guarantor', qs: [
         { t: 'text', k: 'name', label: 'Name', link: 'person' },
         { t: 'text', k: 'mobile', label: 'Mobile', when: (g) => !!g('name') },
         { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
-      ] },
-      // Dependants: none until added. With friends buying together, each child says whose they are.
-      { t: 'rows', k: 'kids', label: 'Dependants', add: 'Add dependant', zero: true, named: true, title: (g, i) => g(`kids.${i}.name`).trim() || `Dependant ${i + 1}`, qs: [
-        { t: 'date', k: 'dob', label: 'DOB' },
-        { t: 'whose', k: 'of', label: 'Whose' },
       ] },
     ],
   },
@@ -327,9 +313,18 @@ const SECTIONS: Section[] = [
   },
 ];
 
+// The typed boxes in an applicant's column. Place 1 (the spouse place from before columns) keeps its own keys.
+const COL_NAME: Input = { t: 'text', k: 'name', label: 'Name', link: 'person' };
+const COL_MOBILE: Input = { t: 'text', k: 'mobile', label: 'Mobile' };
+const COL_EMAIL: Input = { t: 'text', k: 'email', label: 'Email' };
+const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'] };
+const colQ = (q: Input, slot: number): [Input, string] => (slot === 1 ? [{ ...q, k: 'p_' + q.k }, 'app'] : [q, `app.more.${slot - 2}`]);
+// The questions laid out in a grid need at least this much room per column; less, and each person is a card instead.
+const COL_MIN = 145, LABEL_W = 112;
+
 // How wide a box should be for what goes in it (a touch more than needed): amounts and
 // years are short, names and employers medium, addresses and the objective the full width.
-const SHORT_TEXT = new Set(['p_mobile', 'visa']);
+const SHORT_TEXT = new Set(['p_mobile', 'mobile', 'visa']);
 const LONG_TEXT = new Set(['p_email']);
 const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
@@ -357,6 +352,15 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
+  // How wide the card is: Applicants and Income are a grid when there's room for every column, a card per person when not.
+  const [cardW, setCardW] = useState(0);
+  const cardRO = useRef<ResizeObserver | null>(null);
+  const cardRef = (el: HTMLDivElement | null) => {
+    cardRO.current?.disconnect(); cardRO.current = null;
+    if (!el) return;
+    cardRO.current = new ResizeObserver(([e]) => setCardW(e.contentRect.width));
+    cardRO.current.observe(el);
+  };
 
   // ---- Saving. The answers (and which extra sections are added) go to S1 as you type, encrypted
   // with the opportunity. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
@@ -435,6 +439,20 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       Object.assign(rest, addOldApplicants(rest, people), { '#appsread': '1' });
       made = true;
     }
+    // Applicants became columns (Dec 2026): Status, "Spouse applying?" and the spouse's name became each applicant's
+    // Relationship ("Married to Faith"). A spouse said to be applying but not named yet gets an empty column; one
+    // named but not applying stays out of the columns (their name is kept).
+    if (!Object.keys(rest).some((k) => k.startsWith('app.rs.')) && (rest['app.status'] || rest['app.p_name'])) {
+      const st = rest['app.status'] ?? '', pair = st === 'Married' || st === 'De facto';
+      if (pair && rest['app.joint'] !== 'No' && (rest['app.joint'] === 'Yes' || rest['app.p_name']?.trim())) {
+        Object.assign(rest, { 'app.rs.0': `${st}:1`, 'app.rs.1': `${st}:0` });
+        if (!rest['app.p_name']?.trim()) rest['app.p#on'] = '1';
+      } else if (pair) rest['app.rs.0'] = `${st}:out`;
+      else if (st) rest['app.rs.0'] = st;
+      if (rest['app.joint'] === 'No' && rest['app.p_name']?.trim()) rest['app.p#off'] = '1';
+      made = true;
+    }
+    if ('app.status' in rest || 'app.joint' in rest) { delete rest['app.status']; delete rest['app.joint']; made = true; }
     // Anyone on the opportunity who isn't in the Fact Find yet (added from the opportunity card) joins
     // under More applicants, already linked, so every applicant is in it.
     const moreKeys = () => Array.from({ length: Number(rest['app.more#'] ?? '0') }, (_, i) => `app.more.${i}.name`);
@@ -515,22 +533,27 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   };
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
-  // Everyone applying, each with a fixed place: 0 is this contact, 1 their partner, 2 onwards anyone added,
-  // so their income answers stay with them as people are added or named.
-  const applicants = [
+  // Everyone applying, each a column with a fixed place: 0 is the primary (this opportunity's contact), 1 the spouse
+  // place from before columns, 2 onwards anyone added. Their answers (income, relationship, household) are kept by
+  // place, so they stay with them as people are added or named.
+  const pOn = (!!v['app.p_name']?.trim() || v['app.p#on'] === '1') && v['app.p#off'] !== '1';
+  const cols = [
     { name, slot: 0 },
-    ...(v['app.joint'] === 'Yes' && ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.p_name']?.trim() ? [{ name: v['app.p_name'].trim(), slot: 1 }] : []),
-    ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })).filter((a) => a.name),
+    ...(pOn ? [{ name: (v['app.p_name'] ?? '').trim(), slot: 1 }] : []),
+    ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })),
   ];
+  const colName = (slot: number) => { const k = cols.findIndex((x) => x.slot === slot); return cols[k]?.name || `Applicant ${k + 1}`; };
+  const applicants = cols.filter((a) => a.name);
   const names = applicants.map((a) => a.name);
-  // Partner said to be applying but not named yet: counted, and flagged in the closed Applicants line.
-  const partnerMissing = v['app.joint'] === 'Yes' && ['Married', 'De facto'].includes(v['app.status'] ?? '') && !v['app.p_name']?.trim();
   const slots = applicants.map((a) => a.slot);
+  // Household and relationship, by place. A relationship is "Married:1" (to the applicant in place 1),
+  // "Married:out" (to someone who isn't applying), "Single" or "Separated"; De facto the same as Married.
+  const hhOf = (slot: number) => v[`app.hh.${slot}`] || '1';
+  const households = [...new Set(cols.map((x) => hhOf(x.slot)))].sort((a, b) => Number(a) - Number(b));
+  const rsOf = (slot: number) => v[`app.rs.${slot}`] ?? '';
+  const rsText = (slot: number) => { const r = rsOf(slot), m = r.match(/^(Married|De facto):(\w+)$/); return !m ? r : m[2] === 'out' ? `${m[1]} to non-applicant` : `${m[1]} to ${colName(Number(m[2]))}`; };
   // Title ownership choices from who's applying; the usual split is picked until changed.
-  // Married or de facto but no partner named yet: "Spouse" stands in until a name is typed.
-  const coupled = ['Married', 'De facto'].includes(v['app.status'] ?? '') && v['app.joint'] !== 'No';
-  const owners = [applicants[0], ...(coupled && !applicants.some((a) => a.slot === 1) ? [{ name: 'Spouse', slot: 1 }] : []), ...applicants.slice(1)]
-    .map((a) => ({ first: a.name.split(' ')[0], slot: a.slot }));
+  const owners = cols.map((a, k) => ({ first: a.name ? a.name.split(' ')[0] : `Applicant ${k + 1}`, slot: a.slot }));
   const firsts = owners.map((o) => o.first);
   // The choice is saved by role (split, first applicant, partner, other), not by its wording,
   // so naming the partner later changes the words but keeps what was picked.
@@ -590,10 +613,12 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   // People and companies are only added or linked when you say so (no contact is made just by
   // typing a name). Beside the box: "Link" when they're already in S1, "+ Create" when they're not,
   // then a tick once done. Changing the name afterwards undoes the tick.
-  const roleFor = (key: string) => {
-    if (key === 'app.p_name') return v['app.status'] === 'De facto' ? 'De facto' : 'Spouse';
-    const m = key.match(/^app\.more\.(\d+)\.name$/);
-    if (m) return v[`app.more.${m[1]}.rel`] || 'Co-applicant';
+  const roleFor = (key: string, vals: Vals = v) => {
+    // An applicant married to (or de facto with) the primary is their Spouse (De facto) in Connections.
+    const m = key.match(/^app\.more\.(\d+)\.name$/), slot = key === 'app.p_name' ? 1 : m ? 2 + Number(m[1]) : -1;
+    if (slot > 0 && vals[`app.rs.${slot}`] === 'Married:0') return 'Spouse';
+    if (slot > 0 && vals[`app.rs.${slot}`] === 'De facto:0') return 'De facto';
+    if (m) return vals[`app.more.${m[1]}.rel`] || 'Co-applicant';
     if (/^app\.guar\.\d+\.name$/.test(key)) return 'Guarantor';
     return 'Co-applicant';
   };
@@ -604,7 +629,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   const nameKeyOf = (slot: number) => (slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`);
   const slotOf = (key: string) => Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
   // The link as S1 shows it in Connections (a business partner or "other" is simply a co-applicant).
-  const relLabel = (key: string) => { const l = roleFor(key); return ['Business partner', 'Other'].includes(l) ? 'Co-applicant' : l; };
+  const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Business partner', 'Other'].includes(l) ? 'Co-applicant' : l; };
   const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
   // Take a link off again (the name was changed, or the question removed): the person's link in
   // Connections, or the company put on this contact (their previous company goes back).
@@ -620,42 +645,11 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       api(`/api/contacts/${id}`, { method: 'PATCH', json: { business: prev } }).then(() => refresh(id), () => {});
     }
   };
-  // Someone already under More applicants turns out to be the spouse: they move into the Spouse place with
-  // their link, details and income answers (no second copy), and Connections calls them Spouse / De facto.
-  const moveToSpouse = (i: number) => {
-    const n = Number(v['app.more#'] ?? '0'), before = v, who = (v[`app.more.${i}.name`] ?? '').trim();
-    const rel = v[`app.more.${i}.name#rel`], label = v['app.status'] === 'De facto' ? 'De facto' : 'Spouse', oldLabel = relLabel(`app.more.${i}.name`);
-    setV((o) => {
-      const next: Vals = {}, moved: Vals = {};
-      for (const [k, val] of Object.entries(o)) {
-        const m = k.match(/^app\.more\.(\d+)\.(.*)$/), e = k.match(/^emp\.(\d+)\.(.*)$/);
-        if (m) {
-          const j = Number(m[1]), r = m[2];
-          if (j !== i) next[`app.more.${j > i ? j - 1 : j}.${r}`] = val;
-          else if (r.startsWith('name')) moved['app.p_name' + r.slice(4)] = val;
-          else if (r === 'mobile' || r === 'email') moved['app.p_' + r] = val;
-        } else if (e) {
-          // Income answers follow the person: their place (2 + i) becomes 1, later places shift down.
-          const at = Number(e[1]);
-          if (at === 2 + i) moved[`emp.1.${e[2]}`] = val;
-          else if (at > 2 + i) next[`emp.${at - 1}.${e[2]}`] = val;
-          else next[k] = val;
-        } else next[k] = val;
-      }
-      if (Object.keys(moved).some((k) => k.startsWith('emp.1.'))) for (const k of Object.keys(next)) if (k.startsWith('emp.1.')) delete next[k];
-      return { ...next, ...moved, 'app.more#': String(n - 1) };
-    });
-    const relabel = (to: string) => rel && api(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: to } }).then(() => refresh(), () => {});
-    relabel(label);
-    toast(`${who} is now the spouse`, () => { setV(before); relabel(oldLabel); });
-  };
   const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
-    // Never the same person twice: a spouse already under More applicants moves across instead.
-    if (q.link === 'person') {
+    // Never the same person twice.
+    if (q.link === 'person' && isApplicant(key)) {
       const pid = (there ? who ?? findPerson(nm) : undefined)?.id, same = (k: string) => (pid && v[k + '#id'] === pid) || (v[k] ?? '').trim().toLowerCase() === nm.toLowerCase();
-      const moreN = Number(v['app.more#'] ?? '0');
-      if (key === 'app.p_name') { for (let i = 0; i < moreN; i++) if (same(`app.more.${i}.name`)) { moveToSpouse(i); return; } }
-      else if (isApplicant(key) && [nameKeyOf(1), ...Array.from({ length: moreN }, (_, i) => `app.more.${i}.name`)].some((k) => k !== key && same(k))) { toast(`${nm} is already an applicant`); return; }
+      if (pid === id || cols.some((x) => x.slot > 0 && nameKeyOf(x.slot) !== key && same(nameKeyOf(x.slot)))) { toast(`${nm} is already an applicant`); return; }
     }
     const was = v[key + '#ok'];
     if (was && was !== nm) unlink(key, was);
@@ -696,6 +690,100 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       })
       .catch(() => { setV((o) => ({ ...o, [key + '#ok']: '', [key + '#id']: '' })); toast('Couldn’t link them. Try again.'); });
   };
+  // ---- Applicant columns: add, remove, relationship, household and dependants.
+  const addCol = () => setV((o) => ({ ...o, 'app.more#': String(Number(o['app.more#'] ?? '0') + 1) }));
+  // Take a column out: later places move up with their answers, and they come off the opportunity. Undo puts it back.
+  const removeCol = (slot: number) => {
+    const before = v, key = nameKeyOf(slot), coRec = v[key + '#co'], pid = v[key + '#id'], who = colName(slot);
+    // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
+    const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
+    setV((o) => {
+      const next: Vals = {};
+      for (const [k, val] of Object.entries(o)) {
+        let m: RegExpMatchArray | null;
+        if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
+        if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
+        if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
+        if ((m = k.match(/^app\.(rs|hh)\.(\d+)$/))) { const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
+        next[k] = val;
+      }
+      // Anyone married to them is now married to someone not applying; title ownership by place follows too.
+      for (const [k, val] of Object.entries(next)) {
+        const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
+        if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
+        const t = /^prop\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
+        if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
+      }
+      if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
+      // Dependants of a household nobody's left in go to the primary's.
+      const lived = new Set(cols.filter((x) => x.slot !== slot).map((x) => next[`app.hh.${move(x.slot)}`] || '1'));
+      for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
+      return next;
+    });
+    const sync = (how: 'DELETE' | 'POST') => coRec && pid && api(how === 'DELETE' ? `/api/pipeline/${coRec}/applicants/${pid}` : `/api/pipeline/${coRec}/applicants`, how === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', json: { contactId: pid } })
+      .then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
+    void sync('DELETE');
+    toast(`${who} removed`, () => { setV(before); void sync('POST'); });
+  };
+  // Relationship: pairing two applicants pairs them both ways (and puts them in one household); whoever either
+  // was paired with before isn't any more. Connections follows (Spouse or De facto when it's the primary).
+  const pairOf = (r: string) => r.match(/^(?:Married|De facto):(\d+)$/)?.[1];
+  const setRs = (slot: number, val: string) => {
+    const next = { ...v };
+    const was = pairOf(next[`app.rs.${slot}`] ?? '');
+    if (was && pairOf(next[`app.rs.${was}`] ?? '') === String(slot)) next[`app.rs.${was}`] = '';
+    next[`app.rs.${slot}`] = val;
+    const to = pairOf(val);
+    if (to) {
+      const theirs = pairOf(next[`app.rs.${to}`] ?? '');
+      if (theirs && theirs !== String(slot) && pairOf(next[`app.rs.${theirs}`] ?? '') === to) next[`app.rs.${theirs}`] = '';
+      next[`app.rs.${to}`] = val.replace(/:\d+$/, ':' + slot);
+      next[`app.hh.${to}`] = next[`app.hh.${slot}`] || '1';
+    }
+    setV(next);
+    for (const sl of new Set([slot, Number(to ?? -1), Number(was ?? -1)])) {
+      if (sl < 1) continue;
+      const k = nameKeyOf(sl), rel = v[k + '#rel'];
+      if (rel && relLabel(k, next) !== relLabel(k)) api(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: relLabel(k, next) } }).then(() => refresh(), () => {});
+    }
+  };
+  // Household: a couple moves together. Dependants of a household nobody's left in move with them.
+  const setHh = (slot: number, h: string) => {
+    const to = pairOf(rsOf(slot));
+    setV((o) => {
+      const next: Vals = { ...o, [`app.hh.${slot}`]: h, ...(to ? { [`app.hh.${to}`]: h } : {}) };
+      const lived = new Set(cols.map((x) => next[`app.hh.${x.slot}`] || '1'));
+      for (let i = 0; i < Number(o['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = h;
+      return next;
+    });
+  };
+  // Dependants: counted per household (set on its first applicant). Fewer takes that household's last ones off, with undo.
+  const kidsN = Number(v['app.kids#'] ?? '0');
+  const kidsIn = (h: string) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => (v[`app.kids.${i}.hh`] || '1') === h);
+  const setKids = (h: string, want: number) => {
+    const have = kidsIn(h);
+    if (want === have.length || want < 0 || want > 20) return;
+    if (want > have.length) {
+      const add: Vals = {};
+      for (let j = 0; j < want - have.length; j++) add[`app.kids.${kidsN + j}.hh`] = h;
+      setV((o) => ({ ...o, ...add, 'app.kids#': String(kidsN + want - have.length) }));
+      return;
+    }
+    const gone = new Set(have.slice(want)), before = v;
+    setV((o) => {
+      const next: Vals = {};
+      for (const [k, val] of Object.entries(o)) {
+        const m = k.match(/^app\.kids\.(\d+)\.(.*)$/);
+        if (!m) { next[k] = val; continue; }
+        const i = Number(m[1]);
+        if (!gone.has(i)) next[`app.kids.${i - [...gone].filter((g) => g < i).length}.${m[2]}`] = val;
+      }
+      next['app.kids#'] = String(kidsN - gone.size);
+      return next;
+    });
+    if ([...gone].some((i) => Object.keys(v).some((k) => k.startsWith(`app.kids.${i}.`) && !k.endsWith('.hh') && v[k]))) toast('Dependant removed', () => setV(before));
+  };
+
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
     if (q.to === 'contact') return <span className="ffm-fx">Saves to contact</span>;
@@ -711,19 +799,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
     );
   };
 
-  // Spouse applying but not named, with people already under More applicants (often from an old Fact Find,
-  // where everyone was a co-applicant): one tap says which of them is the spouse.
-  const field = (q: Q, scope: string, g: Get): React.ReactNode => {
-    const inner = fieldInner(q, scope, g);
-    if (`${scope}.${q.k}` !== 'app.p_name' || !inner || (v['app.p_name'] ?? '').trim()) return inner;
-    const cands = Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ i, name: (v[`app.more.${i}.name`] ?? '').trim() })).filter((x) => x.name && !['Parent', 'Child', 'Sibling'].includes(v[`app.more.${x.i}.rel`] ?? ''));   // family can't be the spouse
-    if (!cands.length) return inner;
-    return (<Fragment key="app.p_name#pick">
-      <div className="ffm-q"><span className="ffm-l">Already Added?</span>
-        <span className="ffm-chips">{cands.map((x) => <button key={x.i} type="button" className="ffm-chip" onClick={() => moveToSpouse(x.i)}>{x.name} is the spouse</button>)}</span></div>
-      {inner}
-    </Fragment>);
-  };
+  const field = (q: Q, scope: string, g: Get): React.ReactNode => fieldInner(q, scope, g);
   const fieldInner = (q: Q, scope: string, g: Get): React.ReactNode => {
     if (q.when && !q.when(g)) return null;
     const key = `${scope}.${q.k}`;
@@ -793,6 +869,12 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
         </div>
       );
     }
+    if (q.t === 'hh') return households.length < 2 ? null : (
+      <div key={key} className="ffm-q">
+        <span className="ffm-l">{tc(q.label)}</span>
+        <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + ((val || '1') === h ? ' on' : '')} aria-pressed={(val || '1') === h} onClick={() => set(key, h)}>Household {h}</button>)}</span>
+      </div>
+    );
     if (q.t === 'tick') return (
       <div key={key} className="ffm-q">
         <span className="ffm-l">{tc(q.label)}</span>
@@ -901,7 +983,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
               </div>
             );
           })}
-          {q.k === 'src'
+          {q.noAdd ? null : q.k === 'src'
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus('Income source')}</button>
             : q.k === 'list'
             // Another property: the dashed section-style button, with a house.
@@ -1015,6 +1097,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
+        if (q.t === 'hh') { if (households.length > 1) out.push(`${pad}- Household ${v[key] || '1'}`); continue; }
         if (q.t === 'tick') { out.push(`${pad}- ${tc(q.label)}: ${v[key] === 'Yes' ? 'Yes' : 'No'}`); continue; }
         if (q.t === 'pinc') {
           const n = Number(v[`${key}#`] ?? '0');
@@ -1049,12 +1132,23 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       }
     };
     for (const s of SECTIONS) {
+      if (s.optional && !added.has(s.k)) continue;   // an extra section (Property, Assets…) only once it's been added
       const free = v[`${s.k}.text`]?.trim();
       if (s.free) { const t = plain(free ?? ''); if (t) { out.push(`${s.title}: ${today}`); notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|', ''); } continue; }
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) applicants.forEach(({ name: n, slot: i }) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
-      else walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
+      else {
+        // Applicants: each one, then what's known about them.
+        if (s.k === 'app') cols.forEach((x) => {
+          if (!x.name) return;
+          const rel = x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? v[`app.more.${x.slot - 2}.rel`] : '';
+          const [mob, em] = x.slot === 0 ? [c?.mobile, c?.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
+          out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
+            (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'First home buyer', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
+        });
+        walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
+      }
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
     return out;
@@ -1081,6 +1175,68 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       try { await navigator.clipboard.writeText(text()); toast('Copied as plain text, ready to paste into EFFI'); } catch { toast('Copying is blocked in this browser.'); }
     }
   };
+  // Applicants and Income: one column per applicant, the questions down the left. Where there isn't room for
+  // every column, each applicant is a card of their own (labels shown in each). Rows nobody needs are left out.
+  type GridRow = { k: string; label: string; cells: React.ReactNode[] };
+  const grid = (key: string, heads: React.ReactNode[], rows: GridRow[], tail?: React.ReactNode) => {
+    const norm = (n: React.ReactNode) => { const arr = (Array.isArray(n) ? n : [n]).filter((x) => x !== null && x !== false && x !== undefined); return arr.length ? links(arr) : null; };
+    const live = rows.map((r) => ({ ...r, cells: r.cells.map(norm) })).filter((r) => r.cells.some(Boolean));
+    const room = cardW - 56;   // less the section's own padding
+    if (room < LABEL_W + heads.length * (COL_MIN + 12)) return (
+      <div key={key} className="ffm-gcards">
+        {heads.map((h, j) => <div key={j} className="ffm-gcard"><div className="ffm-gh">{h}</div>{live.map((r) => r.cells[j] && <div key={r.k} className="ffm-gcell">{r.cells[j]}</div>)}</div>)}
+        {tail}
+      </div>
+    );
+    return (
+      // The + Applicant button sits in the top-left corner, above the questions.
+      <div key={key} className="ffm-grid" style={{ gridTemplateColumns: `${LABEL_W}px repeat(${heads.length}, minmax(0, 1fr))` }}>
+        <div className="ffm-gh ffm-gcorner">{tail}</div>{heads.map((h, j) => <div key={j} className="ffm-gh">{h}</div>)}
+        {live.map((r) => <Fragment key={r.k}><div className="ffm-gl">{r.label}</div>{r.cells.map((x, j) => <div key={j} className="ffm-gcell">{x}</div>)}</Fragment>)}
+      </div>
+    );
+  };
+  // One answer in a column, with its label (shown only when the column is a card).
+  const cellQ = (label: string, node: React.ReactNode) => <div className="ffm-q"><span className="ffm-l">{label}</span>{node}</div>;
+  const colField = (q: Input | Q, slot: number) => { const [qq, sc] = q.t === 'chips' ? [q, `app.more.${slot - 2}`] as const : colQ(q as Input, slot); return field(qq, sc, (k) => v[`${sc}.${k}`] ?? ''); };
+  const appGrid = () => {
+    const most = Math.max(...households.map(Number)) + 1;
+    const rsOpts = (slot: number): [string, string][] => [
+      ['', 'Choose…'], ['Single', 'Single'],
+      ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${x.name || colName(x.slot)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
+      ['Separated', 'Separated'],
+    ];
+    const firstOfHh = (slot: number) => cols.find((x) => hhOf(x.slot) === hhOf(slot))?.slot === slot;
+    const fhbOn = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
+    const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]).join('|')); };
+    const heads = cols.map((x, k) => (
+      <><span>Applicant {k + 1}</span>
+        {k > 0 && <button type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</>
+    ));
+    const rows: GridRow[] = [
+      { k: 'name', label: 'Name', cells: cols.map((x) => x.slot === 0 ? cellQ('Name', <span className="ffm-gtext"><b>{name}</b></span>) : colField(COL_NAME, x.slot)) },
+      { k: 'mobile', label: 'Mobile', cells: cols.map((x) => x.slot === 0 ? cellQ('Mobile', <span className={'ffm-gtext' + (c?.mobile ? '' : ' muted')}>{c?.mobile || 'None'}</span>) : colField(COL_MOBILE, x.slot)) },
+      { k: 'email', label: 'Email', cells: cols.map((x) => x.slot === 0 ? cellQ('Email', <span className={'ffm-gtext' + (c?.email ? '' : ' muted')}>{c?.email || 'None'}</span>) : colField(COL_EMAIL, x.slot)) },
+      { k: 'hh', label: 'Which Household', cells: cols.map((x) => cellQ('Which Household',
+        <SelBox label={`Household of ${colName(x.slot)}`} value={hhOf(x.slot)} options={Array.from({ length: most }, (_, i) => [String(i + 1), `Household ${i + 1}`])} onChange={(h) => setHh(x.slot, h)} />)) },
+      { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
+        <SelBox label={`Relationship of ${colName(x.slot)}`} value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} />)) },
+      // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
+      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? colField(COL_REL, x.slot) : null) },
+      { k: 'fhb', label: 'First Home Buyer', cells: cols.map((x) => cellQ('First Home Buyer',
+        <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />Yes</label>)) },
+      { k: 'deps', label: 'Dependants', cells: cols.map((x) => cellQ('Dependants', firstOfHh(x.slot)
+        ? <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
+            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>
+        : <span className="ffm-in w-xs ffm-off" title={`Counted under ${colName(cols.find((y) => hhOf(y.slot) === hhOf(x.slot))!.slot)}`}><input size={1} disabled value={String(kidsIn(hhOf(x.slot)).length)} /></span>)) },
+    ];
+    return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
+  };
+  const empGrid = (s: Section) => grid('emp',
+    cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
+    s.qs.map((q) => ({ k: q.k, label: tc(q.label), cells: cols.map((x) => { const sc = `${s.k}.${x.slot}`; return field(q, sc, (k) => v[`${sc}.${k}`] ?? ''); }) })));
+
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
@@ -1093,7 +1249,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
       if (q.when && !q.when(g)) continue;
       const key = `${scope}.${q.k}`;
       if (q.t === 'rows') { const c = Number(v[`${key}#`] ?? (q.zero ? '0' : '1')); for (let i = 0; i < c; i++) n += gaps(q.qs, `${key}.${i}`); continue; }
-      if (q.t === 'note' ? !q.big : ['show', 'tick', 'pinc', 'title', 'whose'].includes(q.t) || !!(q as Input).addable) continue;
+      if (q.t === 'note' ? !q.big : ['show', 'tick', 'pinc', 'title', 'whose', 'hh'].includes(q.t) || !!(q as Input).addable) continue;
       if (q.t === 'note' ? !plain(v[key] ?? '') : !(v[key] ?? '').trim()) n++;
     }
     return n;
@@ -1104,7 +1260,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   const openToFill = () => setOpen((o) => new Set([...o, ...toFill]));
   return (
     <div className="ffm">
-      <div className="ffm-card">
+      <div className="ffm-card" ref={cardRef}>
       {saveState.s === 'conflict' && (
         <div className="imp-problem conflict ffm-conflict" role="alert">
           This Fact Find was changed on another device since you opened it.
@@ -1137,25 +1293,19 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
         const sum = s.summary(g, names, slots);
-        const fhb = (n: string) => (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
+        const fhb = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
         return (
           <section key={s.k} className={'ffm-sec' + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
-              {s.k === 'app' && <span className="ffm-count">{names.length + (partnerMissing ? 1 : 0)}</span>}
+              {s.k === 'app' && <span className="ffm-count">{cols.length}</span>}
               {s.k === 'app'
-                // Applicants, closed: this contact (and their spouse) with their status (FHB marked in the pill), then anyone else
-                // added with how they're related (a friend buying with a couple isn't "Married").
+                // Applicants, closed: each applicant (FHB marked in the pill) with their relationship, or how they're related.
                 ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
-                    <span className="ffm-inc-p">
-                      {applicants.filter((a) => a.slot < 2).map((a) => <span key={a.slot} className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>)}
-                      {partnerMissing && <span className="ffm-name-pill missing" title="Spouse is applying: add their details">Spouse Details?</span>}
-                      {g('status') && <span className="ffm-sum-meta">{tco(g('status'))}</span>}
-                    </span>
-                    {applicants.filter((a) => a.slot >= 2).map((a) => {
-                      const rel = g(`more.${a.slot - 2}.rel`);
-                      return <span key={a.slot} className="ffm-inc-p"><span className="ffm-name-pill">{a.name}{fhb(a.name) && <i>FHB</i>}</span>{rel && <span className="ffm-sum-meta">{tco(rel)}</span>}</span>;
+                    {cols.map((x, k) => {
+                      const r = rsOf(x.slot), m = r.match(/^(Married|De facto):/), how = x.slot >= 2 && pairOf(r) !== '0' && v[`app.more.${x.slot - 2}.rel`] || (m ? m[1] : r);
+                      return <span key={x.slot} className="ffm-inc-p"><span className={'ffm-name-pill' + (x.name ? '' : ' missing')} title={x.name ? undefined : 'Add their name'}>{x.name || `Applicant ${k + 1}?`}{fhb(x.name) && <i>FHB</i>}</span>{how && <span className="ffm-sum-meta">{tco(how)}</span>}</span>;
                     })}
                     {Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean).map((n, i) => (
                       <span key={'g' + i} className="ffm-inc-p"><span className="ffm-name-pill">{n}</span><span className="ffm-sum-meta">Guarantor</span></span>))}
@@ -1180,19 +1330,9 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
             {isOpen && (
               <div className="ffm-b">
                 {s.free ? <RichBox free value={g('text')} label="Call notes" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set(`${s.k}.text`, x)} />
-                : s.each
-                  ? applicants.map(({ name: n, slot: i }) => {
-                      // The job sits in the grey card; their other income sources go underneath it, on white.
-                      const gi: Get = (k) => v[`${s.k}.${i}.${k}`] ?? '';
-                      const draw = (qs: Q[]) => links(qs.flatMap((q) => { const r = field(q, `${s.k}.${i}`, gi); return Array.isArray(r) ? r : [r]; }));
-                      return (
-                        <Fragment key={i}>
-                          <div className="ffm-who"><span className="ffm-whoname"><i aria-hidden="true">{n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{n}</span>{draw(s.qs.filter((q) => q.k !== 'src'))}</div>
-                          <div className="ffm-after">{draw(s.qs.filter((q) => q.k === 'src'))}</div>
-                        </Fragment>
-                      );
-                    })
-                  : s.qs.map((q) => field(q, s.k, g))}
+                : s.each ? empGrid(s)
+                : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, s.k, g))}</>
+                : s.qs.map((q) => field(q, s.k, g))}
               </div>
             )}
           </section>
@@ -1222,6 +1362,20 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   );
 }
 
+
+// A dropdown whose chosen answer can wrap onto a second line (a narrow column never cuts it off): the
+// answer is shown as text, with the usual pop-up list from an invisible dropdown over it.
+function SelBox({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  const shown = options.find(([k]) => k === value)?.[1] ?? options[0]?.[1] ?? '';
+  return (
+    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
+      <span className="ffm-seltext">{shown}</span>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([k, l]) => <option key={k} value={k} disabled={!k}>{l}</option>)}
+      </select>
+    </span>
+  );
+}
 
 // Address confirmation: type, then pick the real address from the list (looked up by
 // S1's server through Esri). Not listed, like a new build? Keep what you typed.
