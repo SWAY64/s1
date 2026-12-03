@@ -1829,3 +1829,5 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm input.ffm-noday::-webkit-datetime-edit-day-field,
 .ffm input.ffm-noday::-webkit-datetime-edit-month-field,
 .ffm input.ffm-noday::-webkit-datetime-edit-year-field { text-transform: uppercase; color: var(--muted); }
+.ffm-namebadge input[readonly] { cursor: pointer; }
+.ffm-namebadge::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; grid-area: 1 / 1; }

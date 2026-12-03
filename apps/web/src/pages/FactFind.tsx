@@ -1449,15 +1449,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
 // it; emptied, it goes back to "+ Name".
 function NameBadge({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
   const [edit, setEdit] = useState(false);
-  if (edit) return (
-    <span className="ffm-namebadge editing" data-v={value || 'Name'}>
-      <input autoFocus size={1} aria-label={label} placeholder="Name" value={value} onChange={(e) => onChange(e.target.value)}
+  if (!value.trim() && !edit) return <button type="button" className="linkbtn dark ffm-add ffm-addname" onClick={() => setEdit(true)}>+ Name</button>;
+  // Once there's a name the box stays in the page, shown as a badge when not being edited: Chrome reads a typed-in
+  // box disappearing as a form being sent and offers to save it ("Save ID card"), so it's never taken away.
+  return (
+    <span className={'ffm-namebadge' + (edit ? ' editing' : '')} data-v={value || 'Name'}>
+      <input autoFocus={edit && !value} size={1} autoComplete="s1-no-autofill" aria-label={label} placeholder="Name" value={value} readOnly={!edit}
+        title={edit ? undefined : 'Change name'} onFocus={() => setEdit(true)} onChange={(e) => onChange(e.target.value)}
         onBlur={() => { if (value !== value.trim()) onChange(value.trim()); setEdit(false); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />
     </span>
   );
-  return value.trim()
-    ? <button type="button" className="ffm-namebadge" title="Change name" aria-label={`${label}: ${value}. Change`} onClick={() => setEdit(true)}>{value}</button>
-    : <button type="button" className="linkbtn dark ffm-add ffm-addname" onClick={() => setEdit(true)}>+ Name</button>;
 }
 
 // Age from a date of birth (yyyy-mm-dd), short: "2yrs", "16yrs 9months", "1yr 1month", "5months".
@@ -1477,7 +1478,7 @@ function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel'
   useEffect(() => { setT(value); }, [value]);
   return (
     <span className="ffm-in w-m">
-      <input size={1} type={kind} aria-label={label} value={t} onChange={(e) => setT(e.target.value)}
+      <input size={1} type={kind} autoComplete="s1-no-autofill" aria-label={label} value={t} onChange={(e) => setT(e.target.value)}
         onBlur={() => { if (t.trim() !== value) onSave(t.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
     </span>
   );
