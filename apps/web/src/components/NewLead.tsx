@@ -15,7 +15,10 @@ import { toast } from '../toast';
 // New lead: the person and their lead. Saves itself once there's a first name
 // (or someone already in S1 is picked); every change after that saves as you type.
 type F = { firstName: string; lastName: string; mobile: string; email: string; source: string; note: string; existing: Picked | null; referrer: Picked | null; confirmNew?: boolean };
-type Ids = { recordId: string; contactId: string; noteId?: string; sent: Partial<F> };
+// base: the Notes the person already had (someone already in S1), kept above what's typed here.
+// Their Notes box: what was there, a blank line, then this note (cut to the box's 4,000 characters).
+const joinNotes = (base: string, note: string) => [base.trim(), note.trim()].filter(Boolean).join('\n\n').slice(0, 4000);
+type Ids = { recordId: string; contactId: string; noteId?: string; base?: string; sent: Partial<F> };
 const INIT: F = { firstName: '', lastName: '', mobile: '', email: '', source: '', note: '', existing: null, referrer: null };
 
 export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Preset }) {
@@ -42,9 +45,10 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
         source: f.source.trim() || (f.referrer ? 'Referral' : ''), ...(f.referrer ? { referrerId: f.referrer.id } : {}) } });
       } catch (e) { const m = dupesFrom(e); if (m) { setDupes(m); return 'draft'; } throw e; }
       setDupes(null);
-      let noteId: string | undefined;
-      if (f.note.trim()) noteId = (await api<{ id: string }>(`/api/pipeline/${r.id}/activity`, { method: 'POST', json: { body: f.note.trim() } })).id;
-      made.current = { recordId: r.id, contactId: r.contactId, noteId, sent: { ...f } };
+      // The Note goes in the Notes box on their page (under anything already there for someone in S1).
+      const base = f.existing ? ((await api<{ notes: string | null }>(`/api/contacts/${r.contactId}`).catch(() => null))?.notes ?? '').trim() : '';
+      if (f.note.trim()) await api(`/api/contacts/${r.contactId}`, { method: 'PATCH', json: { notes: joinNotes(base, f.note) } });
+      made.current = { recordId: r.id, contactId: r.contactId, base, sent: { ...f } };
       d.setIds(made.current);
       refresh();
       return 'saved';
@@ -59,10 +63,11 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
     if (f.referrer?.id !== was.referrer?.id) rec.referrerId = f.referrer?.id ?? null;
     if (Object.keys(rec).length) await api(`/api/pipeline/${ids.recordId}`, { method: 'PATCH', json: rec });
     if (f.note !== was.note) {
+      // A draft saved the old way (a note on the opportunity) keeps that note up to date; otherwise it's their Notes box.
       const body = f.note.trim();
       if (ids.noteId && body) await api(`/api/pipeline/${ids.recordId}/activity/${ids.noteId}`, { method: 'PATCH', json: { body } });
       else if (ids.noteId) { await api(`/api/pipeline/${ids.recordId}/activity/${ids.noteId}`, { method: 'DELETE' }); now.noteId = undefined; }
-      else if (body) now.noteId = (await api<{ id: string }>(`/api/pipeline/${ids.recordId}/activity`, { method: 'POST', json: { body } })).id;
+      else await api(`/api/contacts/${ids.contactId}`, { method: 'PATCH', json: { notes: joinNotes(ids.base ?? '', f.note) || null } });
     }
     d.setIds(now);
     refresh();
@@ -120,14 +125,14 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
   };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
-    <CreatePanel empty={d.empty} title="New lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a name and a mobile, email or last name' : dupes ? 'Waiting for your decision before saving' : f.existing ? 'Press Done to add the lead (or add a source, referrer or note)' : f.firstName.trim() ? 'Draft · add a last name, mobile or email to save (or press Done)' : 'Draft · add a first name to save'} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
+    <CreatePanel empty={d.empty} title="New Lead" status={saver.status} saved={!!ids} hint={d.empty ? 'Saves itself once there’s a name and a mobile, email or last name' : dupes ? 'Waiting for your decision before saving' : f.existing ? 'Press Done to add the lead (or add a source, referrer or note)' : f.firstName.trim() ? 'Draft · add a last name, mobile or email to save (or press Done)' : 'Draft · add a first name to save'} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {f.existing ? (
         <p className="picked">A new lead for <b>{f.existing.name}</b>, who is already in S1. {!ids && <button type="button" className="linkbtn dark" onClick={() => d.setF({ ...f, existing: null })}>Someone else</button>}</p>
       ) : (
         <>
           <div className="two">
-            <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
-            <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
+            <label className="field"><span>First Name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
+            <label className="field"><span>Last Name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
           </div>
           {dupes && !f.existing && <DupeCheck matches={dupes} saved={!!ids} onDiscard={ids ? undefined : discard} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
           {!ids && !dupes && !f.confirmNew && !!same.data?.length && (
@@ -147,7 +152,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
         </div>
         <label className="field"><span>Source</span><input className={g('source')} value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
       </div>
-      <label className="field"><span>Note</span><textarea rows={4} className={g('note')} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
+      <label className="field"><span>Notes</span><textarea rows={4} className={g('note')} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
     </CreatePanel>
   );
 }

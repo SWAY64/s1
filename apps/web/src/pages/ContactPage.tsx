@@ -6,7 +6,7 @@ import { Editable, EditableArea, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
-import { startCreate } from '../create';
+import { startCreate, useCreate } from '../create';
 import { NoteComposer } from '../components/NoteComposer';
 import { getNoteBackup } from '../noteBackup';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
@@ -641,9 +641,16 @@ const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
 function Box({ k, title, count, add, tools, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
   const grip = useContext(GripCtx)?.(k, title);
-  const [open, setOpen] = useState(() => !folded().includes(k));
+  const [kept, setOpen] = useState(() => !folded().includes(k));
+  // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
+  // closes they go back to how they were.
+  const formOpen = !!useCreate().kind;
+  const [peek, setPeek] = useState(false);
+  useEffect(() => { setPeek(false); }, [formOpen]);
+  const open = formOpen ? peek : kept;
   const flip = () => {
-    const next = !open; setOpen(next);
+    if (formOpen) { setPeek(!peek); return; }
+    const next = !kept; setOpen(next);
     try { const s = new Set(folded()); if (next) s.delete(k); else s.add(k); localStorage.setItem(FOLD, JSON.stringify([...s])); } catch { /* not remembered */ }
   };
   return (

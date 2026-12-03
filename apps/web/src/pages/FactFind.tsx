@@ -459,7 +459,7 @@ export function FactFind({ id }: { id: string }) {
     toRecord(k, val);
     // Renaming someone already linked: the link comes off (the tick clears too).
     const was = v[k + '#ok'];
-    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '' })); return; }
+    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '', [k + '#co']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
   };
   const c = contact.data;
@@ -557,7 +557,11 @@ export function FactFind({ id }: { id: string }) {
   const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
   // Take a link off again (the name was changed, or the question removed): the person's link in
   // Connections, or the company put on this contact (their previous company goes back).
+  // An applicant (spouse, or anyone added under Applicants) also goes on their opportunity as a co-applicant.
+  const isApplicant = (key: string) => key === 'app.p_name' || /^app\.more\.\d+\.name$/.test(key);
   const unlink = (key: string, _was: string) => {
+    const coRec = v[key + '#co'], pid = v[key + '#id'];
+    if (coRec && pid) api(`/api/pipeline/${coRec}/applicants/${pid}`, { method: 'DELETE' }).then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
     const rel = v[key + '#rel'];
     if (rel) { api(`/api/contacts/${id}/relationships/${rel}`, { method: 'DELETE' }).then(() => refresh(), () => toast('Couldn’t take that link off. Remove it in Connections.')); return; }
     if (key.startsWith('emp.') && slotOf(key) === 0 && v[key + '#ok']) {
@@ -594,7 +598,15 @@ export function FactFind({ id }: { id: string }) {
     const [firstName, ...last] = nm.split(' ');
     const typed = ks ? { mobile: v[ks[0]]?.trim() || undefined, email: /@/.test(v[ks[1]] ?? '') ? v[ks[1]].trim() : undefined } : {};
     api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: relLabel(key), toId: p.id } : { label: relLabel(key), firstName, lastName: last.join(' '), ...typed } })
-      .then((r) => { setV((o) => ({ ...o, [key + '#id']: r.contactId, [key + '#rel']: r.id })); refresh(r.contactId); if (!p) toast(`${nm} added to Contacts`); })
+      .then(async (res) => {
+        setV((o) => ({ ...o, [key + '#id']: res.contactId, [key + '#rel']: res.id }));
+        // On their latest opportunity (when it's theirs), as a co-applicant.
+        if (isApplicant(key) && latest && latest.contact_id === id) {
+          const ok = await api(`/api/pipeline/${latest.id}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);
+          if (ok) { setV((o) => ({ ...o, [key + '#co']: latest.id })); for (const q of [['record', latest.id], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }
+        }
+        refresh(res.contactId); if (!p) toast(`${nm} added to Contacts`);
+      })
       .catch(() => { setV((o) => ({ ...o, [key + '#ok']: '', [key + '#id']: '' })); toast('Couldn’t link them. Try again.'); });
   };
   const effect = (q: Input, val: string, key: string) => {

@@ -94,17 +94,17 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
   };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (
-    <CreatePanel empty={d.empty} title={company ? 'New company' : 'New contact'} status={saver.status} saved={!!ids}
+    <CreatePanel empty={d.empty} title={company ? 'New Company' : 'New Contact'} status={saver.status} saved={!!ids}
       hint={d.empty ? (company ? 'Saves itself once there’s a name and a phone, email or category' : 'Saves itself once there’s a name and one more detail')
         : dupes ? 'Waiting for your decision before saving'
         : name ? `Draft · add ${company ? 'a phone, email or category' : 'a last name, mobile, email or company'} to save (or press Done)`
         : `Draft · add ${company ? 'the company name' : 'a first name'} to save`} onDone={() => void done()} onClose={() => (ids ? void done() : onClose())} onDiscard={discard} top={<AutoFill onFound={autoFill} />}>
       {company ? (
-        <label className="field"><span>Company name</span><input autoFocus className={g('business')} value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
+        <label className="field"><span>Company Name</span><input autoFocus className={g('business')} value={f.business} onChange={set('business')} maxLength={80} autoComplete="off" /></label>
       ) : (
         <div className="two">
-          <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
-          <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
+          <label className="field"><span>First Name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={set('firstName')} maxLength={80} autoComplete="off" /></label>
+          <label className="field"><span>Last Name</span><input className={g('lastName')} value={f.lastName} onChange={set('lastName')} maxLength={80} autoComplete="off" /></label>
         </div>
       )}
       {dupes && <DupeCheck matches={dupes} saved={!!ids} onDiscard={ids ? undefined : discard} onMerge={(m) => void useExisting(m)} onNew={() => { setDupes(null); d.setF({ ...f, confirmNew: true }); }} />}
@@ -120,7 +120,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       <div className="two">
         {company ? <label className="field"><span>Category</span><input value={f.category} onChange={set('category')} maxLength={80} placeholder="Sales agent, conveyancer…" autoComplete="off" /></label>
           : <label className="field"><span>Company</span><input className={g('business')} value={f.business} onChange={set('business')} maxLength={120} autoComplete="off" /></label>}
-        <label className="field"><span>They are a</span>
+        <label className="field"><span>They Are A</span>
           <select className={g('badge')} value={f.badge} onChange={set('badge')}><option value="">Contact</option>{KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select>
         </label>
       </div>

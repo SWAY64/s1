@@ -9,8 +9,10 @@ import type { Found } from '../autofill';
 //  - People: Position (Director / Principal, Employee, Contractor). What they do comes from their company.
 //  - Companies: Industry → What They Do (picked, or typed under Other).
 //    "Buyers Agent & Director" makes her Director / Principal, and her company a Real Estate · Buyers Agency.
-//  - Where they stand with us: one stage (Contact, Prospect, Referrer, Partner; Joint Venture for companies),
-//    plus tags that sit beside it (Network: in the professional network; Service: someone clients are sent to).
+//  - Two tracks, so one person can be both: as a client (Contact → Lead → Deal → Active Client, set by their
+//    opportunities, not here) and as a partner (Target Partner → Referral Partner → JV Referral Partner, set here).
+//  - Tags beside them: Network (good business people outside the industry: a recruiter, a chef), Service
+//    (someone clients are sent to).
 //  - Their company: created and linked when the form is done (untick to keep it as text only), guessed from a
 //    work email when none is written.
 //  - Website and City on companies only, Owner on both. Field names in Title Case.
@@ -27,18 +29,19 @@ export const INDUSTRIES: Record<string, string[]> = {
   Other: [],
 };
 const POSITIONS = ['Director / Principal', 'Employee', 'Contractor'];
-const STAGES = ['Contact', 'Prospect', 'Referrer', 'Partner'];
+// The partner track (blank = not a partner). JV is a company's: its people show it through the company.
+const STAGES = ['', 'Target Partner', 'Referral Partner'];
 const STAGE_HELP: Record<string, string> = {
-  Contact: 'Just keeping their details',
-  Prospect: 'Someone we’re working on, not referring yet',
-  Referrer: 'Has referred at least once (S1 would set this when they’re first “Referred by”)',
-  Partner: 'Refers regularly, on agreed terms',
-  'Joint Venture': 'A formal partnership with the company (its people show it through the company)',
+  '': 'Not a partner. As a client they’re a Contact until an opportunity makes them a Lead, then a Deal, then an Active Client.',
+  'Target Partner': 'A business person we’d like to refer to us (the goal: a Joint Venture)',
+  'Referral Partner': 'Refers to us (S1 would set this the first time they’re “Referred by” on an opportunity)',
+  'JV Referral Partner': 'A Joint Venture partnership with the company; its people show it through the company',
 };
+const stageName = (x: string) => x || 'Not a Partner';
 
 type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; position: string; industry: string; role: string; roleOther: boolean;
   website: string; city: string; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string };
-const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', position: '', industry: '', role: '', roleOther: false, website: '', city: '', stage: 'Contact',
+const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', position: '', industry: '', role: '', roleOther: false, website: '', city: '', stage: '',
   network: false, service: false, linkCo: true, coGuess: '', coSite: '' };
 
 export function NewContactMock({ company, onClose }: { company: boolean; onClose: () => void }) {
@@ -69,15 +72,15 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
     }
     // The industry and what the business does: on a company, its own; for a person, kept for the company made with them.
     put('industry', x.guess.industry, company ? 'industry' : 'company industry'); put('role', x.guess.role, company ? 'what they do' : 'what the company does');
-    // A professional (a work email or job title): a Prospect in the network, not a Referrer until they refer.
-    if ((x.title || x.guess.company) && f.stage === 'Contact') { next.stage = 'Prospect'; next.network = true; got.push('Prospect · Network'); keys.push('stage'); }
+    // A professional (their job title says so): a Target Partner, not a Referral Partner until they refer.
+    if ((x.title || (company && x.guess.industry)) && !f.stage) { next.stage = 'Target Partner'; got.push('Target Partner'); keys.push('stage'); }
     setF(next); flash(keys);
     return filledMsg(got);
   };
 
   // What Done would do, once built (shown at the foot of the mock).
   const name = company ? co : `${f.firstName} ${f.lastName}`.trim();
-  const tags = [f.stage, f.network && 'Network', f.service && 'Service'].filter(Boolean).join(' · ');
+  const tags = [f.stage || (company ? '' : 'Contact'), f.network && 'Network', f.service && 'Service'].filter(Boolean).join(' · ');
   const plan = !name ? [] : company ? [`Create ${name} as a company (${tags})`]
     : [`Create ${name} (${[f.position, tags].filter(Boolean).join(' · ')})`, ...(co ? [f.linkCo ? (existing ? `Link ${first} to ${existing.first_name} (already in S1)` : `Create ${co} as a company (${[f.industry, f.role].filter(Boolean).join(' · ') || 'industry not set'}${f.coSite ? `, website ${f.coSite}` : ''}), and link ${first} to it`) : `Keep “${co}” as text on ${first} only (no company record)`] : [])];
 
@@ -143,14 +146,14 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
       )}
 
       <div className="two">
-        <label className="field"><span>Stage</span>
-          <select className={g('stage')} value={f.stage} onChange={text('stage')}>{[...STAGES, ...(company ? ['Joint Venture'] : [])].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="field"><span>Partner</span>
+          <select className={g('stage')} value={f.stage} onChange={text('stage')}>{[...STAGES, ...(company ? ['JV Referral Partner'] : [])].map((x) => <option key={x} value={x}>{stageName(x)}</option>)}</select></label>
         <label className="field"><span>Owner</span>
           <select value="me" onChange={() => {}}><option value="me">{me.data?.name ?? 'You'}</option></select></label>
       </div>
       <p className="ncm-help">{STAGE_HELP[f.stage]}</p>
       <div className="ncm-tags">
-        <label className="ncm-tick"><input type="checkbox" checked={f.network} onChange={(e) => set('network', e.target.checked)} /><span>Network <i>in your professional network</i></span></label>
+        <label className="ncm-tick"><input type="checkbox" checked={f.network} onChange={(e) => set('network', e.target.checked)} /><span>Network <i>good business people outside the industry (a recruiter, a chef)</i></span></label>
         <label className="ncm-tick"><input type="checkbox" checked={f.service} onChange={(e) => set('service', e.target.checked)} /><span>Service <i>someone you send clients to</i></span></label>
       </div>
 

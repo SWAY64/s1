@@ -73,7 +73,7 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
           <PersonPicker value={f.person} onPick={pick} onClear={() => setF((o) => ({ ...o, person: null, recs: [], rec: '' }))} labelledBy="nn-who" placeholder="Type anyone’s name" />
         </div>
         {f.person && f.recs.length > 0 && (
-          <label className="field"><span>Save to</span>
+          <label className="field"><span>Save To</span>
             <select value={f.rec} onChange={(e) => { const rec = e.target.value; if (rec !== PERSON && /data-s1-img/.test(f.body)) { toast('This note has a picture, so it stays on the person (pictures can’t go on an opportunity yet).'); return; } setF((o) => ({ ...o, rec })); }}>
               {f.recs.map((r) => <option key={r.id} value={r.id}>Opportunity: {r.where}</option>)}
               <option value={PERSON}>Just {f.person.name.split(' ')[0]}, not an opportunity</option>
