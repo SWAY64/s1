@@ -343,6 +343,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
+  // Applicant columns whose details are open for editing (the pencil beside a linked applicant's name).
+  const [editing, setEditing] = useState<Set<number>>(new Set());
   // How wide the card is: Applicants and Income are a grid when there's room for every column, a card per person when not.
   const [cardW, setCardW] = useState(0);
   const cardRO = useRef<ResizeObserver | null>(null);
@@ -569,6 +571,24 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const people = everyone.data ?? [];
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
+  // A linked applicant's mobile and email are their contact's, shown from (and saved to) the contact record.
+  // Place 0 is the primary (this contact); anyone else is linked once their name has its tick.
+  const linkedId = (slot: number) => { if (slot === 0) return id; const k = nameKeyOf(slot); return v[k + '#id'] && v[k + '#ok'] && v[k + '#ok'] === (v[k] ?? '').trim() ? v[k + '#id'] : ''; };
+  const personOf = (slot: number): { mobile: string | null; email: string | null } | null => {
+    const pid = linkedId(slot);
+    if (!pid) return null;
+    if (slot === 0) return c ? { mobile: c.mobile, email: c.email } : null;
+    return people.find((x) => x.id === pid) ?? null;
+  };
+  // Save to a contact record. Replacing something already there can be undone.
+  const saveContact = async (pid: string, fields: { mobile?: string; email?: string }, who: string, was?: { mobile?: string | null; email?: string | null }) => {
+    const body = Object.fromEntries(Object.entries(fields).map(([k, x]) => [k, x || null]));
+    try { await api(`/api/contacts/${pid}`, { method: 'PATCH', json: body }); }
+    catch { toast(fields.email !== undefined ? 'That doesn’t look like an email address.' : 'Couldn’t save that to their contact.'); return; }
+    for (const q of [['contacts'], ['contact', pid], ['rels', id], ['search']]) qc.invalidateQueries({ queryKey: q });
+    const replaced = was && Object.values(was).some((x) => x);
+    toast(`Saved to ${who.split(' ')[0]}’s contact`, replaced ? async () => { await api(`/api/contacts/${pid}`, { method: 'PATCH', json: was }).catch(() => {}); for (const q of [['contacts'], ['contact', pid]]) qc.invalidateQueries({ queryKey: q }); } : undefined);
+  };
 
   // Take out one dependant or property: the ones after it move up. Undo puts it all back.
   const dropRow = (key: string, i: number, n: number, title: string) => {
@@ -683,6 +703,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: relLabel(key), toId: p.id } : { label: relLabel(key), firstName, lastName: last.join(' '), ...typed } })
       .then(async (res) => {
         setV((o) => ({ ...o, [key + '#id']: res.contactId, [key + '#rel']: res.id }));
+        // Someone already in S1: a mobile or email typed here updates their contact record.
+        if (p && ks) {
+          const tm = v[ks[0]]?.trim(), te = v[ks[1]]?.trim(), push: { mobile?: string; email?: string } = {}, was: { mobile?: string | null; email?: string | null } = {};
+          if (tm && tm !== (p.mobile ?? '')) { push.mobile = tm; was.mobile = p.mobile; }
+          if (te && /@/.test(te) && te !== (p.email ?? '')) { push.email = te; was.email = p.email; }
+          if (Object.keys(push).length) await saveContact(p.id, push, nm, was);
+        }
         // On this opportunity, as a co-applicant.
         if (isApplicant(key)) {
           const ok = await api(`/api/pipeline/${recId}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);
@@ -1145,7 +1172,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (s.k === 'app') cols.forEach((x) => {
           if (!x.name) return;
           const rel = x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? v[`app.more.${x.slot - 2}.rel`] : '';
-          const [mob, em] = x.slot === 0 ? [c?.mobile, c?.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
+          const lp = personOf(x.slot);
+          const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
             (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
         });
@@ -1216,9 +1244,27 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</>
     ));
     const rows: GridRow[] = [
-      { k: 'name', label: 'Name', cells: cols.map((x) => x.slot === 0 ? cellQ('Name', <span className="ffm-gtext"><b>{name}</b></span>) : colField(COL_NAME, x.slot)) },
-      { k: 'mobile', label: 'Mobile', cells: cols.map((x) => x.slot === 0 ? cellQ('Mobile', <span className={'ffm-gtext' + (c?.mobile ? '' : ' muted')}>{c?.mobile || 'None'}</span>) : colField(COL_MOBILE, x.slot)) },
-      { k: 'email', label: 'Email', cells: cols.map((x) => x.slot === 0 ? cellQ('Email', <span className={'ffm-gtext' + (c?.email ? '' : ' muted')}>{c?.email || 'None'}</span>) : colField(COL_EMAIL, x.slot)) },
+      // A linked applicant: name, mobile and email as text (from their contact). The pencil beside the name opens
+      // them for editing (saved to the contact record); Done closes them again. Not linked yet: the boxes as usual.
+      { k: 'name', label: 'Name', cells: cols.map((x) => {
+        const on = editing.has(x.slot), pid = linkedId(x.slot);
+        const done = <button key="done" type="button" className="linkbtn dark ffm-add ffm-done" onClick={() => setEditing((o) => { const n = new Set(o); n.delete(x.slot); return n; })}>Done</button>;
+        if (!pid) return colField(COL_NAME, x.slot);
+        if (on) return x.slot === 0 ? [cellQ('Name', <span className="ffm-gtext"><b>{name}</b></span>), done] : [colField(COL_NAME, x.slot), done];
+        return cellQ('Name', <span className="ffm-gname"><b>{x.slot === 0 ? name : x.name}</b>
+          <button type="button" className="pf-copy ffm-gpen" aria-label={`Edit ${x.slot === 0 ? name : x.name}’s details`} title="Edit details" onClick={() => setEditing((o) => new Set(o).add(x.slot))}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg></button></span>);
+      }) },
+      ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
+        const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
+        if (!pid) return colField(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot);
+        const p = personOf(x.slot), val = p?.[f] ?? '';
+        if (editing.has(x.slot)) return cellQ(label, <ContactBox label={`${who}’s ${f}`} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
+          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) { const [k] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot); const sc = x.slot === 1 ? 'app' : `app.more.${x.slot - 2}`; setV((o) => ({ ...o, [`${sc}.${k.k}`]: t })); } }} />);
+        // A long email breaks after the @ (not mid-word) in a narrow column.
+        const shown = f === 'email' && val.includes('@') ? <>{val.slice(0, val.indexOf('@') + 1)}<wbr />{val.slice(val.indexOf('@') + 1)}</> : val;
+        return cellQ(label, <span className={'ffm-gtext' + (val ? '' : ' muted')}>{shown || 'None'}</span>);
+      }) })),
       { k: 'hh', label: 'Household', cells: cols.map((x) => cellQ('Household',
         <SelBox label={`Household of ${colName(x.slot)}`} value={hhOf(x.slot)} options={Array.from({ length: most }, (_, i) => [String(i + 1), `Household ${i + 1}`])} onChange={(h) => setHh(x.slot, h)} />)) },
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
@@ -1366,6 +1412,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   );
 }
 
+
+// A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
+function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel' | 'email'; value: string; onSave: (v: string) => void }) {
+  const [t, setT] = useState(value);
+  useEffect(() => { setT(value); }, [value]);
+  return (
+    <span className="ffm-in w-m">
+      <input size={1} type={kind} aria-label={label} value={t} onChange={(e) => setT(e.target.value)}
+        onBlur={() => { if (t.trim() !== value) onSave(t.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+    </span>
+  );
+}
 
 // A dropdown whose chosen answer can wrap onto a second line (a narrow column never cuts it off): the
 // answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked

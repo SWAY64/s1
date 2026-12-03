@@ -1803,3 +1803,9 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm .ffm-in:focus-within, .ffm .ffm-rich:focus, .ffm .ffm-rich:focus-within, .ffm .ffm-free:focus, .ffm .ffm-note textarea:focus { border-color: var(--focus); }
 .ffm .ffm-sec + .ffm-sec { border-top-color: var(--ffm-sep); }
 .ffm .ffm-sec.open > .ffm-h { border-bottom-color: var(--ffm-sep); }
+
+/* Fact Find applicants: a linked applicant's name, with a pencil on hover to edit their details. */
+.ffm-gname { display: inline-flex; align-items: center; gap: 4px; padding: 7px 0; font-size: 13px; line-height: 18px; color: var(--ink); }
+.ffm-gname .ffm-gpen { margin: -4px 0; opacity: 0; transition: opacity .12s; }
+.ffm-gcell:hover .ffm-gpen, .ffm-gcard:hover .ffm-gpen, .ffm-gpen:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ffm-gname .ffm-gpen { transition: none; } }
