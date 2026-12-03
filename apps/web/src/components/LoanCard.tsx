@@ -82,7 +82,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
   const changeStatus = async (to: Sel, from: Sel, offerUndo = true) => {
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status } : old));
     const ok = await run(() => api(`/api/pipeline/${id}/status`, { method: 'PATCH', json: to }));
-    refresh(['record', id], ['activity', id], ['groups'], ['pipeline']);
+    refresh(['record', id], ['activity', id], ['groups'], ['pipeline'], ['contact'], ['contacts']);   // (Lead / Deal / Client labels follow)
     if (ok && offerUndo) toast(to.grp !== from.grp ? `Moved to ${stage(to.grp)} · ${to.status}` : `Moved to ${to.status}`, () => void changeStatus(from, to, false));
   };
   // Referral fee: the saved amount if there is one, otherwise worked out from the referrer's terms.
@@ -97,8 +97,8 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
     setAsk(false);
     try {
       await api(`/api/pipeline/${id}`, { method: 'DELETE' });
-      refresh(['pipeline'], ['groups'], ['record', id], ['activity', id]);
-      toast(`${stage(r.grp)} opportunity moved to Recently deleted`, async () => { await api(`/api/pipeline/${id}/restore`, { method: 'POST' }); refresh(['pipeline'], ['groups'], ['record', id]); });
+      refresh(['pipeline'], ['groups'], ['record', id], ['activity', id], ['contact'], ['contacts']);
+      toast(`${stage(r.grp)} opportunity moved to Recently deleted`, async () => { await api(`/api/pipeline/${id}/restore`, { method: 'POST' }); refresh(['pipeline'], ['groups'], ['record', id], ['contact'], ['contacts']); });
     } catch { toast('Couldn’t delete it. Nothing was changed.'); }
   };
 
@@ -129,7 +129,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
         </span>
       </div>
 
-      <Applicants r={r} here={here} onChange={() => refresh(['record', id], ['pipeline'], ['groups'])} />
+      <Applicants r={r} here={here} onChange={() => refresh(['record', id], ['pipeline'], ['groups'], ['contact'], ['contacts'])} />
 
       <dl className="lc-kv">
         <div><dt>Received</dt><dd className="num">{day(r.received_on)} · {r.days}d ago</dd></div>

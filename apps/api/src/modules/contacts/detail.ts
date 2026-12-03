@@ -139,9 +139,7 @@ export async function registerContactDetail(app: FastifyInstance) {
         const r = await tx.execute(sql`insert into contacts.contact (owner_id, first_name, last_name, mobile, email)
           values (${uid}, ${b.firstName!}, ${b.lastName ?? ''}, ${b.mobile ?? null}, ${b.email ?? null}) returning id`);
         to = (r.rows[0] as { id: string }).id;
-        // They share the first person's place in the pipeline (Lead, Deal or Client).
-        const stage = (await tx.execute(sql`select badge from contacts.badge where contact_id = ${id} and badge in ('Lead', 'Deal', 'Client')`)).rows[0] as { badge: string } | undefined;
-        if (stage) await setBadge(tx, to, stage.badge);
+        // (No Lead / Deal / Client label copied across: that comes only from the opportunities they're on.)
         await audit(tx, { userId: uid, module: 'contacts', action: 'create', entity: 'contact', entityId: to, ip: req.ip });
       }
       // The same link already there (made either way round, see contacts.link_key): that one, not a second copy.

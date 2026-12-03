@@ -5,6 +5,7 @@ import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
+import { syncAllStages } from './stage.js';
 import { registerImportKind } from '../../core/inspect.js';
 import {
   ImportBody, readSheet, parseDate, parseMoney, nameKey, normHead, cut, Warnings,
@@ -290,6 +291,7 @@ export async function registerPipelineImport(app: FastifyInstance) {
     });
 
     if (links.length) await call('contacts.link', uid, links, false);
+    if (!b.dryRun) await syncAllStages(uid);   // everyone's Lead / Deal / Client label from what they're now on
     for (const n of lostRefs.slice(0, 15)) warn.add(0, `Referrer “${n}” isn’t in Contacts, so it is kept as a note on the record. Import Referrers first to link them.`, 'refs');
     if (lostRefs.length > 15) warn.add(0, `…and ${lostRefs.length - 15} more referrers not in Contacts.`, 'refs');
 

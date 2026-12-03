@@ -126,6 +126,19 @@ export async function registerContactImport(app: FastifyInstance) {
 
   // Used by the Pipeline import: record "Referred by" links between contacts.
   // Anyone picked as the referrer on a loan becomes a Referrer.
+  // Lead / Deal / Client, as worked out by Pipeline from the opportunities each person is on (null: none).
+  provide('contacts.setStages', async (userId: string, stages: Record<string, string | null>) =>
+    asUser(pool(), userId, async (tx) => {
+      for (const [id, s] of Object.entries(stages)) {
+        await tx.execute(sql`delete from contacts.badge where contact_id = ${id} and badge in ('Lead', 'Deal', 'Client') and badge is distinct from ${s}`);
+        if (s && STAGE.includes(s)) await tx.execute(sql`insert into contacts.badge (contact_id, badge) select ${id}, ${s} where exists (select 1 from contacts.contact where id = ${id}) on conflict do nothing`);
+      }
+      return true;
+    }));
+  // Everyone holding a Lead / Deal / Client label (so a label with no opportunity behind it can be taken off).
+  provide('contacts.stageHolders', async (userId: string) =>
+    asUser(pool(), userId, async (tx) => ((await tx.execute(sql`select distinct contact_id from contacts.badge where badge in ('Lead', 'Deal', 'Client')`)).rows as { contact_id: string }[]).map((r) => r.contact_id)));
+
   provide('contacts.markReferrer', async (userId: string, id: string) =>
     asUser(pool(), userId, async (tx) => { await setBadge(tx, id, 'Referrer'); return true; }));
 

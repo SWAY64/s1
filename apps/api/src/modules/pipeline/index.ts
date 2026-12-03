@@ -16,6 +16,7 @@ import { registerReportRoutes } from './report.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
+import { syncStages, peopleOn } from './stage.js';
 import { registerRecordFactFind, openRecordFactFind, bindRecordFactFind } from './factfind.js';
 import { cleanStored } from '../../core/factfindDoc.js';
 
@@ -118,6 +119,9 @@ export const pipelineModule: S1Module = {
         return r;
       }));
 
+    // After two contacts are merged: the one kept takes its label from everything it's now on.
+    provide('pipeline.syncStages', async (userId: string, ids: string[]) => { await syncStages(userId, ids); return true; });
+
     provide('pipeline.ownsRecord', async (userId: string, id: string) =>
       asUser(pool(), userId, async (tx) => (await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length > 0));
 
@@ -158,6 +162,7 @@ export const pipelineModule: S1Module = {
       if (b.referrerId) await call('contacts.link', uid, [{ from: person.id, to: b.referrerId, label: 'Referred by' }], false);
       if (b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: person.id, from: null, to: { grp: 'Lead', status: 'NEW!' } }, req.log);
+      await syncStages(uid, [person.id]);
       return reply.code(201).send({ id, contactId: person.id });
     });
 
@@ -227,6 +232,7 @@ export const pipelineModule: S1Module = {
       if (!out) return reply.code(404).send({ error: 'not_found' });
       if (out.same) return { ok: true, changed: false };
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: out.contact_id, from: { grp: out.grp, status: out.status }, to: b }, req.log);
+      await syncStages(uid, await asUser(pool(), uid, (tx) => peopleOn(tx, id)));   // their Lead / Deal / Client label follows
       return { ok: true };
     });
 

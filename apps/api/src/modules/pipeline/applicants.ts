@@ -6,6 +6,7 @@ import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
 import { swapFactFind } from './factfind.js';
+import { syncStages } from './stage.js';
 
 // Applicants on an opportunity: the primary (on the record) plus co-applicants.
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
@@ -27,6 +28,7 @@ export async function registerApplicants(app: FastifyInstance) {
       await audit(tx, { userId: uid, module: 'pipeline', action: 'add_applicant', entity: 'record', entityId: id, ip: req.ip });
       return 'ok';
     });
+    if (out === 'ok') await syncStages(uid, [contactId]);
     return out === 'ok' ? reply.code(201).send({ ok: true }) : out === 'primary' ? reply.code(409).send({ error: 'already_primary' }) : reply.code(404).send({ error: 'not_found' });
   });
 
@@ -38,6 +40,7 @@ export async function registerApplicants(app: FastifyInstance) {
       if (r.rowCount) await audit(tx, { userId: uid, module: 'pipeline', action: 'remove_applicant', entity: 'record', entityId: id, ip: req.ip });
       return (r.rowCount ?? 0) > 0;
     });
+    if (ok) await syncStages(uid, [cid]);
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 

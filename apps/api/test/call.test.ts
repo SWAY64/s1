@@ -199,14 +199,14 @@ describe('co-applicants and the referral fee tick box', () => {
   let relId = '';
   let partnerId = '';
 
-  it('adds a new person as a co-applicant: their own contact, linked, at the same stage', async () => {
+  it('adds a new person as a co-applicant: their own contact, linked (no Lead / Deal label until they are on an opportunity)', async () => {
     const r = await req('POST', `/api/contacts/${contactId}/relationships`, { label: 'Co-applicant', firstName: 'Xqb', lastName: 'Hollis', mobile: '0400 222 000', email: 'xqb@example.test' });
     expect(r.statusCode).toBe(201);
     ({ id: relId, contactId: partnerId } = r.json());
     expect(r.json().created).toBe(true);
     expect(await rels()).toEqual([{ id: relId, label: 'Co-applicant', direction: 'out', contact_id: partnerId, name: 'Xqb Hollis', business: null, mobile: '0400 222 000', email: 'xqb@example.test' }]);
     const partner = (await req('GET', `/api/contacts/${partnerId}`)).json();
-    expect(partner).toMatchObject({ first_name: 'Xqb', mobile: '0400 222 000', email: 'xqb@example.test', badges: ['Lead'] });
+    expect(partner).toMatchObject({ first_name: 'Xqb', mobile: '0400 222 000', email: 'xqb@example.test', badges: [] });
     // The link shows from the partner's side too.
     expect((await req('GET', `/api/contacts/${partnerId}/relationships`)).json()[0]).toMatchObject({ direction: 'in', name: 'Xqa Hollis', label: 'Co-applicant' });
   });

@@ -180,6 +180,7 @@ export async function registerDuplicates(app: FastifyInstance) {
       await audit(tx, { userId: uid, module: 'contacts', action: 'merge', entity: 'contact', entityId: id, detail: { merged: from, loans: moved, chose: chosen.map(([k]) => k) }, ip: req.ip });
     });
     await call('workshop.reassignContact', uid, { from, to: id }, 0);        // and both Workshop boards
+    await call('pipeline.syncStages', uid, [id], false);   // the kept contact's Lead / Deal / Client label, from everything it's now on
     return { ok: true, loans: moved };
   });
 }

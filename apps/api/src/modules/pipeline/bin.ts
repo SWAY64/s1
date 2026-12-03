@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../../config.js';
+import { syncStages, peopleOn } from './stage.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
@@ -16,12 +17,15 @@ export async function registerPipelineBin(app: FastifyInstance) {
   app.delete('/api/pipeline/:id', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const uid = req.user!.id;
+    let people: string[] = [];
     const ok = await asUser(pool(), uid, async (tx) => {
+      people = await peopleOn(tx, id);   // read before it's hidden
       await showBin(tx);   // the row must stay visible to this step once marked deleted
       const r = await tx.execute(sql`update pipeline.record set deleted_at = now() where id = ${id} and deleted_at is null`);
       if (r.rowCount) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete', entity: 'record', entityId: id, ip: req.ip });
       return (r.rowCount ?? 0) > 0;
     });
+    if (ok) await syncStages(uid, people);   // their Lead / Deal / Client label no longer counts this one
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 
@@ -51,6 +55,7 @@ export async function registerPipelineBin(app: FastifyInstance) {
     });
     if (!contact) return reply.code(404).send({ error: 'not_found' });
     await call('contacts.undelete', uid, contact, false);
+    await syncStages(uid, await asUser(pool(), uid, (tx) => peopleOn(tx, id)));
     return { ok: true };
   });
 

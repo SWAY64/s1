@@ -176,7 +176,7 @@ describe('activity notes', () => {
 
 describe('contact detail', () => {
   it('returns details and badges; edits save; a bad email is refused', async () => {
-    expect((await req('GET', `/api/contacts/${contactId}`)).json()).toMatchObject({ first_name: 'Zed', badges: ['Lead'], referral_terms: null });
+    expect((await req('GET', `/api/contacts/${contactId}`)).json()).toMatchObject({ first_name: 'Zed', badges: ['Deal'], referral_terms: null });   // their opportunity was moved to Deal above: the label follows
     expect((await req('PATCH', `/api/contacts/${contactId}`, { mobile: '0411 111 111', email: 'zed@example.com' })).statusCode).toBe(200);
     expect((await req('GET', `/api/contacts/${contactId}`)).json()).toMatchObject({ mobile: '0411 111 111', email: 'zed@example.com' });
     expect((await req('PATCH', `/api/contacts/${contactId}`, { email: 'not-an-email' })).statusCode).toBe(400);
