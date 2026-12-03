@@ -1229,6 +1229,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-chip { height: 30px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: var(--r-pill); background: var(--raised); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
 .ffm-chip:hover { border-color: var(--ink); }
 .ffm-chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* Which opportunity's Fact Find is showing (a person on several). */
+.ff-opps { margin: 12px 0; }
+.ff-opps .ffm-chip { display: inline-flex; align-items: center; gap: 6px; }
 .ffm-in { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); }
 .ffm-in input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px; color: var(--ink); }
 .ffm-in i { font-style: normal; font-size: 13px; color: var(--muted); }

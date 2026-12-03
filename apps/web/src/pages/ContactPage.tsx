@@ -7,6 +7,7 @@ import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate, useCreate } from '../create';
+import { latestFor } from '../latest';
 import { NoteComposer } from '../components/NoteComposer';
 import { getNoteBackup } from '../noteBackup';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
@@ -316,7 +317,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
@@ -1072,9 +1073,31 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
   );
 }
 
-// The Fact Find, in the middle column.
-function FactFindSwitch({ id }: { id: string }) {
-  return <FactFind id={id} />;
+// The Fact Find, in the middle column. It belongs to an opportunity (the same one from every applicant's
+// page), so it opens on this person's latest; on several, the chips above say which one is showing.
+// With none yet, it offers a New Lead.
+function FactFindSwitch({ id, name, recs, loan, stage, colour }: { id: string; name: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string }) {
+  const [pick, setPick] = useState<string | null>(null);
+  if (!recs) return null;
+  if (!recs.length) return (
+    <div className="pf-card pf-soon"><b>Fact Find</b>
+      <p className="pf-empty">The Fact Find lives on a Lead or Deal, and {name.split(' ')[0] || 'they'} {name ? 'has' : 'have'} none yet.
+        <button type="button" className="linkbtn" onClick={() => startCreate('lead', { person: { id, name } })}>New Lead</button></p>
+    </div>
+  );
+  const shown = recs.find((r) => r.id === pick) ?? recs.find((r) => r.id === loan) ?? latestFor(recs, id)!;
+  return (<>
+    {recs.length > 1 && (
+      <div className="ffm-chips ff-opps" role="group" aria-label="Which opportunity's Fact Find">
+        {recs.map((r) => (
+          <button key={r.id} type="button" className={'ffm-chip' + (r.id === shown.id ? ' on' : '')} aria-pressed={r.id === shown.id} onClick={() => setPick(r.id)}>
+            <i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status} · {day(r.received_on)}{r.contact_id && r.contact_id !== id ? ` · with ${r.applicant}` : ''}
+          </button>
+        ))}
+      </div>
+    )}
+    <FactFind key={shown.id} rec={shown.id} />
+  </>);
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).

@@ -1,16 +1,17 @@
 import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Contact, type ContactDetail, type Rec, type RecDetail, type Relationship } from '../api';
+import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
 import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
-import { latestFor } from '../latest';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
-// the person (one Fact Find per person, carried across every loan). People and companies typed in
+// the opportunity: one Fact Find per Lead or Deal, the same one whichever applicant opens it, with
+// the primary applicant first. A later loan for the same people starts as a copy of their latest.
+// People and companies typed in
 // are linked (or created) in S1 when you say so: people in Connections, companies on the Company
 // card. Money stays in the Fact Find only. An old Fact Find (one page of notes) is made into these
 // answers the first time it's opened; the old page is kept with it.
@@ -336,24 +337,31 @@ type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: n
 type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
-export function FactFind({ id }: { id: string }) {
+// The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
+// reads the same from every applicant's page. A new primary ("Make primary") opens it afresh.
+export function FactFind({ rec }: { rec: string }) {
+  const r = useQuery({ queryKey: ['record', rec], queryFn: () => api<RecDetail>(`/api/pipeline/${rec}`), retry: false });
+  if (r.error) return <div className="pf-card pf-soon"><p className="pf-empty">Couldn’t load this opportunity’s Fact Find.</p></div>;
+  if (!r.data) return null;
+  return <FactFindDoc key={r.data.contact_id} id={r.data.contact_id} recId={rec} />;
+}
+
+function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   const qc = useQueryClient();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const rels = useQuery({ queryKey: ['rels', id], queryFn: () => api<Relationship[]>(`/api/contacts/${id}/relationships`) });
-  // Their latest opportunity: Objective is its purpose, Timeframe its bucket (both saved there too).
-  const own = useQuery({ queryKey: ['pipeline', { contact: id }], queryFn: () => api<Rec[]>(`/api/pipeline?contact=${id}`) });
-  const latest = latestFor(own.data, id);
-  const rec = useQuery({ queryKey: ['record', latest?.id], queryFn: () => api<RecDetail>(`/api/pipeline/${latest!.id}`), enabled: !!latest, retry: false });
+  // The opportunity: Objective is its purpose, Timeframe its bucket (both saved there too).
+  const rec = useQuery({ queryKey: ['record', recId], queryFn: () => api<RecDetail>(`/api/pipeline/${recId}`), retry: false });
   const [v, setV] = useState<Vals>({});
   const [open, setOpen] = useState<Set<string>>(new Set(['deal', 'call']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
 
   // ---- Saving. The answers (and which extra sections are added) go to S1 as you type, encrypted
-  // with the person. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
+  // with the opportunity. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
   // so a second device saving from an older copy is told rather than overwriting.
-  const url = `/api/contacts/${id}/fact-find`;
+  const url = `/api/pipeline/${recId}/fact-find`;
   const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
   const [saveState, setSaveState] = useState<SaveState>({ s: 'loading' });
   const now = useRef({ v, added });
@@ -373,6 +381,7 @@ export function FactFind({ id }: { id: string }) {
       x.rev = r.rev;
       setSaveState({ s: 'saved', at: new Date() });
       qc.invalidateQueries({ queryKey: ['contact', id] });
+      qc.invalidateQueries({ queryKey: ['record', recId] });
     } catch (e) {
       x.dirty = true; x.saving = false;
       if (e instanceof ApiError && e.status === 409) { setSaveState({ s: 'conflict' }); return; }
@@ -426,6 +435,16 @@ export function FactFind({ id }: { id: string }) {
       Object.assign(rest, addOldApplicants(rest, people), { '#appsread': '1' });
       made = true;
     }
+    // Anyone on the opportunity who isn't in the Fact Find yet (added from the opportunity card) joins
+    // under More applicants, already linked, so every applicant is in it.
+    const moreKeys = () => Array.from({ length: Number(rest['app.more#'] ?? '0') }, (_, i) => `app.more.${i}.name`);
+    for (const p of rec.data?.co ?? []) {
+      const there = ['app.p_name', ...moreKeys()].some((k) => rest[k + '#id'] === p.id || (rest[k] ?? '').trim().toLowerCase() === p.name.trim().toLowerCase());
+      if (there || p.id === id) continue;
+      const i = Number(rest['app.more#'] ?? '0');
+      Object.assign(rest, { [`app.more.${i}.name`]: p.name, [`app.more.${i}.name#ok`]: p.name, [`app.more.${i}.name#id`]: p.id, [`app.more.${i}.name#co`]: recId, 'app.more#': String(i + 1) });
+      made = true;
+    }
     x.quiet = true;
     setAdded(new Set(had.filter((k) => k !== 'deps')));
     setV(rest);
@@ -433,13 +452,13 @@ export function FactFind({ id }: { id: string }) {
     setSaveState({ s: n.rev ? 'saved' : 'idle' });
     if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
   };
-  // Open once (after their links are known, so an old Fact Find can pick up its co-applicants).
+  // Open once (after their links and the opportunity's applicants are known, so it can pick up co-applicants).
   useEffect(() => {
-    if (!rels.data || st.current.loaded) return;
+    if (!rels.data || !rec.data || st.current.loaded) return;
     let gone = false;
     api<Saved>(url).then((n) => { if (!gone) show(n, true); }).catch(() => { if (!gone) setSaveState({ s: 'error' }); });
     return () => { gone = true; };
-  }, [rels.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rels.data, rec.data]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each change: saved a moment after typing stops.
   useEffect(() => {
     const x = st.current;
@@ -668,10 +687,10 @@ export function FactFind({ id }: { id: string }) {
     api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: relLabel(key), toId: p.id } : { label: relLabel(key), firstName, lastName: last.join(' '), ...typed } })
       .then(async (res) => {
         setV((o) => ({ ...o, [key + '#id']: res.contactId, [key + '#rel']: res.id }));
-        // On their latest opportunity (when it's theirs), as a co-applicant.
-        if (isApplicant(key) && latest && latest.contact_id === id) {
-          const ok = await api(`/api/pipeline/${latest.id}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);
-          if (ok) { setV((o) => ({ ...o, [key + '#co']: latest.id })); for (const q of [['record', latest.id], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }
+        // On this opportunity, as a co-applicant.
+        if (isApplicant(key)) {
+          const ok = await api(`/api/pipeline/${recId}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);
+          if (ok) { setV((o) => ({ ...o, [key + '#co']: recId })); for (const q of [['record', recId], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }
         }
         refresh(res.contactId); if (!p) toast(`${nm} added to Contacts`);
       })

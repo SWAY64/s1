@@ -7,6 +7,7 @@ import { requireUser } from '../../core/auth.js';
 import { call, provide } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import { sanitizeNotes } from '../../core/sanitize.js';
+import { FfDoc, addNotes, notesOf, parseStored, storeDoc } from '../../core/factfindDoc.js';
 
 // Fact Find: one document per person, carried across every loan they have.
 // Stored encrypted; every read is written to the audit log. Each save is
@@ -19,7 +20,6 @@ type Tx = Parameters<Parameters<typeof asUser>[2]>[0];
 // swapped with someone else's, or with any other encrypted block.
 export const bindFactFind = (contactId: string) => `factfind:${contactId}`;
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
 
 type Sealed = { ciphertext: Buffer; iv: Buffer; tag: Buffer; wrappedKey: Buffer | null; rev: number };
 const read = async (tx: Tx, id: string) =>
@@ -33,41 +33,7 @@ async function write(tx: Tx, id: string, html: string) {
     returning rev`);
   return (r.rows[0] as { rev: number }).rev;
 }
-// Two documents become one: what's there first, then the rest under a heading saying where it came from.
-const join = (first: string, more: { html: string; from: string }[]) =>
-  [first, ...more.filter((m) => m.html.trim()).map((m) => (first.trim() || more.length > 1 ? `<p><b>${esc(m.from)}</b></p>` : '') + m.html)].filter((x) => x.trim()).join('');
-
-// The new Fact Find is stored as its answers (one value per question, "income.0.base" and so on), plus
-// the old page it was made from (legacy), kept so nothing typed before is ever lost. Old ones are one
-// rich text page. Both are encrypted the same way. Answers that hold formatting (notes) are cleaned
-// like any other notes; plain answers are stored as typed.
-export const FfDoc = z.object({
-  ff: z.literal(2),
-  vals: z.record(z.string().min(1).max(120), z.string().max(60_000)).refine((o) => Object.keys(o).length <= 3000, 'too many answers'),
-  legacy: z.string().max(400_000).optional(),
-}).strict();
-export type FfDoc = z.infer<typeof FfDoc>;
-const RICH = /<[a-z!/]/i;   // looks like formatting (a tag), not just a "<" typed in a sentence
-export function cleanDoc(d: FfDoc): FfDoc {
-  const vals: Record<string, string> = {};
-  for (const [k, val] of Object.entries(d.vals)) vals[k] = RICH.test(val) ? sanitizeNotes(val) : val;
-  return { ff: 2, vals, ...(d.legacy ? { legacy: sanitizeNotes(d.legacy) } : {}) };
-}
-// What's stored, read back: the new kind or an old page.
-export const parseStored = (text: string): { doc: FfDoc | null; html: string } => {
-  if (text.startsWith('{"ff":2')) { try { return { doc: cleanDoc(FfDoc.parse(JSON.parse(text))), html: '' }; } catch { /* not a valid document: treat as a page */ } }
-  return { doc: null, html: text };
-};
-const storeDoc = (d: FfDoc) => JSON.stringify(cleanDoc(d));
-// Anything stored again from elsewhere (a backup being restored): a document stays one, a page is cleaned as notes.
-export const cleanStored = (text: string) => { const p = parseStored(text); return p.doc ? storeDoc(p.doc) : sanitizeNotes(p.html); };
-// Adds a page of notes to what's stored: under the Call Notes of a new Fact Find, or after an old page.
-const addNotes = (stored: string, more: { html: string; from: string }[]) => {
-  const p = parseStored(stored);
-  if (!p.doc) return sanitizeNotes(join(p.html, more));
-  const call = p.doc.vals['call.text'] ?? '';
-  return storeDoc({ ...p.doc, vals: { ...p.doc.vals, 'call.text': sanitizeNotes(join(call, more.map((m) => ({ ...m, html: m.html })))) } });
-};
+export { FfDoc, cleanStored } from '../../core/factfindDoc.js';
 
 // Notes saved the old way (one per opportunity) are added to the person's
 // Fact Find, re-encrypted for them, then removed from the old place.
@@ -92,7 +58,7 @@ export async function mergeFactFind(tx: Tx, from: string, to: string) {
   const a = kept ? await open(kept, bindFactFind(to)) : '';
   const b = parseStored(await open(gone, bindFactFind(from)));
   // The one going away: its old page, or its new Fact Find's notes (Call Notes, then the page it came from).
-  const goneHtml = b.doc ? [b.doc.vals['call.text'] ?? '', b.doc.legacy ?? ''].filter((x) => x.trim()).join('') : b.html;
+  const goneHtml = notesOf(await open(gone, bindFactFind(from)));
   await write(tx, to, a ? addNotes(a, [{ html: goneHtml, from: 'From the merged contact' }]) : (b.doc ? storeDoc(b.doc) : sanitizeNotes(b.html)));
   await tx.execute(sql`delete from contacts.fact_find where contact_id = ${from}`);
 }
@@ -133,6 +99,18 @@ export async function registerFactFind(app: FastifyInstance) {
     if (res === 'missing') return reply.code(404).send({ error: 'not_found' });
     if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
     return { ok: true, rev: res, savedAt: new Date().toISOString() };
+  });
+
+  // A person's own Fact Find, as stored (decrypted), for an opportunity's Fact Find to be made from the first
+  // time it's opened. Old notes still waiting on their opportunities are moved onto the person first.
+  provide('contacts.personFactFind', async (userId: string, id: string) => {
+    await moveOldNotes(userId, id);
+    return asUser(pool(), userId, async (tx) => {
+      const n = await read(tx, id);
+      if (!n) return '';
+      await audit(tx, { userId, module: 'contacts', action: 'read_fact_find', entity: 'contact', entityId: id, detail: { for: 'opportunity' } });
+      return open(n, bindFactFind(id));
+    });
   });
 
   // Published lookup: is this contact the user's? (Used by Workshop, whose boards hang off people.)

@@ -5,6 +5,7 @@ import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
+import { swapFactFind } from './factfind.js';
 
 // Applicants on an opportunity: the primary (on the record) plus co-applicants.
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
@@ -49,6 +50,9 @@ export async function registerApplicants(app: FastifyInstance) {
       if (!r) return false;
       await tx.execute(sql`update pipeline.record set contact_id = ${cid}, updated_at = now() where id = ${id}`);
       await tx.execute(sql`update pipeline.co_applicant set contact_id = ${r.contact_id} where record_id = ${id} and contact_id = ${cid}`);
+      // The Fact Find puts the new primary first too, each person keeping their own answers.
+      const names = await call<Record<string, string>>('contacts.names', uid, [cid, r.contact_id], {});
+      await swapFactFind(tx, id, { id: cid, name: names[cid] ?? '' }, { id: r.contact_id, name: names[r.contact_id] ?? '' });
       await audit(tx, { userId: uid, module: 'pipeline', action: 'primary_applicant', entity: 'record', entityId: id, ip: req.ip });
       return true;
     });

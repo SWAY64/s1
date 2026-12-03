@@ -16,6 +16,8 @@ import { registerReportRoutes } from './report.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
+import { registerRecordFactFind, openRecordFactFind, bindRecordFactFind } from './factfind.js';
+import { cleanStored } from '../../core/factfindDoc.js';
 
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
 const Uuid = z.string().uuid();
@@ -24,12 +26,13 @@ export const pipelineModule: S1Module = {
   name: 'pipeline',
   schema: 'pipeline',
   dbUrl: config.DATABASE_URL_PIPELINE,
-  sensitive: ['call_notes'],
+  sensitive: ['call_notes', 'fact_find'],
   async register(app: FastifyInstance) {
     await registerRecordRoutes(app);
     await registerLayoutRoutes(app);
     await registerPipelineBin(app);
     await registerApplicants(app);
+    await registerRecordFactFind(app);
     await registerPipelineImport(app);
     await registerReportRoutes(app);
 
@@ -39,7 +42,7 @@ export const pipelineModule: S1Module = {
       return asUser(pool(), userId, async (tx) => {
         const r = await tx.execute(sql`
           select r.id, r.contact_id, r.grp, g.label as grp_label, r.status,
-                 exists (select 1 from pipeline.call_notes n where n.record_id = r.id) as has_notes
+                 (exists (select 1 from pipeline.call_notes n where n.record_id = r.id) or exists (select 1 from pipeline.fact_find f where f.record_id = r.id)) as has_notes
           from pipeline.record r join pipeline.grp g on g.key = r.grp
           where r.contact_id in ${ids} order by r.updated_at desc`);
         const out: Record<string, unknown[]> = {};
@@ -55,9 +58,12 @@ export const pipelineModule: S1Module = {
         const sealed = (await tx.execute(sql`select record_id, ciphertext, iv, tag, wrapped_key as "wrappedKey" from pipeline.call_notes`)).rows as any[];
         const notes = [];
         for (const n of sealed) notes.push({ record_id: n.record_id, html: await open(n, n.record_id) });
+        // Fact Finds (one per opportunity), decrypted into the file the same way.
+        const ffs = [];
+        for (const f of (await tx.execute(sql`select record_id from pipeline.fact_find`)).rows as { record_id: string }[]) ffs.push({ record_id: f.record_id, text: (await openRecordFactFind(tx, f.record_id)) ?? '' });
         const data: Part = {
           record: await dump(tx, sql`pipeline.record`), status_change: await dump(tx, sql`pipeline.status_change`),
-          note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`),
+          note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`), fact_find: ffs,
         };
         await audit(tx, { userId, module: 'pipeline', action: 'export', detail: { records: data.record.length, notes: notes.length }, ip: arg.ip });
         return data;
@@ -81,6 +87,12 @@ export const pipelineModule: S1Module = {
           if (!id || typeof n.html !== 'string') continue;
           const s = await seal(sanitizeNotes(n.html), id);                         // encrypted again, for its new record
           await tx.execute(sql`insert into pipeline.call_notes (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
+        }
+        for (const f of d.fact_find ?? []) {
+          const id = to(f.record_id);
+          if (!id || typeof f.text !== 'string') continue;
+          const s = await seal(cleanStored(f.text), bindRecordFactFind(id));     // cleaned and encrypted again, for its new record
+          await tx.execute(sql`insert into pipeline.fact_find (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})`);
         }
         await audit(tx, { userId, module: 'pipeline', action: 'restore', detail: { records: ids.size }, ip: arg.ip });
         return Object.fromEntries(ids);
