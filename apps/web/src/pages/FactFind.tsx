@@ -1202,7 +1202,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
   const appGrid = () => {
     const most = Math.max(...households.map(Number)) + 1;
     const rsOpts = (slot: number): [string, string][] => [
-      ['', 'Choose…'], ['Single', 'Single'],
+      ['Single', 'Single'],
       ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${x.name || colName(x.slot)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
       ['Separated', 'Separated'],
     ];
@@ -1364,14 +1364,16 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
 
 
 // A dropdown whose chosen answer can wrap onto a second line (a narrow column never cuts it off): the
-// answer is shown as text, with the usual pop-up list from an invisible dropdown over it.
+// answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked
+// yet: the box is empty (no "Choose…" line in the list; a hidden blank lets the first choice count as picking).
 function SelBox({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
-  const shown = options.find(([k]) => k === value)?.[1] ?? options[0]?.[1] ?? '';
+  const shown = options.find(([k]) => k === value)?.[1] ?? '';
   return (
     <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
       <span className="ffm-seltext">{shown}</span>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([k, l]) => <option key={k} value={k} disabled={!k}>{l}</option>)}
+      <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
+        {!shown && <option value="" hidden />}
+        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
     </span>
   );
