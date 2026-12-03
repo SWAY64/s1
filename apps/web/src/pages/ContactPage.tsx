@@ -109,7 +109,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     if (was) remember(`${was.what} change`, () => patch(was.fields, was.local as Partial<ContactDetail>, true));
     qc.setQueryData<ContactDetail>(['contact', id], (old) => (old ? { ...old, ...local } : old));
     try { await api(`/api/contacts/${id}`, { method: 'PATCH', json: fields }); }
-    catch { toast('Couldn’t save that. Check your connection and try again.'); }
+    catch (e) { toast(e instanceof ApiError && e.status === 400 && 'email' in fields ? 'That doesn’t look like an email address. Nothing was changed.' : 'Couldn’t save that. Check your connection and try again.'); }
     for (const k of [['contact', id], ['contacts'], ['pipeline'], ['search'], ['dupes', id]]) qc.invalidateQueries({ queryKey: k });
   };
   const field = (label: string, key: keyof ContactDetail, apiKey: string, kind?: 'tel' | 'email') => (
@@ -213,9 +213,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   ]} />;
   const about = (<>
           <DetailsCard rows={[
-            { k: 'mobile', label: 'Mobile', empty: !c.mobile && !c.methods.some((m) => m.kind === 'phone'), node: <Ways c={c} kind="phone" main="mobile" patch={patch} /> },
+            // (Mobile and Email are edited with the name, at the top: Sam, 4 Dec 2026.)
             { k: 'phone', label: 'Phone', empty: !c.phone, node: <Ways c={c} kind="phone" main="phone" patch={patch} /> },
-            { k: 'email', label: 'Email', empty: !c.email && !c.methods.some((m) => m.kind === 'email'), node: <Ways c={c} kind="email" main="email" patch={patch} /> },
             // (No Company row: the Company card shows and links it. Sam, 3 Dec 2026.)
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
@@ -289,10 +288,15 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
               <div className="pf-who">
                 {/* The name, with copy beside it. Changed only with the pencil (first and last name on their own lines). */}
-                {editName ? <NameEdit company={isCompanyRecord} first={c.first_name} last={c.last_name} onCancel={() => setEditName(false)}
-                  onSave={(first, last) => { setEditName(false);
-                    if (isCompanyRecord) { if (first !== c.first_name) void patch({ firstName: first, business: first }, { first_name: first, business: first }); }
-                    else if (first !== c.first_name || last !== c.last_name) void patch({ firstName: first, lastName: last }, { first_name: first, last_name: last }); }} />
+                {editName ? <NameEdit company={isCompanyRecord} first={c.first_name} last={c.last_name} mobile={c.mobile ?? ''} email={c.email ?? ''} onCancel={() => setEditName(false)}
+                  onSave={(first, last, mobile, email) => { setEditName(false);
+                    // Only what changed is saved (one Undo for the lot).
+                    const f: Record<string, unknown> = {}, l: Partial<ContactDetail> = {};
+                    if (isCompanyRecord) { if (first !== c.first_name) Object.assign(f, { firstName: first, business: first }), Object.assign(l, { first_name: first, business: first }); }
+                    else { if (first !== c.first_name) { f.firstName = first; l.first_name = first; } if (last !== c.last_name) { f.lastName = last; l.last_name = last; } }
+                    if (mobile !== (c.mobile ?? '')) { f.mobile = mobile; l.mobile = mobile || null; }
+                    if (email !== (c.email ?? '')) { f.email = email; l.email = email || null; }
+                    if (Object.keys(f).length) void patch(f, l); }} />
                   : <h1 className="pf-name"><span>{name}</span><CopyBtn text={name} what={isCompanyRecord ? 'Company name' : 'Name'} /></h1>}
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
                 {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
@@ -300,7 +304,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               {!editName && <button type="button" className="pf-cog pf-editname" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
             </div>
-            {(c.email || c.mobile) && (
+            {!editName && (c.email || c.mobile) && (
               <div className="pf-reach">
                 {c.mobile && <span><Mobile value={c.mobile} /><CopyBtn text={c.mobile} what="Mobile" /></span>}
                 {c.email && <span><a href={`mailto:${c.email}`}>{c.email}</a><CopyBtn text={c.email} what="Email" /></span>}
@@ -374,14 +378,17 @@ async function copy(plain: string, html?: string) {
 }
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
 // Editing a name: first and last name on their own lines (a company has just its name). Enter saves, Esc cancels.
-function NameEdit({ company, first, last, onSave, onCancel }: { company: boolean; first: string; last: string; onSave: (first: string, last: string) => void; onCancel: () => void }) {
-  const [f, setF] = useState(first), [l, setL] = useState(last);
-  const save = () => { if (f.trim()) onSave(f.trim(), l.trim()); };
+// The header's edit: name (first and last, or the company name), mobile and email, saved together.
+function NameEdit({ company, first, last, mobile, email, onSave, onCancel }: { company: boolean; first: string; last: string; mobile: string; email: string; onSave: (first: string, last: string, mobile: string, email: string) => void; onCancel: () => void }) {
+  const [f, setF] = useState(first), [l, setL] = useState(last), [m, setM] = useState(mobile), [e2, setE] = useState(email);
+  const save = () => { if (f.trim()) onSave(f.trim(), l.trim(), m.trim(), e2.trim()); };
   const keys = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { e.preventDefault(); onCancel(); } };
   return (
     <div className="pf-nameedit">
       <label className="field"><span>{company ? 'Company Name' : 'First Name'}</span><input autoFocus value={f} maxLength={80} onChange={(e) => setF(e.target.value)} onKeyDown={keys} /></label>
       {!company && <label className="field"><span>Last Name</span><input value={l} maxLength={80} onChange={(e) => setL(e.target.value)} onKeyDown={keys} /></label>}
+      <label className="field"><span>Mobile</span><input type="tel" inputMode="tel" value={m} maxLength={30} onChange={(e) => setM(e.target.value)} onKeyDown={keys} /></label>
+      <label className="field"><span>Email</span><input type="email" value={e2} maxLength={200} onChange={(e) => setE(e.target.value)} onKeyDown={keys} /></label>
       <div className="pf-nameedit-btns">
         <button type="button" className="btn sm" onClick={onCancel}>Cancel</button>
         <button type="button" className="btn sm primary" disabled={!f.trim()} onClick={save}>Save</button>
@@ -535,7 +542,7 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 // every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
-const PROPS: [string, string][] = [['mobile', 'Mobile'], ['phone', 'Phone'], ['email', 'Email'], ['category', 'Category'], ['industry', 'Industry'],
+const PROPS: [string, string][] = [['phone', 'Phone'], ['category', 'Category'], ['industry', 'Industry'],
   ['position', 'Position'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
   ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'DOB'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
