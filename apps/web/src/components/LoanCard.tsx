@@ -126,9 +126,12 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
         {/* Referrer: their name opens their page; the pencil (or "Add") picks someone else from Contacts, with Undo.
             Picking them links them as "Referred by" and makes them a Referral Partner (the server does both). */}
         <div><dt>Referrer</dt><dd>{refEdit
-          ? <span className="lc-ref"><PersonPicker value={null} placeholder="Who referred them?" onClear={() => setRefEdit(false)}
-              onPick={(p) => { setRefEdit(false); void setReferrer(p.id === rid ? null : p, true); }} />
-              <button type="button" className="btn sm" onClick={() => setRefEdit(false)}>Cancel</button></span>
+          // The search closes when you click away from it (or press Esc); picking someone saves them.
+          ? <span className="lc-ref lc-refsearch" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRefEdit(false); }}
+              onKeyDown={(e) => { if (e.key === 'Escape') setRefEdit(false); }}
+              ref={(el) => { if (el && !el.contains(document.activeElement)) el.querySelector('input')?.focus(); }}>
+              <PersonPicker value={null} placeholder="Who referred?" onClear={() => setRefEdit(false)}
+                onPick={(p) => { setRefEdit(false); void setReferrer(p.id === rid ? null : p, true); }} /></span>
           : r.referrer
             ? <span className="lc-ref"><button type="button" className="linkbtn dark" onClick={() => rid && go('contact/' + rid)}>{r.referrer}</button>
                 <button type="button" className="pf-copy lc-refpen" aria-label="Change the referrer" title="Change referrer" onClick={() => setRefEdit(true)}>

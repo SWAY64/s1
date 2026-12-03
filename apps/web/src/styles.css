@@ -1867,3 +1867,14 @@ input[list]::-webkit-list-button { display: none !important; }
 /* While a two-step remove is asking, its hover-only row of buttons stays visible. */
 .lc-appacts:has(.pf-rmconfirm) { display: inline-flex; }
 .lc-ref .pf-rmconfirm { opacity: 1; }
+/* The referrer search: the box fills the value column; its list opens wider (anchored at the right) so names and
+   "Create …" are never cut off. */
+.lc-refsearch { display: flex; width: 100%; }
+.lc-refsearch .typeahead { display: block; flex: 1 1 auto; min-width: 0; }
+.lc-kv .lc-refsearch .typeahead input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+/* The list hangs under the whole Referrer row (label and box), so it's as wide as the card and never cut off. */
+.lc-kv > div:has(.lc-refsearch) { position: relative; }
+.lc-kv .lc-refsearch .typeahead { position: static; }
+.lc-refsearch .results { left: 0; right: 0; width: auto; overflow-x: hidden; }
+.lc-refsearch .results li { flex-wrap: wrap; row-gap: 2px; }
+.lc-refsearch .results li b, .lc-refsearch .results li span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
