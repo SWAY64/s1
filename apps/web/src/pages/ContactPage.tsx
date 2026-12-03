@@ -78,7 +78,13 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const [editName, setEditName] = useState(false);
-  const cols = useCols();
+  // How many applicant columns the open Fact Find has. With 3 or more it takes the right panel's room too:
+  // the right panel's cards move under the header, all closed (as when an Add form is open), until the
+  // Fact Find closes or drops back to 2 applicants, and then everything goes back as it was.
+  const [ffCols, setFfCols] = useState(0);
+  const ffWide = open === 'call' && ffCols >= 3;
+  const fit = useCols();
+  const cols = ffWide && fit === 3 ? 2 : fit;
   const wide = cols === 3;
   // The Workshop board can spread across the whole contact page (the side columns step aside); back to normal on leaving it.
   const [boardWide, setBoardWide] = useState(false);
@@ -250,6 +256,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
+      <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
@@ -317,7 +324,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
@@ -326,6 +333,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           {linked}
         </aside>}
       </div>
+      </FoldCtx.Provider>
     </div>
   );
 }
@@ -460,6 +468,9 @@ function useCols(): 1 | 2 | 3 {
 // (each labelled, with Make main and Remove), and + Add to put in another.
 const PHONE_LABELS = ['Mobile', 'Work', 'Personal', 'Home', 'Other'];
 const EMAIL_LABELS = ['Work', 'Personal', 'Other'];
+// Labels on the main mobile and email, and adding a second phone or email: switched off for now (Sam, 3 Dec 2026,
+// to be looked at later). Extras a contact already has still show. Set to true to bring both back.
+const SECONDARY_ON = false;
 function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'phone'; main: 'mobile' | 'phone' | 'email'; patch: (f: Record<string, unknown>, l: Partial<ContactDetail>) => Promise<void> }) {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -488,10 +499,10 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
     .then((ok) => ok && toast(`${m.value} removed`, async () => { await api(`/api/contacts/${c.id}/methods`, { method: 'POST', json: { kind: m.kind, label: m.label, value: m.value } }); refresh(); }));
   const mainValue = c[main];
   const vKind = kind === 'phone' ? 'tel' : 'email';
-  const addLink = main !== 'phone' && !adding && (mainValue || extras.length > 0)
+  const addLink = SECONDARY_ON && main !== 'phone' && !adding && (mainValue || extras.length > 0)
     ? <button type="button" className="linkbtn dark way-more" onClick={() => setAdding(true)}>+ Add {kind === 'email' ? 'email' : 'phone'}</button> : null;
   return (<>
-    <div className="way-row"><dt>{title}{mainValue && <EditableSelect label={`${title} label`} value={c[labelKey]} options={labels} placeholder="Add label" onSave={(v) => patch({ [`${main}Label`]: v }, { [labelKey]: v } as Partial<ContactDetail>)} />}</dt>
+    <div className="way-row"><dt>{title}{SECONDARY_ON && mainValue && <EditableSelect label={`${title} label`} value={c[labelKey]} options={labels} placeholder="Add label" onSave={(v) => patch({ [`${main}Label`]: v }, { [labelKey]: v } as Partial<ContactDetail>)} />}</dt>
       <dd title={mainValue ?? undefined}><Editable className={kind === 'phone' ? 'num' : ''} kind={vKind} label={title} value={mainValue} onSave={(v) => patch({ [main]: v }, { [main]: v || null } as Partial<ContactDetail>)} />
         {!extras.length && addLink}</dd></div>
     {extras.map((m, i) => (
@@ -692,6 +703,8 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
 }
 
 // A card whose body folds away. Which ones are folded is remembered on this device.
+// FoldCtx: true while the page lends its right panel to a wide Fact Find (every card starts closed then).
+const FoldCtx = createContext(false);
 const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
 function Box({ k, title, count, add, tools, children }: { k: string; title: string; count?: number; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
@@ -699,7 +712,7 @@ function Box({ k, title, count, add, tools, children }: { k: string; title: stri
   const [kept, setOpen] = useState(() => !folded().includes(k));
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
-  const formOpen = !!useCreate().kind;
+  const formOpen = !!useCreate().kind || useContext(FoldCtx);
   const [peek, setPeek] = useState(false);
   useEffect(() => { setPeek(false); }, [formOpen]);
   const open = formOpen ? peek : kept;
@@ -1083,7 +1096,7 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
 // The Fact Find, in the middle column. It belongs to an opportunity (the same one from every applicant's
 // page), so it opens on this person's latest; on several, the chips above say which one is showing.
 // With none yet, it offers a New Lead.
-function FactFindSwitch({ id, name, recs, loan, stage, colour }: { id: string; name: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string }) {
+function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: string; name: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string; onCols?: (n: number) => void }) {
   const [pick, setPick] = useState<string | null>(null);
   if (!recs) return null;
   if (!recs.length) return (
@@ -1103,7 +1116,7 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour }: { id: string; n
         ))}
       </div>
     )}
-    <FactFind key={shown.id} rec={shown.id} />
+    <FactFind key={shown.id} rec={shown.id} onCols={onCols} />
   </>);
 }
 

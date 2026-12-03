@@ -330,14 +330,14 @@ const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minu
 
 // The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
 // reads the same from every applicant's page. A new primary ("Make primary") opens it afresh.
-export function FactFind({ rec }: { rec: string }) {
+export function FactFind({ rec, onCols }: { rec: string; onCols?: (n: number) => void }) {
   const r = useQuery({ queryKey: ['record', rec], queryFn: () => api<RecDetail>(`/api/pipeline/${rec}`), retry: false });
   if (r.error) return <div className="pf-card pf-soon"><p className="pf-empty">Couldn’t load this opportunity’s Fact Find.</p></div>;
   if (!r.data) return null;
-  return <FactFindDoc key={r.data.contact_id} id={r.data.contact_id} recId={rec} />;
+  return <FactFindDoc key={r.data.contact_id} id={r.data.contact_id} recId={rec} onCols={onCols} />;
 }
 
-function FactFindDoc({ id, recId }: { id: string; recId: string }) {
+function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?: (n: number) => void }) {
   const qc = useQueryClient();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
@@ -356,6 +356,7 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
     if (!el) return;
     cardRO.current = new ResizeObserver(([e]) => setCardW(e.contentRect.width));
     cardRO.current.observe(el);
+    setCardW(el.clientWidth);   // straight away, so the grid doesn't start as cards for a moment
   };
 
   // ---- Saving. The answers (and which extra sections are added) go to S1 as you type, encrypted
@@ -538,6 +539,9 @@ function FactFindDoc({ id, recId }: { id: string; recId: string }) {
     ...(pOn ? [{ name: (v['app.p_name'] ?? '').trim(), slot: 1 }] : []),
     ...Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ name: (v[`app.more.${i}.name`] ?? '').trim(), slot: 2 + i })),
   ];
+  // The page around it widens the Fact Find when there are 3 or more applicants; it's told how many there are.
+  useEffect(() => { onCols?.(cols.length); }, [cols.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onCols?.(0), []); // eslint-disable-line react-hooks/exhaustive-deps
   const colName = (slot: number) => { const k = cols.findIndex((x) => x.slot === slot); return cols[k]?.name || `Applicant ${k + 1}`; };
   const applicants = cols.filter((a) => a.name);
   const names = applicants.map((a) => a.name);
