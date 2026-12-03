@@ -307,7 +307,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               <a className={'pf-act' + (c.email ? '' : ' off')} href={c.email ? `mailto:${c.email}` : undefined} aria-disabled={!c.email} title={c.email ?? 'No email yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
               <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} aria-pressed={writing} onClick={() => { setWriting(true); if (open) swapTo('contact/' + id); requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-box .note-rich')?.focus()); }}>
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 9V8l-5-5H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5" /><path d="M13 3v5h5" /><path d="M8 13h4M8 17h2" /><path d="M20.5 13.5a1.6 1.6 0 0 0-2.3-2.3L13 16.4V19h2.6z" /></svg></i>Note</button>
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13h8M8 17h5" /></svg></i>Note</button>
             </div>
           </header>
 
