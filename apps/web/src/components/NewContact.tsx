@@ -63,7 +63,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
   const [dupes, setDupes] = useState<Match[] | null>(null);
   const autoFill = (x: Found) => {
     const next = { ...f }, got: string[] = [], keys: string[] = [];
-    const fields: [Text, keyof Found, string][] = company
+    const fields: [Text, Exclude<keyof Found, 'guess'>, string][] = company
       ? [['business', 'company', 'company name'], ['mobile', 'phone', 'phone'], ['email', 'email', 'email']]
       : [['firstName', 'firstName', 'first name'], ['lastName', 'lastName', 'last name'], ['mobile', 'mobile', 'mobile'], ['email', 'email', 'email'], ['business', 'company', 'company']];
     for (const [k, from, label] of fields) if (x[from] && !f[k].trim()) { next[k] = x[from]; got.push(label); keys.push(k); }

@@ -1671,3 +1671,14 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws-body { padding: 2px 16px 14px; }
 .ws-card.sized .ws-body { display: flex; flex-direction: column; }
 .ws-card.sized .ws-body .ws-text { flex: 1; }
+/* New contact / company mock: the company link, guesses, stage help, tags and what Done would do. */
+.ncm-co { display: grid; gap: 4px; margin-top: -4px; }
+.ncm-tick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.ncm-tick input { width: 15px; height: 15px; accent-color: var(--action); flex: none; }
+.ncm-tick i { font-style: normal; color: var(--muted); font-size: 12px; }
+.ncm-guess, .ncm-help { margin: 0; font-size: 12px; color: var(--muted); }
+.ncm-help { margin-top: -6px; }
+.ncm-tags { display: grid; gap: 6px; }
+.ncm-plan { padding: 10px 12px; border: 1px dashed var(--line-control); border-radius: 8px; background: var(--mist); font-size: 12px; color: var(--text); }
+.ncm-plan b { font-weight: 600; color: var(--ink); }
+.ncm-plan ul { margin: 4px 0 0; padding-left: 18px; }

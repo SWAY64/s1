@@ -6,7 +6,10 @@
 // note: only what the message adds beyond the contact details (for a new lead).
 // text: the whole message, tidied (for a call note, where the message is the note).
 // company: an agency or firm named in the message, if one is.
-export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string; title: string };   // title: their job title, from a signature ("Buyers Agent & Director")   // birthday: yyyy-mm-dd or ''
+export type Found = { firstName: string; lastName: string; mobile: string; phone: string; email: string; company: string; note: string; text: string; birthday: string; title: string; guess: Guess };   // title: their job title, from a signature ("Buyers Agent & Director"); guess: see Guess
+// Best guesses, shown as guesses: the company and website from a work email (never a personal one like
+// Gmail), and from the job title whether they run the business, and what industry and role they're in.
+export type Guess = { company: string; website: string; position: string; industry: string; role: string };   // birthday: yyyy-mm-dd or ''
 
 // ---- Reading the screenshot ----
 // Read twice: once tuned for dark text on a light background, once for light
@@ -177,7 +180,29 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  return { guess: guessFrom(email, title, text), title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+}
+
+// Email domains that belong to everyone (no company in them).
+const PERSONAL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|bigpond|optusnet|iinet|tpg|internode|westnet|dodo|protonmail|proton|zoho|gmx|mail|fastmail|hey)\./i;
+// What a job title says about someone (industry and role), from the most specific words to the least.
+const ROLES: [RegExp, string, string][] = [
+  [/buyers?'?\s*agen/i, 'Property', 'Buyers Agent'], [/property\s*manag|leasing/i, 'Property', 'Property Manager'],
+  [/building\s*(&|and)?\s*pest|pest\s*inspect|building\s*inspect/i, 'Property', 'Building & Pest'], [/valuer|valuation/i, 'Property', 'Valuer'],
+  [/sales\s*(agent|associate|consultant|executive)|real\s*estate|licensee|auctioneer|principal\b.*(estate|realty)/i, 'Property', 'Sales Agent'],
+  [/conveyanc/i, 'Legal', 'Conveyancer'], [/solicitor|lawyer|legal/i, 'Legal', 'Solicitor'],
+  [/mortgage|lending|broker/i, 'Finance', 'Mortgage Broker'], [/financial\s*(planner|advis)|wealth/i, 'Finance', 'Financial Planner'],
+  [/accountant|accounting|tax\s*agent|bookkeep/i, 'Accounting', 'Accountant'], [/insurance/i, 'Insurance', 'Insurance Broker'],
+  [/builder|construction/i, 'Building & Trades', 'Builder'],
+];
+function guessFrom(email: string, title: string, text: string): Guess {
+  const domain = email.split('@')[1] ?? '';
+  const work = !!domain && !PERSONAL.test(domain);
+  // "kalohaus.com" → "Kalohaus", "ray-white.com.au" → "Ray White".
+  const company = work ? domain.split('.')[0].split(/[-_]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '';
+  const position = /director|principal|owner|founder|partner\b|ceo|managing/i.test(title) ? 'Director / Principal' : '';
+  const r = ROLES.find(([re]) => re.test(title)) ?? ROLES.find(([re]) => re.test(text));
+  return { company, website: work ? domain : '', position, industry: r?.[1] ?? '', role: r?.[2] ?? '' };
 }
 
 // A birthday, only where the message says it is one ("DOB 12/03/1985",
