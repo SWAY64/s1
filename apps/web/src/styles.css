@@ -1697,3 +1697,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
   .pf-editname { opacity: 0; transition: opacity .12s; }
   .pf-head:hover .pf-editname, .pf-editname:focus-visible { opacity: 1; }   /* anywhere in the header card */
 }
+/* Text boxes with suggestions (Company, Position…): no browser arrow, so they don't look like dropdowns.
+   The suggestions still show as you type. */
+input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+input[list]::-webkit-list-button { display: none !important; }
