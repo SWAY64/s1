@@ -38,6 +38,24 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact'); await app.close(); await closeAll(); });
 
+describe('Notes box', () => {
+  it('rich text is cleaned; plain text is kept as typed', async () => {
+    const a = await person('Notes');
+    await req('PATCH', `/api/contacts/${a}`, { notes: '<p onclick="x()">hi <b>there</b></p><script>bad()</script>' });
+    expect((await req('GET', `/api/contacts/${a}`)).json().notes).toBe('<p>hi <b>there</b></p>');
+    await req('PATCH', `/api/contacts/${a}`, { notes: 'line one\n<3 line two' });
+    expect((await req('GET', `/api/contacts/${a}`)).json().notes).toBe('line one\n<3 line two');
+  });
+
+  it('merging keeps both Notes, as rich text when either is', async () => {
+    const a = await person('Keep'), b = await person('Gone');
+    await req('PATCH', `/api/contacts/${a}`, { notes: '<p><b>Kept</b></p>' });
+    await req('PATCH', `/api/contacts/${b}`, { notes: 'From the other\nrecord' });
+    await req('POST', `/api/contacts/${a}/merge`, { from: b });
+    expect((await req('GET', `/api/contacts/${a}`)).json().notes).toBe('<p><b>Kept</b></p><p>From the other</p><p>record</p>');
+  });
+});
+
 describe('one label per pair', () => {
   it('the same label made from the other side is the same link', async () => {
     const a = await person('Chris'), b = await person('Mia');

@@ -270,3 +270,10 @@ export function outdentItem(box: HTMLElement): boolean {
   });
   return true;
 }
+
+// The contact's Notes box holds plain text (older notes) or rich text. Plain text is shown as paragraphs.
+export const RICH = /<[a-z!/]/i;
+const escText = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+export const asRichNotes = (t: string) => (RICH.test(t) ? t : t.split('\n').map((l) => `<p>${escText(l) || '<br>'}</p>`).join(''));
+// Notes as words only (for a short preview).
+export const notesText = (t: string) => (RICH.test(t) ? toPlainText(new DOMParser().parseFromString(t, 'text/html').body).trim() : t);

@@ -51,3 +51,16 @@ export const NoteBody = z.object({
     .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
   type: z.enum(['note', 'call', 'sms', 'email']).optional(),
 }).strict();
+
+// The contact's Notes box: plain text (older notes) or rich text (formatting, lists). Rich text is cleaned
+// like any other note; plain text is kept as typed. Two Notes joined (merging contacts, a new lead's note)
+// stay plain when both are, and become rich text when either is.
+export const RICH = /<[a-z!/]/i;
+const escText = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+export const asRichNotes = (t: string) => (RICH.test(t) ? t : t.split('\n').map((l) => `<p>${escText(l) || '<br>'}</p>`).join(''));
+export const cleanContactNotes = (t: string) => (RICH.test(t) ? sanitizeNotes(t) : t);
+export const joinContactNotes = (a: string | null, b: string | null) => {
+  const x = (a ?? '').trim(), y = (b ?? '').trim();
+  if (!x || !y) return x || y || null;
+  return RICH.test(x) || RICH.test(y) ? sanitizeNotes(asRichNotes(x) + asRichNotes(y)) : `${x}\n\n${y}`;
+};

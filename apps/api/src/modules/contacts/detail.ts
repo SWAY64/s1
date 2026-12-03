@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
+import { cleanContactNotes } from '../../core/sanitize.js';
 import { PARTNER, setBadge } from './import.js';
 
 // One contact: details, badges, referral terms, and who they're linked to.
@@ -32,7 +33,8 @@ const Patch = z.object({
   phoneLabel: z.enum(['Mobile', 'Work', 'Personal', 'Home', 'Other']).nullable(),
   emailLabel: z.enum(['Work', 'Personal', 'Other']).nullable(),
   birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && d >= '1900-01-01' && d <= new Date().toISOString().slice(0, 10), 'not a real birthday')]).nullable(),
-  notes: text(4000),
+  // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
+  notes: z.string().trim().max(20000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
   inEffi: z.boolean(),
   // Spam Act: permission to send marketing email. Ticking it records when.
   emailConsent: z.boolean(),

@@ -4,6 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, sql, type Tx } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
+import { joinContactNotes } from '../../core/sanitize.js';
 import { call, provide } from '../../core/services.js';
 import { COLUMN, text } from './detail.js';
 import { mergeFactFind } from './factfind.js';
@@ -130,6 +131,9 @@ export async function registerDuplicates(app: FastifyInstance) {
       await tx.execute(sql`update contacts.relationship set to_id = ${id} where to_id = ${from}`);
       await tx.execute(sql`update contacts.note set contact_id = ${id} where contact_id = ${from}`);
       await tx.execute(sql`update contacts.referral_terms set contact_id = ${id} where contact_id = ${from} and not exists (select 1 from contacts.referral_terms where contact_id = ${id})`);
+      // Notes from both are kept (as rich text if either one is).
+      const nb = (await tx.execute(sql`select id, notes from contacts.contact where id in (${id}, ${from})`)).rows as { id: string; notes: string | null }[];
+      const notes = joinContactNotes(nb.find((r) => r.id === id)?.notes ?? null, nb.find((r) => r.id === from)?.notes ?? null);
       // Fill in what the kept contact is missing; notes from both are kept.
       await tx.execute(sql`
         update contacts.contact k set
@@ -139,7 +143,7 @@ export async function registerDuplicates(app: FastifyInstance) {
           suburb = coalesce(nullif(k.suburb, ''), d.suburb), state = coalesce(nullif(k.state, ''), d.state),
           industry = coalesce(nullif(k.industry, ''), d.industry), birthday = coalesce(k.birthday, d.birthday), status = coalesce(nullif(k.status, ''), d.status),
           in_effi = k.in_effi or d.in_effi,
-          notes = case when coalesce(d.notes, '') = '' then k.notes when coalesce(k.notes, '') = '' then d.notes else k.notes || E'\n\n' || d.notes end,
+          notes = ${notes},
           email_consent = k.email_consent or d.email_consent,
           consent_at = case when k.email_consent then k.consent_at else d.consent_at end,
           consent_source = case when k.email_consent then k.consent_source else d.consent_source end,

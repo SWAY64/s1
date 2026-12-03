@@ -1844,3 +1844,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-rmconfirm { height: 26px; padding: 0 10px; border: 1px solid #F2B8B5; border-radius: 7px; background: #FDECEA; color: #B3261E; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .pf-rmconfirm:hover { background: #FAD9D6; }
 .pf-rmconfirm:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The contact's Notes box (rich text): reads as plain text until you point at it or type in it. */
+.pf-richnotes .ffm-rich { border-color: transparent; background: transparent; margin: -6px -9px; }
+.pf-richnotes .ffm-rich:hover { border-color: #DDE3E9; background: var(--raised); }
+.pf-richnotes .ffm-rich:focus { background: var(--raised); margin: -6px -9px; }

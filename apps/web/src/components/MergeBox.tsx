@@ -4,6 +4,7 @@ import { api, type Activity, type ContactDetail, type Rec, type Relationship } f
 import { PersonPicker, type Picked } from './PersonPicker';
 import { go } from '../router';
 import { toast } from '../toast';
+import { notesText } from '../notes';
 import { badgeName } from '../badges';
 
 // Merging two contacts, laid out so you can see what you'll end up with:
@@ -133,7 +134,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
                 </div>
                 <div className="mg-row same">
                   {(['a', 'b'] as Side[]).map((s) => (
-                    <div key={s} className="mg-opt info"><span><small>Notes box</small>{rec(s)?.notes?.trim() ? <span className="mg-clip">{rec(s)!.notes}</span> : <span className="muted">Blank</span>}</span></div>
+                    <div key={s} className="mg-opt info"><span><small>Notes box</small>{rec(s)?.notes?.trim() ? <span className="mg-clip">{notesText(rec(s)!.notes!)}</span> : <span className="muted">Blank</span>}</span></div>
                   ))}
                 </div>
                 <p className="mg-hint">OK to email and In EFFI stay Yes if either record has Yes. The Notes box keeps the text from both.</p>

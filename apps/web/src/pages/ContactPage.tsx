@@ -2,7 +2,7 @@ import { Fragment, createContext, useContext, useEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
-import { Editable, EditableArea, EditableSelect } from '../components/Editable';
+import { Editable, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
@@ -20,6 +20,7 @@ import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
+import { RichNotes } from '../components/RichNotes';
 import { badgeName, PARTNER, partnerChoices, partnerOf, PARTNER_HELP } from '../badges';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
@@ -247,7 +248,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           ]} />
 
           <Box k="notes" title="Notes">
-            <EditableArea label="Notes" placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
+            <RichNotes placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
           </Box>
   </>);
 

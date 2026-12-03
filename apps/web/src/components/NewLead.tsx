@@ -11,6 +11,7 @@ import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { go } from '../router';
 import { toast } from '../toast';
+import { RICH, asRichNotes } from '../notes';
 import { badgeName } from '../badges';
 
 // New lead: the person and their lead. Saves itself once there's a first name
@@ -18,7 +19,12 @@ import { badgeName } from '../badges';
 type F = { firstName: string; lastName: string; mobile: string; email: string; source: string; note: string; existing: Picked | null; referrer: Picked | null; confirmNew?: boolean };
 // base: the Notes the person already had (someone already in S1), kept above what's typed here.
 // Their Notes box: what was there, a blank line, then this note (cut to the box's 4,000 characters).
-const joinNotes = (base: string, note: string) => [base.trim(), note.trim()].filter(Boolean).join('\n\n').slice(0, 4000);
+// The note goes after what's in their Notes box already (as a new paragraph when the box is rich text).
+const joinNotes = (base: string, note: string) => {
+  const b = base.trim(), n = note.trim();
+  if (!b || !n) return b || n;
+  return RICH.test(b) ? b + asRichNotes(n) : `${b}\n\n${n}`;
+};
 type Ids = { recordId: string; contactId: string; noteId?: string; base?: string; sent: Partial<F> };
 const INIT: F = { firstName: '', lastName: '', mobile: '', email: '', source: '', note: '', existing: null, referrer: null };
 

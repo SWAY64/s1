@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ContactDetail, type Group, type Rec, type Relationship } from '../api';
-import { Editable, EditableArea } from './Editable';
+import { Editable } from './Editable';
 import { closeSheet, openContact, sheetBack, useSheet } from '../sheet';
 import { go, opens } from '../router';
 import { toast } from '../toast';
 import { DupeBanner } from './DupeBanner';
+import { RichNotes } from './RichNotes';
 import { badgeName } from '../badges';
 
 // One person: their details (edit in place, saved as you go), their loans,
@@ -110,7 +111,7 @@ export function ContactBody({ id, canBack = false, page = false }: { id: string;
               <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
                 <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div>
-              <div className="tall"><dt>Notes</dt><dd><EditableArea label="Notes" placeholder="Add a note" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} /></dd></div>
+              <div className="tall"><dt>Notes</dt><dd><RichNotes placeholder="Add a note" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} /></dd></div>
             </dl>
 
             {!!own.data?.length && (
