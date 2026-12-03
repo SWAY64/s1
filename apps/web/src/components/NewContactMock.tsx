@@ -6,12 +6,13 @@ import { AutoFill, filledMsg, useGlow } from './AutoFill';
 import type { Found } from '../autofill';
 
 // MOCK (preview only, nothing is saved): the new New Contact and New Company forms.
-//  - What they do: Industry → Role, Job title, Position (Director / Principal, Employee, Contractor).
+//  - What they do: Industry → Role (picked, or typed under Other), Position (Director / Principal, Employee, Contractor).
+//    No separate job title: "Buyers Agent & Director" is Role Buyers Agent + Position Director / Principal.
 //  - Where they stand with us: one stage (Contact, Prospect, Referrer, Partner; Joint Venture for companies),
 //    plus tags that sit beside it (Network: in the professional network; Service: someone clients are sent to).
 //  - Their company: created and linked when the form is done (untick to keep it as text only), guessed from a
 //    work email when none is written.
-//  - Website (a person's page on their company's site; a company's home page), City (companies), Owner.
+//  - Website and City on companies only, Owner on both. Field names in Title Case.
 export const INDUSTRIES: Record<string, string[]> = {
   Property: ['Sales Agent', 'Buyers Agent', 'Property Manager', 'Building & Pest', 'Valuer', 'Developer'],
   Finance: ['Mortgage Broker', 'Financial Planner', 'Lender BDM'],
@@ -31,9 +32,9 @@ const STAGE_HELP: Record<string, string> = {
   'Joint Venture': 'A formal partnership with the company (its people show it through the company)',
 };
 
-type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; title: string; position: string; industry: string; role: string;
+type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; position: string; industry: string; role: string; roleOther: boolean;
   website: string; city: string; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string };
-const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', title: '', position: '', industry: '', role: '', website: '', city: '', stage: 'Contact',
+const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', position: '', industry: '', role: '', roleOther: false, website: '', city: '', stage: 'Contact',
   network: false, service: false, linkCo: true, coGuess: '', coSite: '' };
 
 export function NewContactMock({ company, onClose }: { company: boolean; onClose: () => void }) {
@@ -58,11 +59,16 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
       put('business', x.company || x.guess.company, 'company name'); put('mobile', x.phone, 'phone'); put('email', x.email, 'email'); put('website', x.guess.website, 'website');
     } else {
       put('firstName', x.firstName, 'first name'); put('lastName', x.lastName, 'last name'); put('mobile', x.mobile, 'mobile'); put('email', x.email, 'email');
-      put('title', x.title, 'job title'); put('position', x.guess.position, 'position');
+      put('position', x.guess.position, 'position');
       if (!f.business.trim() && (x.company || x.guess.company)) { next.business = x.company || x.guess.company; next.coGuess = x.company ? '' : x.guess.website; got.push(x.company ? 'company' : 'company (a guess)'); keys.push('business'); }
       if (x.guess.website) next.coSite = x.guess.website;
     }
     put('industry', x.guess.industry, 'industry'); put('role', x.guess.role, company ? 'what they do' : 'role');
+    // A job title S1 doesn't know: typed in as the Role under Other (the Director / Principal part goes to Position).
+    if (!x.guess.role && x.title && !f.role.trim()) {
+      const typed = x.title.replace(/\s*(&|and|\/)?\s*\b(director|principal|owner|founder|managing director)\b\s*(&|and)?\s*/gi, ' ').replace(/\s+/g, ' ').trim();
+      if (typed) { next.role = typed; next.roleOther = true; if (!f.industry) next.industry = x.guess.industry || 'Other'; got.push('role'); keys.push('role'); }
+    }
     // A professional (a work email or job title): a Prospect in the network, not a Referrer until they refer.
     if ((x.title || x.guess.company) && f.stage === 'Contact') { next.stage = 'Prospect'; next.network = true; got.push('Prospect · Network'); keys.push('stage'); }
     setF(next); flash(keys);
@@ -76,14 +82,14 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
     : [`Create ${name} (${tags})`, ...(co ? [f.linkCo ? (existing ? `Link ${first} to ${existing.first_name} (already in S1)` : `Create ${co} as a company${f.coSite ? `, website ${f.coSite}` : ''}, and link ${first} to it`) : `Keep “${co}” as text on ${first} only (no company record)`] : [])];
 
   return (
-    <CreatePanel empty={!name} title={company ? 'New company' : 'New contact'} status={{ state: 'draft' }} saved={false}
+    <CreatePanel empty={!name} title={company ? 'New Company' : 'New Contact'} status={{ state: 'draft' }} saved={false}
       hint="Mock: nothing is saved" onDone={onClose} onClose={onClose} onDiscard={() => setF(INIT)} top={<AutoFill onFound={autoFill} />}>
       {company ? (
-        <label className="field"><span>Company name</span><input autoFocus className={g('business')} value={f.business} onChange={text('business')} maxLength={80} /></label>
+        <label className="field"><span>Company Name</span><input autoFocus className={g('business')} value={f.business} onChange={text('business')} maxLength={80} /></label>
       ) : (
         <div className="two">
-          <label className="field"><span>First name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={text('firstName')} maxLength={80} /></label>
-          <label className="field"><span>Last name</span><input className={g('lastName')} value={f.lastName} onChange={text('lastName')} maxLength={80} /></label>
+          <label className="field"><span>First Name</span><input autoFocus className={g('firstName')} value={f.firstName} onChange={text('firstName')} maxLength={80} /></label>
+          <label className="field"><span>Last Name</span><input className={g('lastName')} value={f.lastName} onChange={text('lastName')} maxLength={80} /></label>
         </div>
       )}
       <div className="two">
@@ -102,29 +108,35 @@ export function NewContactMock({ company, onClose }: { company: boolean; onClose
             {!f.linkCo && <p className="ncm-guess">Kept as text on {first} only. Nothing else is made.</p>}
           </div>
         )}
-        <div className="two">
-          <label className="field"><span>Job title</span><input className={g('title')} value={f.title} onChange={text('title')} maxLength={80} placeholder="e.g. Buyers Agent & Director" /></label>
-          <label className="field"><span>Position</span>
-            <select className={g('position')} value={f.position} onChange={text('position')}><option value="">Not sure</option>{POSITIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
-        </div>
       </>)}
 
       <div className="two">
         <label className="field"><span>Industry</span>
           <select className={g('industry')} value={f.industry} onChange={(e) => setF((o) => ({ ...o, industry: e.target.value, role: INDUSTRIES[e.target.value]?.includes(o.role) ? o.role : '' }))}>
             <option value="">Pick one</option>{Object.keys(INDUSTRIES).map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="field"><span>{company ? 'What they do' : 'Role'}</span>
+        <label className="field"><span>{company ? 'What They Do' : 'Role'}</span>
           {roles.length
-            ? <select className={g('role')} value={roles.includes(f.role) || !f.role ? f.role : 'Other'} onChange={text('role')} disabled={!f.industry}><option value="">Pick one</option>{roles.map((x) => <option key={x}>{x}</option>)}<option>Other</option></select>
+            ? <select className={g('role')} value={f.roleOther ? 'Other' : f.role} disabled={!f.industry}
+                onChange={(e) => setF((o) => ({ ...o, role: e.target.value === 'Other' ? '' : e.target.value, roleOther: e.target.value === 'Other' }))}>
+                <option value="">Pick one</option>{roles.map((x) => <option key={x}>{x}</option>)}<option>Other</option></select>
             : <input className={g('role')} value={f.role} onChange={text('role')} maxLength={60} placeholder={f.industry ? 'Type it' : 'Pick an industry first'} disabled={!f.industry} />}
         </label>
       </div>
+      {/* Other: the role typed in. */}
+      {roles.length > 0 && f.roleOther && (
+        <label className="field"><span>{company ? 'What They Do (Other)' : 'Role (Other)'}</span><input autoFocus={!f.role} className={g('role')} value={f.role} onChange={text('role')} maxLength={60} placeholder="Type it" /></label>
+      )}
+      {!company && (
+        <label className="field"><span>Position</span>
+          <select className={g('position')} value={f.position} onChange={text('position')}><option value="">Not Sure</option>{POSITIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
+      )}
 
-      <div className={company ? 'two' : undefined}>
-        <label className="field"><span>Website</span><input className={g('website')} value={f.website} onChange={text('website')} maxLength={200}
-          placeholder={company ? 'Their home page' : 'Their page on the company’s site'} /></label>
-        {company && <label className="field"><span>City</span><input value={f.city} onChange={text('city')} maxLength={60} placeholder="e.g. Brisbane" /></label>}
-      </div>
+      {company && (
+        <div className="two">
+          <label className="field"><span>Website</span><input className={g('website')} value={f.website} onChange={text('website')} maxLength={200} placeholder="Their home page" /></label>
+          <label className="field"><span>City</span><input value={f.city} onChange={text('city')} maxLength={60} placeholder="e.g. Brisbane" /></label>
+        </div>
+      )}
 
       <div className="two">
         <label className="field"><span>Stage</span>
