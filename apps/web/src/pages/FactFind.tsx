@@ -5,7 +5,7 @@ import { cleanHtml, toPlainText } from '../notes';
 import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
 import { latestFor } from '../latest';
-import { applicantsFrom, mapLegacy } from '../ffLegacy';
+import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
@@ -419,6 +419,13 @@ export function FactFind({ id }: { id: string }) {
       for (const k of Object.keys(rest)) if (k.startsWith('snap.guar')) delete rest[k];
       made = true;
     }
+    // Once per Fact Find: people named in the old page's Additional Applicants part become applicant rows
+    // (Link or + Create beside each). Already-converted Fact Finds pick them up the next time they're opened.
+    if (!rest['#appsread'] && x.legacy.trim()) {
+      const people = oldApplicants(x.legacy);
+      Object.assign(rest, addOldApplicants(rest, people), { '#appsread': '1' });
+      made = true;
+    }
     x.quiet = true;
     setAdded(new Set(had.filter((k) => k !== 'deps')));
     setV(rest);
@@ -594,7 +601,43 @@ export function FactFind({ id }: { id: string }) {
       api(`/api/contacts/${id}`, { method: 'PATCH', json: { business: prev } }).then(() => refresh(id), () => {});
     }
   };
+  // Someone already under More applicants turns out to be the spouse: they move into the Spouse place with
+  // their link, details and income answers (no second copy), and Connections calls them Spouse / De facto.
+  const moveToSpouse = (i: number) => {
+    const n = Number(v['app.more#'] ?? '0'), before = v, who = (v[`app.more.${i}.name`] ?? '').trim();
+    const rel = v[`app.more.${i}.name#rel`], label = v['app.status'] === 'De facto' ? 'De facto' : 'Spouse', oldLabel = relLabel(`app.more.${i}.name`);
+    setV((o) => {
+      const next: Vals = {}, moved: Vals = {};
+      for (const [k, val] of Object.entries(o)) {
+        const m = k.match(/^app\.more\.(\d+)\.(.*)$/), e = k.match(/^emp\.(\d+)\.(.*)$/);
+        if (m) {
+          const j = Number(m[1]), r = m[2];
+          if (j !== i) next[`app.more.${j > i ? j - 1 : j}.${r}`] = val;
+          else if (r.startsWith('name')) moved['app.p_name' + r.slice(4)] = val;
+          else if (r === 'mobile' || r === 'email') moved['app.p_' + r] = val;
+        } else if (e) {
+          // Income answers follow the person: their place (2 + i) becomes 1, later places shift down.
+          const at = Number(e[1]);
+          if (at === 2 + i) moved[`emp.1.${e[2]}`] = val;
+          else if (at > 2 + i) next[`emp.${at - 1}.${e[2]}`] = val;
+          else next[k] = val;
+        } else next[k] = val;
+      }
+      if (Object.keys(moved).some((k) => k.startsWith('emp.1.'))) for (const k of Object.keys(next)) if (k.startsWith('emp.1.')) delete next[k];
+      return { ...next, ...moved, 'app.more#': String(n - 1) };
+    });
+    const relabel = (to: string) => rel && api(`/api/contacts/${id}/relationships/${rel}`, { method: 'PATCH', json: { label: to } }).then(() => refresh(), () => {});
+    relabel(label);
+    toast(`${who} is now the spouse`, () => { setV(before); relabel(oldLabel); });
+  };
   const linkIt = (q: Input, key: string, nm: string, there: boolean, who?: Contact) => {
+    // Never the same person twice: a spouse already under More applicants moves across instead.
+    if (q.link === 'person') {
+      const pid = (there ? who ?? findPerson(nm) : undefined)?.id, same = (k: string) => (pid && v[k + '#id'] === pid) || (v[k] ?? '').trim().toLowerCase() === nm.toLowerCase();
+      const moreN = Number(v['app.more#'] ?? '0');
+      if (key === 'app.p_name') { for (let i = 0; i < moreN; i++) if (same(`app.more.${i}.name`)) { moveToSpouse(i); return; } }
+      else if (isApplicant(key) && [nameKeyOf(1), ...Array.from({ length: moreN }, (_, i) => `app.more.${i}.name`)].some((k) => k !== key && same(k))) { toast(`${nm} is already an applicant`); return; }
+    }
     const was = v[key + '#ok'];
     if (was && was !== nm) unlink(key, was);
     const p = q.link === 'person' && there ? who ?? findPerson(nm) : undefined;
@@ -649,7 +692,20 @@ export function FactFind({ id }: { id: string }) {
     );
   };
 
+  // Spouse applying but not named, with people already under More applicants (often from an old Fact Find,
+  // where everyone was a co-applicant): one tap says which of them is the spouse.
   const field = (q: Q, scope: string, g: Get): React.ReactNode => {
+    const inner = fieldInner(q, scope, g);
+    if (`${scope}.${q.k}` !== 'app.p_name' || !inner || (v['app.p_name'] ?? '').trim()) return inner;
+    const cands = Array.from({ length: Number(v['app.more#'] ?? '0') }, (_, i) => ({ i, name: (v[`app.more.${i}.name`] ?? '').trim() })).filter((x) => x.name && !['Parent', 'Child', 'Sibling'].includes(v[`app.more.${x.i}.rel`] ?? ''));   // family can't be the spouse
+    if (!cands.length) return inner;
+    return (<Fragment key="app.p_name#pick">
+      <div className="ffm-q"><span className="ffm-l">Already Added?</span>
+        <span className="ffm-chips">{cands.map((x) => <button key={x.i} type="button" className="ffm-chip" onClick={() => moveToSpouse(x.i)}>{x.name} is the spouse</button>)}</span></div>
+      {inner}
+    </Fragment>);
+  };
+  const fieldInner = (q: Q, scope: string, g: Get): React.ReactNode => {
     if (q.when && !q.when(g)) return null;
     const key = `${scope}.${q.k}`;
     const val = v[key] ?? '';
@@ -794,8 +850,9 @@ export function FactFind({ id }: { id: string }) {
     if (q.t === 'note' && q.tucked && !val && !v[key + '#open']) return (
       <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>{plus('Note')}</button>
     );
+    // A div, not a label: a click in the note box would otherwise be passed to the × inside (and remove the note).
     if (q.t === 'note') return (
-      <label key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
+      <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
         <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
@@ -805,7 +862,7 @@ export function FactFind({ id }: { id: string }) {
           setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; return n; });
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1' })));
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
-      </label>
+      </div>
     );
     if (q.t === 'rows') {
       const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));

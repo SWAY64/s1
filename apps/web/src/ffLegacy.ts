@@ -201,3 +201,71 @@ export function applicantsFrom(rels: Rel[], have: Vals): Vals {
   if (more.length) vals['app.more#'] = String(more.length);
   return vals;
 }
+
+// The old page's "Additional Applicants" (or Applicants / Co-applicants / Spouse) part: each person's
+// relationship, name, mobile and email. Nothing is linked here; the Fact Find shows Link or + Create beside each.
+export type OldApplicant = { name: string; rel: string; spouse: boolean; mobile: string; email: string };
+const PHONE = /(?:\+?61\s?|0)4(?:[\s-]?\d){8}/, EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i;
+const relOf = (t: string) => /wife|husband|spouse|partner|de ?facto|fianc/i.test(t) ? 'Spouse' : /\b(mum|mom|mother|dad|father|parent)s?\b/i.test(t) ? 'Parent'
+  : /\b(son|daughter|child)\b/i.test(t) ? 'Child' : /\b(brother|sister|sibling)\b/i.test(t) ? 'Sibling' : /friend/i.test(t) ? 'Friend' : /business/i.test(t) ? 'Business partner' : '';
+export function oldApplicants(html: string): OldApplicant[] {
+  if (!html.trim()) return [];
+  const body = new DOMParser().parseFromString(`<!doctype html><body>${cleanHtml(html)}`, 'text/html').body;
+  const out: OldApplicant[] = [];
+  const isHead = (el: Element) => /^H[1-4]$/.test(el.tagName) || (el.tagName === 'P' && /^(B|STRONG)$/.test(el.firstElementChild?.tagName ?? '') && norm(el.textContent ?? '').length < 60 && norm(el.firstElementChild!.textContent ?? '') === norm(el.textContent ?? '').replace(/:$/, ''));
+  // One person from their lines: the relationship word, then name / mobile / email in any order.
+  const person = (lines: string[], relHint = '') => {
+    let rel = relOf(relHint), name = '', mobile = '', email = '';
+    for (const raw of lines) {
+      let t = norm(raw);
+      const ph = t.match(PHONE)?.[0], em = t.match(EMAIL)?.[0];
+      if (ph && !mobile) { mobile = ph; t = t.replace(ph, ''); }
+      if (em && !email) { email = em; t = t.replace(em, ''); }
+      t = t.replace(/\([^)]*\)/g, '').replace(/^[\s\-–:•,]+|[\s\-–:•,]+$/g, '').trim();
+      if (!t) continue;
+      // "Brother: Declan Smith" or "Brother - Declan Smith"
+      const m = t.match(/^([A-Za-z ]{3,20}?)\s*[:\-–]\s*(.+)$/);
+      if (m && relOf(m[1])) { rel = rel || relOf(m[1]); t = m[2].trim(); }
+      else if (relOf(t) && t.split(' ').length <= 2) { rel = rel || relOf(t); continue; }
+      if (!name && /^[A-Za-z'’\-]+(\s+[A-Za-z'’\-]+){1,3}$/.test(t)) name = t;
+    }
+    if (name) out.push({ name, rel: rel === 'Spouse' ? '' : rel, spouse: rel === 'Spouse', mobile, email });
+  };
+  const kids = [...body.children];
+  for (let i = 0; i < kids.length; i++) {
+    if (!isHead(kids[i]) || !/applicant|spouse|partner/i.test(kids[i].textContent ?? '')) continue;
+    for (let j = i + 1; j < kids.length && !isHead(kids[j]); j++) {
+      const el = kids[j];
+      if (/^(UL|OL)$/.test(el.tagName)) {
+        for (const li of [...el.children]) {
+          const sub = [...li.querySelectorAll(':scope > ul > li, :scope > ol > li')].map((x) => x.textContent ?? '');
+          const own = [...li.childNodes].filter((n) => !/^(UL|OL)$/.test(n.nodeName)).map((n) => n.textContent ?? '').join(' ');
+          if (sub.length) person(sub, own); else person([own]);
+        }
+      } else if (norm(el.textContent ?? '')) person([el.textContent ?? '']);
+    }
+  }
+  return out;
+}
+
+// Those people as Applicants answers, added to what's there (nobody already named is added twice).
+export function addOldApplicants(vals: Vals, people: OldApplicant[]): Vals {
+  const out = { ...vals };
+  const named = new Set([out['app.p_name'], ...Array.from({ length: Number(out['app.more#'] ?? '0') }, (_, i) => out[`app.more.${i}.name`])].filter(Boolean).map((x) => x!.trim().toLowerCase()));
+  let n = Number(out['app.more#'] ?? '0');
+  for (const p of people) {
+    if (named.has(p.name.toLowerCase())) continue;
+    named.add(p.name.toLowerCase());
+    if (p.spouse && !out['app.p_name']) {
+      if (!out['app.status']) out['app.status'] = 'Married';
+      if (!out['app.joint']) out['app.joint'] = 'Yes';
+      Object.assign(out, { 'app.p_name': p.name, ...(p.mobile ? { 'app.p_mobile': p.mobile } : {}), ...(p.email ? { 'app.p_email': p.email } : {}) });
+      continue;
+    }
+    Object.assign(out, { [`app.more.${n}.name`]: p.name, ...(p.mobile ? { [`app.more.${n}.mobile`]: p.mobile } : {}), ...(p.email ? { [`app.more.${n}.email`]: p.email } : {}),
+      ...(p.rel || p.spouse ? { [`app.more.${n}.rel`]: p.rel || 'Other' } : {}) });
+    n++;
+  }
+  if (n) out['app.more#'] = String(n);
+  return out;
+}
