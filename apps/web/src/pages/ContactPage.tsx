@@ -244,7 +244,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div> },
               { k: 'fee', label: 'Referral fee', empty: !terms, node: <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div> },
             ] : []),
-          ]} />
+          ]} type={typeOf(c.badges, isCompanyRecord)} />
 
           <Box k="notes" title="Notes">
             <RichNotes placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
@@ -547,19 +547,36 @@ const PROPS: [string, string][] = [['phone', 'Phone'], ['category', 'Category'],
   ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'DOB'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
+// The Details card can be set up differently for each type of contact. A contact's type is their "They Are A"
+// stage, then their tags (Service, Network), else a plain Contact; a company page is a Company.
+const TYPES: [string, string][] = [['contact', 'Contact'], ['business', 'Business Contact'], ['target', 'Target Partner'], ['referrer', 'Referral Partner'],
+  ['jv', 'JV Referral Partner'], ['network', 'Network'], ['service', 'Service'], ['company', 'Company']];
+const typeOf = (badges: string[], company: boolean) => company ? 'company' : badges.includes('JV') ? 'jv' : badges.includes('Referrer') ? 'referrer' : badges.includes('Target') ? 'target'
+  : badges.includes('Business') ? 'business' : badges.includes('Service') ? 'service' : badges.includes('Network') ? 'network' : 'contact';
+type AllSettings = Record<string, DSettings | undefined>;
+// A type's settings: its own once saved; until then the card as it was before types (plain Contacts leave out
+// Category and Industry, which are for businesses).
+const settingsFor = (all: AllSettings | undefined, t: string): { set: DSettings; custom: boolean } => {
+  const own = all?.[`details-${t}`];
+  if (own) return { set: own, custom: true };
+  const base = all?.details ?? STANDARD;
+  return { set: t === 'contact' ? { ...base, hidden: [...new Set([...base.hidden, 'category', 'industry'])] } : base, custom: false };
+};
+const contactTypeName = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? 'Contact';
 const ordered = (order: string[]) => { const at = (k: string) => { const i = order.indexOf(k); return i < 0 ? 100 + PROPS.findIndex(([x]) => x === k) : i; }; return [...PROPS].sort((x, y) => at(x[0]) - at(y[0])); };
 
-function DetailsCard({ rows }: { rows: Row[] }) {
-  const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<{ details?: DSettings }>('/api/contacts/card-settings'), staleTime: 60_000 });
-  const set = q.data?.details ?? STANDARD;
+function DetailsCard({ rows, type }: { rows: Row[]; type: string }) {
+  const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<AllSettings>('/api/contacts/card-settings'), staleTime: 60_000 });
+  const { set } = settingsFor(q.data, type);
+  const key = `details-${type}`;
   const [editing, setEditing] = useState(false);
   const qc = useQueryClient();
   // The eye: show or hide empty fields on every contact's card (saved with the other card settings).
   const toggleEmpty = async () => {
     const next = { ...set, hideEmpty: !set.hideEmpty };
-    remember(next.hideEmpty ? 'hiding empty fields' : 'showing empty fields', () => api('/api/contacts/card-settings/details', { method: 'PUT', json: set }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] })));
-    qc.setQueryData(['card-settings'], (old: { details?: DSettings } | undefined) => ({ ...old, details: next }));
-    try { await api('/api/contacts/card-settings/details', { method: 'PUT', json: next }); }
+    remember(next.hideEmpty ? 'hiding empty fields' : 'showing empty fields', () => api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: set }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] })));
+    qc.setQueryData(['card-settings'], (old: AllSettings | undefined) => ({ ...old, [key]: next }));
+    try { await api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: next }); }
     catch { toast('Couldn’t save that. Try again.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
   };
   const menu = useMenu();
@@ -588,15 +605,21 @@ function DetailsCard({ rows }: { rows: Row[] }) {
   return (
     <Box k="details" title="Details" tools={tools}>
       {shown.length ? <dl className="kv wide pf-kv">{shown.map((r) => <Fragment key={r.k}>{r.node}</Fragment>)}</dl> : <p className="pf-empty">Nothing filled in yet.</p>}
-      {editing && createPortal(<EditProperties current={set} custom={!!q.data?.details} onClose={() => setEditing(false)} />, document.body)}
+      {editing && createPortal(<EditProperties all={q.data} startType={type} onClose={() => setEditing(false)} />, document.body)}
     </Box>
   );
 }
 
-// Edit properties: tick what shows, drag to reorder. Applies to every contact.
-function EditProperties({ current, custom, onClose }: { current: DSettings; custom: boolean; onClose: () => void }) {
+// Edit properties: tick what shows, drag to reorder, for one type of contact at a time (the one you came from
+// to start with). Each type keeps its own.
+function EditProperties({ all, startType, onClose }: { all: AllSettings | undefined; startType: string; onClose: () => void }) {
   const qc = useQueryClient();
-  const [list, setList] = useState(() => ordered(current.order).map(([k, label]) => ({ k, label, on: !current.hidden.includes(k) })));
+  const [type, setType] = useState(startType);
+  const { set: current, custom } = settingsFor(all, type);
+  const listOf = (c: DSettings) => ordered(c.order).map(([k, label]) => ({ k, label, on: !c.hidden.includes(k) }));
+  const [list, setList] = useState(() => listOf(current));
+  const pickType = (t: string) => { setType(t); setList(listOf(settingsFor(all, t).set)); };
+  const key = `details-${type}`;
   const hideEmpty = current.hideEmpty;   // set with the eye on the card
   const [drag, setDrag] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -620,21 +643,23 @@ function EditProperties({ current, custom, onClose }: { current: DSettings; cust
   const save = async () => {
     setBusy(true);
     try {
-      await api('/api/contacts/card-settings/details', { method: 'PUT', json: { order: list.map((x) => x.k), hidden: list.filter((x) => !x.on).map((x) => x.k), hideEmpty } });
-      const was = current;
-      toast('Properties saved for every contact', () => api('/api/contacts/card-settings/details', { method: 'PUT', json: was }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] }))); done();
+      await api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: { order: list.map((x) => x.k), hidden: list.filter((x) => !x.on).map((x) => x.k), hideEmpty } });
+      const was = current, wasCustom = custom;
+      toast(`Properties saved for ${contactTypeName(type)}`, () => (wasCustom ? api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: was }) : api(`/api/contacts/card-settings/${key}`, { method: 'DELETE' })).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] }))); done();
     } catch { toast('Couldn’t save. Try again.'); setBusy(false); }
   };
   const reset = async () => {
     setBusy(true);
-    try { await api('/api/contacts/card-settings/details', { method: 'DELETE' }); toast('Back to the standard properties'); done(); }
+    try { await api(`/api/contacts/card-settings/${key}`, { method: 'DELETE' }); toast(`${contactTypeName(type)}: back to the standard properties`); done(); }
     catch { toast('Couldn’t reset. Try again.'); setBusy(false); }
   };
   return (
     <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} className="pf-dialog ep" role="dialog" aria-modal="true" aria-labelledby="ep-h">
         <h2 id="ep-h">Edit properties</h2>
-        <p>Choose what the Details card shows and in what order. This changes the card for every contact.</p>
+        <p>Choose what the Details card shows, and in what order, for each type of contact.</p>
+        <label className="ep-type"><span>Contact Type</span>
+          <select className="edit-select" value={type} onChange={(e) => pickType(e.target.value)}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <ul ref={ul} className="ep-list" onPointerMove={onMove} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
           {list.map((x, i) => (
             <li key={x.k} className={(drag === i ? 'dragging ' : '') + (x.on ? '' : 'off')}>

@@ -20,8 +20,11 @@ const Details = z.object({
 // The cards down the side of a contact's page (not company pages), in order.
 export const SIDE = ['loans', 'refs', 'company', 'links'] as const;
 const Side = z.object({ order: z.array(z.enum(SIDE)).max(SIDE.length).refine(unique, 'repeated card') }).strict();
-const SCHEMAS = { details: Details, side: Side } as const;
-const Key = z.enum(['details', 'side']);
+// Details settings can differ by contact type ("details-referrer" and so on); plain "details" is the card from
+// before types, which a type with no settings of its own starts from.
+export const TYPES = ['contact', 'business', 'target', 'referrer', 'jv', 'network', 'service', 'company'] as const;
+const Key = z.enum(['details', 'side', ...TYPES.map((t) => `details-${t}` as const)]);
+const schemaFor = (key: string) => (key === 'side' ? Side : Details);
 
 export async function registerCardSettings(app: FastifyInstance) {
   app.get('/api/contacts/card-settings', { preHandler: requireUser }, async (req) =>
@@ -32,7 +35,7 @@ export async function registerCardSettings(app: FastifyInstance) {
 
   app.put('/api/contacts/card-settings/:key', { preHandler: requireUser, bodyLimit: 4 * 1024 }, async (req) => {
     const key = Key.parse((req.params as any).key);
-    const settings = (SCHEMAS[key] as z.ZodTypeAny).parse(req.body);
+    const settings = (schemaFor(key) as z.ZodTypeAny).parse(req.body);
     const uid = req.user!.id;
     await asUser(pool(), uid, async (tx) => {
       await tx.execute(sql`

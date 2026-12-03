@@ -1878,3 +1878,5 @@ input[list]::-webkit-list-button { display: none !important; }
 .lc-refsearch .results { left: 0; right: 0; width: auto; overflow-x: hidden; }
 .lc-refsearch .results li { flex-wrap: wrap; row-gap: 2px; }
 .lc-refsearch .results li b, .lc-refsearch .results li span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+/* Edit properties: which type of contact the list is for. */
+.ep-type { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--text); }
