@@ -177,7 +177,9 @@ const dollarsIn = (t: string) => {
 // Short form for the tally: $15k, $1.25m, $10m (trailing zeros after the point dropped, never the 0 in 10).
 const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
-const withDollar = (t: string) => (/^\s*\$/.test(t) ? t.trim() : '$' + t.trim());
+// A $ goes in front of a figure only: "Not too sure" stays words.
+const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim());
+const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
 // Where a deposit can come from (ticked in the + Source pop-up).
 const SOURCES = ['Savings', 'Gift', 'Equity', 'Sale of Property', 'Inheritance', 'Shares', 'First Home Super Saver', 'Grant'];
 const DEBTS: [string, string, string?][] = [
@@ -278,7 +280,7 @@ const SECTIONS: Section[] = [
   },
   {
     k: 'snap', title: 'Profile',
-    summary: (g) => join(g('dep') && `${withDollar(g('dep'))} deposit`, g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && `${dollarsIn(g('cash')) ? dollarsShort(dollarsIn(g('cash'))) : withDollar(g('cash'))} cash`, g('price') && `buying at ${withDollar(g('price'))}`, g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
+    summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('guar').trim() && !/^\s*(no|none|nil)\b/i.test(g('guar')) && `guarantor: ${g('guar')}`, g('bank')),
     // All free text, in their own words. A family guarantor (anything but "no" or a government scheme) can be linked as a contact.
     qs: [
       { t: 'text', k: 'bank', label: 'Current banking' },
@@ -1013,7 +1015,8 @@ export function FactFind({ id }: { id: string }) {
         </div>
       )}
       {/* Top right of the card: close or open every section, and Copy for EFFI. */}
-      <div className="ffm-tools">
+      <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
+        fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
         {/* How saving is going. */}
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
           : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
