@@ -56,7 +56,8 @@ export function mergeReadings(first: string, second: string): string {
 // (local contrast), so faint text on a gradient or photo still stands out.
 export async function prepare(file: Blob): Promise<[HTMLCanvasElement, HTMLCanvasElement]> {
   const img = await createImageBitmap(file);
-  const scale = img.width < 1200 ? 2 : 1;
+  // Small crops (a name on a card) are enlarged more, so the letters are big enough to read.
+  const scale = img.width < 600 ? 3 : img.width < 1200 ? 2 : 1;
   const W = img.width * scale, H = img.height * scale;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true })!;
@@ -169,6 +170,16 @@ export function parseMessage(raw: string): Found {
       if (l === l.toUpperCase() && words.length >= 2 && words.length <= 3 && words.every((w) => /^[A-Z][A-Z'’-]+$/.test(w)) && words[0].toLowerCase() === local) { name = words.map(normalCase); nameLine = sigLine = i; }
     });
   }
+  // A card or signature with the job title on the line under the name ("Chester Toohey" / "Managing Director").
+  let titleLine = -1;
+  if (!title && nameLine >= 0) {
+    const next = lines[nameLine + 1] ?? '';
+    // Written like a title (each word capitalised: "Managing Director", "BUYERS AGENT"), not a sentence that mentions property.
+    if (next && next.split(/\s+/).length <= 6 && !/[\d@]/.test(next) && ROLE.test(next) && next.split(/\s+/).every((w) => /^[A-Z&/+-]/.test(w) || /^(and|of|the|for|in)$/i.test(w))) {
+      title = next.split(/\s+/).map((w, j) => (j > 0 && /^(and|of|the|for|in)$/i.test(w) ? w.toLowerCase() : normalCase(w))).join(' ');
+      titleLine = nameLine + 1;
+    }
+  }
   // Only when no name is written in the message: a guess from the email address
   // (john.smith@… gives John Smith; a single word like jsmith@… gives nothing).
   if (!name.length && email) {
@@ -180,7 +191,7 @@ export function parseMessage(raw: string): Found {
   let phone = mobile;
   const land = !phone && text.match(/(?:\(0[2378]\)|0[2378])[\s-]?\d{4}[\s-]?\d{4}|1[38]00[\s-]?\d{3}[\s-]?\d{3}|13[\s-]?\d{2}[\s-]?\d{2}\b/);
   if (land) phone = land[0].replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
-  return { guess: guessFrom(email, title, text), title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
+  return { guess: guessFrom(email, title, text), title, birthday: birthdayFrom(text), firstName: name[0] ?? '', lastName: name.slice(1).join(' '), mobile, phone, email, company: companyFrom(text) || cardCompany(lines, nameLine), note: noteFrom(lines.filter((_, i) => i !== sigLine && i !== titleLine), name, mobile, email), text: lines.filter((l, i) => !(i === 0 && /^([A-Z][a-zA-Z'’-]+\s?){1,3}$/.test(l))).join('\n') };
 }
 
 // Email domains that belong to everyone (no company in them).
