@@ -569,7 +569,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-name { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--ink); }
 .pf-sub { font-size: 13px; color: var(--muted); }
 .pf-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.pf-reach { display: grid; gap: 2px; font-size: 13px; }
+.pf-reach { display: grid; gap: 2px; font-size: 13px; padding-left: 64px; }   /* lined up with the name: avatar 52 + gap 12 */
 .pf-reach > span { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .pf-reach a { color: var(--action); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-copy { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
