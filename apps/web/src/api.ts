@@ -46,7 +46,7 @@ export type ContactDetail = Contact & {
   mobile_label: string | null; phone_label: string | null; email_label: string | null; methods: Method[]; in_effi: boolean; consent_at: string | null; consent_source: string | null;
   referral_terms: { fee_type: 'pct' | 'flat' | 'none' | 'tbc'; rate_pct: string | null; amount: string | null; paid_when: string | null; agreement?: boolean; notes?: string | null } | null;
 };
-export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null };
+export type Relationship = { id: string; label: string; direction: 'out' | 'in'; contact_id: string; name: string; business: string | null; mobile?: string | null; email?: string | null };
 export type ImportResult = {
   dryRun: boolean; batch: string | null; headings: string[]; samples: string[]; headerLine: number;
   fields: { key: string; label: string }[]; mapping: (string | null)[];

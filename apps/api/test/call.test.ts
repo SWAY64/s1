@@ -204,7 +204,7 @@ describe('co-applicants and the referral fee tick box', () => {
     expect(r.statusCode).toBe(201);
     ({ id: relId, contactId: partnerId } = r.json());
     expect(r.json().created).toBe(true);
-    expect(await rels()).toEqual([{ id: relId, label: 'Co-applicant', direction: 'out', contact_id: partnerId, name: 'Xqb Hollis', business: null }]);
+    expect(await rels()).toEqual([{ id: relId, label: 'Co-applicant', direction: 'out', contact_id: partnerId, name: 'Xqb Hollis', business: null, mobile: '0400 222 000', email: 'xqb@example.test' }]);
     const partner = (await req('GET', `/api/contacts/${partnerId}`)).json();
     expect(partner).toMatchObject({ first_name: 'Xqb', mobile: '0400 222 000', email: 'xqb@example.test', badges: ['Lead'] });
     // The link shows from the partner's side too.

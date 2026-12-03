@@ -851,16 +851,17 @@ function Connections({ id, first, name, links, openPerson, stage }: {
     }
     catch { toast('Couldn’t remove that link.'); }
   };
+  // A connection's tile: their picture top left; beside it the name, then mobile and email (each with copy),
+  // then how they're linked. The picture and name open their page.
   const tile = (x: Relationship, g: LinkGroup) => (
-    <li key={x.id + x.direction} className="pf-tile">
-      <button type="button" className="pf-person" {...openPerson(x.contact_id)}>
-        <span className="avatar"><span className="ink">{initials(x.name)}</span></span>
-        <span className="pf-pw">
-          {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
-          <b>{x.name}</b>
-          {x.business && <span>{x.business}</span>}
-        </span>
-      </button>
+    <li key={x.id + x.direction} className="pf-tile pf-ctile">
+      <button type="button" className="pf-cav" tabIndex={-1} aria-hidden="true" {...openPerson(x.contact_id)}><span className="avatar"><span className="ink">{initials(x.name)}</span></span></button>
+      <div className="pf-cbody">
+        <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
+        {x.mobile && <span className="pf-cline"><a className="num" href={`tel:${x.mobile.replace(/[^\d+]/g, '')}`}>{x.mobile}</a><CopyBtn text={x.mobile} what="Mobile" /></span>}
+        {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
+        {editing !== x.id && <i className="pf-rel">{seenAs(x, first)}</i>}
+      </div>
       {editing === x.id ? (
         <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(x, first)}
           onChange={(e) => void relabel(x, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>

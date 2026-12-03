@@ -86,10 +86,10 @@ export async function registerContactDetail(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
       return (await tx.execute(sql`
-        select r.id, r.label, 'out' as direction, c.id as contact_id, trim(c.first_name || ' ' || c.last_name) as name, c.business
+        select r.id, r.label, 'out' as direction, c.id as contact_id, trim(c.first_name || ' ' || c.last_name) as name, c.business, c.mobile, c.email
           from contacts.relationship r join contacts.contact c on c.id = r.to_id where r.from_id = ${id}
         union all
-        select r.id, r.label, 'in', c.id, trim(c.first_name || ' ' || c.last_name), c.business
+        select r.id, r.label, 'in', c.id, trim(c.first_name || ' ' || c.last_name), c.business, c.mobile, c.email
           from contacts.relationship r join contacts.contact c on c.id = r.from_id where r.to_id = ${id}
         order by label, name`)).rows;
     });

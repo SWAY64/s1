@@ -1743,3 +1743,17 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-gcard .ffm-gcell .ffm-add, .ffm-gcard .ffm-gcell .ffm-links { margin-left: 0 !important; }
 /* In a grid cell an answer is one column, so what goes under it (Calc, sources, "Saves to contact") stays under it. */
 .ffm-gcell .ffm-q > .ffm-fx { grid-column: 1; }
+
+/* Connections tile: picture top left; name, mobile and email (with copy), then the link label, beside it. */
+.pf-tile.pf-ctile { display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px; }
+.pf-cav { display: flex; padding: 0; border: 0; background: none; cursor: pointer; }
+.pf-cbody { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.pf-cname { display: grid; justify-items: start; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; min-width: 0; }
+.pf-cname b { font-size: 13px; font-weight: 600; line-height: 18px; overflow-wrap: break-word; }
+.pf-cname span { font-size: 12px; color: var(--muted); }
+.pf-cname:hover b { text-decoration: underline; }
+.pf-cline { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; font-size: 12px; line-height: 18px; }
+.pf-cline a { color: var(--action); text-decoration: none; overflow-wrap: anywhere; }   /* as in the contact's own header */
+.pf-cline a:hover { text-decoration: underline; }
+.pf-ctile .avatar { width: 32px; height: 32px; font-size: 11px; }
+.pf-ctile .pf-rel { margin-top: 4px; }
