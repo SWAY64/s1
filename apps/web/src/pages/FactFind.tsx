@@ -1006,7 +1006,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const age = ageOf(sg('dob')), hh = sg('hh') || '1';
               return (
                 <div key={i} className="ffm-row ffm-row-line">
-                  <input className="ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
+                  <span className="ffm-dep"><b>Dependant {i + 1}</b>
+                    <NameBadge value={sg('name')} label={`Name of dependant ${i + 1}`} onChange={(x) => set(`${sub}.name`, x)} /></span>
                   <span className="ffm-in w-s"><input type="date" className={sg('dob') ? '' : 'ffm-noday'} aria-label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(e) => set(`${sub}.dob`, e.target.value)} /></span>
                   {age && <span className="ffm-kindtag ffm-age" title="Age today">{age}</span>}
                   {households.length > 1 && <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + (hh === h ? ' on' : '')} aria-pressed={hh === h} onClick={() => set(`${sub}.hh`, h)}>Household {h}</button>)}</span>}
@@ -1426,6 +1427,21 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   );
 }
 
+
+// A name as a small badge beside a fixed title (Dependant 1): "+ Name" until one's added; click the badge to change
+// it; emptied, it goes back to "+ Name".
+function NameBadge({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+  const [edit, setEdit] = useState(false);
+  if (edit) return (
+    <span className="ffm-namebadge editing" data-v={value || 'Name'}>
+      <input autoFocus size={1} aria-label={label} placeholder="Name" value={value} onChange={(e) => onChange(e.target.value)}
+        onBlur={() => { if (value !== value.trim()) onChange(value.trim()); setEdit(false); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />
+    </span>
+  );
+  return value.trim()
+    ? <button type="button" className="ffm-namebadge" title="Change name" aria-label={`${label}: ${value}. Change`} onClick={() => setEdit(true)}>{value}</button>
+    : <button type="button" className="linkbtn dark ffm-add ffm-addname" onClick={() => setEdit(true)}>+ Name</button>;
+}
 
 // Age from a date of birth (yyyy-mm-dd), short: "2yrs", "16yrs 9months", "1yr 1month", "5months".
 function ageOf(dob: string) {
