@@ -1796,3 +1796,10 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-relbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pf-relbtn::after { transition: none; } }
 .pf-tile.pf-ctile .pf-relabel { position: static; justify-self: start; margin-top: 12.5px; }
+/* Fact Find: text boxes have a fainter outline (focus still gets its 2px blue), and the lines between sections
+   are a touch darker, so the sections read clearly and the boxes sit back. */
+.ffm { --ffm-box: #DDE3E9; --ffm-sep: #DFE4EA; }
+.ffm .ffm-in:not(.ok), .ffm .ffm-rich, .ffm .ffm-free, .ffm .ffm-note textarea, .ffm .ffm-kind, .ffm .ffm-web { border-color: var(--ffm-box); }
+.ffm .ffm-in:focus-within, .ffm .ffm-rich:focus, .ffm .ffm-rich:focus-within, .ffm .ffm-free:focus, .ffm .ffm-note textarea:focus { border-color: var(--focus); }
+.ffm .ffm-sec + .ffm-sec { border-top-color: var(--ffm-sep); }
+.ffm .ffm-sec.open > .ffm-h { border-bottom-color: var(--ffm-sep); }
