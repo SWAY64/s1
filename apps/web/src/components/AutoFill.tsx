@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { parseMessage, readImage, type Found } from '../autofill';
+import { isStaleBuild, parseMessage, readImage, type Found } from '../autofill';
 
 // Auto-Fill box at the top of a Create panel. Paste (⌘V) a screenshot or the
 // text of an agent's message, or drop an image on it, and the fields fill in.
@@ -50,7 +50,8 @@ export function AutoFill({ onFound }: { onFound: (f: Found) => string | { now: s
       // The reason, in a few words, so a picture that won't read can be looked into.
       const why = (e instanceof Error ? e.message : String(e ?? '')).replace(/\s+/g, ' ').slice(0, 80);
       console.error('Auto-Fill: reading the picture failed', e);
-      setState({ s: 'error', msg: `Couldn’t read that picture${why ? ` (${why})` : ''}. Click here and paste the message text instead.`, thumb });
+      setState({ s: 'error', msg: isStaleBuild(e) ? 'S1 was updated since this page opened. Refresh the page (⌘R), then try the picture again.'
+        : `Couldn’t read that picture${why ? ` (${why})` : ''}. Click here and paste the message text instead.`, thumb });
       box.current?.focus();
       return;
     }

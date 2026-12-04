@@ -16,8 +16,16 @@ export type Guess = { company: string; website: string; position: string; indust
 // Read twice: once tuned for dark text on a light background, once for light
 // text on a dark or coloured one (message bubbles, contact cards over a
 // photo). Both readings go to the parser.
+// The reader's code is fetched once, a few seconds after S1 opens (warmReader), so a tab left open across a
+// release still has it: a release replaces S1's files, and the old ones it would ask for later are gone.
+let reader: Promise<typeof import('tesseract.js')> | null = null;
+const loadReader = () => (reader ??= import('tesseract.js').catch((e) => { reader = null; throw e; }));
+export const warmReader = () => { loadReader().catch(() => { /* tried again when a picture is read */ }); };
+// A release happened since this page opened, and the reader wasn't fetched yet: a refresh fixes it.
+export const isStaleBuild = (e: unknown) => /dynamically imported module|importing a module script failed|error loading dynamically imported/i.test(String((e as Error)?.message ?? e));
+
 export async function readImage(file: Blob, onProgress?: (p: number) => void): Promise<string> {
-  const { createWorker } = await import('tesseract.js');
+  const { createWorker } = await loadReader();
   const base = `${location.origin}/ocr`;
   let pass = 0;
   const worker = await createWorker('eng', 1, {
