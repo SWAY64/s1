@@ -1084,8 +1084,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 <div key={i} className="ffm-row ffm-row-line">
                   <span className="ffm-dep"><b>Dependant {i + 1}</b>
                     <NameBadge value={sg('name')} label={`Name of dependant ${i + 1}`} onChange={(x) => set(`${sub}.name`, x)} /></span>
-                  <span className="ffm-in w-s"><input type="date" className={sg('dob') ? '' : 'ffm-noday'} aria-label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(e) => set(`${sub}.dob`, e.target.value)} /></span>
-                  {age && <span className="ffm-kindtag ffm-age" title="Age today">{age}</span>}
+                  <DateBox label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(v) => set(`${sub}.dob`, v)} />
+                  {age && <span className="ffm-kindtag ffm-age" title={/^\d{4}$/.test(sg('dob')) ? 'Age today, from the year only' : 'Age today'}>{age}</span>}
                   {households.length > 1 && <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + (hh === h ? ' on' : '')} aria-pressed={hh === h} onClick={() => set(`${sub}.hh`, h)}>Household {h}</button>)}</span>}
                   <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -1527,15 +1527,55 @@ function NameBadge({ value, label, onChange }: { value: string; label: string; o
   );
 }
 
-// Age from a date of birth (yyyy-mm-dd), short: "2yrs", "16yrs 9months", "1yr 1month", "5months".
+// Age from a date of birth, short: "2yrs", "16yrs 9months", "1yr 1month", "5months". With just a month and year it
+// counts from the 1st; with just the year it's about right ("~5yrs", taking them as born mid-year).
 function ageOf(dob: string) {
+  const now = new Date();
+  if (/^\d{4}$/.test(dob)) { const y = now.getFullYear() - +dob - (now.getMonth() < 6 ? 1 : 0); return y < 0 ? '' : y < 1 ? 'Under 1yr' : `~${y}yr${y === 1 ? '' : 's'}`; }
+  if (/^\d{4}-\d{2}$/.test(dob)) dob += '-01';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return '';
-  const b = new Date(dob + 'T00:00'), now = new Date();
+  const b = new Date(dob + 'T00:00');
   let m = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
   if (now.getDate() < b.getDate()) m--;
   if (m < 0) return '';
   const y = Math.floor(m / 12), mo = m % 12;
   return [y && `${y}yr${y === 1 ? '' : 's'}`, (mo || !y) && `${mo}month${mo === 1 ? '' : 's'}`].filter(Boolean).join(' ');
+}
+
+// A date that can be just a year (2021) or a month and year (03/2021), as well as a full date. Typed as DD/MM/YYYY
+// (or just the digits: 14062019, 032021, 2021), or picked from the calendar. Saved as yyyy, yyyy-mm or yyyy-mm-dd.
+const DATE_SHOW = (v: string) => { const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(v); return m ? [m[3], m[2], m[1]].filter(Boolean).join('/') : v; };
+function dateOf(text: string) {
+  const t = text.trim(), now = new Date().getFullYear();
+  const okY = (y: string) => +y >= 1900 && +y <= now + 1;
+  const pad = (n: string) => n.padStart(2, '0');
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+  if (m) {
+    const d = new Date(+m[3], +m[2] - 1, +m[1]);
+    return okY(m[3]) && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : '';
+  }
+  m = /^(\d{1,2})\/(\d{4})$/.exec(t) ?? /^(\d{2})(\d{4})$/.exec(t);
+  if (m) return okY(m[2]) && +m[1] >= 1 && +m[1] <= 12 ? `${m[2]}-${pad(m[1])}` : '';
+  m = /^(?:\/*)(\d{4})$/.exec(t);
+  return m && okY(m[1]) ? m[1] : '';
+}
+function DateBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [t, setT] = useState(() => DATE_SHOW(value));
+  useEffect(() => { if (dateOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = useRef<HTMLInputElement>(null);
+  const bad = !!t.trim() && !dateOf(t);
+  return (
+    <span className={'ffm-in w-s ffm-datebox' + (bad ? ' bad' : '')}>
+      <input value={t} placeholder="DD/MM/YYYY" inputMode="numeric" aria-label={label} aria-invalid={bad || undefined}
+        onChange={(e) => { const v = e.target.value.replace(/[^\d/]/g, '').slice(0, 10); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
+        onBlur={() => { const d = dateOf(t); if (d) setT(DATE_SHOW(d)); }} />
+      <button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
+        onClick={() => { const p = pick.current; if (!p) return; p.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''; try { p.showPicker(); } catch { p.focus(); } }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+      </button>
+      <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} />
+    </span>
+  );
 }
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.

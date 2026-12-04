@@ -1980,3 +1980,13 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-kind.pick:hover svg, .pf-kind.pick[aria-expanded="true"] svg { color: var(--ink); }
 .pf-kindmenu { top: calc(100% + 6px); min-width: 150px; }
 .pf-kindmenu i.pf-kind { gap: 0; margin: 0; }
+
+/* Fact Find date box (a year, month and year, or full date): typed, or the calendar button opens the picker. */
+.ffm-datebox { position: relative; }
+.ffm-datebox input::placeholder { text-transform: uppercase; color: var(--muted); }
+.ffm-datebox.bad { border-color: #E0A39C; }
+.ffm-cal { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
+.ffm-cal svg { width: 16px; height: 16px; }
+.ffm-cal:hover { background: var(--mist); }
+.ffm-cal:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-calpick { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
