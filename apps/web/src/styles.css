@@ -1479,6 +1479,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 
 /* Notes in the activity: click one for Edit and Delete */
 .pf-ev.pickable { cursor: pointer; }
+/* An open note: a text cursor over its text says a second click edits it (its top strip still closes it). */
+.pf-ev.pickable.on { cursor: text; }
+.pf-ev.pickable.on > header { cursor: pointer; }
 .pf-ev.pickable:hover { border-color: var(--line-control); }
 .pf-ev.pickable:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .pf-ev.on { border-color: var(--action); cursor: default; }
@@ -1634,7 +1637,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm, .ffm-card { min-width: 0; max-width: 100%; }
 /* Pasted pictures: in notes (fit the box) and as Workshop cards. */
 .note-rich img, .ffm-rich img, .pf-note img, .ws-text img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 6px; border: 1px solid var(--line-soft); }
-.pf-note.rich img { max-height: 320px; width: auto; }
+/* Editing: a picture shows it can be resized (drag its bottom-right corner). */
+.note-rich img:hover, .note-rich img.sizing { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ws-image { padding: 0; overflow: hidden; }
 .ws-img { display: block; width: 100%; height: auto; user-select: none; }
 /* Workshop: the corner button that spreads the board across the whole contact page (side columns step aside). */

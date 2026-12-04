@@ -797,6 +797,13 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
   const [editing, setEditing] = useState<string | null>(null);
   const [caretAt, setCaretAt] = useState<number | null>(null);   // where in the note the editing click was
   const [deleting, setDeleting] = useState<NoteRef | null>(null);
+  // An open note closes again on a click anywhere outside it (not while it's being edited, or Delete is asking).
+  useEffect(() => {
+    if (!sel || editing || deleting) return;
+    const away = (e: MouseEvent) => { const t = e.target as Element; if (!t.closest?.('.pf-ev.on, .pf-dialog, .pf-ctx, .toast')) setSel(null); };
+    addEventListener('mousedown', away);
+    return () => removeEventListener('mousedown', away);
+  }, [sel, editing, deleting]);
   // Right-click on a note: a small menu with Copy (with its formatting). Closes on any click, Escape or scroll.
   const [menu, setMenu] = useState<{ x: number; y: number; body: string } | null>(null);
   useEffect(() => {

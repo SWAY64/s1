@@ -23,7 +23,10 @@ const text = (t: string) => t.replace(/</g, '&lt;');
 // A pasted image is kept only as a reference to one of S1's own stored images (its id), never a web address:
 // <img data-s1-img="…id…">. The page fills in where to load it from.
 const IMG_ID = /\bdata-s1-img\s*=\s*["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
-export const imageIds = (html: string) => [...html.matchAll(/<img data-s1-img="([0-9a-f-]{36})">/g)].map((m) => m[1]);
+export const imageIds = (html: string) => [...html.matchAll(/<img data-s1-img="([0-9a-f-]{36})"/g)].map((m) => m[1]);
+// A picture resized in the note keeps its width (whole pixels, 40 to 1600); it's never wider than the note.
+const IMG_W = /\bwidth\s*=\s*["']?(\d{2,4})\b/i;
+const widthOf = (tag: string) => { const w = Number(IMG_W.exec(tag)?.[1]); return w >= 40 && w <= 1600 ? ` width="${w}"` : ''; };
 // An @ tag: a contact (c:) or an opportunity (o:) by id, written <span data-s1-at="c:…id…">@Name</span>. Only a tag:
 // it puts the note in that contact's (or that opportunity's people's) activity. Nobody is told.
 const AT_ID = /\bdata-s1-at\s*=\s*["']?([co]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
@@ -54,7 +57,7 @@ export function sanitizeNotes(html: string): string {
       if (kept) out.push(`<span style="${kept}">`);
     } else if (name === 'img') {
       const ref = IMG_ID.exec(m[0] + ' ');
-      if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}">`);
+      if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}"${widthOf(m[0])}>`);
     } else if (KEEP.has(name)) {
       if (name === 'br') { if (!closing) out.push('<br>'); } else out.push(closing ? `</${name}>` : `<${name}>`);
     }

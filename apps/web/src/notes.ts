@@ -74,6 +74,7 @@ export function cleanHtml(html: string): string {
         if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
           const img = doc.createElement('img');
           img.setAttribute('data-s1-img', id.toLowerCase()); img.setAttribute('src', `/api/contacts/images/${id.toLowerCase()}`); img.setAttribute('alt', 'Pasted image');
+          const w = Number(el.getAttribute('width')); if (w >= 40 && w <= 1600) img.setAttribute('width', String(Math.round(w)));   // resized in the note
           to.appendChild(img);
         }
         return;

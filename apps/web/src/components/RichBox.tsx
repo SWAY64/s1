@@ -182,6 +182,25 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
       }
     }
   };
+  // A picture resizes by dragging its bottom-right corner (the cursor shows it there). It keeps that width,
+  // never wider than the note.
+  const CORNER = 16;
+  const corner = (img: Element, e: React.MouseEvent) => { const r = img.getBoundingClientRect(); return e.clientX > r.right - CORNER && e.clientY > r.bottom - CORNER; };
+  const onImgMove = (e: React.MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.tagName === 'IMG') { t.style.cursor = corner(t, e) ? 'nwse-resize' : ''; }
+  };
+  const onImgDown = (e: React.MouseEvent) => {
+    const img = e.target as HTMLImageElement, d = el.current;
+    if (img.tagName !== 'IMG' || !d || !corner(img, e)) return;
+    e.preventDefault();
+    const cs = getComputedStyle(d), room = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const x0 = e.clientX, w0 = img.getBoundingClientRect().width;
+    img.classList.add('sizing');
+    const move = (m: MouseEvent) => img.setAttribute('width', String(Math.round(Math.max(40, Math.min(room, w0 + m.clientX - x0)))));
+    const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); img.classList.remove('sizing'); changed(); };
+    addEventListener('mousemove', move); addEventListener('mouseup', up);
+  };
   const onPaste = (e: React.ClipboardEvent) => {
     const file = clipboardImage(e.clipboardData);
     if (!file) { pasteRich(e); changed(); return; }
@@ -200,6 +219,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={() => { changed(); lookAt(); }} onKeyDown={onKeyDown} onPaste={onPaste}
+    {...(images ? { onMouseMove: onImgMove, onMouseDown: onImgDown } : {})}
     onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
   const list = at && opts.length > 0 && createPortal(
     <ul className="at-list" role="listbox" aria-label="Tag a contact or opportunity" style={{ left: Math.min(at.x, innerWidth - 300), top: at.y }}>

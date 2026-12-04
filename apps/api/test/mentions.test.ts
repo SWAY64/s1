@@ -42,6 +42,13 @@ describe('@ tags', () => {
     expect(mentionsIn(out)).toEqual({ contacts: [A], records: [] });
   });
 
+  it('a resized picture keeps its width (40 to 1600 only)', async () => {
+    const { sanitizeNotes, imageIds } = await import('../src/core/sanitize.js');
+    const out = sanitizeNotes(`<img data-s1-img="${A}" width="320" style="x"><img data-s1-img="${A}" width="9999"><img data-s1-img="${A}" width="12">`);
+    expect(out).toBe(`<img data-s1-img="${A}" width="320"><img data-s1-img="${A}"><img data-s1-img="${A}">`);
+    expect(imageIds(out)).toEqual([A, A, A]);
+  });
+
   it('a person tagged in someone else’s note sees it, and an opportunity tag reaches its co-applicant', async () => {
     const a = (await req('POST', '/api/contacts', { firstName: 'Ava', lastName: 'Zztag' })).json().id;
     const b = (await req('POST', '/api/contacts', { firstName: 'Ben', lastName: 'Zztag' })).json().id;
