@@ -1935,11 +1935,19 @@ input[list]::-webkit-list-button { display: none !important; }
 /* The text sits exactly where it was when the note was open: the header keeps its height (Delete hides while
    editing) and the text keeps the open note's small top gap. */
 .pf-ev.on > header { min-height: 26px; }
+/* An open note's label strip stays at the top of the screen while a long note scrolls past, frosted white behind it.
+   (The strip reaches the card's edges; the card's own gap moves into the strip, so nothing shifts.) */
+.pf-ev.on { gap: 0; }
+.pf-ev.on > header { position: sticky; top: -16px; z-index: 3;   /* flush with the top of the page area (past its 16px padding) */
+  min-height: 46px; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
+  background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); }
+.pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 105px 6px 15px; border-radius: 12px 12px 0 0; }
 .pf-ev.editing .note-edit { margin-top: 4px; }
 /* Its highlighter panel stays at the top of the screen while a long note scrolls past, and settles in its corner at the top. */
 .rb-wrap.sticky { display: grid; }
 .rb-wrap.sticky > * { grid-area: 1 / 1; }
-.rb-wrap.sticky > .rb-tools { position: sticky; top: 8px; right: auto; justify-self: end; align-self: start; margin-top: -2px; background: var(--raised); box-shadow: 0 0 0 3px var(--raised); }
+/* Editing: the panel sits in the label strip (same line as the label) and stays there as the note scrolls. */
+.rb-wrap.sticky > .rb-tools { position: sticky; top: 1px; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -32px -2px 0 0; background: none; }
 /* An open note's label: click it to change what it was (Note, Call, SMS, Email). */
 .pf-kindbox { position: relative; display: inline-flex; }
 .pf-kind.pick { padding: 1px 4px 1px 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); cursor: pointer; border-radius: 6px; }
