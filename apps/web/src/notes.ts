@@ -7,6 +7,13 @@
 // (The server cleans every save again; this copy is for what is shown.)
 
 const HL = 'background-color: rgb(255, 242, 122);';
+// The colours a note may carry (the server keeps exactly these too: sanitize.ts). Highlighters are pale, like a
+// highlighter pen; pens are the usual ink colours.
+export const HIGHLIGHTS: [string, string][] = [['Yellow', 'rgb(255, 242, 122)'], ['Orange', 'rgb(255, 213, 153)'], ['Blue', 'rgb(189, 222, 255)'], ['Green', 'rgb(196, 238, 186)']];
+export const PENS: [string, string][] = [['Dark green', 'rgb(22, 101, 52)'], ['Wine', 'rgb(127, 29, 53)'], ['Blue', 'rgb(29, 78, 216)'], ['Black', 'rgb(17, 17, 17)'], ['Grey', 'rgb(107, 114, 128)']];
+const sameColour = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
+export const highlightOf = (c: string) => HIGHLIGHTS.find(([, v]) => sameColour(v, c))?.[1];
+export const penOf = (c: string) => PENS.find(([, v]) => sameColour(v, c))?.[1];
 const hl = (inner: string) => `<span style="${HL}">${inner}</span>`;
 
 export function template(today: Date): string {
@@ -63,7 +70,10 @@ export function cleanHtml(html: string): string {
       if (tag === 'SPAN' || tag === 'MARK' || tag === 'FONT') {
         // Pasted text (from Google Docs, say) carries its formatting as styles: keep bold, italic, underline and highlight.
         const s = el.style;
-        if (tag === 'MARK' || yellow(s.backgroundColor)) { const w = doc.createElement('span'); w.setAttribute('style', HL); into.appendChild(w); into = w; }
+        // An allowed highlight and/or pen colour (pasted yellow counts as the yellow highlighter).
+        const bg = tag === 'MARK' || yellow(s.backgroundColor) ? HIGHLIGHTS[0][1] : highlightOf(s.backgroundColor);
+        const fg = penOf(s.color);
+        if (bg || fg) { const w = doc.createElement('span'); w.setAttribute('style', [bg && `background-color: ${bg};`, fg && `color: ${fg};`].filter(Boolean).join(' ')); into.appendChild(w); into = w; }
         if (/^(bold|[6-9]00)$/.test(s.fontWeight)) wrap('b');
         if (s.fontStyle === 'italic') wrap('i');
         if (/underline/.test(s.textDecoration + s.textDecorationLine)) wrap('u');

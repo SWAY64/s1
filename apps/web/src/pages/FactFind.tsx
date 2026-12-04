@@ -1060,7 +1060,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (q.t === 'note') return (
       <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
+        <RichBox autoFocus={!!q.tucked && !val} big={q.big} tools={!!q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <button type="button" className="pf-copy ffm-notex" aria-label="Remove this note" title="Remove note" onClick={(e) => {
           e.preventDefault();
@@ -1477,7 +1477,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (
               <div className="ffm-b">
-                {s.free ? <RichBox free value={g('text')} label="Call notes" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set(`${s.k}.text`, x)} />
+                {s.free ? <RichBox free tools value={g('text')} label="Call notes" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set(`${s.k}.text`, x)} />
                 : s.each ? empGrid(s)
                 : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, s.k, g))}</>
                 : s.qs.map((q) => field(q, s.k, g))}

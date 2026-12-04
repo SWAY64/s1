@@ -6,8 +6,19 @@ import { z } from 'zod';
 // and the yellow highlight. Every attribute is removed, so nothing that can
 // run, load or link can survive: no scripts, handlers, images, frames or URLs.
 const KEEP = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'h4']);
-const HIGHLIGHT = /background(?:-color)?\s*:\s*(?:rgb\(\s*255\s*,\s*242\s*,\s*122\s*\)|#fff27a)/i;
 export const HIGHLIGHT_OPEN = '<span style="background-color: rgb(255, 242, 122);">';
+// The colours a note may carry: four highlighters (yellow, orange, blue, green) and five pens (dark green, wine,
+// blue, black, grey). Anything else is dropped. Kept in step with HIGHLIGHTS and PENS in the web app's notes.ts.
+export const HIGHLIGHTS = ['rgb(255, 242, 122)', 'rgb(255, 213, 153)', 'rgb(189, 222, 255)', 'rgb(196, 238, 186)'];
+export const PENS = ['rgb(22, 101, 52)', 'rgb(127, 29, 53)', 'rgb(29, 78, 216)', 'rgb(17, 17, 17)', 'rgb(107, 114, 128)'];
+const norm = (c: string) => c.trim().toLowerCase().replace(/\s+/g, '').replace(/^#fff27a$/, 'rgb(255,242,122)');
+const pick = (list: string[], c: string | undefined) => (c ? list.find((x) => norm(x) === norm(c)) : undefined);
+// A span's style, kept only as an allowed highlight and/or pen colour (always written the same way).
+const colours = (style: string) => {
+  const bg = pick(HIGHLIGHTS, /background(?:-color)?\s*:\s*([^;]+)/i.exec(style)?.[1]);
+  const fg = pick(PENS, /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(style)?.[1]);
+  return [bg && `background-color: ${bg};`, fg && `color: ${fg};`].filter(Boolean).join(' ');
+};
 const text = (t: string) => t.replace(/</g, '&lt;');
 // A pasted image is kept only as a reference to one of S1's own stored images (its id), never a web address:
 // <img data-s1-img="…id…">. The page fills in where to load it from.
@@ -29,9 +40,9 @@ export function sanitizeNotes(html: string): string {
     if (name === 'span' || name === 'mark') {
       if (closing) { if (spans.pop()) out.push('</span>'); continue; }
       const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[0]);
-      const keep = name === 'mark' || HIGHLIGHT.test(style?.[1] ?? style?.[2] ?? '');
-      spans.push(keep);
-      if (keep) out.push(HIGHLIGHT_OPEN);
+      const kept = name === 'mark' ? `background-color: ${HIGHLIGHTS[0]};` : colours(style?.[1] ?? style?.[2] ?? '');
+      spans.push(!!kept);
+      if (kept) out.push(`<span style="${kept}">`);
     } else if (name === 'img') {
       const ref = IMG_ID.exec(m[0] + ' ');
       if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}">`);

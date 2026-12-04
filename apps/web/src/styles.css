@@ -1883,3 +1883,16 @@ input[list]::-webkit-list-button { display: none !important; }
 /* A Source or Referrer typed in rather than linked. */
 .lc-unlinked { margin-left: 2px; padding: 0 6px; border-radius: var(--r-pill); background: var(--mist); color: var(--muted); font-style: normal; font-size: 11px; font-weight: 500; line-height: 18px; white-space: nowrap; }
 .lc-astext i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+/* Big Fact Find notes: a slim panel at the top right, four highlighters, then one pen-colour button. */
+.rb-wrap { position: relative; }
+.rb-tools { position: absolute; top: 5px; right: 6px; z-index: 1; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 5px; border-radius: var(--r-pill); background: var(--raised); }
+.rb-hl, .rb-pencol { flex: none; width: 13px; height: 13px; padding: 0; border: 1px solid rgba(0, 0, 0, .12); border-radius: 50%; cursor: pointer; }
+.rb-hl.on, .rb-pencol.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--ink); }
+.rb-hl:focus-visible, .rb-pencol:focus-visible, .rb-pen:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rb-sep { width: 1px; height: 12px; background: var(--line); }
+.rb-penbox { position: relative; display: flex; }
+.rb-pen { position: relative; display: grid; place-items: center; width: 16px; height: 18px; padding: 0 0 2px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; line-height: 1; color: var(--ink); cursor: pointer; }
+.rb-pen i { position: absolute; left: 2px; right: 2px; bottom: 1px; height: 2.5px; border-radius: 2px; }
+.rb-pens { position: absolute; top: calc(100% + 6px); right: -5px; z-index: 5; display: flex; gap: 6px; padding: 6px 7px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--raised); box-shadow: var(--shadow); }
+.ffm-rich.tooled { padding-top: 27px; }
+.ffm-rich.tooled:focus { padding-top: 26px; }

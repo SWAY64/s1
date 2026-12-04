@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { cleanHtml, indentItem, outdentItem, pasteRich, tidyLists } from '../notes';
+import { useEffect, useRef, useState } from 'react';
+import { HIGHLIGHTS, PENS, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
 import { clipboardImage, imgTag, uploadImage } from '../images';
 import { toast } from '../toast';
 
@@ -9,11 +9,38 @@ import { toast } from '../toast';
 const HILITE = /255,\s*242,\s*122|fff27a/i;
 // images: the person a pasted image is stored with (contact notes); left out, pasting a picture explains it can't go here.
 // noImages: what to say then.
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages }: {
+// tools: a slim panel at the top right with four highlighters and one pen-colour button (Fact Find's big notes).
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string;
+  images?: string | null; noImages?: string; tools?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
+  // What's under the cursor (for the panel to show which highlighter and pen are on), and whether the pens are open.
+  const [now, setNow] = useState<{ hl?: string; pen?: string }>({});
+  const [pens, setPens] = useState(false);
+  useEffect(() => {
+    if (!tools) return;
+    const look = () => {
+      const d = el.current, sel = getSelection();
+      if (!d || !sel?.anchorNode || !d.contains(sel.anchorNode)) return;
+      setNow({ hl: highlightOf(String(document.queryCommandValue('backColor') || '')), pen: penOf(String(document.queryCommandValue('foreColor') || '')) });
+    };
+    document.addEventListener('selectionchange', look);
+    return () => document.removeEventListener('selectionchange', look);
+  }, [tools]);
+  // A highlighter: on the selection (or what's typed next); the one already on comes off again.
+  const highlight = (c: string) => {
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand('hiliteColor', false, now.hl === c ? 'transparent' : c);
+    setNow((o) => ({ ...o, hl: now.hl === c ? undefined : c }));
+    changed();
+  };
+  const pen = (c: string) => {
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand('foreColor', false, c);
+    setNow((o) => ({ ...o, pen: c })); setPens(false);
+    changed();
+  };
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
   useEffect(() => {
     const d = el.current;
@@ -39,6 +66,31 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    // A new line starts with no highlight (the pen colour carries on). Chrome carries the highlight into the
+    // new, empty line, so it's taken off that line here (a line split in the middle of text is left as it is).
+    if (e.key === 'Enter') setTimeout(() => {
+      const d = el.current, sel = getSelection();
+      if (!d || !sel?.anchorNode || !d.contains(sel.anchorNode)) return;
+      const at = sel.anchorNode.nodeType === Node.ELEMENT_NODE ? sel.anchorNode as Element : sel.anchorNode.parentElement;
+      const line = at?.closest('div, p, li, h2, h3, h4');
+      if (!line || line === d || !d.contains(line) || (line.textContent ?? '').trim()) return;
+      let took = false;
+      line.querySelectorAll<HTMLElement>('span').forEach((sp) => {
+        if (!sp.style.backgroundColor) return;
+        sp.style.backgroundColor = ''; took = true;
+        if (!sp.getAttribute('style')?.trim()) sp.replaceWith(...sp.childNodes);
+      });
+      if (!took && !highlightOf(String(document.queryCommandValue('backColor') || ''))) return;
+      if (!line.firstChild) line.appendChild(document.createElement('br'));
+      // The cursor goes back inside the line (in the pen-colour span if there is one), and Chrome is told not to
+      // highlight what's typed next.
+      const into = line.querySelector('span') ?? line;
+      const r = document.createRange(); r.selectNodeContents(into); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+      document.execCommand('styleWithCSS', false, 'true');
+      document.execCommand('hiliteColor', false, 'transparent');
+      setNow((o) => ({ ...o, hl: undefined }));
+      changed();
+    }, 0);
     if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
     else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
     else if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
@@ -93,6 +145,30 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
       changed();
     }).catch((err) => toast(String(err?.message) === 'too big' ? 'That picture is too big, even shrunk. Try a smaller one.' : 'Couldn’t add the picture. Try again.'));
   };
-  return <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
+  const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={changed} onKeyDown={onKeyDown} onPaste={onPaste} />;
+  if (!tools) return box;
+  // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
+  const keep = (e: React.MouseEvent) => e.preventDefault();
+  return (
+    <div className="rb-wrap">
+      {box}
+      <div className="rb-tools" role="toolbar" aria-label={`${label}: highlight and pen colour`}>
+        {HIGHLIGHTS.map(([n, c]) => (
+          <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
+            aria-label={`${n} highlight`} title={`${n} highlight`} onMouseDown={keep} onClick={() => highlight(c)} />
+        ))}
+        <span className="rb-sep" aria-hidden="true" />
+        <span className="rb-penbox">
+          <button type="button" className="rb-pen" aria-haspopup="true" aria-expanded={pens} aria-label="Pen colour" title="Pen colour" onMouseDown={keep} onClick={() => setPens(!pens)}>
+            A<i style={{ background: now.pen ?? 'var(--ink)' }} /></button>
+          {pens && (
+            <span className="rb-pens" onMouseLeave={() => setPens(false)}>
+              {PENS.map(([n, c]) => <button key={n} type="button" className={'rb-pencol' + (now.pen === c ? ' on' : '')} style={{ background: c }} aria-label={`${n} pen`} title={n} onMouseDown={keep} onClick={() => pen(c)} />)}
+            </span>
+          )}
+        </span>
+      </div>
+    </div>
+  );
 }
