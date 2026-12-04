@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, type SearchHit } from '../api';
 import { HIGHLIGHTS, PENS, atChipNode, type AtOpt, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
@@ -12,10 +12,11 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // images: the person a pasted image is stored with (contact notes); left out, pasting a picture explains it can't go here.
 // noImages: what to say then.
 // tools: a slim panel at the top right with four highlighters and one pen-colour button (Fact Find's big notes).
+// sticky: the panel stays at the top of the screen while a long note scrolls past (editing a note in place).
 // mentions: typing @ offers contacts and opportunities to tag (suggest: what shows before anything's typed after @).
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions }: {
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[] };
+  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[] }; sticky?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   // @ tagging: what's typed after the @, where to show the list, the choices and which one is picked.
@@ -119,16 +120,17 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     changed();
   };
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
-  useEffect(() => {
+  // Filled before the screen updates, so the page never shrinks for a moment (which would jump the scroll).
+  useLayoutEffect(() => {
     const d = el.current;
     if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }   // cleaned first: saved notes are never trusted as-is
   }, [value]);
   // Focused on opening, with the cursor after what's already there (so editing carries on from the end).
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = el.current;
     if (!autoFocus || !d) return;
     if (d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }
-    d.focus();
+    d.focus({ preventScroll: true });   // the page never jumps to the box
     const r = document.createRange(); r.selectNodeContents(d); r.collapse(false);
     const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
   }, [autoFocus]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -261,7 +263,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
   const keep = (e: React.MouseEvent) => e.preventDefault();
   return (
-    <div className="rb-wrap">
+    <div className={'rb-wrap' + (sticky ? ' sticky' : '')}>
       {box}{list}
       <div className="rb-tools" style={bar ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
         {HIGHLIGHTS.map(([n, c]) => (

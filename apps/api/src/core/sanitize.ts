@@ -78,6 +78,8 @@ const NoteFields = {
   type: z.enum(['note', 'call', 'sms', 'email']).optional(),
 };
 export const NoteBody = z.object(NoteFields).strict();
+// Just a note's type (re-categorising it from its label).
+export const NoteType = z.object({ type: NoteFields.type.unwrap() }).strict();
 // A new note. at: only when a note moves (its @ opportunity tag changed), so it keeps its place in the activity.
 // (A timestamp as S1 hands it out, ISO or Postgres style; never later than now, which the insert also holds to.)
 const STAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;

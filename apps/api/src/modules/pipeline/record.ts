@@ -4,7 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { DraftBody, NewNoteBody, NoteBody, imageIds } from '../../core/sanitize.js';
+import { DraftBody, NewNoteBody, NoteBody, NoteType, imageIds } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
 import { score } from './score.js';
 
@@ -163,6 +163,19 @@ export async function registerRecordRoutes(app: FastifyInstance) {
       // Saving the note makes it final: any draft of it is done with.
       const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and record_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'edit_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Re-categorise (Note, Call, SMS, Email) from the note's label: only the type changes, any draft stays.
+  app.put('/api/pipeline/:id/activity/:noteId/type', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), noteId = Uuid.parse((req.params as any).noteId);
+    const { type } = NoteType.parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update pipeline.note set type = ${type} where id = ${noteId} and record_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'note_type', entity: 'record', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });

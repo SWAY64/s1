@@ -4,7 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { DraftBody, NewNoteBody, NoteBody } from '../../core/sanitize.js';
+import { DraftBody, NewNoteBody, NoteBody, NoteType } from '../../core/sanitize.js';
 import { dropImagesIn } from './images.js';
 
 // Notes on a person (not on one of their loans). Anyone can have them. A person's activity also shows
@@ -48,6 +48,19 @@ export async function registerContactNotes(app: FastifyInstance) {
       // Saving the note makes it final: any draft of it is done with.
       const r = await tx.execute(sql`update contacts.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and contact_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'edit_note', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Re-categorise (Note, Call, SMS, Email) from the note's label: only the type changes, any draft stays.
+  app.put('/api/contacts/:id/notes/:noteId/type', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), noteId = Uuid.parse((req.params as any).noteId);
+    const { type } = NoteType.parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update contacts.note set type = ${type} where id = ${noteId} and contact_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'note_type', entity: 'contact', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });

@@ -56,4 +56,18 @@ describe('note drafts', () => {
     note = (await req('GET', `/api/pipeline/${rec}/activity`)).json().find((x: any) => x.id === n);
     expect(note).toMatchObject({ body: '<p>Called</p>', draft: null });
   });
+
+  it('changing a note’s type (from its label) keeps its draft', async () => {
+    const a = (await req('POST', '/api/contacts', { firstName: 'Tia', lastName: 'Zzdraft' })).json().id;
+    const n = (await req('POST', `/api/contacts/${a}/notes`, { body: '<p>Rang</p>' })).json().id;
+    await req('PUT', `/api/contacts/${a}/notes/${n}/draft`, { draft: '<p>Rang back</p>' });
+    expect((await req('PUT', `/api/contacts/${a}/notes/${n}/type`, { type: 'call' })).statusCode).toBe(200);
+    expect((await req('PUT', `/api/contacts/${a}/notes/${n}/type`, { type: 'fax' })).statusCode).toBe(400);
+    const note = (await req('GET', `/api/contacts/${a}/notes`)).json()[0];
+    expect(note).toMatchObject({ type: 'call', body: '<p>Rang</p>', draft: '<p>Rang back</p>' });
+    const rec = (await req('POST', '/api/pipeline/leads', { contactId: a })).json().id;
+    const pn = (await req('POST', `/api/pipeline/${rec}/activity`, { body: '<p>Texted</p>' })).json().id;
+    await req('PUT', `/api/pipeline/${rec}/activity/${pn}/type`, { type: 'sms' });
+    expect((await req('GET', `/api/pipeline/${rec}/activity`)).json().find((x: any) => x.id === pn)).toMatchObject({ type: 'sms' });
+  });
 });

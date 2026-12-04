@@ -10,8 +10,9 @@ import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
 import { NoteComposer } from '../components/NoteComposer';
 import { getNoteBackup } from '../noteBackup';
-import { NoteText, textOf, typeName } from '../components/NoteForm';
-import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
+import { NOTE_TYPES, NoteText, textOf, typeName } from '../components/NoteForm';
+import type { NoteType } from '../noteDrafts';
+import { DeleteNote, NoteEdit, setNoteType, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
 import { copyNote, offsetAt, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
@@ -787,6 +788,41 @@ type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a not
 type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
 const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
+// An open note's label (Note, Call, SMS, Email): click it to re-categorise the note. Saved straight away.
+function TypeLabel({ note }: { note: NoteRef }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    addEventListener('mousedown', away); addEventListener('keydown', esc, true);
+    return () => { removeEventListener('mousedown', away); removeEventListener('keydown', esc, true); };
+  }, [open]);
+  const cur = note.type ?? 'note';
+  const pick = async (t: NoteType) => {
+    setOpen(false);
+    if (t === cur) return;
+    try { await setNoteType(note, t); } catch { toast('Couldn’t change it. Try again.'); return; }
+    for (const k of [['activity'], ['cnotes']]) qc.invalidateQueries({ queryKey: k });
+  };
+  return (
+    <span ref={box} className="pf-kindbox">
+      <button type="button" className={'pf-kind pick ' + cur} aria-haspopup="menu" aria-expanded={open} title="Change what it was" onClick={() => setOpen(!open)}>
+        {typeName(cur)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {open && (
+        <div className="menu left pf-kindmenu" role="menu">
+          {NOTE_TYPES.map(([t, l]) => (
+            <button key={t} type="button" role="menuitemradio" aria-checked={t === cur} onClick={() => void pick(t)}><i className={'pf-kind ' + t} aria-hidden="true" /><b>{l}</b></button>
+          ))}
+        </div>
+      )}
+    </span>
+  );
+}
+
 function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first, contactId }: {
   contactId: string; first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
 }) {
@@ -845,19 +881,23 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           {xs.map((x) => { const { a, rec, ref } = x; const k = a.kind + a.id, note = refOf(x), on = sel === k, edit = editing === k; return (
             // A note: the first click opens it; a second click on its text starts editing, with the cursor where you
             // clicked (a click on its top strip closes it again). Right-click: Copy, with its formatting.
-            <article key={k} className={'pf-card pf-ev' + (note ? ' pickable' : '') + (on ? ' on' : '')}
+            <article key={k} className={'pf-card pf-ev' + (note ? ' pickable' : '') + (on ? ' on' : '') + (edit ? ' editing' : '')}
               {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? 'Click the text to edit' : 'Click to open',
                 onClick: (e: React.MouseEvent) => {
                   if ((e.target as HTMLElement).closest('button, a') || getSelection()?.toString()) return;
                   if (!on) { setSel(k); return; }
                   if ((e.target as HTMLElement).closest('header')) { setSel(null); return; }
                   const txt = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('.pf-note');
+                  // (Focus comes off the card first: React would hand it back to the card while editing starts, and focusing
+                  // a tall card scrolls the page to its top.)
+                  (e.currentTarget as HTMLElement).blur();
                   setCaretAt(txt ? offsetAt(txt, e.clientX, e.clientY) : null); setEditing(k);
                 },
                 onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, body: note.draft ?? note.body }); },
-                onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (on) { setCaretAt(null); setEditing(k); } else setSel(k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (on) { (e.currentTarget as HTMLElement).blur(); setCaretAt(null); setEditing(k); } else setSel(k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
               <header>
-                <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
+                {note && (on || edit) && !ref ? <TypeLabel note={note} />
+                  : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
                 {note?.draft && !edit && <span className="pf-draftchip" title="Edited but not saved yet: click the text to carry on, then Save">Draft</span>}
                 <span className="muted">{when(a.at)}</span>
                 {note && on && !edit && <span className="pf-evacts">
