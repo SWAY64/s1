@@ -1907,7 +1907,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-sep { width: 1px; height: 9px; background: var(--line); }
 .rb-penbox { position: relative; display: flex; }
 .rb-pen { position: relative; display: grid; place-items: center; width: 11px; height: 13px; padding: 0 0 2px; border: 0; background: none; font: inherit; font-size: 9.5px; font-weight: 700; line-height: 1; color: var(--ink); cursor: pointer; }
-.rb-pen i { position: absolute; left: 1.5px; right: 1.5px; bottom: 1.5px; height: 1px; }
+.rb-pen i { position: absolute; left: 2px; width: 7px; bottom: 1.5px; height: 1px; }   /* the A's own width (11px button), on whole pixels */
 .rb-pens { position: absolute; top: calc(100% + 5px); right: -4px; z-index: 5; display: flex; gap: 6px; padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--raised); box-shadow: var(--shadow); }
 
 /* A closed note that's cut short: its text runs to the card's bottom edge and fades out softly into the card. */
@@ -1970,7 +1970,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-wrap.sticky .rb-hl.on, .rb-wrap.sticky .rb-pencol.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--ink); }
 .rb-wrap.sticky .rb-sep { height: 13px; }
 .rb-wrap.sticky .rb-pen { width: 15px; height: 19px; font-size: 13px; }
-.rb-wrap.sticky .rb-pen i { bottom: 2px; }
+.rb-wrap.sticky .rb-pen i { bottom: 2px; left: 3px; width: 9px; }   /* the A's own width (15px button) */
 /* Editing: the panel sits in the label strip (same line as the label) and stays there as the note scrolls. */
 .rb-wrap.sticky > .rb-tools { position: sticky; top: 0; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -33px 34px 0 0; background: none; transform-origin: right center; }   /* left of the ⋯ button; grows leftwards on hover */
 /* An open note's label: click it to change what it was (Note, Call, SMS, Email). */
