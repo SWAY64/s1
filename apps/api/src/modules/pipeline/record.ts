@@ -4,7 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { NoteBody } from '../../core/sanitize.js';
+import { DraftBody, NoteBody } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
 import { score } from './score.js';
 
@@ -122,13 +122,13 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
       return (await tx.execute(sql`
-        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status
+        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status, n.draft
           from pipeline.note n where n.record_id = ${id}
         union all
-        select 'status', s.id::text, s.at, null, null, s.from_grp, s.from_status, s.to_grp, s.to_status
+        select 'status', s.id::text, s.at, null, null, s.from_grp, s.from_status, s.to_grp, s.to_status, null
           from pipeline.status_change s where s.record_id = ${id}
         union all
-        select 'call', c.id::text, c.at, null, null, null, null, null, null
+        select 'call', c.id::text, c.at, null, null, null, null, null, null, null
           from pipeline.call_log c where c.record_id = ${id}
         order by at desc limit 200`)).rows;
     });
@@ -155,8 +155,22 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const { body, type } = NoteBody.parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type) where id = ${noteId} and record_id = ${id} returning id`);
+      // Saving the note makes it final: any draft of it is done with.
+      const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and record_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'edit_note', entity: 'record', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // A draft edit (clicking away mid-edit): kept beside the note, which stays as it was until Save. null drops it.
+  app.put('/api/pipeline/:id/activity/:noteId/draft', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), noteId = Uuid.parse((req.params as any).noteId);
+    const { draft } = DraftBody.parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update pipeline.note set draft = ${draft} where id = ${noteId} and record_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: draft === null ? 'drop_note_draft' : 'save_note_draft', entity: 'record', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });

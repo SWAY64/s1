@@ -13,6 +13,7 @@ import { getNoteBackup } from '../noteBackup';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
 import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
+import { copyNote, offsetAt } from '../notes';
 import { before, remember } from '../undo';
 import { WorkshopPage } from './Workshop';
 import { FactFind } from './FactFind';
@@ -785,11 +786,20 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
-  // Click a note to pick it: Edit and Delete show on it (click again, or Escape, to put them away).
+  // Click a note to open it (Delete shows on it); click its text again to edit (Escape, or its top strip, closes it).
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [caretAt, setCaretAt] = useState<number | null>(null);   // where in the note the editing click was
   const [deleting, setDeleting] = useState<NoteRef | null>(null);
-  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, body: x.a.body, type: x.a.type, recordId: x.rec?.id ?? null, contactId } : null);
+  // Right-click on a note: a small menu with Copy (with its formatting). Closes on any click, Escape or scroll.
+  const [menu, setMenu] = useState<{ x: number; y: number; body: string } | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const shut = () => setMenu(null), key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
+    addEventListener('mousedown', shut); addEventListener('scroll', shut, true); addEventListener('keydown', key);
+    return () => { removeEventListener('mousedown', shut); removeEventListener('scroll', shut, true); removeEventListener('keydown', key); };
+  }, [menu]);
+  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, body: x.a.body, type: x.a.type, recordId: x.rec?.id ?? null, contactId, draft: x.a.draft ?? null } : null);
   const hasRefs = items.some((x) => x.ref);
   const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
@@ -819,22 +829,31 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
         <section key={m} className="pf-month">
           <h3>{m}</h3>
           {xs.map((x) => { const { a, rec, ref } = x; const k = a.kind + a.id, note = refOf(x), on = sel === k, edit = editing === k; return (
+            // A note: the first click opens it; a second click on its text starts editing, with the cursor where you
+            // clicked (a click on its top strip closes it again). Right-click: Copy, with its formatting.
             <article key={k} className={'pf-card pf-ev' + (note ? ' pickable' : '') + (on ? ' on' : '')}
-              {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? undefined : 'Click for Edit and Delete',
-                onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button, a') && !getSelection()?.toString()) setSel(on ? null : k); },
-                onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(on ? null : k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
+              {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? 'Click the text to edit' : 'Click to open',
+                onClick: (e: React.MouseEvent) => {
+                  if ((e.target as HTMLElement).closest('button, a') || getSelection()?.toString()) return;
+                  if (!on) { setSel(k); return; }
+                  if ((e.target as HTMLElement).closest('header')) { setSel(null); return; }
+                  const txt = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('.pf-note');
+                  setCaretAt(txt ? offsetAt(txt, e.clientX, e.clientY) : null); setEditing(k);
+                },
+                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, body: note.draft ?? note.body }); },
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (on) { setCaretAt(null); setEditing(k); } else setSel(k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
               <header>
                 <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>
+                {note?.draft && !edit && <span className="pf-draftchip" title="Edited but not saved yet: click the text to carry on, then Save">Draft</span>}
                 <span className="muted">{when(a.at)}</span>
                 {note && on && !edit && <span className="pf-evacts">
-                  <button type="button" className="btn sm" onClick={() => setEditing(k)}>Edit</button>
                   <button type="button" className="btn sm dangerlink" onClick={() => setDeleting(note)}>Delete</button>
                 </span>}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
                 : a.kind === 'note'
-                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}{edit && note ? <NoteEdit note={note} onDone={() => setEditing(null)} /> : <NoteText className={'pf-note' + (on ? ' full' : '')} body={a.body} />}</>
+                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}{edit && note ? <NoteEdit note={note} caretAt={caretAt} onDone={() => setEditing(null)} /> : <NoteText className={'pf-note' + (on ? ' full' : '')} body={a.draft ?? a.body} />}</>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
               {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
             </article>
@@ -854,6 +873,11 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
         }[tab]}</p>
       )}
       {deleting && <DeleteNote note={deleting} onClose={(gone) => { setDeleting(null); if (gone) setSel(null); }} />}
+      {menu && createPortal(
+        <div className="menu pf-ctx" role="menu" style={{ left: Math.min(menu.x, innerWidth - 160), top: Math.min(menu.y, innerHeight - 60) }} onMouseDown={(e) => e.stopPropagation()}>
+          <button type="button" role="menuitem" autoFocus onClick={async () => { const b = menu.body; setMenu(null); toast(await copyNote(b) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.'); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
+        </div>, document.body)}
     </main>
   );
 }

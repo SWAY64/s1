@@ -4,7 +4,7 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { NoteBody } from '../../core/sanitize.js';
+import { DraftBody, NoteBody } from '../../core/sanitize.js';
 import { dropImagesIn } from './images.js';
 
 // Notes on a person (not on one of their loans). Anyone can have them.
@@ -18,7 +18,7 @@ export async function registerContactNotes(app: FastifyInstance) {
     const id = Uuid.parse((req.params as any).id);
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
-      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type from contacts.note where contact_id = ${id} order by created_at desc limit 200`)).rows;
+      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft from contacts.note where contact_id = ${id} order by created_at desc limit 200`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });
   });
@@ -42,8 +42,22 @@ export async function registerContactNotes(app: FastifyInstance) {
     const { body, type } = Body.parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update contacts.note set body = ${body}, type = coalesce(${type ?? null}, type) where id = ${noteId} and contact_id = ${id} returning id`);
+      // Saving the note makes it final: any draft of it is done with.
+      const r = await tx.execute(sql`update contacts.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and contact_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'edit_note', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // A draft edit (clicking away mid-edit): kept beside the note, which stays as it was until Save. null drops it.
+  app.put('/api/contacts/:id/notes/:noteId/draft', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), noteId = Uuid.parse((req.params as any).noteId);
+    const { draft } = DraftBody.parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update contacts.note set draft = ${draft} where id = ${noteId} and contact_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: draft === null ? 'drop_note_draft' : 'save_note_draft', entity: 'contact', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });

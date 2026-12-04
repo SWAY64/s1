@@ -287,3 +287,48 @@ const escText = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': 
 export const asRichNotes = (t: string) => (RICH.test(t) ? t : t.split('\n').map((l) => `<p>${escText(l) || '<br>'}</p>`).join(''));
 // Notes as words only (for a short preview).
 export const notesText = (t: string) => (RICH.test(t) ? toPlainText(new DOMParser().parseFromString(t, 'text/html').body).trim() : t);
+
+// ---- Notes on the activity: editing where you clicked, and copying with formatting.
+// Characters before a point on screen, inside a note (line breaks not counted, so the same place can be found in the
+// edit box, whose lines are built a little differently).
+export function offsetAt(root: HTMLElement, x: number, y: number): number | null {
+  const d = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null; caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  let r = d.caretRangeFromPoint?.(x, y) ?? null;
+  if (!r && d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); } }
+  if (!r || !root.contains(r.startContainer)) return null;
+  const before = document.createRange(); before.selectNodeContents(root); before.setEnd(r.startContainer, r.startOffset);
+  return before.toString().replace(/\n/g, '').length;
+}
+// Put the cursor that many characters in (line breaks not counted); past the end, at the end.
+export function placeCaret(root: HTMLElement, n: number) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let left = n, node: Text | null, last: Text | null = null;
+  while ((node = walk.nextNode() as Text | null)) {
+    last = node;
+    const len = node.data.replace(/\n/g, '').length;
+    if (left <= len) {
+      let i = 0, c = 0;
+      while (c < left && i < node.data.length) { if (node.data[i] !== '\n') c++; i++; }
+      const r = document.createRange(); r.setStart(node, i); r.collapse(true);
+      const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+      return;
+    }
+    left -= len;
+  }
+  const r = document.createRange();
+  if (last) r.setStart(last, last.data.length); else { r.selectNodeContents(root); r.collapse(false); }
+  r.collapse(true);
+  const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+}
+// Copy a note with its formatting (bullets, bold, italic, underline, highlights, pen colours, line breaks) but no
+// font or size, so wherever it's pasted uses its own; plain text too, for boxes that don't take formatting.
+export async function copyNote(body: string): Promise<boolean> {
+  const rich = RICH.test(body) ? cleanHtml(body) : asRichNotes(body);
+  const plain = toPlainText(new DOMParser().parseFromString(rich, 'text/html').body);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([rich], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]);
+    return true;
+  } catch {
+    try { await navigator.clipboard.writeText(plain); return true; } catch { return false; }
+  }
+}

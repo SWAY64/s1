@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAutoSave } from '../draft';
@@ -21,10 +21,22 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export const plainToRich = (s: string) => s.split(/\n{2,}/).map((p) => `<p>${p.split('\n').map(esc).join('<br>')}</p>`).join('');
 
 // A note as shown in the activity: older notes are plain text, newer ones rich text (cleaned again here).
+// A note's text. When it's cut short (a closed note), it's marked "clipped", so its card can fade it out softly.
 export function NoteText({ body, className }: { body: string; className: string }) {
+  const el = useRef<HTMLElement | null>(null);
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const d = el.current;
+    if (!d) return;
+    const look = () => setClipped(d.scrollHeight > d.clientHeight + 1);
+    look();
+    const ro = new ResizeObserver(look); ro.observe(d);
+    return () => ro.disconnect();
+  }, [body, className]);
+  const cls = className + (clipped ? ' clipped' : '');
   return /<[a-z]/i.test(body)
-    ? <div className={className + ' rich'} dangerouslySetInnerHTML={{ __html: cleanHtml(body) }} />
-    : <p className={className}>{body}</p>;
+    ? <div ref={(n) => { el.current = n; }} className={cls + ' rich'} dangerouslySetInnerHTML={{ __html: cleanHtml(body) }} />
+    : <p ref={(n) => { el.current = n; }} className={cls}>{body}</p>;
 }
 
 export function TypeChips({ value, onChange }: { value: NoteType; onChange: (t: NoteType) => void }) {
@@ -43,7 +55,9 @@ export function TypeChips({ value, onChange }: { value: NoteType; onChange: (t: 
 export type Ids = { base: string; noteId: string };
 const baseOf = (f: NoteFields) => (f.rec === PERSON ? `/api/contacts/${f.person!.id}/notes` : `/api/pipeline/${f.rec}/activity`);
 // edit: an existing note being changed. It stays where it is, and emptying it doesn't remove it.
-export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: boolean } = {}) {
+// edit: editing a saved note: what's typed is kept as its draft (original: the note's own text, when the draft
+// matches it again there's no draft), and Save (in NoteEdit) makes it the note.
+export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: boolean; original?: string } = {}) {
   const qc = useQueryClient();
   const ids = useRef<Ids | null>(opts.start ?? null);
   const [saved, setSaved] = useState(!!opts.start);
@@ -55,7 +69,7 @@ export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: b
     const was = ids.current;
     if (opts.edit) {
       if (!was || !body) return 'draft';
-      await api(`${was.base}/${was.noteId}`, { method: 'PATCH', json: { body, type: f.type } });
+      await api(`${was.base}/${was.noteId}/draft`, { method: 'PUT', json: { draft: body === opts.original ? null : body } });
       refresh();
       return 'saved';
     }

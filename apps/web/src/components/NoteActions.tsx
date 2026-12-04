@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
@@ -8,11 +8,12 @@ import { RichBox } from './RichBox';
 import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver } from './NoteForm';
 import { clock } from '../draft';
 import { useNoteBox } from '../noteBackup';
+import { placeCaret } from '../notes';
 import type { NoteFields } from '../noteDrafts';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
-export type NoteRef = { id: string; body: string; type?: NoteType; recordId: string | null; contactId: string };
+export type NoteRef = { id: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null };
 const baseOf = (n: NoteRef) => (n.recordId ? `/api/pipeline/${n.recordId}/activity` : `/api/contacts/${n.contactId}/notes`);
 const binOf = (n: NoteRef) => (n.recordId ? '/api/pipeline/note-bin' : '/api/contacts/note-bin');
 const useRefresh = () => {
@@ -20,29 +21,58 @@ const useRefresh = () => {
   return () => { for (const k of [['activity'], ['record'], ['cnotes'], ['bin']]) qc.invalidateQueries({ queryKey: k }); };
 };
 
-// Editing auto-saves as you type, like a new note. Leaving mid-edit saves it too.
-export function NoteEdit({ note, onDone }: { note: NoteRef; onDone: () => void }) {
+// Editing a note: what's typed is kept as a draft (saved as you go, and when you click away), shown "Draft" on the
+// note. Save makes it the note; Discard draft goes back to the note as it was. caretAt: where to put the cursor
+// (characters in, from where the note was clicked).
+export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: number | null; onDone: () => void }) {
   const contact = { id: note.contactId, name: '' };
-  const [f, setF] = useState<NoteFields>(() => ({ person: contact, recs: [], rec: note.recordId ?? PERSON, body: /<[a-z]/i.test(note.body) ? note.body : plainToRich(note.body), type: note.type ?? 'note' }));
-  const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true });
+  const rich = (t: string) => (/<[a-z]/i.test(t) ? t : plainToRich(t));
+  const original = rich(note.body);
+  const [f, setF] = useState<NoteFields>(() => ({ person: contact, recs: [], rec: note.recordId ?? PERSON, body: rich(note.draft ?? note.body), type: note.type ?? 'note' }));
+  const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true, original });
   const words = hasWords(f.body);
   const box = useNoteBox(note.contactId, 'edit', f, words, saver, ids);
-  const done = async () => {
+  const refresh = useRefresh();
+  const wrap = useRef<HTMLDivElement>(null);
+  const finished = useRef(false);
+  // The cursor goes where the note was clicked (after the box has put it at the end).
+  useEffect(() => {
+    const ed = wrap.current?.querySelector<HTMLElement>('.note-rich');
+    if (ed && caretAt != null) { ed.focus(); placeCaret(ed, caretAt); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasDraft = !!note.draft || f.body !== original;
+  const save = async () => {
     if (!words) { toast('A note needs some words. To remove it, use Delete.'); return; }
-    try { await saver.flush(); } catch { return; }
-    if (!saver.saved.current) return;
-    box.close(); onDone();
+    finished.current = true;
+    try { await api(`${baseOf(note)}/${note.id}`, { method: 'PATCH', json: { body: f.body, type: f.type } }); }
+    catch { finished.current = false; toast('Couldn’t save the note. Your draft is kept.'); return; }
+    box.close(); refresh(); onDone();
+  };
+  const discard = async () => {
+    finished.current = true;
+    try { await api(`${baseOf(note)}/${note.id}/draft`, { method: 'PUT', json: { draft: null } }); } catch { /* the draft stays */ }
+    box.close(); refresh(); onDone();
+    toast('Draft discarded');
+  };
+  // Clicking away: the draft is kept (saved now), and the note closes.
+  const away = async (e: React.FocusEvent) => {
+    if (finished.current || (e.relatedTarget && wrap.current?.contains(e.relatedTarget as Node))) return;
+    if ((e.relatedTarget as HTMLElement | null)?.closest?.('.toast, .pf-dialog')) return;
+    finished.current = true;
+    try { await saver.flush(); } catch { /* kept on this device too */ }
+    onDone();
   };
   const st = saver.status;
-  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' ? `Auto-saved${st.at ? ' ' + clock(st.at) : ''}` : !words ? 'A note needs some words' : 'Auto-saves as you type';
+  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving draft…' : hasDraft ? `Draft${st.state === 'saved' && st.at ? ' · kept ' + clock(st.at) : ''}: Save to make it the note` : 'Editing: click away to keep a draft, Save to finish';
   return (
-    <div className="note-edit" onClick={(e) => e.stopPropagation()}>
+    <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
       <RichBox className="note-rich" big autoFocus images={note.recordId ? null : note.contactId} noImages="Pictures can only go in notes on the person (not an opportunity), for now." value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
-        <span className={'note-status' + (st.state === 'error' ? ' error' : st.state === 'saved' ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
+        <span className={'note-status' + (st.state === 'error' ? ' error' : hasDraft ? ' draft' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />
-        <button type="button" className="btn sm primary" onClick={() => void done()}>Done</button>
+        {hasDraft && <button type="button" className="btn sm" onMouseDown={(e) => e.preventDefault()} onClick={() => void discard()}>Discard draft</button>}
+        <button type="button" className="btn sm primary" onMouseDown={(e) => e.preventDefault()} onClick={() => void save()}>Save</button>
       </div>
     </div>
   );

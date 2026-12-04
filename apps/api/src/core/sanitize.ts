@@ -55,6 +55,9 @@ export function sanitizeNotes(html: string): string {
   return out.join('');
 }
 
+// A draft edit of a note: the edited text (cleaned the same way), or null to throw the draft away.
+export const DraftBody = z.object({ draft: z.string().trim().max(20000).transform(sanitizeNotes).nullable() }).strict();
+
 // A note in the activity timeline (on a person or an opportunity): rich text, cleaned on
 // every save, and a type saying what it was (a note, a call, an SMS or an email).
 export const NoteBody = z.object({
