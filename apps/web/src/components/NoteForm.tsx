@@ -63,6 +63,7 @@ const baseOf = (f: NoteFields) => { const rec = whereOf(f.body); return rec === 
 export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: boolean; original?: string } = {}) {
   const qc = useQueryClient();
   const ids = useRef<Ids | null>(opts.start ?? null);
+  const last = useRef(opts.original ?? '');   // editing: the text last saved into the note
   const [saved, setSaved] = useState(!!opts.start);
   const setIds = (x: Ids | null) => { ids.current = x; setSaved(!!x); };
   const refresh = () => { for (const k of [['activity'], ['record'], ['cnotes']]) qc.invalidateQueries({ queryKey: k }); };
@@ -71,8 +72,10 @@ export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: b
     const base = f.person ? baseOf(f) : '';
     const was = ids.current;
     if (opts.edit) {
-      if (!was || !body) return 'draft';
-      await api(`${was.base}/${was.noteId}/draft`, { method: 'PUT', json: { draft: body === opts.original ? null : body } });
+      // Editing a saved note: the text saves straight into it (an empty note isn't saved; clicking away says so).
+      if (!was || !body || body === last.current) return 'draft';   // (nothing changed: nothing to save)
+      await api(`${was.base}/${was.noteId}`, { method: 'PATCH', json: { body } });
+      last.current = body;
       refresh();
       return 'saved';
     }

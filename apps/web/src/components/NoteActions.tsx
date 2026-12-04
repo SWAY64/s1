@@ -26,15 +26,14 @@ export async function setNoteType(note: NoteRef, type: NoteType) {
   await api(`${baseOf(note)}/${note.id}/type`, { method: 'PUT', json: { type } });
 }
 
-// Editing a note: what's typed is kept as a draft (saved as you go, and when you click away), shown "Draft" on the
-// note. Save makes it the note; Discard draft goes back to the note as it was. caretAt: where to put the cursor
-// (characters in, from where the note was clicked).
+// Editing a note: what's typed saves into the note as you go; clicking away finishes (with Undo). caretAt: where to
+// put the cursor (characters in, from where the note was clicked).
 export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: number | null; onDone: () => void }) {
   const contact = { id: note.contactId, name: '' };
   const rich = (t: string) => (/<[a-z]/i.test(t) ? t : plainToRich(t));
-  const original = rich(note.body);
+  const [original] = useState(() => rich(note.body));   // the note as it was when editing began (for Undo)
   const [f, setF] = useState<NoteFields>(() => ({ person: contact, recs: [], rec: note.recordId ?? PERSON, body: rich(note.draft ?? note.body), type: note.type ?? 'note' }));
-  const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true, original });
+  const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true, original: rich(note.body) });
   const words = hasWords(f.body);
   const box = useNoteBox(note.contactId, 'edit', f, words, saver, ids);
   const refresh = useRefresh();
@@ -45,31 +44,9 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
     const ed = wrap.current?.querySelector<HTMLElement>('.note-rich');
     if (ed && caretAt != null) { ed.focus({ preventScroll: true }); placeCaret(ed, caretAt); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const hasDraft = !!note.draft || f.body !== original;
-  const save = async () => {
-    if (!words) { toast('A note needs some words. To remove it, use Delete.'); return; }
-    finished.current = true;
-    // Its @ opportunity tag changed (added, removed or swapped): the note moves there, keeping its date.
-    const to = whereOf(f.body), from = note.recordId ?? PERSON;
-    try {
-      // (Its type is changed from its label, straight away, so Save leaves the type as it is.)
-      if (to === from) await api(`${baseOf(note)}/${note.id}`, { method: 'PATCH', json: { body: f.body } });
-      else {
-        const base = to === PERSON ? `/api/contacts/${note.contactId}/notes` : `/api/pipeline/${to}/activity`;
-        await api(base, { method: 'POST', json: { body: f.body, type: note.type ?? 'note', at: note.at } });
-        await api(`${baseOf(note)}/${note.id}`, { method: 'DELETE' });
-      }
-    }
-    catch { finished.current = false; toast('Couldn’t save the note. Your draft is kept.'); return; }
-    box.close(); refresh(); onDone();
-  };
-  const discard = async () => {
-    finished.current = true;
-    try { await api(`${baseOf(note)}/${note.id}/draft`, { method: 'PUT', json: { draft: null } }); } catch { /* the draft stays */ }
-    box.close(); refresh(); onDone();
-    toast('Draft discarded');
-  };
-  // Clicking away: the draft is kept (saved now), and the note closes.
+  const changed = f.body !== original;
+  // Clicking away: the edit is already saved into the note as you type (no Save button). If its @ opportunity tag
+  // changed (added, removed or swapped), the note moves there now, keeping its date. Undo puts the note back as it was.
   const away = async (e: React.FocusEvent) => {
     if (finished.current || (e.relatedTarget && wrap.current?.contains(e.relatedTarget as Node))) return;
     if ((e.relatedTarget as HTMLElement | null)?.closest?.('.toast, .pf-dialog')) return;
@@ -77,19 +54,28 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
     const card = wrap.current?.closest('.pf-ev');
     if (card && e.relatedTarget && card.contains(e.relatedTarget as Node)) return;
     finished.current = true;
-    try { await saver.flush(); } catch { /* kept on this device too */ }
-    onDone();
+    if (!words) { box.close(); onDone(); if (changed) toast('A note needs some words, so it’s kept as it was. To remove it, use Delete.'); return; }
+    try { await saver.flush(); } catch { /* kept on this device too, and offered again */ }
+    const to = whereOf(f.body), from = note.recordId ?? PERSON;
+    let at = { base: baseOf(note), id: note.id };
+    if (to !== from) {
+      try {
+        const base = to === PERSON ? `/api/contacts/${note.contactId}/notes` : `/api/pipeline/${to}/activity`;
+        const made = await api<{ id: string }>(base, { method: 'POST', json: { body: f.body, type: note.type ?? 'note', at: note.at } });
+        await api(`${baseOf(note)}/${note.id}`, { method: 'DELETE' });
+        at = { base, id: made.id };
+      } catch { toast('Couldn’t move the note to that opportunity. Its text is saved.'); }
+    }
+    box.close(); refresh(); onDone();
+    if (changed && at.base === baseOf(note)) toast('Note updated', () => { void api(`${at.base}/${at.id}`, { method: 'PATCH', json: { body: original } }).then(refresh, () => toast('Couldn’t undo. Try again.')); });
   };
   const st = saver.status;
-  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving draft…' : hasDraft ? `Draft${st.state === 'saved' && st.at ? ' · kept ' + clock(st.at) : ''}: Save to make it the note` : 'Editing: click away to keep a draft, Save to finish';
+  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' && st.at ? `Saved ${clock(st.at)} · click away when done` : 'Saves as you type · click away when done';
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       <RichBox className="note-rich inline" tools sticky autoFocus images={note.contactId} mentions={{}} value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
-        <span className={'note-status' + (st.state === 'error' ? ' error' : hasDraft ? ' draft' : '')} role="status" aria-live="polite">{status}</span>
-        <span className="spacer" />
-        {hasDraft && <button type="button" className="btn sm" onMouseDown={(e) => e.preventDefault()} onClick={() => void discard()}>Discard draft</button>}
-        <button type="button" className="btn sm primary" onMouseDown={(e) => e.preventDefault()} onClick={() => void save()}>Save</button>
+        <span className={'note-status' + (st.state === 'error' ? ' error' : '')} role="status" aria-live="polite">{status}</span>
       </div>
     </div>
   );
