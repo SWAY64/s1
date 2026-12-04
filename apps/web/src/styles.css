@@ -1889,7 +1889,13 @@ input[list]::-webkit-list-button { display: none !important; }
 /* Big Fact Find notes: a slim panel at the top right, four highlighters, then one pen-colour button. */
 .rb-wrap { position: relative; }
 /* Compact, so the note starts at the top as usual; text on the first line runs on behind it. */
-.rb-tools { position: absolute; top: 4px; right: 5px; z-index: 1; display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--raised) 88%, transparent); }
+.rb-tools { position: absolute; top: 4px; right: 5px; z-index: 1; display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--raised) 88%, transparent);
+  transform-origin: top right; transition: transform .15s ease, box-shadow .15s ease; }
+/* Bigger while the mouse is on it, so the dots are easy to aim at. */
+.rb-tools:hover, .rb-tools:focus-within { transform: scale(1.6); background: var(--raised); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+/* Off: takes the highlight off (white, with a slash). */
+.rb-off { background: #fff linear-gradient(to top right, transparent calc(50% - .6px), #9AA3AE calc(50% - .6px), #9AA3AE calc(50% + .6px), transparent calc(50% + .6px)); }
+@media (prefers-reduced-motion: reduce) { .rb-tools { transition: none; } }
 .rb-hl, .rb-pencol { position: relative; flex: none; width: 8px; height: 8px; padding: 0; border: 1px solid rgba(0, 0, 0, .12); border-radius: 50%; cursor: pointer; }
 .rb-hl::after, .rb-pencol::after { content: ''; position: absolute; inset: -3px; }   /* easier to hit than the dot looks */
 .rb-hl.on, .rb-pencol.on { box-shadow: 0 0 0 1.5px var(--raised), 0 0 0 2.5px var(--ink); }
@@ -1897,7 +1903,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-sep { width: 1px; height: 9px; background: var(--line); }
 .rb-penbox { position: relative; display: flex; }
 .rb-pen { position: relative; display: grid; place-items: center; width: 11px; height: 13px; padding: 0 0 2px; border: 0; background: none; font: inherit; font-size: 9.5px; font-weight: 700; line-height: 1; color: var(--ink); cursor: pointer; }
-.rb-pen i { position: absolute; left: 1.5px; right: 1.5px; bottom: 1px; height: 2px; border-radius: 2px; }
+.rb-pen i { position: absolute; left: 1.5px; right: 1.5px; bottom: 1.5px; height: 1px; }
 .rb-pens { position: absolute; top: calc(100% + 5px); right: -4px; z-index: 5; display: flex; gap: 6px; padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--raised); box-shadow: var(--shadow); }
 
 /* A closed note that's cut short: its text runs to the card's bottom edge and fades out softly into the card. */

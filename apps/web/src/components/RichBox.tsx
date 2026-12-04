@@ -78,6 +78,15 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     document.addEventListener('selectionchange', look);
     return () => document.removeEventListener('selectionchange', look);
   }, [tools]);
+  // The pen colours stay open until a click outside them (or Escape).
+  const penBox = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!pens) return;
+    const away = (e: MouseEvent) => { if (!penBox.current?.contains(e.target as Node)) setPens(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPens(false); };
+    addEventListener('mousedown', away); addEventListener('keydown', esc);
+    return () => { removeEventListener('mousedown', away); removeEventListener('keydown', esc); };
+  }, [pens]);
   // A highlighter: on the selection (or what's typed next); the one already on comes off again.
   const highlight = (c: string) => {
     document.execCommand('styleWithCSS', false, 'true');
@@ -85,10 +94,17 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     setNow((o) => ({ ...o, hl: now.hl === c ? undefined : c }));
     changed();
   };
+  // Off: the selection (or what's typed next) has no highlight.
+  const unhighlight = () => {
+    document.execCommand('styleWithCSS', false, 'true');
+    document.execCommand('hiliteColor', false, 'transparent');
+    setNow((o) => ({ ...o, hl: undefined }));
+    changed();
+  };
   const pen = (c: string) => {
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('foreColor', false, c);
-    setNow((o) => ({ ...o, pen: c })); setPens(false);
+    setNow((o) => ({ ...o, pen: c }));   // the pens stay open until a click elsewhere
     changed();
   };
   // Typed into here, so React doesn't redraw it (the cursor would jump); outside changes (undo) are copied in.
@@ -241,12 +257,13 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
             aria-label={`${n} highlight`} title={`${n} highlight`} onMouseDown={keep} onClick={() => highlight(c)} />
         ))}
+        <button type="button" className="rb-hl rb-off" aria-label="No highlight" title="No highlight" onMouseDown={keep} onClick={unhighlight} />
         <span className="rb-sep" aria-hidden="true" />
-        <span className="rb-penbox">
+        <span className="rb-penbox" ref={penBox}>
           <button type="button" className="rb-pen" aria-haspopup="true" aria-expanded={pens} aria-label="Pen colour" title="Pen colour" onMouseDown={keep} onClick={() => setPens(!pens)}>
             A<i style={{ background: now.pen ?? 'var(--ink)' }} /></button>
           {pens && (
-            <span className="rb-pens" onMouseLeave={() => setPens(false)}>
+            <span className="rb-pens">
               {PENS.map(([n, c]) => <button key={n} type="button" className={'rb-pencol' + (now.pen === c ? ' on' : '')} style={{ background: c }} aria-label={`${n} pen`} title={n} onMouseDown={keep} onClick={() => pen(c)} />)}
             </span>
           )}
