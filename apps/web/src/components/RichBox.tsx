@@ -78,6 +78,17 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     document.addEventListener('selectionchange', look);
     return () => document.removeEventListener('selectionchange', look);
   }, [tools]);
+  // When the note is long enough to scroll, the panel moves left of the scrollbar instead of sitting on it.
+  const [bar, setBar] = useState(0);
+  useEffect(() => {
+    const d = el.current;
+    if (!tools || !d) return;
+    const look = () => { const cs = getComputedStyle(d); setBar(Math.max(0, d.offsetWidth - d.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth))); };
+    look();
+    const ro = new ResizeObserver(look); ro.observe(d);
+    const mo = new MutationObserver(look); mo.observe(d, { childList: true, subtree: true, characterData: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [tools]);
   // The pen colours stay open until a click outside them (or Escape).
   const penBox = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -252,7 +263,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   return (
     <div className="rb-wrap">
       {box}{list}
-      <div className="rb-tools" role="toolbar" aria-label={`${label}: highlight and pen colour`}>
+      <div className="rb-tools" style={bar ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
         {HIGHLIGHTS.map(([n, c]) => (
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
             aria-label={`${n} highlight`} title={`${n} highlight`} onMouseDown={keep} onClick={() => highlight(c)} />
