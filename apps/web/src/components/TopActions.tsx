@@ -68,7 +68,7 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
           </div>
         )}
       </div>
-      <button type="button" className="topicon" aria-pressed={chatOpen} aria-label="Assistant" title="Assistant" onClick={onChat}>
+      <button type="button" className="topicon chat-ic" aria-pressed={chatOpen} aria-label="Assistant" title="Assistant" onClick={onChat}>
         <I><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I>
       </button>
       <div className="menubox" ref={set.box}>

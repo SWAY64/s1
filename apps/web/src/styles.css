@@ -83,6 +83,10 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .addbtn[aria-expanded="true"] svg { transform: rotate(45deg); }
 .topicon { background: none; color: var(--on-rail-body); }
 .topicon svg { width: 20px; height: 20px; }
+/* The chat bubble draws smaller inside its box than the cog, so it's drawn bigger to match (same line weight). */
+.topicon.chat-ic svg { width: 24px; height: 24px; stroke-width: 1.5; }
+/* Its drawing sits left in its box (the tail), so the button moves right: equal gaps by eye, + to chat to cog. */
+.topicon.chat-ic { position: relative; left: 4.5px; }
 .topicon:hover, .topicon[aria-expanded="true"], .topicon[aria-pressed="true"] { background: var(--rail-raised); color: var(--on-rail); }
 .topsep { width: 1px; height: 22px; flex: none; margin: 0 8px 0 12px; background: rgba(255, 255, 255, .2); }
 .mebtn { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px 0 4px; border: 0; border-radius: 999px; background: none; color: var(--on-rail); cursor: pointer; font-size: 13px; font-weight: 500; min-width: 0; }
