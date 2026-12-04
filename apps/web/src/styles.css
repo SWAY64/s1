@@ -1896,7 +1896,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-tools { position: absolute; top: 4px; right: 5px; z-index: 1; display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 4px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--raised) 88%, transparent);
   transform-origin: top right; transition: transform .15s ease, box-shadow .15s ease; }
 /* Bigger while the mouse is on it, so the dots are easy to aim at. */
-.rb-tools:hover, .rb-tools:focus-within { transform: scale(1.6); background: var(--raised); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.rb-tools:hover, .rb-tools:focus-within { transform: scale(1.45); background: var(--raised); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 /* Off: takes the highlight off (white, with a slash). */
 .rb-off { background: #fff linear-gradient(to top right, transparent calc(50% - .6px), #9AA3AE calc(50% - .6px), #9AA3AE calc(50% + .6px), transparent calc(50% + .6px)); }
 @media (prefers-reduced-motion: reduce) { .rb-tools { transition: none; } }
@@ -1945,13 +1945,26 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-ev.on > header { position: sticky; top: -16px; z-index: 3;   /* flush with the top of the page area (past its 16px padding) */
   min-height: 46px; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
   background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); }
-.pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 105px 6px 15px; border-radius: 12px 12px 0 0; }
+.pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 15px 6px; border-radius: 12px 12px 0 0; }
+/* Open or editing: the time moves to the middle (back to the right when the note closes), and a ⋯ button sits on the right. */
+.pf-ev.on > header { align-items: center; }
+.pf-ev.on > header .pf-when { position: absolute; left: 50%; top: 14px; height: 26px; display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap; }
+.pf-ev.editing > header .pf-when { top: 13px; }
+/* While the highlighter panel is enlarged (mouse on it), the time fades out of its way. */
+.pf-ev.on > header .pf-when { transition: opacity .15s ease; }
+.pf-ev.editing:has(.rb-tools:hover, .rb-tools:focus-within) > header .pf-when { opacity: 0; }
+.pf-morebox { position: relative; display: inline-flex; margin-left: auto; }
+.pf-more { display: grid; place-items: center; width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--muted); cursor: pointer; }
+.pf-more svg { width: 16px; height: 16px; }
+.pf-more:hover, .pf-more[aria-expanded="true"] { border-color: var(--line-control); color: var(--ink); }
+.pf-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pf-moremenu { top: calc(100% + 6px); min-width: 150px; }
 .pf-ev.editing .note-edit { margin-top: 4px; }
 /* Its highlighter panel stays at the top of the screen while a long note scrolls past, and settles in its corner at the top. */
 .rb-wrap.sticky { display: grid; }
 .rb-wrap.sticky > * { grid-area: 1 / 1; }
 /* Editing: the panel sits in the label strip (same line as the label) and stays there as the note scrolls. */
-.rb-wrap.sticky > .rb-tools { position: sticky; top: 1px; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -32px -2px 0 0; background: none; }
+.rb-wrap.sticky > .rb-tools { position: sticky; top: 3px; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -30px 34px 0 0; background: none; transform-origin: right center; }   /* left of the ⋯ button; grows leftwards on hover */
 /* An open note's label: click it to change what it was (Note, Call, SMS, Email). */
 .pf-kindbox { position: relative; display: inline-flex; }
 .pf-kind.pick { padding: 1px 4px 1px 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); cursor: pointer; border-radius: 6px; }

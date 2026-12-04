@@ -337,9 +337,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<><WorkTools id={id} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
+              top={<><WorkTools id={id} name={name} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -788,6 +788,34 @@ type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a not
 type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
 const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
+// An open (or editing) note's ⋯ button: Copy (with its formatting) or Delete.
+function NoteMore({ onCopy, onDelete }: { onCopy: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    addEventListener('mousedown', away); addEventListener('keydown', esc, true);
+    return () => { removeEventListener('mousedown', away); removeEventListener('keydown', esc, true); };
+  }, [open]);
+  return (
+    <span ref={box} className="pf-morebox">
+      <button type="button" className="pf-more" aria-haspopup="menu" aria-expanded={open} aria-label="More" title="More" onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+      </button>
+      {open && (
+        <div className="menu pf-moremenu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); onCopy(); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>Copy</button>
+          <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete</button>
+        </div>
+      )}
+    </span>
+  );
+}
+
 // An open note's label (Note, Call, SMS, Email): click it to re-categorise the note. Saved straight away.
 function TypeLabel({ note }: { note: NoteRef }) {
   const qc = useQueryClient();
@@ -899,10 +927,8 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
                   : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
                 {note?.draft && !edit && <span className="pf-draftchip" title="Edited but not saved yet: click the text to carry on, then Save">Draft</span>}
-                <span className="muted">{when(a.at)}</span>
-                {note && on && !edit && <span className="pf-evacts">
-                  <button type="button" className="btn sm dangerlink" onClick={() => setDeleting(note)}>Delete</button>
-                </span>}
+                <span className="muted pf-when">{when(a.at)}</span>
+                {note && (on || edit) && <NoteMore onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
@@ -1252,7 +1278,7 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: s
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id, open }: { id: string; open?: Tool }) {
+function WorkTools({ id, open }: { id: string; open?: Tool; name?: string }) {
   // The open one shows pressed; clicking it again closes it.
   const tool = (k: Tool, icon: React.ReactNode) => (
     <button key={k} className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
