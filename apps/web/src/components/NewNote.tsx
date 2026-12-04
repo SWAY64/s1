@@ -78,7 +78,7 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
       </div>
       <div className="field"><span>Type</span><TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} /></div>
       <div className={'field' + (g('body') ? ' glowwrap' : '')}><span id="nn-note">Note</span>
-        <RichBox className="note-rich" big images={f.person?.id ?? null} noImages="Pick who the note is for first, then paste the picture." mentions={{}} value={f.body} label="Note" placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
+        <RichBox className="note-rich" big tools images={f.person?.id ?? null} noImages="Pick who the note is for first, then paste the picture." mentions={{}} value={f.body} label="Note" placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
       </div>
       {onLoan && <div><button type="button" className="btn sm" onClick={() => void attempt()}>Log a call attempt</button></div>}
     </CreatePanel>

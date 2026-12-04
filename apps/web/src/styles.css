@@ -1460,6 +1460,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .note-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .note-rich { min-height: 160px; max-height: 60vh; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--raised); font-size: 14px; line-height: 21px; color: var(--ink); outline: none; overflow-wrap: anywhere; cursor: text; }
 .note-rich:focus { border: 2px solid var(--focus); padding: 9px 11px; }
+.note-rich.tooled { padding-top: 31px; }
+.note-rich.tooled:focus { padding-top: 30px; }
 .note-rich:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
 .note-rich ul, .note-rich ol, .pf-note.rich ul, .pf-note.rich ol { margin: 2px 0; padding-left: 22px; }
 .note-rich p, .pf-note.rich p { margin: 0; }

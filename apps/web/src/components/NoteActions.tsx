@@ -76,7 +76,7 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
-      <RichBox className="note-rich" big autoFocus images={note.contactId} mentions={{}} value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big tools autoFocus images={note.contactId} mentions={{}} value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
         <span className={'note-status' + (st.state === 'error' ? ' error' : hasDraft ? ' draft' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />

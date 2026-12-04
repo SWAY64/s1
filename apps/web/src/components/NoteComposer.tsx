@@ -46,7 +46,7 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
       <div className="note-top">
         <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
       </div>
-      <RichBox className="note-rich" big autoFocus images={contact.id} mentions={{ suggest: recs }} value={f.body} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big tools autoFocus images={contact.id} mentions={{ suggest: recs }} value={f.body} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
         <span className={'note-status' + (s.state === 'error' ? ' error' : saved ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />
