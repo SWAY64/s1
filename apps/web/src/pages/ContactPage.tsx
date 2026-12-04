@@ -926,7 +926,6 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
               <header>
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
                   : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
-                {note?.draft && !edit && <span className="pf-draftchip" title="Edited but not saved yet: click the text to carry on, then Save">Draft</span>}
                 <span className="muted pf-when">{when(a.at)}</span>
                 {note && (on || edit) && <NoteMore onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
               </header>
