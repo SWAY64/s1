@@ -4,12 +4,17 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { DraftBody, NoteBody } from '../../core/sanitize.js';
+import { DraftBody, NewNoteBody, NoteBody, imageIds } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
 import { score } from './score.js';
 
 // The client record: one opportunity's details, edits, activity and call attempts.
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
+// Pictures in opportunity notes are stored (encrypted) with a person in Contacts; notes gone for good take theirs with them.
+export const dropNotePictures = (userId: string, bodies: string[]) => {
+  const ids = bodies.flatMap((b) => imageIds(b ?? ''));
+  return ids.length ? call('contacts.dropImages', userId, ids, false) : Promise.resolve(false);
+};
 const Uuid = z.string().uuid();
 const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
 
@@ -137,11 +142,11 @@ export async function registerRecordRoutes(app: FastifyInstance) {
 
   app.post('/api/pipeline/:id/activity', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const { body, type } = NoteBody.parse(req.body);
+    const { body, type, at } = NewNoteBody.parse(req.body);
     const uid = req.user!.id;
     const note = await asUser(pool(), uid, async (tx) => {
       if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
-      const r = await tx.execute(sql`insert into pipeline.note (record_id, body, type, by_user) values (${id}, ${body}, ${type ?? 'note'}, ${uid}) returning id, created_at as at`);
+      const r = await tx.execute(sql`insert into pipeline.note (record_id, body, type, by_user, created_at) values (${id}, ${body}, ${type ?? 'note'}, ${uid}, least(coalesce(${at ?? null}::timestamptz, now()), now())) returning id, created_at as at`);
       await audit(tx, { userId: uid, module: 'pipeline', action: 'add_note', entity: 'record', entityId: id, ip: req.ip });
       return r.rows[0];
     });
@@ -203,17 +208,33 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 
+  // Opportunity notes that @ tag a person, or @ tag another opportunity they're on, for that person's activity.
+  app.get('/api/pipeline/mentions', { preHandler: requireUser }, async (req) => {
+    const contact = Uuid.parse((req.query as any).contact);
+    return asUser(pool(), req.user!.id, async (tx) => {
+      const mine = ((await tx.execute(sql`select id from pipeline.record where contact_id = ${contact} union select record_id from pipeline.co_applicant where contact_id = ${contact}`)).rows as { id: string }[]).map((r) => r.id);
+      const tags = [`<span data-s1-at="c:${contact}">`, ...mine.map((r) => `<span data-s1-at="o:${r}">`)];
+      return (await tx.execute(sql`
+        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, n.draft, n.record_id::text as record_id
+          from pipeline.note n
+          where (${sql.join(tags.map((t) => sql`position(${t} in n.body) > 0`), sql` or `)})
+          order by n.created_at desc limit 200`)).rows;
+    });
+  });
+
   // Recently deleted: notes on opportunities (whose opportunity isn't deleted itself).
   app.get('/api/pipeline/note-bin', { preHandler: requireUser }, async (req) => {
     const uid = req.user!.id;
+    let gone: string[] = [];
     const rows = await asUser(pool(), uid, async (tx) => {
       await showBin(tx);
-      await tx.execute(sql`delete from pipeline.note where deleted_at < now() - interval '30 days'`);
+      gone = ((await tx.execute(sql`delete from pipeline.note where deleted_at < now() - interval '30 days' returning body`)).rows as { body: string }[]).map((n) => n.body);
       return (await tx.execute(sql`
         select n.id, n.record_id, r.contact_id, n.body, n.type, n.created_at as at, n.deleted_at, r.grp, g.label as grp_label, r.status
         from pipeline.note n join pipeline.record r on r.id = n.record_id left join pipeline.grp g on g.key = r.grp
         where n.deleted_at is not null and r.deleted_at is null order by n.deleted_at desc`)).rows as any[];
     });
+    await dropNotePictures(uid, gone);
     const names = await call<Record<string, string>>('contacts.binNames', uid, [...new Set(rows.map((r) => r.contact_id))], {});
     return rows.map((r) => ({ ...r, name: names[r.contact_id] ?? '—' }));
   });
@@ -235,10 +256,11 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
       await showBin(tx);
-      const r = await tx.execute(sql`delete from pipeline.note where id = ${noteId} and deleted_at is not null returning record_id`);
+      const r = await tx.execute(sql`delete from pipeline.note where id = ${noteId} and deleted_at is not null returning record_id, body`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete_note_forever', entity: 'record', entityId: (r.rows[0] as any).record_id, ip: req.ip });
-      return r.rows.length > 0;
+      return r.rows.length ? (r.rows[0] as any).body as string : null;
     });
+    if (ok !== null) await dropNotePictures(uid, [ok]);
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 }

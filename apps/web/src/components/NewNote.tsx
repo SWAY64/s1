@@ -7,7 +7,8 @@ import { AutoFill, useGlow } from './AutoFill';
 import { RichBox } from './RichBox';
 import { nameCandidates, type Found } from '../autofill';
 import { dropNoteDraft, getNoteDraft, putNoteDraft, type NoteFields } from '../noteDrafts';
-import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver } from './NoteForm';
+import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver, whereOf } from './NoteForm';
+import { atChip, recOf } from '../notes';
 import { toast } from '../toast';
 
 // The + menu's Note. Nobody is assumed: choose who it's for. Until someone is
@@ -27,14 +28,16 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
   }, [f, saved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (p: Picked, hit: SearchHit) => {
-    const recs = hit.records.map((x) => ({ id: x.id, where: `${x.grpLabel} · ${x.status}` }));
-    setF((o) => ({ ...o, person: p, recs, rec: recs[0]?.id ?? PERSON }));
+    // Their newest opportunity is tagged at the start of the note (unless it's already tagged with one).
+    const r0 = hit.records[0];
+    const tag = r0 ? atChip({ kind: 'o', id: r0.id, label: `${p.name} · ${r0.grpLabel}` }) : '';
+    setF((o) => ({ ...o, person: p, recs: [], rec: PERSON, body: tag && !recOf(o.body) ? `<p>${tag}&nbsp;</p>` + o.body : o.body }));
   };
-  const onLoan = !!f.rec && f.rec !== PERSON;
+  const rec = whereOf(f.body), onLoan = !!f.person && rec !== PERSON;
   const attempt = async () => {
     if (!onLoan) return;
-    const r = await api<{ attempts: number }>(`/api/pipeline/${f.rec}/call-attempt`, { method: 'POST' }).catch(() => null);
-    for (const k of [['activity', f.rec], ['record', f.rec], ['pipeline'], ['groups']]) qc.invalidateQueries({ queryKey: k });
+    const r = await api<{ attempts: number }>(`/api/pipeline/${rec}/call-attempt`, { method: 'POST' }).catch(() => null);
+    for (const k of [['activity', rec], ['record', rec], ['pipeline'], ['groups']]) qc.invalidateQueries({ queryKey: k });
     toast(r ? `Call attempt ${r.attempts} logged for ${f.person?.name}` : 'Couldn’t log that. Try again.');
   };
 
@@ -72,18 +75,10 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
         <div className={'field' + (g('person') ? ' glowwrap' : '')}><span id="nn-who">Who</span>
           <PersonPicker value={f.person} onPick={pick} onClear={() => setF((o) => ({ ...o, person: null, recs: [], rec: '' }))} labelledBy="nn-who" placeholder="Type anyone’s name" />
         </div>
-        {f.person && f.recs.length > 0 && (
-          <label className="field"><span>Save To</span>
-            <select value={f.rec} onChange={(e) => { const rec = e.target.value; if (rec !== PERSON && /data-s1-img/.test(f.body)) { toast('This note has a picture, so it stays on the person (pictures can’t go on an opportunity yet).'); return; } setF((o) => ({ ...o, rec })); }}>
-              {f.recs.map((r) => <option key={r.id} value={r.id}>Opportunity: {r.where}</option>)}
-              <option value={PERSON}>Just {f.person.name.split(' ')[0]}, not an opportunity</option>
-            </select>
-          </label>
-        )}
       </div>
       <div className="field"><span>Type</span><TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} /></div>
       <div className={'field' + (g('body') ? ' glowwrap' : '')}><span id="nn-note">Note</span>
-        <RichBox className="note-rich" big images={f.person && f.rec === PERSON ? f.person.id : null} noImages={f.person ? 'Pictures can go in notes saved to the person, not an opportunity (for now).' : 'Pick who the note is for first, then paste the picture.'} value={f.body} label="Note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+        <RichBox className="note-rich" big images={f.person?.id ?? null} noImages="Pick who the note is for first, then paste the picture." mentions={{}} value={f.body} label="Note" placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
       </div>
       {onLoan && <div><button type="button" className="btn sm" onClick={() => void attempt()}>Log a call attempt</button></div>}
     </CreatePanel>

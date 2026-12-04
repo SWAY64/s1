@@ -1458,7 +1458,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .note-types .seg.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .note-box { display: grid; gap: 12px; }
 .note-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.note-where { width: auto; max-width: 100%; height: 30px; font-size: 13px; }
 .note-rich { min-height: 160px; max-height: 60vh; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--line-control); border-radius: 10px; background: var(--raised); font-size: 14px; line-height: 21px; color: var(--ink); outline: none; overflow-wrap: anywhere; cursor: text; }
 .note-rich:focus { border: 2px solid var(--focus); padding: 9px 11px; }
 .note-rich:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
@@ -1908,3 +1907,12 @@ input[list]::-webkit-list-button { display: none !important; }
 .note-status.draft { color: #8A5A00; }
 /* The right-click menu on a note. */
 .menu.pf-ctx { position: fixed; z-index: 60; right: auto; min-width: 140px; }
+
+/* @ tags in notes: a small badge (the Fact Find name badge's colours), deleted as a whole. Only a tag, nobody is told. */
+.at { display: inline-block; padding: 0 7px; border-radius: var(--r-pill); background: #E3EEF4; color: var(--ink); font-size: .92em; font-weight: 500; line-height: 1.55; white-space: nowrap; vertical-align: baseline; user-select: all; }
+/* Typing @ in a note: who or which opportunity to tag (the person search list's look). */
+.at-list { position: fixed; z-index: 60; width: 300px; margin: 0; padding: 4px; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); max-height: 280px; overflow: auto; }
+.at-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.at-list li.on { background: var(--mist); }
+.at-name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-sub { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }

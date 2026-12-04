@@ -24,6 +24,13 @@ const text = (t: string) => t.replace(/</g, '&lt;');
 // <img data-s1-img="…id…">. The page fills in where to load it from.
 const IMG_ID = /\bdata-s1-img\s*=\s*["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
 export const imageIds = (html: string) => [...html.matchAll(/<img data-s1-img="([0-9a-f-]{36})">/g)].map((m) => m[1]);
+// An @ tag: a contact (c:) or an opportunity (o:) by id, written <span data-s1-at="c:…id…">@Name</span>. Only a tag:
+// it puts the note in that contact's (or that opportunity's people's) activity. Nobody is told.
+const AT_ID = /\bdata-s1-at\s*=\s*["']?([co]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
+export const mentionsIn = (html: string) => {
+  const all = [...html.matchAll(/<span data-s1-at="([co]):([0-9a-f-]{36})">/g)];
+  return { contacts: [...new Set(all.filter((m) => m[1] === 'c').map((m) => m[2]))], records: [...new Set(all.filter((m) => m[1] === 'o').map((m) => m[2]))] };
+};
 
 export function sanitizeNotes(html: string): string {
   // Things whose contents must go too, not just their tags.
@@ -39,6 +46,8 @@ export function sanitizeNotes(html: string): string {
     const name = m[2].toLowerCase();
     if (name === 'span' || name === 'mark') {
       if (closing) { if (spans.pop()) out.push('</span>'); continue; }
+      const at = name === 'span' ? AT_ID.exec(m[0] + ' ') : null;
+      if (at) { spans.push(true); out.push(`<span data-s1-at="${at[1].toLowerCase()}:${at[2].toLowerCase()}">`); continue; }
       const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[0]);
       const kept = name === 'mark' ? `background-color: ${HIGHLIGHTS[0]};` : colours(style?.[1] ?? style?.[2] ?? '');
       spans.push(!!kept);
@@ -60,11 +69,16 @@ export const DraftBody = z.object({ draft: z.string().trim().max(20000).transfor
 
 // A note in the activity timeline (on a person or an opportunity): rich text, cleaned on
 // every save, and a type saying what it was (a note, a call, an SMS or an email).
-export const NoteBody = z.object({
+const NoteFields = {
   body: z.string().trim().min(1).max(20000).transform(sanitizeNotes)
     .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
   type: z.enum(['note', 'call', 'sms', 'email']).optional(),
-}).strict();
+};
+export const NoteBody = z.object(NoteFields).strict();
+// A new note. at: only when a note moves (its @ opportunity tag changed), so it keeps its place in the activity.
+// (A timestamp as S1 hands it out, ISO or Postgres style; never later than now, which the insert also holds to.)
+const STAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
+export const NewNoteBody = z.object({ ...NoteFields, at: z.string().regex(STAMP).refine((t) => !(Date.parse(t.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00')) > Date.now() + 60_000), 'future').optional() }).strict();
 
 // The contact's Notes box: plain text (older notes) or rich text (formatting, lists). Rich text is cleaned
 // like any other note; plain text is kept as typed. Two Notes joined (merging contacts, a new lead's note)

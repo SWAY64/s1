@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { HIGHLIGHTS, PENS, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
+import { createPortal } from 'react-dom';
+import { api, type SearchHit } from '../api';
+import { HIGHLIGHTS, PENS, atChipNode, type AtOpt, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
 import { clipboardImage, imgTag, uploadImage } from '../images';
 import { toast } from '../toast';
 
@@ -10,11 +12,59 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // images: the person a pasted image is stored with (contact notes); left out, pasting a picture explains it can't go here.
 // noImages: what to say then.
 // tools: a slim panel at the top right with four highlighters and one pen-colour button (Fact Find's big notes).
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools }: {
+// mentions: typing @ offers contacts and opportunities to tag (suggest: what shows before anything's typed after @).
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string; tools?: boolean;
+  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[] };
 }) {
   const el = useRef<HTMLDivElement>(null);
+  // @ tagging: what's typed after the @, where to show the list, the choices and which one is picked.
+  const [at, setAt] = useState<{ q: string; x: number; y: number } | null>(null);
+  const [opts, setOpts] = useState<AtOpt[]>([]);
+  const [hi, setHi] = useState(0);
+  const atQuery = () => {
+    const sel = getSelection(), n = sel?.anchorNode;
+    if (!mentions || !sel?.isCollapsed || !n || n.nodeType !== Node.TEXT_NODE || !el.current?.contains(n)) return null;
+    const m = /(?:^|[\s\u00a0])@([^\s\u00a0@]{0,24}(?:[ \u00a0][^\s\u00a0@]{0,24})?)$/.exec((n.textContent ?? '').slice(0, sel.anchorOffset));
+    return m ? m[1].replace(/\u00a0/g, ' ') : null;
+  };
+  const lookAt = () => {
+    const q = atQuery();
+    if (q === null) { setAt(null); return; }
+    const r = getSelection()!.getRangeAt(0).getBoundingClientRect();
+    setAt({ q, x: r.left, y: r.bottom + 4 });
+  };
+  useEffect(() => {
+    if (!at) return;
+    const suggest = mentions?.suggest ?? [];
+    const q = at.q.trim().toLowerCase();
+    const mine = suggest.filter((o) => !q || o.label.toLowerCase().includes(q));
+    if (!q) { setOpts(mine); setHi(0); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      api<SearchHit[]>(`/api/search?q=${encodeURIComponent(at.q.trim())}`).then((hits) => {
+        if (!live) return;
+        const found: AtOpt[] = hits.slice(0, 6).flatMap((h) => [
+          { kind: 'c' as const, id: h.id, label: h.name, sub: 'Contact' },
+          ...h.records.slice(0, 3).map((r) => ({ kind: 'o' as const, id: r.id, label: `${h.name} · ${r.grpLabel}`, sub: `Opportunity · ${r.status}` })),
+        ]);
+        const seen = new Set(mine.map((o) => o.kind + o.id));
+        setOpts([...mine, ...found.filter((o) => !seen.has(o.kind + o.id))].slice(0, 8)); setHi(0);
+      }).catch(() => { if (live) setOpts(mine); });
+    }, 150);
+    return () => { live = false; clearTimeout(t); };
+  }, [at?.q]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Swaps the typed "@name" for the tag's badge, with a space after it to carry on typing.
+  const pickAt = (o: AtOpt) => {
+    const sel = getSelection(), n = sel?.anchorNode, q = atQuery();
+    if (!sel || !n || q === null) { setAt(null); return; }
+    const r = document.createRange();
+    r.setStart(n, sel.anchorOffset - q.length - 1); r.setEnd(n, sel.anchorOffset); r.deleteContents();
+    const chip = atChipNode(document, o.kind, o.id, o.label), gap = document.createTextNode('\u00a0');
+    r.insertNode(gap); r.insertNode(chip);
+    const c = document.createRange(); c.setStartAfter(gap); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+    setAt(null); changed();
+  };
   // What's under the cursor (for the panel to show which highlighter and pen are on), and whether the pens are open.
   const [now, setNow] = useState<{ hl?: string; pen?: string }>({});
   const [pens, setPens] = useState(false);
@@ -66,6 +116,9 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if (at && opts.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length); return; }
+    if (at && opts.length && (e.key === 'Enter' || e.key === 'Tab')) { e.preventDefault(); pickAt(opts[hi] ?? opts[0]); return; }
+    if (at && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAt(null); return; }
     // A new line starts with no highlight (the pen colour carries on). Chrome carries the highlight into the
     // new, empty line, so it's taken off that line here (a line split in the middle of text is left as it is).
     if (e.key === 'Enter') setTimeout(() => {
@@ -146,13 +199,23 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     }).catch((err) => toast(String(err?.message) === 'too big' ? 'That picture is too big, even shrunk. Try a smaller one.' : 'Couldn’t add the picture. Try again.'));
   };
   const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
-    aria-label={label} data-ph={placeholder} spellCheck onInput={changed} onKeyDown={onKeyDown} onPaste={onPaste} />;
-  if (!tools) return box;
+    aria-label={label} data-ph={placeholder} spellCheck onInput={() => { changed(); lookAt(); }} onKeyDown={onKeyDown} onPaste={onPaste}
+    onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
+  const list = at && opts.length > 0 && createPortal(
+    <ul className="at-list" role="listbox" aria-label="Tag a contact or opportunity" style={{ left: Math.min(at.x, innerWidth - 300), top: at.y }}>
+      {opts.map((o, i) => (
+        <li key={o.kind + o.id} role="option" aria-selected={i === hi} className={i === hi ? 'on' : ''}
+          onMouseDown={(e) => { e.preventDefault(); pickAt(o); }} onMouseEnter={() => setHi(i)}>
+          <span className="at-name">{o.label}</span>{o.sub && <span className="at-sub">{o.sub}</span>}
+        </li>
+      ))}
+    </ul>, document.body);
+  if (!tools) return list ? <>{box}{list}</> : box;
   // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
   const keep = (e: React.MouseEvent) => e.preventDefault();
   return (
     <div className="rb-wrap">
-      {box}
+      {box}{list}
       <div className="rb-tools" role="toolbar" aria-label={`${label}: highlight and pen colour`}>
         {HIGHLIGHTS.map(([n, c]) => (
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}

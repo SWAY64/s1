@@ -4,10 +4,11 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
-import { DraftBody, NoteBody } from '../../core/sanitize.js';
+import { DraftBody, NewNoteBody, NoteBody } from '../../core/sanitize.js';
 import { dropImagesIn } from './images.js';
 
-// Notes on a person (not on one of their loans). Anyone can have them.
+// Notes on a person (not on one of their loans). Anyone can have them. A person's activity also shows
+// other people's notes that @ tag them (each note says whose it is: contact_id).
 // The Call / Note panel saves as you type, so notes can be edited and removed.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
 const Uuid = z.string().uuid();
@@ -18,18 +19,20 @@ export async function registerContactNotes(app: FastifyInstance) {
     const id = Uuid.parse((req.params as any).id);
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
-      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft from contacts.note where contact_id = ${id} order by created_at desc limit 200`)).rows;
+      const tag = `<span data-s1-at="c:${id}">`;
+      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft, contact_id::text as contact_id from contacts.note
+        where contact_id = ${id} or position(${tag} in body) > 0 order by created_at desc limit 200`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });
   });
 
   app.post('/api/contacts/:id/notes', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const { body, type } = Body.parse(req.body);
+    const { body, type, at } = NewNoteBody.parse(req.body);
     const uid = req.user!.id;
     const note = await asUser(pool(), uid, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
-      const r = await tx.execute(sql`insert into contacts.note (contact_id, body, type, by_user) values (${id}, ${body}, ${type ?? 'note'}, ${uid}) returning id, created_at as at`);
+      const r = await tx.execute(sql`insert into contacts.note (contact_id, body, type, by_user, created_at) values (${id}, ${body}, ${type ?? 'note'}, ${uid}, least(coalesce(${at ?? null}::timestamptz, now()), now())) returning id, created_at as at`);
       await audit(tx, { userId: uid, module: 'contacts', action: 'add_note', entity: 'contact', entityId: id, ip: req.ip });
       return r.rows[0];
     });

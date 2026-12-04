@@ -42,6 +42,20 @@ const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE'
 const HEADING: Record<string, string> = { H1: 'h2', H5: 'h4', H6: 'h4' };
 const yellow = (c: string) => /rgb\(\s*255,\s*(242|255),\s*(122|0)\s*\)|#fff27a|#ffff00|^yellow$/i.test(c);
 
+// @ tags: a contact (c:) or an opportunity (o:) by id. Only a tag (nobody is told): it puts the note in that
+// contact's activity, or with that opportunity (on all its applicants' pages). Shown as a small badge that's
+// deleted as a whole. A note's first @ opportunity tag is the opportunity it's saved to; with none, it's on the person.
+const AT_RE = /^([co]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+export type AtOpt = { kind: 'c' | 'o'; id: string; label: string; sub?: string };
+export const atChipNode = (doc: Document, kind: string, id: string, label: string) => {
+  const sp = doc.createElement('span');
+  sp.setAttribute('data-s1-at', `${kind}:${id}`.toLowerCase()); sp.className = 'at'; sp.contentEditable = 'false';
+  sp.textContent = label.startsWith('@') ? label : '@' + label;
+  return sp;
+};
+export const atChip = (o: AtOpt) => atChipNode(document, o.kind, o.id, o.label).outerHTML;
+export const recOf = (html: string) => /data-s1-at="o:([0-9a-f-]{36})"/i.exec(html)?.[1]?.toLowerCase() ?? null;
+
 // Rebuilds the text from scratch out of allowed pieces only. The input is
 // parsed into an inert document: nothing in it runs or loads while we read it.
 export function cleanHtml(html: string): string {
@@ -67,6 +81,8 @@ export function cleanHtml(html: string): string {
       if (DROP.has(tag)) return;
       let into: Node = to;
       const wrap = (name: string) => { const w = doc.createElement(name); into.appendChild(w); into = w; };
+      const at = tag === 'SPAN' ? AT_RE.exec(el.getAttribute('data-s1-at') ?? '') : null;
+      if (at) { to.appendChild(atChipNode(doc, at[1], at[2], el.textContent ?? '')); return; }
       if (tag === 'SPAN' || tag === 'MARK' || tag === 'FONT') {
         // Pasted text (from Google Docs, say) carries its formatting as styles: keep bold, italic, underline and highlight.
         const s = el.style;

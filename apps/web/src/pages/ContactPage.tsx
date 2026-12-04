@@ -13,7 +13,7 @@ import { getNoteBackup } from '../noteBackup';
 import { NoteText, textOf, typeName } from '../components/NoteForm';
 import { DeleteNote, NoteEdit, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
-import { copyNote, offsetAt } from '../notes';
+import { copyNote, offsetAt, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
 import { WorkshopPage } from './Workshop';
 import { FactFind } from './FactFind';
@@ -102,6 +102,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
   const acts = useQueries({ queries: (own.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const cnotes = useQuery({ queryKey: ['cnotes', id], queryFn: () => api<Activity[]>(`/api/contacts/${id}/notes`) });
+  // Opportunity notes that @ tag this person, or tag an opportunity they're on (from another opportunity).
+  const tagged = useQuery({ queryKey: ['activity', 'tagged', id], queryFn: () => api<Activity[]>(`/api/pipeline/mentions?contact=${id}`) });
   const refActs = useQueries({ queries: (referred.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const c = contact.data;
 
@@ -153,13 +155,17 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const settledGrps = new Set(['Settled', 'Client', 'Discharged']);
   const refSettled = (referred.data ?? []).filter((r) => settledGrps.has(r.grp));
   const refVolume = refSettled.reduce((a, r) => a + (r.value ? Number(r.value) : 0), 0);
-  const recs = (own.data ?? []).map((r) => ({ id: r.id, where: `${stage(r.grp)} · ${r.status}` }));
+  // Their opportunities as @ tags, newest first (the first is what a new note starts tagged with).
+  const recs: AtOpt[] = [...(own.data ?? [])].sort((a, b) => b.received_on.localeCompare(a.received_on))
+    .map((r) => ({ kind: 'o', id: r.id, label: `${r.name} · ${stage(r.grp)}`, sub: `Opportunity · ${r.status}` }));
 
   // Everything that's happened: on their own loans, and on loans they've referred.
   const feed: Item[] = [
     ...(cnotes.data ?? []).map((a) => ({ a, rec: null, ref: false })),
     ...acts.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: own.data![i], ref: false }))),
     ...refActs.flatMap((q, i) => (q.data ?? []).map((a) => ({ a, rec: referred.data![i], ref: true }))),
+    ...(tagged.data ?? []).filter((a) => ![...acts, ...refActs].some((q) => q.data?.some((b) => b.kind === a.kind && b.id === a.id)))
+      .map((a) => ({ a, rec: own.data?.find((r) => r.id === (a.kind === 'note' ? a.record_id : '')) ?? null, ref: false })),
   ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
   const feedLoading = cnotes.isLoading || [...acts, ...refActs].some((q) => q.isLoading);
   const tel = c.mobile?.replace(/\s/g, '');
@@ -799,7 +805,8 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     addEventListener('mousedown', shut); addEventListener('scroll', shut, true); addEventListener('keydown', key);
     return () => { removeEventListener('mousedown', shut); removeEventListener('scroll', shut, true); removeEventListener('keydown', key); };
   }, [menu]);
-  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, body: x.a.body, type: x.a.type, recordId: x.rec?.id ?? null, contactId, draft: x.a.draft ?? null } : null);
+  // A note tagging this person can belong to someone else (contact_id) or another opportunity (record_id).
+  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, at: x.a.at, body: x.a.body, type: x.a.type, recordId: x.a.record_id ?? x.rec?.id ?? null, contactId: x.a.contact_id ?? contactId, draft: x.a.draft ?? null } : null);
   const hasRefs = items.some((x) => x.ref);
   const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);

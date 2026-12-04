@@ -5,7 +5,7 @@ import { api } from '../api';
 import type { NoteType } from '../noteDrafts';
 import { toast } from '../toast';
 import { RichBox } from './RichBox';
-import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver } from './NoteForm';
+import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver, whereOf } from './NoteForm';
 import { clock } from '../draft';
 import { useNoteBox } from '../noteBackup';
 import { placeCaret } from '../notes';
@@ -13,7 +13,7 @@ import type { NoteFields } from '../noteDrafts';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
-export type NoteRef = { id: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null };
+export type NoteRef = { id: string; at: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null };
 const baseOf = (n: NoteRef) => (n.recordId ? `/api/pipeline/${n.recordId}/activity` : `/api/contacts/${n.contactId}/notes`);
 const binOf = (n: NoteRef) => (n.recordId ? '/api/pipeline/note-bin' : '/api/contacts/note-bin');
 const useRefresh = () => {
@@ -44,7 +44,16 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   const save = async () => {
     if (!words) { toast('A note needs some words. To remove it, use Delete.'); return; }
     finished.current = true;
-    try { await api(`${baseOf(note)}/${note.id}`, { method: 'PATCH', json: { body: f.body, type: f.type } }); }
+    // Its @ opportunity tag changed (added, removed or swapped): the note moves there, keeping its date.
+    const to = whereOf(f.body), from = note.recordId ?? PERSON;
+    try {
+      if (to === from) await api(`${baseOf(note)}/${note.id}`, { method: 'PATCH', json: { body: f.body, type: f.type } });
+      else {
+        const base = to === PERSON ? `/api/contacts/${note.contactId}/notes` : `/api/pipeline/${to}/activity`;
+        await api(base, { method: 'POST', json: { body: f.body, type: f.type, at: note.at } });
+        await api(`${baseOf(note)}/${note.id}`, { method: 'DELETE' });
+      }
+    }
     catch { finished.current = false; toast('Couldn’t save the note. Your draft is kept.'); return; }
     box.close(); refresh(); onDone();
   };
@@ -67,7 +76,7 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
-      <RichBox className="note-rich" big autoFocus images={note.recordId ? null : note.contactId} noImages="Pictures can only go in notes on the person (not an opportunity), for now." value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big autoFocus images={note.contactId} mentions={{}} value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
       <div className="note-foot">
         <span className={'note-status' + (st.state === 'error' ? ' error' : hasDraft ? ' draft' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />

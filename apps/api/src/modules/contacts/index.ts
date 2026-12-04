@@ -62,6 +62,13 @@ export const contactsModule: S1Module = {
     await registerContactBin(app);
     await registerFactFind(app);
 
+    // Pictures in opportunity notes (stored here, with a person): dropped when those notes are gone for good.
+    provide('contacts.dropImages', async (userId: string, ids: string[]) => {
+      const ok = ids.filter((x) => /^[0-9a-f-]{36}$/.test(x));
+      if (ok.length) await asUser(pool(), userId, (tx) => tx.execute(sql`delete from contacts.image where id in ${ok}`));
+      return true;
+    });
+
     // Published lookup: other modules get names by id, nothing else.
     provide('contacts.names', async (userId: string, ids: string[]) => {
       if (!ids.length) return {};

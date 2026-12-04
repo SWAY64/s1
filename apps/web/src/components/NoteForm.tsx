@@ -2,19 +2,22 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAutoSave } from '../draft';
-import { cleanHtml } from '../notes';
+import { cleanHtml, recOf } from '../notes';
 import type { NoteFields, NoteType } from '../noteDrafts';
 
 // What a note, call, SMS or email note needs, shared by the note box on a
 // contact's page and the + menu's Note panel.
-export const PERSON = 'person';   // "Save to": just the person, not one of their opportunities
+export const PERSON = 'person';   // where a note is saved: just the person, not one of their opportunities
+// Where a note goes: the opportunity its first @ opportunity tag names, or else just the person.
+export const whereOf = (body: string) => recOf(body) ?? PERSON;
 export const NOTE_TYPES: [NoteType, string][] = [['note', 'Note'], ['call', 'Call'], ['sms', 'SMS'], ['email', 'Email']];
 export const typeName = (t?: string) => NOTE_TYPES.find(([k]) => k === t)?.[1] ?? 'Note';
 
 // Rich text with any words in it (an empty bullet isn't a note).
 const inert = (html: string) => new DOMParser().parseFromString(html, 'text/html').body;   // parsed inert: nothing in it runs
 // (A pasted image counts: a note can be just a picture.)
-export const hasWords = (html: string) => { const b = inert(html); return !!b.textContent?.trim() || !!b.querySelector('img[data-s1-img]'); };
+// (@ tags alone aren't words: a note that's only its opportunity tag so far isn't saved yet.)
+export const hasWords = (html: string) => { const b = inert(html); b.querySelectorAll('[data-s1-at]').forEach((x) => x.remove()); return !!b.textContent?.replace(/\u00a0/g, ' ').trim() || !!b.querySelector('img[data-s1-img]'); };
 export const textOf = (html: string) => (/<[a-z]/i.test(html) ? inert(html).textContent ?? '' : html);
 // Plain text (an Auto-Fill message) as rich text lines.
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -53,7 +56,7 @@ export function TypeChips({ value, onChange }: { value: NoteType; onChange: (t: 
 // saves into the same note. Moving it (another opportunity, someone else) or emptying it
 // takes it off where it was.
 export type Ids = { base: string; noteId: string };
-const baseOf = (f: NoteFields) => (f.rec === PERSON ? `/api/contacts/${f.person!.id}/notes` : `/api/pipeline/${f.rec}/activity`);
+const baseOf = (f: NoteFields) => { const rec = whereOf(f.body); return rec === PERSON ? `/api/contacts/${f.person!.id}/notes` : `/api/pipeline/${rec}/activity`; };
 // edit: an existing note being changed. It stays where it is, and emptying it doesn't remove it.
 // edit: editing a saved note: what's typed is kept as its draft (original: the note's own text, when the draft
 // matches it again there's no draft), and Save (in NoteEdit) makes it the note.
@@ -65,7 +68,7 @@ export function useNoteSaver(f: NoteFields, opts: { start?: Ids | null; edit?: b
   const refresh = () => { for (const k of [['activity'], ['record'], ['cnotes']]) qc.invalidateQueries({ queryKey: k }); };
   const saver = useAutoSave([f.person?.id, f.rec, f.body, f.type], async () => {
     const body = hasWords(f.body) ? f.body : '';
-    const base = f.person && f.rec ? baseOf(f) : '';
+    const base = f.person ? baseOf(f) : '';
     const was = ids.current;
     if (opts.edit) {
       if (!was || !body) return 'draft';
