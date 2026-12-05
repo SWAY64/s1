@@ -49,7 +49,7 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   // changed (added, removed or swapped), the note moves there now, keeping its date. Undo puts the note back as it was.
   const away = async (e: React.FocusEvent) => {
     if (finished.current || (e.relatedTarget && wrap.current?.contains(e.relatedTarget as Node))) return;
-    if ((e.relatedTarget as HTMLElement | null)?.closest?.('.toast, .pf-dialog')) return;
+    if ((e.relatedTarget as HTMLElement | null)?.closest?.('.toast, .pf-dialog, .lk-ask, .lk-bubble')) return;   // (the add-a-link box isn't away)
     // (Its own card, such as its label to change the type, isn't clicking away.)
     const card = wrap.current?.closest('.pf-ev');
     if (card && e.relatedTarget && card.contains(e.relatedTarget as Node)) return;

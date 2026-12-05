@@ -3,8 +3,9 @@ import { z } from 'zod';
 // Makes note text safe to store and show again. Notes are rich text typed (or
 // pasted) into the Initial Call page, so they arrive as HTML. Only plain
 // formatting is kept: paragraphs, bold, italic, underline, lists, headings
-// and the yellow highlight. Every attribute is removed, so nothing that can
-// run, load or link can survive: no scripts, handlers, images, frames or URLs.
+// and the yellow highlight, plus @ tags, S1's own pictures (by id) and links. Every other attribute is removed,
+// so nothing that can run or load survives: no scripts, handlers, outside images or frames. A link keeps only
+// its address, and only an https, http or mailto one (written out again by the URL parser, quotes encoded).
 const KEEP = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'h4']);
 export const HIGHLIGHT_OPEN = '<span style="background-color: rgb(255, 242, 122);">';
 // The colours a note may carry: four highlighters (yellow, orange, blue, green) and five pens (dark green, wine,
@@ -35,12 +36,26 @@ export const mentionsIn = (html: string) => {
   return { contacts: [...new Set(all.filter((m) => m[1] === 'c').map((m) => m[2]))], records: [...new Set(all.filter((m) => m[1] === 'o').map((m) => m[2]))] };
 };
 
+// A link's address, or null: https, http or mailto only (kept in step with linkHref in the web app's notes.ts).
+const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
+export function safeHref(tag: string): string | null {
+  const m = HREF.exec(tag);
+  const raw = (m?.[1] ?? m?.[2] ?? m?.[3] ?? '').trim().replace(/&amp;/g, '&');
+  if (!raw || raw.length > 2000) return null;
+  try {
+    const u = new URL(raw);
+    if (!/^(https?|mailto):$/.test(u.protocol)) return null;
+    return u.href.replace(/&/g, '&amp;').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E');
+  } catch { return null; }
+}
+
 export function sanitizeNotes(html: string): string {
   // Things whose contents must go too, not just their tags.
   let s = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
     .replace(/<(script|style|iframe|object|embed|template|svg|math|noscript|title|textarea|select|head|xmp|plaintext)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '');
   const out: string[] = [];
   const spans: boolean[] = [];   // for each open span/mark: was it kept as a highlight?
+  const links: boolean[] = [];   // for each open link: was it kept?
   let last = 0;
   for (const m of s.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g)) {
     out.push(text(s.slice(last, m.index)));
@@ -55,6 +70,11 @@ export function sanitizeNotes(html: string): string {
       const kept = name === 'mark' ? `background-color: ${HIGHLIGHTS[0]};` : colours(style?.[1] ?? style?.[2] ?? '');
       spans.push(!!kept);
       if (kept) out.push(`<span style="${kept}">`);
+    } else if (name === 'a') {
+      if (closing) { if (links.pop()) out.push('</a>'); continue; }
+      const href = links.includes(true) ? null : safeHref(m[0]);   // never a link inside a link
+      links.push(!!href);
+      if (href) out.push(`<a href="${href}">`);
     } else if (name === 'img') {
       const ref = IMG_ID.exec(m[0] + ' ');
       if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}"${widthOf(m[0])}>`);
@@ -64,6 +84,7 @@ export function sanitizeNotes(html: string): string {
   }
   out.push(text(s.slice(last)));
   while (spans.length) if (spans.pop()) out.push('</span>');
+  while (links.length) if (links.pop()) out.push('</a>');
   return out.join('');
 }
 

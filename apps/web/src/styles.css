@@ -1969,6 +1969,8 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-wrap.sticky .rb-hl, .rb-wrap.sticky .rb-pencol { width: 12px; height: 12px; }
 .rb-wrap.sticky .rb-hl.on, .rb-wrap.sticky .rb-pencol.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--ink); }
 .rb-wrap.sticky .rb-sep { height: 13px; }
+.rb-wrap.sticky .rb-link { width: 15px; height: 19px; }
+.rb-wrap.sticky .rb-link svg { width: 13px; height: 13px; }
 .rb-wrap.sticky .rb-pen { width: 15px; height: 19px; font-size: 13px; }
 .rb-wrap.sticky .rb-pen i { bottom: 2px; left: 3px; width: 9px; }   /* the A's own width (15px button) */
 /* Editing: the panel sits in the label strip (same line as the label) and stays there as the note scrolls. */
@@ -1990,3 +1992,16 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-cal:hover { background: var(--mist); }
 .ffm-cal:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-calpick { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+
+/* Links in notes: the action blue, underlined. In a note being edited, ⌘-click opens one; the cursor in a link
+   shows a small bubble under it (the address, Change, Remove). ⌘K or the chain button asks for an address. */
+a.s1-link { color: var(--action); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; cursor: pointer; overflow-wrap: anywhere; }
+[contenteditable="true"] a.s1-link { cursor: text; }
+.rb-link { display: grid; place-items: center; width: 11px; height: 13px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.rb-link svg { width: 10px; height: 10px; }
+.lk-bubble, .lk-ask { position: fixed; z-index: 60; display: flex; align-items: center; gap: 4px; max-width: 330px; padding: 4px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 13px; }
+.lk-bubble .lk-url { min-width: 0; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--action); }
+.lk-bubble button { flex: none; padding: 4px 8px; border: 0; border-radius: 8px; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.lk-bubble button:hover { background: var(--mist); }
+.lk-ask { width: 330px; }
+.lk-ask input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 2px solid var(--focus); border-radius: 8px; font: inherit; color: var(--ink); outline: none; }

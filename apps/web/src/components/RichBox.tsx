@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, type SearchHit } from '../api';
-import { HIGHLIGHTS, PENS, atChipNode, type AtOpt, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
+import { HIGHLIGHTS, PENS, URL_IN_TEXT, atChipNode, linkHref, linkNode, type AtOpt, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
 import { clipboardImage, imgTag, uploadImage } from '../images';
 import { toast } from '../toast';
 
 // Notes as rich text: the same keys as the current Fact Find. ⌘B bold, ⌘I italic,
 // ⌘U underline, ⌘⇧H highlight, Tab / ⇧Tab indent, "- " or ⌘⇧8 bullets, ⌘⇧7 numbers, Backspace at a line's start steps it back.
+// ⌘K adds a link (pasting a web address over selected words does too; one typed or pasted on its own becomes a link).
 // Pasted text is cleaned (no stray fonts or colours).
 const HILITE = /255,\s*242,\s*122|fff27a/i;
 // images: the person a pasted image is stored with (contact notes); left out, pasting a picture explains it can't go here.
@@ -66,6 +67,53 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     const c = document.createRange(); c.setStartAfter(gap); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
     setAt(null); changed();
   };
+  // Links. ask: the small "add a link" box (where it shows, the selection it applies to, the link being changed);
+  // on: the link the cursor is in, for the bubble under it (open, change, remove).
+  const [ask, setAsk] = useState<{ x: number; y: number; range: Range | null; a: HTMLAnchorElement | null; url: string } | null>(null);
+  const [on, setOn] = useState<{ a: HTMLAnchorElement; x: number; y: number } | null>(null);
+  const linkAt = () => {
+    const sel = getSelection(), n = sel?.anchorNode, d = el.current;
+    const a = (n?.nodeType === Node.ELEMENT_NODE ? n as Element : n?.parentElement)?.closest('a');
+    return a && d?.contains(a) ? a as HTMLAnchorElement : null;
+  };
+  useEffect(() => {
+    const look = () => {
+      const a = document.activeElement === el.current ? linkAt() : null;
+      if (!a) { setOn(null); return; }
+      const r = a.getBoundingClientRect();
+      setOn({ a, x: r.left, y: r.bottom + 4 });
+    };
+    document.addEventListener('selectionchange', look);
+    return () => document.removeEventListener('selectionchange', look);
+  }, []);
+  // Every link made in here opens in a new tab, like the ones S1 shows.
+  const dressLinks = () => el.current?.querySelectorAll('a').forEach((a) => {
+    const href = linkHref(a.getAttribute('href') ?? '');
+    if (!href) { a.replaceWith(...a.childNodes); return; }
+    a.setAttribute('href', href); a.className = 's1-link'; a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+  });
+  // Puts a link on the selected words, or (nothing selected) writes the address itself as a link.
+  const putLink = (href: string, range: Range | null, label?: string) => {
+    const d = el.current, sel = getSelection();
+    if (!d || !sel) return;
+    d.focus({ preventScroll: true });
+    if (range && d.contains(range.startContainer)) { sel.removeAllRanges(); sel.addRange(range); }
+    if (range && !range.collapsed) document.execCommand('createLink', false, href);
+    else {
+      const a = linkNode(document, href); a.textContent = label ?? href.replace(/^mailto:/, '');
+      document.execCommand('insertHTML', false, a.outerHTML + '\u00a0');
+    }
+    dressLinks(); changed();
+  };
+  const openAsk = (a: HTMLAnchorElement | null = linkAt()) => {
+    const sel = getSelection();
+    let range = sel?.rangeCount && el.current?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+    if (a) { range = document.createRange(); range.selectNodeContents(a); }
+    const r = (a ?? range)?.getBoundingClientRect() ?? el.current!.getBoundingClientRect();
+    setOn(null);
+    setAsk({ x: r.left, y: r.bottom + 6, range, a, url: a ? (a.getAttribute('href') ?? '').replace(/^mailto:/, '') : '' });
+  };
+  const unlink = (a: HTMLAnchorElement) => { a.replaceWith(...a.childNodes); setOn(null); changed(); };
   // What's under the cursor (for the panel to show which highlighter and pen are on), and whether the pens are open.
   const [now, setNow] = useState<{ hl?: string; pen?: string }>({});
   const [pens, setPens] = useState(false);
@@ -173,6 +221,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
       setNow((o) => ({ ...o, hl: undefined }));
       changed();
     }, 0);
+    if (mod && !e.shiftKey && k === 'k') { e.preventDefault(); openAsk(); return; }
     if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
     else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
     else if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
@@ -182,7 +231,17 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     else if (e.key === ' ' && !mod) {
       const sel = getSelection(), n = sel?.anchorNode;
       const before = n && n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '').slice(0, sel!.anchorOffset) : '';
-      if ((before === '-' || before === '*') && !n!.parentElement?.closest('li')) {
+      // A web address just typed becomes a link when the space after it goes in.
+      const url = n && !n.parentElement?.closest('a') ? before.match(new RegExp('(?:^|[\\s\\u00a0])(' + URL_IN_TEXT.source + ')$', 'i'))?.[1] : null;
+      const href = url ? linkHref(url) : null;
+      if (href && url) {
+        e.preventDefault();
+        const r = document.createRange(); r.setStart(n!, sel!.anchorOffset - url.length); r.setEnd(n!, sel!.anchorOffset);
+        const a = linkNode(document, href); r.surroundContents(a);
+        const gap = document.createTextNode('\u00a0'); a.after(gap);
+        const c = document.createRange(); c.setStartAfter(gap); c.collapse(true); sel!.removeAllRanges(); sel!.addRange(c);
+        changed();
+      } else if ((before === '-' || before === '*') && !n!.parentElement?.closest('li')) {
         e.preventDefault();
         // Take the dash out with the editor's own delete (keeps the cursor on this line), then make it a bullet.
         document.execCommand('delete');
@@ -232,7 +291,15 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const onPaste = (e: React.ClipboardEvent) => {
     const file = clipboardImage(e.clipboardData);
-    if (!file) { pasteRich(e); changed(); return; }
+    // A web address pasted: over selected words it links them; on its own it goes in as a link.
+    const plain = e.clipboardData.getData('text/plain').trim(), href = !file && /^(https?:\/\/|www\.|mailto:)\S+$/i.test(plain) ? linkHref(plain) : null;
+    if (href) {
+      e.preventDefault();
+      const sel = getSelection();
+      putLink(href, sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null, plain);
+      return;
+    }
+    if (!file) { pasteRich(e); dressLinks(); changed(); return; }
     // A picture: shrunk, stored (encrypted) with the person, then put where the cursor was.
     e.preventDefault();
     if (!images) { toast(noImages ?? 'Pictures can’t be pasted here.'); return; }
@@ -249,6 +316,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={() => { changed(); lookAt(); }} onKeyDown={onKeyDown} onPaste={onPaste}
     {...(images ? { onMouseMove: onImgMove, onMouseDown: onImgDown } : {})}
+    onClick={(e) => { const a = (e.target as Element).closest('a'); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener,noreferrer'); } }}
     onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
   const list = at && opts.length > 0 && createPortal(
     <ul className="at-list" role="listbox" aria-label="Tag a contact or opportunity" style={{ left: Math.min(at.x, innerWidth - 300), top: at.y }}>
@@ -259,12 +327,35 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
         </li>
       ))}
     </ul>, document.body);
-  if (!tools) return list ? <>{box}{list}</> : box;
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+  const bubble = on && !ask && createPortal(
+    <div className="lk-bubble" style={{ left: Math.min(on.x, innerWidth - 340), top: on.y }} onMouseDown={keepFocus}>
+      <a href={on.a.href} target="_blank" rel="noopener noreferrer" className="lk-url" title={on.a.href}>{on.a.href.replace(/^(https?:\/\/(www\.)?|mailto:)/, '').replace(/\/$/, '')}</a>
+      <button type="button" onClick={() => openAsk(on.a)}>Change</button>
+      <button type="button" onClick={() => unlink(on.a)}>Remove</button>
+    </div>, document.body);
+  const askBox = ask && createPortal(
+    <form className="lk-ask" style={{ left: Math.min(ask.x, innerWidth - 340), top: ask.y }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const href = linkHref(ask.url);
+        if (!href) { toast('That doesn’t look like a web or email address.'); return; }
+        const { range, a } = ask; setAsk(null);
+        if (a) { a.setAttribute('href', href); dressLinks(); changed(); el.current?.focus({ preventScroll: true }); } else putLink(href, range);
+      }}>
+      <input autoFocus aria-label="Link address" placeholder="Paste or type a link" value={ask.url} spellCheck={false} autoComplete="off"
+        onChange={(e) => setAsk({ ...ask, url: e.target.value })}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const r = ask.range; setAsk(null); el.current?.focus({ preventScroll: true }); if (r) { const s2 = getSelection(); s2?.removeAllRanges(); s2?.addRange(r); } } }}
+        onBlur={() => setAsk(null)} />
+      <button type="submit" className="btn sm primary" onMouseDown={keepFocus}>Add</button>
+    </form>, document.body);
+  const extra = <>{list}{bubble}{askBox}</>;
+  if (!tools) return <>{box}{extra}</>;
   // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
   const keep = (e: React.MouseEvent) => e.preventDefault();
   return (
     <div className={'rb-wrap' + (sticky ? ' sticky' : '')}>
-      {box}{list}
+      {box}{extra}
       <div className="rb-tools" style={bar ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
         {HIGHLIGHTS.map(([n, c]) => (
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
@@ -272,6 +363,9 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
         ))}
         <button type="button" className="rb-hl rb-off" aria-label="No highlight" title="No highlight" onMouseDown={keep} onClick={unhighlight} />
         <span className="rb-sep" aria-hidden="true" />
+        <button type="button" className="rb-link" aria-label="Add a link (⌘K)" title="Add a link (⌘K)" onMouseDown={keep} onClick={() => openAsk()}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+        </button>
         <span className="rb-penbox" ref={penBox}>
           <button type="button" className="rb-pen" aria-haspopup="true" aria-expanded={pens} aria-label="Pen colour" title="Pen colour" onMouseDown={keep} onClick={() => setPens(!pens)}>
             A<i style={{ background: now.pen ?? 'var(--ink)' }} /></button>

@@ -65,10 +65,19 @@ describe('what a note may contain', () => {
     expect(sanitizeNotes('<mark>never closed')).toBe(`${HIGHLIGHT_OPEN}never closed</span>`);
   });
 
+  it('keeps a link with only its address (https, http, mailto)', () => {
+    expect(sanitizeNotes('<a href="https://example.com/a?b=1&amp;c=2" target="_blank" onclick="x()" class="s1-link">site</a>')).toBe('<a href="https://example.com/a?b=1&amp;c=2">site</a>');
+    expect(sanitizeNotes("<a href='mailto:mia@example.com'>Mia</a>")).toBe('<a href="mailto:mia@example.com">Mia</a>');
+    expect(sanitizeNotes('<a href="https://x.example/&quot;onmouseover=&quot;y">q</a>')).not.toMatch(/"\s*onmouseover/);
+    expect(sanitizeNotes('<a href="https://a.example"><a href="https://b.example">x</a></a>')).toBe('<a href="https://a.example/">x</a>');
+    expect(sanitizeNotes('<a href="https://a.example">never closed')).toBe('<a href="https://a.example/">never closed</a>');
+    expect(sanitizeNotes('<a href="ftp://a.example">x</a><a>y</a>')).toBe('xy');
+  });
+
   it('removes anything that could run, load or link', () => {
     const attacks = [
       '<script>alert(1)</script>', '<SCRIPT SRC=//evil.example/x.js></SCRIPT>', '<script>alert(1)', '<img src=x onerror=alert(1)>', '<img src=x onerror=alert(1)',
-      '<svg onload=alert(1)><circle/></svg>', '<iframe src="javascript:alert(1)"></iframe>', '<a href="javascript:alert(1)">x</a>', '<a href="https://evil.example">x</a>',
+      '<svg onload=alert(1)><circle/></svg>', '<iframe src="javascript:alert(1)"></iframe>', '<a href="javascript:alert(1)">x</a>', '<a href=" JaVaScRiPt:alert(1)">x</a>', '<a href="data:text/html,<script>x</script>">x</a>', '<a href="javascript&colon;alert(1)">x</a>', '<a href="//evil.example">x</a>',
       '<p onclick="alert(1)">x</p>', '<b style="background:url(//evil.example/t.gif)">x</b>', '<style>*{background:url(//evil.example)}</style>', '<object data="x"></object>',
       '<form action="//evil.example"><input name="q"><button>go</button></form>', '<math><mtext><script>alert(1)</script></mtext></math>', '<!--<script>-->alert(1)<!--</script>-->',
       '<div title="a>b" onclick="alert(1)">x</div>', '<scr<script>ipt>alert(1)</scr</script>ipt>', '<meta http-equiv="refresh" content="0;url=//evil.example">', '<link rel=stylesheet href=//evil.example>',
@@ -77,7 +86,7 @@ describe('what a note may contain', () => {
     for (const a of attacks) {
       const out = sanitizeNotes(a);
       // No tag survives with an attribute, and no tag outside the short safe list survives at all.
-      for (const tag of out.matchAll(/<[^>]*>/g)) expect(tag[0], a).toMatch(/^<\/?(p|div|br|b|strong|i|em|u|ul|ol|li|h2|h3|h4)>$|^<span style="background-color: rgb\(255, 242, 122\);">$|^<\/span>$/);
+      for (const tag of out.matchAll(/<[^>]*>/g)) expect(tag[0], a).toMatch(/^<\/?(p|div|br|b|strong|i|em|u|ul|ol|li|h2|h3|h4)>$|^<span style="background-color: rgb\(255, 242, 122\);">$|^<\/span>$/);   // (a safe link is tested above)
       expect(out, a).not.toMatch(/<(script|img|svg|iframe|a|style|object|form|input|button|math|meta|link|details|video|source|base|textarea)\b/i);
       expect(out.replace(/<[^>]*>/g, ''), a).not.toContain('<');
     }

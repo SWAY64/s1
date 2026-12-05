@@ -5,6 +5,7 @@ import { App } from './App';
 import './styles.css';
 import './noAutofill';   // keeps Chrome's saved names and addresses from popping up
 import './undo';   // Ctrl+Z / ⌘Z undoes the last change
+import './links';   // a link in a note opens without opening the note
 import { warmReader } from './autofill';
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } });

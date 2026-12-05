@@ -864,7 +864,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
   // An open note closes again on a click anywhere outside it (not while it's being edited, or Delete is asking).
   useEffect(() => {
     if (!sel || editing || deleting) return;
-    const away = (e: MouseEvent) => { const t = e.target as Element; if (!t.closest?.('.pf-ev.on, .pf-dialog, .pf-ctx, .toast')) setSel(null); };
+    const away = (e: MouseEvent) => { const t = e.target as Element; if (!t.closest?.('.pf-ev.on, .pf-dialog, .pf-ctx, .toast, .lk-ask, .lk-bubble, .at-list')) setSel(null); };
     addEventListener('mousedown', away);
     return () => removeEventListener('mousedown', away);
   }, [sel, editing, deleting]);

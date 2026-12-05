@@ -2,9 +2,9 @@
 // and turning the notes into clean plain text for EFFI.
 //
 // Notes are rich text. Only plain formatting is allowed: paragraphs, bold,
-// italic, underline, lists, headings and the yellow highlight. No attribute
-// of any kind survives cleaning, so nothing in a note can run, load or link.
-// (The server cleans every save again; this copy is for what is shown.)
+// italic, underline, lists, headings, highlights and pen colours, @ tags, S1's own
+// pictures and web links (https, http or email only; they open in a new tab).
+// Nothing in a note can run or load. (The server cleans every save again; this copy is for what is shown.)
 
 const HL = 'background-color: rgb(255, 242, 122);';
 // The colours a note may carry (the server keeps exactly these too: sanitize.ts). Highlighters are pale, like a
@@ -54,6 +54,28 @@ export const atChipNode = (doc: Document, kind: string, id: string, label: strin
   return sp;
 };
 export const atChip = (o: AtOpt) => atChipNode(document, o.kind, o.id, o.label).outerHTML;
+// Links: what's typed or pasted becomes a web address S1 will open, or null. "www.x.com" and "x.com.au/page" get
+// https:// in front; an email address becomes a mailto link. Only https, http and mailto ever pass.
+export function linkHref(raw: string): string | null {
+  let t = raw.trim().replace(/&amp;/g, '&');
+  if (!t || /\s/.test(t) || t.length > 2000) return null;
+  if (/^[^@/:]+@[^@/:]+\.[a-z]{2,}$/i.test(t)) t = 'mailto:' + t;
+  else if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) { if (!/^(www\.|[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,})([/:?#]|$)/i.test(t)) return null; t = 'https://' + t; }
+  try {
+    const u = new URL(t);
+    if (!/^(https?|mailto):$/.test(u.protocol) || (u.protocol !== 'mailto:' && !u.hostname.includes('.'))) return null;
+    return u.href;
+  } catch { return null; }
+}
+// Web addresses written in plain text (starting http(s):// or www.), for turning into links. A full stop or
+// bracket right after one is left out of it.
+export const URL_IN_TEXT = /\b(?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)\]'’]/gi;
+// A link as S1 shows it: opens in a new tab, and the site it opens isn't told where it was opened from.
+export const linkNode = (doc: Document, href: string) => {
+  const a = doc.createElement('a');
+  a.setAttribute('href', href); a.className = 's1-link'; a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+  return a;
+};
 export const recOf = (html: string) => /data-s1-at="o:([0-9a-f-]{36})"/i.exec(html)?.[1]?.toLowerCase() ?? null;
 
 // Rebuilds the text from scratch out of allowed pieces only. The input is
@@ -64,10 +86,29 @@ export function cleanHtml(html: string): string {
   const doc = src.implementation.createHTMLDocument('');
   const copy = (from: Node, to: Node) => {
     from.childNodes.forEach((n) => {
-      if (n.nodeType === Node.TEXT_NODE) { to.appendChild(doc.createTextNode(n.nodeValue ?? '')); return; }
+      if (n.nodeType === Node.TEXT_NODE) {
+        // A web address in plain text becomes a link (not inside a link already).
+        const t = n.nodeValue ?? '', inLink = !!(to as Element).closest?.('a');
+        let last = 0;
+        if (!inLink) for (const m of t.matchAll(URL_IN_TEXT)) {
+          const href = linkHref(m[0]);
+          if (!href) continue;
+          to.appendChild(doc.createTextNode(t.slice(last, m.index)));
+          const a = linkNode(doc, href); a.textContent = m[0]; to.appendChild(a);
+          last = m.index! + m[0].length;
+        }
+        to.appendChild(doc.createTextNode(t.slice(last)));
+        return;
+      }
       if (n.nodeType !== Node.ELEMENT_NODE) return;
       const el = n as HTMLElement;
       const tag = el.tagName;
+      // A link: kept only with a web or email address (never javascript: or the like), and never inside another.
+      if (tag === 'A') {
+        const href = linkHref(el.getAttribute('href') ?? '');
+        if (href && !(to as Element).closest?.('a')) { const a = linkNode(doc, href); to.appendChild(a); copy(el, a); } else copy(el, to);
+        return;
+      }
       // A pasted image: kept only when it's one of S1's own stored images (by id), shown from S1 itself.
       if (tag === 'IMG') {
         const id = el.getAttribute('data-s1-img') ?? '';

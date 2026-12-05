@@ -7,7 +7,7 @@ import { badgeName } from '../badges';
 
 // The search bar: always there. Type a name, business, email or phone number;
 // arrow keys move, Enter opens. A client opens their record; anyone else
-// opens in the contact panel. ⌘K jumps here from anywhere.
+// opens in the contact panel. (⌘K is for adding a link in a note, not for jumping here.)
 type Item = { key: string; title: string; sub: string; open: () => void; path: string };
 const OTHER = ['Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'];
 
@@ -18,11 +18,6 @@ export function Search() {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 150); return () => clearTimeout(t); }, [q]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); input.current?.focus(); input.current?.select(); } };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
-  }, []);
   const ready = dq.length >= 2;
   const res = useQuery({ queryKey: ['search', dq], queryFn: () => api<SearchHit[]>(`/api/search?q=${encodeURIComponent(dq)}`), enabled: ready, placeholderData: keepPreviousData, staleTime: 10_000 });
 
