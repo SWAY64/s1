@@ -1277,21 +1277,21 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: s
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id, open }: { id: string; open?: Tool; name?: string }) {
+function WorkTools({ id, open, name = '' }: { id: string; open?: Tool; name?: string }) {
   // The open one shows pressed; clicking it again closes it.
   const tool = (k: Tool, icon: React.ReactNode) => (
     <button key={k} className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
-      {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}{TOOL_NAMES[k]}</button>
+      {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}<span className="pf-tl">{TOOL_NAMES[k]}</span></button>
   );
   const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   return (
     <div className="pf-work">
       <span id="pf-work-slot" className="pf-work-slot" />
       {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
-      {tool('docs', svg(<><path d="M4 7h6l2 2h8v10H4z" /><path d="M12 12v5M9.5 14.5 12 17l2.5-2.5" /></>))}
-      {tool('workshop', svg(<><path d="m7.5 7.5 4.5-4.5 9 9-4.5 4.5z" /><path d="M11.8 11.8 3.6 20a1.4 1.4 0 0 0 2 2l8.2-8.2" /></>))}
+      {tool('docs', svg(<><path d="M3 3.5h6.5l2 2.5H21v14.5H3z" /><path d="M12 9.5v7M9 13.5l3 3 3-3" /></>))}
+      {tool('workshop', svg(<g transform="translate(0 -0.7)"><path d="m7.5 7.5 4.5-4.5 9 9-4.5 4.5z" /><path d="M11.8 11.8 3.6 20a1.4 1.4 0 0 0 2 2l8.2-8.2" /></g>))}
       {tool('quickli', svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>))}
-      {tool('scenario', svg(<><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></>))}
+      {tool('scenario', svg(<g transform="translate(0 -1.5)"><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></g>))}
     </div>
   );
 }
