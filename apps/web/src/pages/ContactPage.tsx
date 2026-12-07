@@ -9,6 +9,7 @@ import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
 import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
 import { NoteComposer } from '../components/NoteComposer';
+import { QuickliButton } from '../components/QuickliButton';
 import { getNoteBackup } from '../noteBackup';
 import { NOTE_TYPES, NoteText, textOf, typeName } from '../components/NoteForm';
 import type { NoteType } from '../noteDrafts';
@@ -132,6 +133,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     if (undo) toast(undo, () => void setBadges(had.filter((b) => remove.includes(b) || (isP(b) && add.some(isP))), add.filter((b) => !had.includes(b))));
   };
   const stage = (grp: string) => groups.data?.find((g) => g.key === grp)?.label ?? grp;
+  // An opportunity named as on the Fact Find chips: Lead · TBC · 15 Nov 2026 (· with whoever is primary).
+  const oppLabel = (r: Rec) => `${stage(r.grp)} · ${r.status} · ${day(r.received_on)}${r.contact_id && r.contact_id !== id ? ` · with ${r.applicant}` : ''}`;
   const colour = (grp: string, status: string) => groups.data?.find((g) => g.key === grp)?.statuses.find((s) => s.name === status)?.colour ?? '#999';
   const openRecord = (rid: string) => opens('record/' + rid, () => go('record/' + rid));
   const openPerson = (cid: string) => opens('contact/' + cid, () => go('contact/' + cid));
@@ -337,9 +340,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<><WorkTools id={id} name={name} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
+              top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -1277,7 +1280,7 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: s
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id, open, name = '' }: { id: string; open?: Tool; name?: string }) {
+function WorkTools({ id, open, name = '', recs, label }: { id: string; open?: Tool; name?: string; recs?: Rec[]; label: (r: Rec) => string }) {
   // The open one shows pressed; clicking it again closes it.
   const tool = (k: Tool, icon: React.ReactNode) => (
     <button key={k} className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
@@ -1290,7 +1293,7 @@ function WorkTools({ id, open, name = '' }: { id: string; open?: Tool; name?: st
       {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
       {tool('docs', svg(<><path d="M3 3.5h6.5l2 2.5H21v14.5H3z" /><path d="M12 9.5v7M9 13.5l3 3 3-3" /></>))}
       {tool('workshop', svg(<g transform="translate(0 -0.7)"><path d="m7.5 7.5 4.5-4.5 9 9-4.5 4.5z" /><path d="M11.8 11.8 3.6 20a1.4 1.4 0 0 0 2 2l8.2-8.2" /></g>))}
-      {tool('quickli', svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>))}
+      <QuickliButton recs={recs} label={label} icon={svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>)} />
       {tool('scenario', svg(<g transform="translate(0 -1.5)"><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></g>))}
     </div>
   );

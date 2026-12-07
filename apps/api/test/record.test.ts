@@ -200,3 +200,22 @@ describe('source and referrer: linked or plain text', () => {
     expect(r.json().error).toBe('unknown_company');
   });
 });
+
+describe('quickli links', () => {
+  const put = (links: unknown, who = cookie) => req('PUT', `/api/pipeline/${recordId}/quickli`, { links }, who);
+  it('saves the list and shows it with the opportunity', async () => {
+    const links = [{ name: 'Scenario 1', url: 'https://app.quickli.com.au/scenarios/abc' }, { name: 'CBA 80%', url: 'https://quickli.com/s/2' }];
+    expect((await put(links)).statusCode).toBe(200);
+    const list = (await req('GET', `/api/pipeline?contact=${contactId}`)).json();
+    expect(list.find((r: any) => r.id === recordId).quickli).toEqual(links);
+    expect((await put([])).statusCode).toBe(200);
+  });
+  it('takes only https links to Quickli', async () => {
+    for (const url of ['http://app.quickli.com.au/x', 'https://quickli.com.au.evil.com/x', 'javascript:alert(1)', 'https://user:pw@app.quickli.com.au/x', 'https://example.com'])
+      expect((await put([{ name: 'X', url }])).statusCode).toBe(400);
+    expect((await put([{ name: '', url: 'https://app.quickli.com.au/x' }])).statusCode).toBe(400);
+  });
+  it("can't touch another user's opportunity", async () => {
+    expect((await put([{ name: 'X', url: 'https://app.quickli.com.au/x' }], otherCookie)).statusCode).toBe(404);
+  });
+});

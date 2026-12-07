@@ -50,6 +50,16 @@ const COLUMN: Record<string, string> = {
   referrerId: 'referrer_contact_id', referrerText: 'referrer_text', sourceCompanyId: 'source_company_id',
 };
 
+// Quickli links: https only, and only to Quickli itself, so a pasted link can't send anyone somewhere else.
+const QUICKLI_HOST = /(^|\.)quickli\.(com\.au|com)$/i;
+const QuickliLink = z.object({
+  name: z.string().trim().min(1).max(40),
+  url: z.string().trim().max(500).refine((v) => {
+    try { const u = new URL(v); return u.protocol === 'https:' && QUICKLI_HOST.test(u.hostname) && !u.username && !u.password; } catch { return false; }
+  }, 'not_quickli'),
+}).strict();
+const QuickliBody = z.object({ links: z.array(QuickliLink).max(20) }).strict();
+
 export async function registerRecordRoutes(app: FastifyInstance) {
   app.get('/api/pipeline/:id', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
@@ -100,6 +110,21 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     if (ok && b.referrerId) await call('contacts.link', uid, [{ from: ok, to: b.referrerId, label: 'Referred by' }], false);
     if (ok && b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
     return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Quickli links: the page sends the whole list (add, rename, remove and reorder are all one save).
+  app.put('/api/pipeline/:id/quickli', { preHandler: requireUser, bodyLimit: 16 * 1024 }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const parsed = QuickliBody.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'not_quickli' });
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update pipeline.record set quickli = ${JSON.stringify(parsed.data.links)}::jsonb, updated_at = now() where id = ${id} returning id`);
+      if (!r.rows.length) return false;
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'record', entityId: id, detail: { fields: ['quickli'], count: parsed.data.links.length }, ip: req.ip });
+      return true;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 
   // Log a call attempt: adds one to the count; a Lead moves to Attempting.

@@ -184,7 +184,7 @@ export const pipelineModule: S1Module = {
       const rows = await asUser(pool(), uid, async (tx) => {
         const r = await tx.execute(sql`
           select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id, r.referrer_text,
-                 r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step,
+                 r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
                  coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
           from pipeline.record r join pipeline.grp g on g.key = r.grp
           where (${q.grp ?? null}::text is null or r.grp = ${q.grp ?? null})

@@ -1996,6 +1996,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-cal:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-calpick { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
+
 /* Links in notes: the action blue, underlined. In a note being edited, ⌘-click opens one; the cursor in a link
    shows a small bubble under it (the address, Change, Remove). ⌘K or the chain button asks for an address. */
 a.s1-link { color: var(--action); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; cursor: pointer; overflow-wrap: anywhere; }
@@ -2008,3 +2009,28 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .lk-bubble button:hover { background: var(--mist); }
 .lk-ask { width: 330px; }
 .lk-ask input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 2px solid var(--focus); border-radius: 8px; font: inherit; color: var(--ink); outline: none; }
+
+/* Quickli on the tools row: one link = a split pill (name opens it, ▾ manages); the list drops down under it. */
+.ql { position: relative; display: inline-flex; }
+.pf-work .btn.sm.ql-split { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 8px; }
+.pf-work .btn.sm.ql-caret { margin-left: -1px; padding: 0 6px 0 5px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pf-work .btn.sm.ql-caret svg { display: block; width: 14px; height: 14px; }
+.ql-menu { width: 320px; padding: 6px; }
+.ql-group + .ql-group, .ql-group + .ql-add, .ql-group + .ql-form { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.ql-h { padding: 6px 8px 2px; font-size: 12px; color: var(--muted); }
+.ql-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
+.ql-row:hover { background: var(--mist); }
+.ql-row a { flex: 1; min-width: 0; display: grid; padding: 6px 8px; color: var(--ink); text-decoration: none; }
+.ql-row a b { font-weight: 500; font-size: 14px; }
+.ql-row a span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.menu .ql-add { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--action); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+.menu .ql-add:hover { background: var(--mist); }
+.ql-form { display: grid; gap: 8px; padding: 6px; }
+.ql-bad { margin-top: -4px; font-size: 12px; color: #B3261E; }
+.ql-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.menu .ql-actions button { width: auto; display: inline-flex; padding: 0 12px; border-radius: var(--r-pill); font-size: 13px; }
+.menu .ql-actions .btn { border: 1px solid var(--line-control); background: var(--raised); }
+.menu .ql-actions .btn.primary { background: var(--action); border-color: transparent; color: #fff; }
+/* .menu button makes every button a full-width row; the edit, × and Remove buttons in a link row keep their own size. */
+.menu .ql-row .pf-copy { width: 24px; padding: 0; justify-content: center; }
+.menu .ql-row .pf-rmconfirm { width: auto; padding: 0 10px; margin-right: 2px; font-size: 12px; color: #B3261E; }
