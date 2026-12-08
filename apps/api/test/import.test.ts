@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
 import { parseCsv } from '../src/core/csv.js';
-import { parseDate, parseMoney, parseBool, splitName, mobileKey, readSheet } from '../src/core/importing.js';
+import { parseDate, parseMoney, parseBool, splitName, mobileKey, readSheet, dropRoleTag } from '../src/core/importing.js';
 import { inspectFile } from '../src/core/inspect.js';
 
 // Importing spreadsheet tabs. Every name here is made up. The tests run as
@@ -101,6 +101,11 @@ describe('reading a sheet', () => {
     expect([parseBool('Yes'), parseBool('TRUE'), parseBool('x'), parseBool(''), parseBool('No'), parseBool('15% of upfront')]).toEqual([true, true, true, false, false, null]);
     expect(splitName('Zqa Alpha')).toEqual({ first: 'Zqa', last: 'Alpha' });
     expect(splitName('Zqb & Zqc Beta')).toEqual({ first: 'Zqb & Zqc', last: 'Beta' });
+    // Credit Analyst / Loan Processor: role markers dropped, nothing else.
+    expect(dropRoleTag('Zqa Alpha (CA)')).toBe('Zqa Alpha');
+    expect(dropRoleTag('Zqa Alpha (lp) ')).toBe('Zqa Alpha');
+    expect(dropRoleTag('(CA)')).toBe('');
+    expect(dropRoleTag('Zqa Alpha (CAB)')).toBe('Zqa Alpha (CAB)');
     expect(splitName('Beta, Zqb')).toEqual({ first: 'Zqb', last: 'Beta' });
     expect(splitName('Cher')).toEqual({ first: 'Cher', last: '' });
     expect([mobileKey('0412 345 678'), mobileKey('+61 412 345 678'), mobileKey('412345678')]).toEqual(['0412345678', '0412345678', '0412345678']);

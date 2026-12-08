@@ -7,6 +7,7 @@ import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { DraftBody, NewNoteBody, NoteBody, NoteType, imageIds } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
+import { dropRoleTag } from '../../core/importing.js';
 import { score } from './score.js';
 import { linkReferrerCompany } from './sourceLink.js';
 
@@ -19,6 +20,7 @@ export const dropNotePictures = (userId: string, bodies: string[]) => {
 };
 const Uuid = z.string().uuid();
 const text = (max: number) => z.string().trim().max(max).transform((v) => v || null).nullable();
+const staff = (max: number) => z.string().trim().max(max).transform((v) => dropRoleTag(v) || null).nullable();
 
 // Fields the record page may edit. Anything not listed here is refused.
 const Patch = z.object({
@@ -26,8 +28,8 @@ const Patch = z.object({
   value: z.number().min(0).max(1e10).nullable(),
   purpose: text(80),
   source: text(80),
-  creditAnalyst: text(80),
-  loanProcessor: text(80),
+  creditAnalyst: staff(80),
+  loanProcessor: staff(80),
   lender: text(80),
   nextStep: text(200),
   inEffi: z.boolean(),

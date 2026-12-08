@@ -152,6 +152,9 @@ export function parseBool(raw: string): boolean | null {
   return null;
 }
 
+// Credit Analyst / Loan Processor names: a sheet's role marker after the name ("Sarina Das (CA)", "(LP)") is dropped.
+export const dropRoleTag = (s: string) => s.replace(/\s*\((?:CA|LP)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim();
+
 // "John Smith" -> John / Smith. "John & Mary Smith" -> John & Mary / Smith.
 // "Smith, John" -> John / Smith. One word -> first name only.
 export function splitName(full: string): { first: string; last: string } {

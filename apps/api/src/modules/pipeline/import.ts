@@ -9,7 +9,7 @@ import { call } from '../../core/services.js';
 import { syncAllStages } from './stage.js';
 import { registerImportKind } from '../../core/inspect.js';
 import {
-  ImportBody, readSheet, parseDate, parseMoney, nameKey, normHead, cut, Warnings,
+  ImportBody, readSheet, parseDate, parseMoney, nameKey, normHead, cut, Warnings, dropRoleTag,
   type Field, type ImportResult,
 } from '../../core/importing.js';
 
@@ -57,6 +57,9 @@ const FIELDS: Field[] = [
 
 type Existing = { id: string; contact: string; grp: string; status: string; value: number | null; received: string | null; lodged: string | null; settled: string | null; loanId: string | null };
 type Target = { grp: string; status: string };
+// Credit Analyst / Loan Processor: the name without its (CA) / (LP) marker.
+const staff = (raw: string | undefined) => cut(dropRoleTag(raw ?? ''), 80);
+
 const tkey = (t: Target) => `${t.grp}|${t.status}`;
 
 function bucketOf(raw: string): string | null {
@@ -150,7 +153,7 @@ export async function registerPipelineImport(app: FastifyInstance) {
         settled: date(line, v.settledOn, 'settlement date'), feePaid: date(line, v.referralFeePaidOn, 'referral paid date'),
         value: money(line, v.value, 'loan amount'), fee: money(line, v.referralFee, 'referral fee'),
         purpose: cut(v.purpose, 80), source: cut(v.source, 80), referrer: cut(v.referrer, 160),
-        creditAnalyst: cut(v.creditAnalyst, 80), loanProcessor: cut(v.loanProcessor, 80), broker: cut(v.broker, 80), lender: cut(v.lender, 80),
+        creditAnalyst: staff(v.creditAnalyst), loanProcessor: staff(v.loanProcessor), broker: cut(v.broker, 80), lender: cut(v.lender, 80),
         loanId: cut(v.loanId, 60), comments: cut(v.comments, 3900), nextStep: cut(v.nextStep, 200),
         attempts: target.status === 'Attempting' ? Math.max(1, attemptsIn(v.status ?? '')) : 0,
       }];
