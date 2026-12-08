@@ -112,8 +112,11 @@ export function Pipeline({ group }: { group?: string }) {
   const label = all ? 'All Stages' : groups.data?.find((g) => g.key === sel.grp)?.label ?? '';
   useTitle(all ? 'Pipeline' : label);
   const current = groups.data?.find((g) => g.key === sel.grp);
-  const groupN = (g: Group) => g.statuses.reduce((a, s) => a + s.n, 0);
-  const shown = rows.data?.length ?? 0;
+  // Leads count (and list) Active leads only: everything but Disqualified and Qualified, which keep their own counts (Sam).
+  const inactive = (grp: string, status: string) => grp === 'Lead' && (status === 'Qualified' || status === 'Disqualified');
+  const groupN = (g: Group) => g.statuses.reduce((a, s) => a + (inactive(g.key, s.name) ? 0 : s.n), 0);
+  const list = sel.grp === 'Lead' && !sel.status && rows.data ? rows.data.filter((r) => !inactive(r.grp, r.status)) : rows.data;
+  const shown = list?.length ?? 0;
   const noun = all ? 'records' : label.toLowerCase();
 
   return (
@@ -152,7 +155,7 @@ export function Pipeline({ group }: { group?: string }) {
             </>
           ) : (
             <>
-              <button className="all" aria-current={!sel.status} onClick={() => setSel({ grp: sel.grp, status: null })}>All {noun}<span className="n num">{current ? groupN(current) : ''}</span></button>
+              <button className="all" aria-current={!sel.status} onClick={() => setSel({ grp: sel.grp, status: null })}>{sel.grp === 'Lead' ? 'Active leads' : `All ${noun}`}<span className="n num">{current ? groupN(current) : ''}</span></button>
               <ul>{current?.statuses.map((s) => (
                 <li key={s.name}>
                   <button className={s.n ? '' : 'zero'} aria-current={sel.status === s.name} onClick={() => setSel({ grp: sel.grp, status: s.name })}>
@@ -168,7 +171,7 @@ export function Pipeline({ group }: { group?: string }) {
             <colgroup>{order.map((c) => <col key={c} style={{ width: width(c) }} />)}<col /></colgroup>
             <ColumnHeads order={order} width={width} onSave={(o, w) => void saveLayout({ order: o, widths: w })} />
             <tbody>
-              {rows.data?.length ? rows.data.map((r) => (
+              {list?.length ? list.map((r) => (
                 <tr key={r.id} className="rowlink" tabIndex={0} {...opens('record/' + r.id, () => go('record/' + r.id))} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) go('record/' + r.id); }}>
                   {order.map((c) => cell(c, r))}<td className="fill" />
                 </tr>
@@ -179,7 +182,7 @@ export function Pipeline({ group }: { group?: string }) {
       </div>
       )}
       <footer className="pcard-f">
-        <span className="chip num">{shown}{shown === 500 ? '+' : ''} {shown === 1 ? noun.replace(/s$/, '') : noun}</span>
+        <span className="chip num">{shown}{shown === 500 ? '+' : ''} {sel.grp === 'Lead' && !sel.status ? 'active ' : ''}{shown === 1 ? noun.replace(/s$/, '') : noun}</span>
         {saved && !kanban && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
       </footer>
     </div>
