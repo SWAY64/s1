@@ -2061,7 +2061,7 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .ln-sum { font-size: 13px; color: var(--muted); }
 .ln.ended .ln-h h3, .ln.ended .ln-lender { color: var(--muted); }
 .ln-amts, .ln-dates { display: grid; border-top: 1px solid var(--line-soft); }
-.ln-amts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ln-amts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .ln-dates { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); background: #FAFBFC; border-bottom: 1px solid var(--line-soft); }
 .ln-amts > div, .ln-dates > div { display: grid; gap: 2px; align-content: start; justify-items: start; padding: 10px 16px; min-width: 0; }
 .ln-amts span, .ln-dates > div > span:first-child { font-size: 11px; color: var(--muted); }
