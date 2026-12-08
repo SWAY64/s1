@@ -1967,7 +1967,10 @@ input[list]::-webkit-list-button { display: none !important; }
 .note-tag .pf-rmconfirm { margin-left: 4px; }
 .pf-ev header:has(> .pf-tags) { flex-wrap: wrap; align-items: center; }
 .pf-ev header:has(> .pf-tags) > .pf-kind { margin-right: 0; }
-.pf-ev header > .pf-tags { margin-right: auto; display: inline-flex; min-width: 0; }
+.pf-ev header > .pf-tags { display: inline-flex; min-width: 0; }
+/* A note: a faint line between its header and its words. */
+.pf-ev:has(> header > .pf-tags) > header { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
+.pf-ev:has(> header > .pf-tags) > header + * { margin-top: 10px; }
 .nn-notehead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .at-list { position: fixed; z-index: 60; width: 300px; margin: 0; padding: 4px; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); max-height: 280px; overflow: auto; }
 .at-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
@@ -1990,14 +1993,19 @@ input[list]::-webkit-list-button { display: none !important; }
   min-height: 46px; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
   background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); }
 .pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 15px 6px; border-radius: 12px 12px 0 0; }
-/* Open or editing: the time moves to the middle (back to the right when the note closes), and a ⋯ button sits on the right. */
+/* The time stays on the right; open or editing, a ⋯ button sits after it and nudges it left. */
 .pf-ev.on > header { align-items: center; }
-.pf-ev.on > header .pf-when { position: absolute; left: 50%; top: 14px; height: 26px; display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap; }
-.pf-ev.editing > header .pf-when { top: 13px; }
-/* A narrow note: the time sits after the label instead of the middle, so the highlighter panel never covers it. */
+.pf-ev header > .pf-when { margin-left: auto; white-space: nowrap; }
+/* Editing: the highlighter panel sits between the time and the ⋯ button, so the time moves left by the panel's width. */
+.pf-ev.editing > header .pf-when { margin-right: 157px; }
+/* A narrow note (phone): no room for all three on one line, so the panel gets its own row above the words. */
 .pf-ev { container-type: inline-size; }
-@container (max-width: 450px) { .pf-ev.editing > header .pf-when { position: static; transform: none; height: auto; margin-left: 10px; } }
-.pf-morebox { position: relative; display: inline-flex; margin-left: auto; }
+@container (max-width: 450px) {
+  .pf-ev.editing > header .pf-when { margin-right: 0; }
+  .pf-ev.editing .rb-wrap.sticky > .rb-tools { margin: 0 -4px 6px 0; }
+  .pf-ev.editing .rb-wrap.sticky > :not(.rb-tools) { grid-row: 2; }
+}
+.pf-morebox { position: relative; display: inline-flex; margin-left: 2px; }
 .pf-more { display: grid; place-items: center; width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--muted); cursor: pointer; }
 .pf-more svg { width: 16px; height: 16px; }
 .pf-more:hover, .pf-more[aria-expanded="true"] { border-color: var(--line-control); color: var(--ink); }
@@ -2018,7 +2026,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .rb-wrap.sticky .rb-pen { width: 15px; height: 19px; font-size: 13px; }
 .rb-wrap.sticky .rb-pen i { bottom: 2px; left: 3px; width: 9px; }   /* the A's own width (15px button) */
 /* Editing: the panel sits in the label strip (same line as the label) and stays there as the note scrolls. */
-.rb-wrap.sticky > .rb-tools { position: sticky; top: 0; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -33px 34px 0 0; background: none; transform-origin: right center; }   /* left of the ⋯ button; grows leftwards on hover */
+.rb-wrap.sticky > .rb-tools { position: sticky; top: 0; z-index: 4; right: auto; justify-self: end; align-self: start; margin: -36px 34px 0 0; background: none; transform-origin: right center; }   /* left of the ⋯ button; grows leftwards on hover */
 /* An open note's label: click it to change what it was (Note, Call, SMS, Email). */
 .pf-kindbox { position: relative; display: inline-flex; }
 .pf-kind.pick { padding: 1px 4px 1px 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); cursor: pointer; border-radius: 6px; }
