@@ -75,7 +75,8 @@ const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request
 
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
-  const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(loan ? [loan] : []));
+  // Every opportunity card starts folded, however the page was reached (Sam): click one to open it.
+  const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set());
   // The note box at the top of the middle column. A note or edit left unfinished here (tab closed
   // before it reached S1) opens again straight away.
   const [resume, setResume] = useState(() => getNoteBackup(id));
@@ -755,7 +756,7 @@ const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FO
 function Box({ k, title, count, add, tools, start, children }: { k: string; title: string; count?: number; start?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
   const grip = useContext(GripCtx)?.(k, title);
   // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: always open, Sam,
-  // with each opportunity folded to its summary; the one you came for, e.g. from the Pipeline, opens too).
+  // with every opportunity folded to its summary, even the one you came for).
   const [kept, setOpen] = useState(() => start ?? !folded().includes(k));
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
