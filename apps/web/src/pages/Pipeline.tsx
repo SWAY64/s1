@@ -55,7 +55,7 @@ export function Pipeline({ group }: { group?: string }) {
   if (sel.grp ?? sel.sg) qs.set('grp', (sel.grp ?? sel.sg)!);
   if (sel.status && !kanban) qs.set('status', sel.status);
   const rows = useQuery({ queryKey: ['pipeline', kanban ? { grp: sel.grp, kanban } : sel], queryFn: () => api<Rec[]>(`/api/pipeline?${qs}`) });
-  const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n, 0), 0) ?? 0;
+  const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n - (s.copies ?? 0), 0), 0) ?? 0;   // each opportunity once
   const all = sel.grp === null;
   const qc = useQueryClient();
   const layoutKey = sel.grp ?? 'all';
@@ -72,7 +72,7 @@ export function Pipeline({ group }: { group?: string }) {
     switch (c) {
       case 'received': return <td key={c} className="num">{day(r.received_on)}</td>;
       case 'client': return <td key={c} className="name">{r.name}</td>;
-      case 'status': return <td key={c}><StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} /></td>;
+      case 'status': return <td key={c}>{r.now ? <NowAt r={r} groups={groups.data} /> : <StatusPill full={all} grp={r.grp} status={r.status} attempts={r.call_attempts} groups={groups.data} onChange={(to, from) => void changeStatus(r, to, from)} />}</td>;
       case 'bucket': return <td key={c}>{r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}</td>;
       case 'value': return <td key={c} className="r num">{money(r.value)}</td>;
       case 'referrer': return <td key={c}>{r.referrer ?? <span className="muted">None</span>}</td>;
@@ -85,7 +85,7 @@ export function Pipeline({ group }: { group?: string }) {
     try {
       await api(`/api/pipeline/${r.id}/status`, { method: 'PATCH', json: to });
     } catch { toast('Couldn’t save that. Check your connection and try again.'); return; }
-    finally { qc.invalidateQueries({ queryKey: ['pipeline'] }); qc.invalidateQueries({ queryKey: ['groups'] }); qc.invalidateQueries({ queryKey: ['record', r.id] }); qc.invalidateQueries({ queryKey: ['activity', r.id] }); }
+    finally { qc.invalidateQueries({ queryKey: ['pipeline'] }); qc.invalidateQueries({ queryKey: ['groups'] }); qc.invalidateQueries({ queryKey: ['record', r.id] }); qc.invalidateQueries({ queryKey: ['activity', r.id] }); qc.invalidateQueries({ queryKey: ['lodgements', r.id] }); }
     if (offerUndo) {
       const label = groups.data?.find((g) => g.key === to.grp)?.label ?? to.grp;
       toast(to.grp !== from.grp ? `${r.name} moved to ${label} · ${statusText(to)}` : `${r.name} moved to ${statusText(to)}`, () => void changeStatus(r, from, to, false));
@@ -183,6 +183,19 @@ export function Pipeline({ group }: { group?: string }) {
         {saved && !kanban && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
       </footer>
     </div>
+  );
+}
+
+// On the Leads board, a qualified lead that has moved on: shown as Qualified, with where it is now. Its status is
+// changed where it is now (open it), not from here.
+export function NowAt({ r, groups }: { r: Rec; groups?: Group[] }) {
+  const g = groups?.find((x) => x.key === r.now!.grp);
+  const colour = g?.statuses.find((s) => s.name === r.now!.status)?.colour ?? '#999';
+  return (
+    <span className="nowat" title={`Qualified. Now in ${g?.label ?? r.now!.grp} · ${r.now!.status}`}>
+      <span className="chip"><i className="dot" style={{ background: '#2F6E46' }} />Qualified</span>
+      <span className="nowat-to"><i className="dot" style={{ background: colour }} />{g?.label ?? r.now!.grp} · {r.now!.status}</span>
+    </span>
   );
 }
 

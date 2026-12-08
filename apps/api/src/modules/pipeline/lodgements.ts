@@ -4,6 +4,10 @@ import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql, type Tx } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
+import { emit } from '../../core/events.js';
+import { syncStages, peopleOn } from './stage.js';
+import { followLodgements, type Moved } from './follow.js';
+import type { FastifyBaseLogger } from 'fastify';
 
 // Lodgements and loan splits under an opportunity (Loan Book, CRM/LOAN-BOOK-PLAN.md).
 //  - A lodgement is one submission to one lender; an opportunity can have several.
@@ -51,6 +55,14 @@ const pgArr = (ids: string[]) => `{${ids.join(",")}}`;
 const setList = (b: Record<string, unknown>, col: Record<string, string>) =>
   sql.join(Object.keys(b).map((k) => (k === 'borrowers' ? sql`borrowers = ${pgArr(b[k] as string[])}::uuid[]` : sql`${sql.identifier(col[k])} = ${b[k]}`)), sql`, `);
 
+// A lodgement moved the opportunity on the board: announced like any status change, and the people's Lead / Deal /
+// Client labels follow.
+async function announce(uid: string, recordId: string, moved: Moved | null, log: FastifyBaseLogger) {
+  if (!moved) return;
+  await emit({ type: 'pipeline.status_changed', userId: uid, recordId, contactId: moved.contactId, from: moved.from, to: moved.to }, log);
+  await syncStages(uid, await asUser(pool(), uid, (tx) => peopleOn(tx, recordId)));
+}
+
 export async function registerLodgements(app: FastifyInstance) {
   // An opportunity's lodgements, oldest first, each with its splits. Borrowers show only people still on the
   // opportunity (taking someone off it doesn't rewrite the split, so putting them back restores it).
@@ -90,9 +102,11 @@ export async function registerLodgements(app: FastifyInstance) {
         select ${uid}, l.id, 'Loan 1', r.purpose, ${pgArr(apps.ids)}::uuid[], l.pre_approved_on, l.formal_on, l.booked_on, l.settled_on
         from pipeline.lodgement l join pipeline.record r on r.id = l.record_id where l.id = ${l.id}`);
       await audit(tx, { userId: uid, module: 'pipeline', action: 'create', entity: 'lodgement', entityId: l.id, detail: { record: id }, ip: req.ip });
-      return { id: l.id, seq };
+      return { id: l.id, seq, moved: await followLodgements(tx, uid, id, true, req.ip) };
     });
-    return out ? reply.code(201).send(out) : reply.code(404).send({ error: 'not_found' });
+    if (!out) return reply.code(404).send({ error: 'not_found' });
+    await announce(uid, id, out.moved, req.log);
+    return reply.code(201).send({ id: out.id, seq: out.seq });
   });
 
   // Edit the lodgement line. A split date set here goes to every split (their own dates included).
@@ -100,41 +114,49 @@ export async function registerLodgements(app: FastifyInstance) {
     const lid = Uuid.parse((req.params as any).lid);
     const b = LodgementPatch.refine((o) => Object.keys(o).length > 0, 'nothing to change').parse(req.body);
     const uid = req.user!.id;
-    const ok = await asUser(pool(), uid, async (tx) => {
-      const r = await tx.execute(sql`update pipeline.lodgement set ${setList(b, L_COL)}, updated_at = now() where id = ${lid} returning id`);
-      if (!r.rows.length) return false;
+    const out = await asUser(pool(), uid, async (tx) => {
+      const r = (await tx.execute(sql`update pipeline.lodgement set ${setList(b, L_COL)}, updated_at = now() where id = ${lid} returning record_id`)).rows[0] as { record_id: string } | undefined;
+      if (!r) return null;
       const down = SPLIT_DATES.filter((k) => k in b);
       if (down.length) {
         await tx.execute(sql`update pipeline.loan_split set ${sql.join(down.map((k) => sql`${sql.identifier(S_COL[k])} = ${b[k] ?? null}`), sql`, `)}, updated_at = now() where lodgement_id = ${lid}`);
       }
       await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'lodgement', entityId: lid, detail: { fields: Object.keys(b) }, ip: req.ip });
-      return true;
+      return { record: r.record_id, moved: await followLodgements(tx, uid, r.record_id, 'status' in b, req.ip) };
     });
-    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+    if (!out) return reply.code(404).send({ error: 'not_found' });
+    await announce(uid, out.record, out.moved, req.log);
+    return { ok: true };
   });
 
   // Remove a lodgement entered by mistake (Undo brings it back with its splits). Declined ones stay: they're a status.
   app.delete('/api/pipeline/lodgements/:lid', { preHandler: requireUser }, async (req, reply) => {
     const lid = Uuid.parse((req.params as any).lid);
     const uid = req.user!.id;
-    const ok = await asUser(pool(), uid, async (tx) => {
+    const out = await asUser(pool(), uid, async (tx) => {
       await showBin(tx);
-      const r = await tx.execute(sql`update pipeline.lodgement set deleted_at = now() where id = ${lid} and deleted_at is null returning id`);
-      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'delete', entity: 'lodgement', entityId: lid, ip: req.ip });
-      return r.rows.length > 0;
+      const r = (await tx.execute(sql`update pipeline.lodgement set deleted_at = now() where id = ${lid} and deleted_at is null returning record_id`)).rows[0] as { record_id: string } | undefined;
+      if (!r) return null;
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'delete', entity: 'lodgement', entityId: lid, ip: req.ip });
+      return { record: r.record_id, moved: await followLodgements(tx, uid, r.record_id, true, req.ip) };
     });
-    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+    if (!out) return reply.code(404).send({ error: 'not_found' });
+    await announce(uid, out.record, out.moved, req.log);
+    return { ok: true };
   });
   app.post('/api/pipeline/lodgements/:lid/restore', { preHandler: requireUser }, async (req, reply) => {
     const lid = Uuid.parse((req.params as any).lid);
     const uid = req.user!.id;
-    const ok = await asUser(pool(), uid, async (tx) => {
+    const out = await asUser(pool(), uid, async (tx) => {
       await showBin(tx);
-      const r = await tx.execute(sql`update pipeline.lodgement set deleted_at = null where id = ${lid} and deleted_at is not null returning id`);
-      if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'restore', entity: 'lodgement', entityId: lid, ip: req.ip });
-      return r.rows.length > 0;
+      const r = (await tx.execute(sql`update pipeline.lodgement set deleted_at = null where id = ${lid} and deleted_at is not null returning record_id`)).rows[0] as { record_id: string } | undefined;
+      if (!r) return null;
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'restore', entity: 'lodgement', entityId: lid, ip: req.ip });
+      return { record: r.record_id, moved: await followLodgements(tx, uid, r.record_id, true, req.ip) };
     });
-    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+    if (!out) return reply.code(404).send({ error: 'not_found' });
+    await announce(uid, out.record, out.moved, req.log);
+    return { ok: true };
   });
 
   // "+ Split": a new split (named Loan N, everyone borrowing, the lodgement's dates). Undo of a removed split sends
@@ -201,7 +223,7 @@ export async function firstLodgementFromRecord(tx: Tx, userId: string, recordId:
   const l = (await tx.execute(sql`
     insert into pipeline.lodgement (owner_id, record_id, seq, lender, status, lodged_for, lodged_on, pre_approved_on, formal_on, booked_on, settled_on)
     select ${userId}, r.id, 1, r.lender,
-           case when r.grp = 'Lodged' and r.status in ('Lodged', 'Pre-Approved', 'Formal Approval') then r.status
+           case when r.grp = 'Lodged' and r.status in ('Lodged', 'MIR', 'Pre-Approved', 'Formal Approval', 'Declined') then r.status
                 when r.grp = 'Lodged' then 'Lodged'
                 when r.grp = 'Settled' and r.status = 'Settlement Booked' then 'Settlement Booked'
                 else 'Settled' end,

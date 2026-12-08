@@ -18,6 +18,7 @@ import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
 import { registerLodgements, firstLodgementFromRecord } from './lodgements.js';
+import { lodgementFollowsBoard } from './follow.js';
 import { syncStages, peopleOn } from './stage.js';
 import { registerRecordFactFind, openRecordFactFind, bindRecordFactFind } from './factfind.js';
 import { cleanStored } from '../../core/factfindDoc.js';
@@ -192,6 +193,9 @@ export const pipelineModule: S1Module = {
           select s.grp, s.name, s.colour, count(r.id)::int as n
           from pipeline.status s left join pipeline.record r on r.grp = s.grp and r.status = s.name
           group by s.grp, s.name, s.colour, s.sort order by s.grp, s.sort`);
+        // Leads · Qualified also counts the qualified ones that moved on (they stay on the Leads board); copies says how many.
+        const moved = Number(((await tx.execute(sql`select count(*)::int as n from pipeline.record where grp <> 'Lead' and qualified_on is not null`)).rows[0] as { n: number }).n);
+        for (const y of s.rows as any[]) if (y.grp === 'Lead' && y.name === 'Qualified') { y.n += moved; y.copies = moved; }
         return (g.rows as any[]).map((x) => ({ ...x, statuses: (s.rows as any[]).filter((y) => y.grp === x.key) }));
       }));
 
@@ -211,14 +215,22 @@ export const pipelineModule: S1Module = {
                  or exists (select 1 from pipeline.co_applicant a where a.record_id = r.id and a.contact_id = ${q.contact ?? null}::uuid))
             and (${q.referrer ?? null}::uuid is null or r.referrer_contact_id = ${q.referrer ?? null}::uuid)
           order by g.sort, r.received_on desc limit 500`);
-        return r.rows as any[];
+        // Qualified leads stay on the Leads board for good (Loan Book): an opportunity that became a Deal, or went
+        // further, still shows under Leads · Qualified, marked with where it is now. Only on the Leads board.
+        if (q.grp !== 'Lead' || (q.status && q.status !== 'Qualified') || q.contact || q.referrer) return r.rows as any[];
+        const c = await tx.execute(sql`
+          select r.id, r.contact_id, 'Lead' as grp, 'Qualified' as status, r.grp as now_grp, r.status as now_status, r.bucket, r.value, r.purpose, r.source,
+                 r.referrer_contact_id, r.referrer_text, r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
+                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
+          from pipeline.record r where r.grp <> 'Lead' and r.qualified_on is not null order by r.received_on desc limit 500`);
+        return [...(r.rows as any[]), ...(c.rows as any[])].sort((a, b) => String(b.received_on).localeCompare(String(a.received_on))).slice(0, 500);
       });
       const ids = [...new Set(rows.flatMap((r) => [r.contact_id, r.referrer_contact_id, ...r.co_ids]).filter(Boolean))];
       const names = await call<Record<string, string>>('contacts.names', uid, ids, {});
       // "Chris Murphy & Mia": the primary applicant, then co-applicants by first name.
       const first = (n?: string) => (n ?? '').split(' ')[0];
       return rows.map(({ co_ids, ...r }) => ({
-        ...r, name: [names[r.contact_id] ?? '—', ...co_ids.map((c: string) => first(names[c])).filter(Boolean)].join(' & '),
+        ...r, ...(r.now_grp ? { now: { grp: r.now_grp, status: r.now_status } } : {}), now_grp: undefined, now_status: undefined, name: [names[r.contact_id] ?? '—', ...co_ids.map((c: string) => first(names[c])).filter(Boolean)].join(' & '),
         applicant: names[r.contact_id] ?? '—', co: co_ids.map((c: string) => ({ id: c, name: names[c] ?? '—' })),
         referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : r.referrer_text ?? null,   // typed-in ones shown too (not counted anywhere)
       }));
@@ -255,6 +267,8 @@ export const pipelineModule: S1Module = {
         await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
                              values (${id}, ${cur.grp}, ${cur.status}, ${b.grp}, ${b.status}, ${uid})`);
         await audit(tx, { userId: uid, module: 'pipeline', action: 'status_change', entity: 'record', entityId: id, detail: { from: `${cur.grp}/${cur.status}`, to: `${b.grp}/${b.status}` }, ip: req.ip });
+        // Into Lodgements or Settlements: the leading lodgement follows (or Lodgement 1 opens). Loan Book step 3.
+        await lodgementFollowsBoard(tx, uid, id, b.grp, b.status, req.ip);
         return cur;
       });
       if (!out) return reply.code(404).send({ error: 'not_found' });

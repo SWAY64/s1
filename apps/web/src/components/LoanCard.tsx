@@ -63,7 +63,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
     if (was) remember(`${was.what} change`, () => patchRec(was.fields, was.local as Partial<RecDetail>, true));
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, ...local } : old));
     await run(() => api(`/api/pipeline/${id}`, { method: 'PATCH', json: fields }));
-    refresh(['record', id], ['pipeline']);
+    refresh(['record', id], ['pipeline'], ['lodgements', id]);
   };
   // Source and Referrer: linked to a record, typed as plain text, or cleared. Undo puts back what was there.
   const isCo = (c: Contact) => !c.last_name.trim() && !!c.business && c.business.trim().toLowerCase() === c.first_name.trim().toLowerCase();
@@ -83,7 +83,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
   const changeStatus = async (to: Sel, from: Sel, offerUndo = true) => {
     qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status, ...(to.attempts ? { call_attempts: to.attempts } : {}) } : old));
     const ok = await run(() => api(`/api/pipeline/${id}/status`, { method: 'PATCH', json: to }));
-    refresh(['record', id], ['activity', id], ['groups'], ['pipeline'], ['contact'], ['contacts']);   // (Lead / Deal / Client labels follow)
+    refresh(['record', id], ['activity', id], ['groups'], ['pipeline'], ['contact'], ['contacts'], ['lodgements', id]);   // (Lead / Deal / Client labels follow)
     if (ok && offerUndo) toast(to.grp !== from.grp ? `Moved to ${stage(to.grp)} · ${statusText(to)}` : `Moved to ${statusText(to)}`, () => void changeStatus(from, to, false));
   };
   // Referral fee: the saved amount if there is one, otherwise worked out from the referrer's terms.

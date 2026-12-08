@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { cardToLodgements } from './follow.js';
 import { z } from 'zod';
 import { config } from '../../config.js';
 import { asUser, poolFor, showBin, sql } from '../../core/db.js';
@@ -108,6 +109,8 @@ export async function registerRecordRoutes(app: FastifyInstance) {
       if (!r.rows.length) return false;
       // The audit log records which fields changed, never the values.
       await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'record', entityId: id, detail: { fields }, ip: req.ip });
+      // Lender, Lodged and Settled are the lodgements' too (Loan Book step 3): the same edit goes there.
+      if (b.lender !== undefined || b.lodgedOn !== undefined || b.settledOn !== undefined) await cardToLodgements(tx, id, { lender: b.lender, lodgedOn: b.lodgedOn, settledOn: b.settledOn });
       return (r.rows[0] as { contact_id: string }).contact_id;
     });
     if (ok && b.referrerId) await call('contacts.link', uid, [{ from: ok, to: b.referrerId, label: 'Referred by' }], false);

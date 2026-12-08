@@ -14,7 +14,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
 }
 
 export type Me = { id: string; name: string; email: string };
-export type Status = { grp: string; name: string; colour: string; n: number };
+export type Status = { grp: string; name: string; colour: string; n: number; copies?: number };   // copies: Leads · Qualified also counts qualified ones that moved on
 export type Group = { key: string; label: string; statuses: Status[] };
 export type Rec = {
   id: string; name: string; grp: string; status: string; bucket: string | null; value: string | null;
@@ -22,6 +22,7 @@ export type Rec = {
   loan_processor: string | null; received_on: string; call_attempts: number; next_step: string | null;
   contact_id?: string; applicant?: string; co?: { id: string; name: string }[];   // primary applicant, and anyone applying with them
   quickli?: { name: string; url: string }[];   // links to its scenarios in Quickli
+  now?: { grp: string; status: string };   // on the Leads board: a qualified one that has moved on, and where it is now
 };
 export type Contact = {
   id: string; first_name: string; last_name: string; mobile: string | null; email: string | null;

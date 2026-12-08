@@ -51,7 +51,8 @@ export function Loans({ rec }: { rec: string }) {
     return people.filter((x) => x.name.split(' ')[0] === f).length > 1 ? p.name : f;
   };
 
-  const reload = () => { void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: ['loanbook'] }); };
+  // A lodgement can move the opportunity on the board and change the card's Lender, Lodged and Settled (step 3).
+  const reload = () => { for (const k of [key, ['loanbook'], ['record', rec], ['pipeline'], ['groups'], ['activity', rec], ['contact'], ['contacts']]) void qc.invalidateQueries({ queryKey: k }); };
   const local = (fn: (ls: Lodgement[]) => Lodgement[]) => qc.setQueryData<Lodgement[]>(key, (old) => (old ? fn(old) : old));
   const send = async (url: string, method: string, json?: unknown) => {
     try { return await api<{ id?: string; seq?: number }>(url, { method, ...(json !== undefined ? { json } : {}) }); }
@@ -135,7 +136,8 @@ export function Loans({ rec }: { rec: string }) {
       {!q.data.length && <div className="pf-card"><p className="pf-empty">No lodgements yet. Add one when it goes to a lender.</p></div>}
       {q.data.map((l) => <LodgementCard key={l.id} l={l} people={people} first={first} patchL={patchL} patchS={patchS} setStatus={setStatus}
         onRemove={() => void removeLodgement(l)} onAddSplit={() => void addSplit(l)} onRemoveSplit={(s) => void removeSplit(s, l)} />)}
-      <div><button type="button" className="btn sm" onClick={() => void addLodgement()}>+ Lodgement</button></div>
+      <div className="ln-add"><button type="button" className="btn sm" onClick={() => void addLodgement()}>+ Lodgement</button>
+        {q.data.filter((l) => l.status !== 'Withdrawn').at(-1)?.status === 'Declined' && <span>Declined · re-lodge?</span>}</div>
     </div>
   );
 }

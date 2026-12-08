@@ -22,7 +22,7 @@ export function Kanban({ rows, groups, stage, onMove }: { rows: Rec[]; groups: G
   const moved = useRef(false);
 
   const grab = (r: Rec, e: React.PointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || r.now) return;   // a qualified lead that moved on stays put here (it's moved where it is now)
     const card = e.currentTarget, box = card.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
     const board = card.closest('.kanban')!;
     let on = false, target: string | null = null;
@@ -92,6 +92,7 @@ function Card({ r, showStatus, colour }: { r: Rec; showStatus: boolean; colour?:
     <>
       <div className="kc-top"><b>{r.name}</b><span className="num">{money(r.value)}</span></div>
       {showStatus && <div className="kc-st"><i className="dot" style={{ background: colour }} />{r.status}</div>}
+      {r.now && <div className="kc-st nowat-to">Now {r.now.grp === 'Lodged' ? 'Lodgement' : r.now.grp === 'Settled' ? 'Settlement' : r.now.grp} · {r.now.status}</div>}
       <div className="kc-meta">
         {r.bucket && <span className={'chip ' + (r.bucket === 'Fast-Track' ? 'ft' : 'ghost')}>{r.bucket}</span>}
         <span className="muted">{r.referrer ?? 'No referrer'}</span>
