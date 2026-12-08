@@ -42,7 +42,7 @@ type Applicants = { owner: string; ids: string[] };
 // Everyone on the opportunity: the primary first, then co-applicants in the order added. Null when it isn't theirs.
 async function applicants(tx: Tx, recordId: string): Promise<Applicants | null> {
   const r = (await tx.execute(sql`select r.owner_id, array[r.contact_id] || coalesce((select array_agg(a.contact_id order by a.added_at)
-    from pipeline.co_applicant a where a.record_id = r.id), '{}') as ids from pipeline.record r where r.id = ${recordId}`)).rows[0] as { owner_id: string; ids: string[] } | undefined;
+    from pipeline.co_applicant a where a.record_id = r.id and a.contact_id <> r.contact_id), '{}') as ids from pipeline.record r where r.id = ${recordId}`)).rows[0] as { owner_id: string; ids: string[] } | undefined;
   return r ? { owner: r.owner_id, ids: r.ids } : null;
 }
 const bad = (who: string[] | undefined, apps: Applicants) => !!who && who.some((c) => !apps.ids.includes(c));
@@ -216,7 +216,7 @@ export async function firstLodgementFromRecord(tx: Tx, userId: string, recordId:
   await tx.execute(sql`
     insert into pipeline.loan_split (owner_id, lodgement_id, name, purpose, loan_id, borrowers, approved_amount, settled_amount, pre_approved_on, formal_on, booked_on, settled_on)
     select ${userId}, ${l.id}, 'Loan 1', r.purpose, r.loan_id,
-           array[r.contact_id] || coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}'),
+           array[r.contact_id] || coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id and a.contact_id <> r.contact_id), '{}'),
            case when ${l.formal_on}::date is not null or ${l.status} in ('Formal Approval', 'Settlement Booked', 'Settled') then r.value end,
            case when ${l.status} = 'Settled' then r.value end,
            ${l.pre_approved_on}::date, ${l.formal_on}::date, ${l.booked_on}::date, ${l.settled_on}::date

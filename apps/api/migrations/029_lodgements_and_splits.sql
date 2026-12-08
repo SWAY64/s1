@@ -114,7 +114,7 @@ where r.grp in ('Lodged', 'Settled', 'Client', 'Discharged');
 insert into pipeline.loan_split (owner_id, lodgement_id, sort, name, purpose, loan_id, borrowers, approved_amount, settled_amount,
                                  pre_approved_on, formal_on, booked_on, settled_on)
 select l.owner_id, l.id, 0, 'Loan 1', r.purpose, r.loan_id,
-       array[r.contact_id] || coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}'),
+       array[r.contact_id] || coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id and a.contact_id <> r.contact_id), '{}'),
        case when l.formal_on is not null or l.status in ('Formal Approval', 'Settlement Booked', 'Settled') then r.value end,
        case when l.status = 'Settled' then r.value end,
        l.pre_approved_on, l.formal_on, l.booked_on, l.settled_on
