@@ -294,9 +294,13 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .wheel-list.in-l { animation: inL .18s cubic-bezier(.2,0,.2,1); }
 @keyframes inR { from { transform: translateX(24px); opacity: 0; } }
 @keyframes inL { from { transform: translateX(-24px); opacity: 0; } }
-.wheel.static .wheel-list { padding: 0; overflow: hidden; -webkit-mask: none; mask: none; }
-.wheel.static .wheel-body { padding: 6px 0; }
-.wheel.static .wheel-band { margin-top: 6px; transition: top .15s cubic-bezier(.2,0,.2,1); }
+.wheel.static .wheel-list { padding: 6px 0; overflow-y: auto; scrollbar-width: thin; max-height: calc(100vh - 140px); scroll-snap-type: none; -webkit-mask: none; mask: none; }
+.wheel.static .wheel-list::-webkit-scrollbar { display: block; width: 6px; }
+.wheel.static .wheel-list::-webkit-scrollbar-thumb { background: var(--line-control); border-radius: 3px; }
+.wheel.static .wheel-band { display: none; }
+.wheel.static .wheel-item > span { margin: 0 8px; padding: 0 12px; border-radius: 10px; }
+.wheel.static .wheel-item:hover > span { background: var(--line); }
+.wheel.static .wheel-item.sel > span { background: var(--mist); }
 .wheel.static .wheel-item > span { transform: none !important; opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) { .wheel-item > span { transform: none !important; } .wheel-list.in-r, .wheel-list.in-l { animation: none; } }
 

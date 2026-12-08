@@ -1,7 +1,7 @@
 // Status wheel: the iOS-style picker that opens from a status pill.
 //  - up/down picks the status, left/right switches group
-//  - long groups (5+) loop like the iOS time picker; short groups show every
-//    status at once and the highlight moves
+//  - every group shows as a plain list (no rolling wheel, Sam 8 Dec); a list taller
+//    than the screen scrolls normally
 //  - keyboard works the whole time it is open: arrows, Home/End, Enter, Esc
 // Ported from the approved mockup. Built with DOM calls (no innerHTML with
 // data), so status names can never be treated as HTML.
@@ -61,7 +61,8 @@ export function openWheel(o: Opts): void {
     raf = 0;
     if (!loop) {
       items.forEach((it, i) => { const on = i === idx; it.classList.toggle('sel', on); it.setAttribute('aria-selected', String(on)); });
-      band.style.top = idx * IH + 'px';
+      const it = items[idx];   // keep the picked row in view when the list scrolls
+      if (it) { if (it.offsetTop < L.scrollTop) L.scrollTop = it.offsetTop - 6; else if (it.offsetTop + IH > L.scrollTop + L.clientHeight) L.scrollTop = it.offsetTop + IH + 6 - L.clientHeight; }
       return;
     }
     const m = L.scrollTop / IH;
@@ -91,7 +92,7 @@ export function openWheel(o: Opts): void {
 
   const build = (startStatus: string | null, dir?: number) => {
     const g = groups[gi];
-    list = g.statuses; n = list.length; loop = n >= 5;
+    list = g.statuses; n = list.length; loop = false;   // the rolling wheel is retired; its code stays for now
     idx = Math.max(0, list.findIndex((s) => s.name === startStatus));
     name.textContent = g.label; L.setAttribute('aria-label', g.label + ' status');
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i === gi));
@@ -108,7 +109,7 @@ export function openWheel(o: Opts): void {
       L.appendChild(it);
     });
     items = [...L.children] as HTMLElement[];
-    L.style.height = loop ? '' : n * IH + 'px';
+    L.style.height = loop ? '' : 'auto';
     if (loop) { band.style.top = PAD + 'px'; L.scrollTop = (MID * n + idx) * IH; } else L.scrollTop = 0;
     paint(); apply();
     if (dir) { L.classList.remove('in-l', 'in-r'); void L.offsetWidth; L.classList.add(dir > 0 ? 'in-r' : 'in-l'); }
