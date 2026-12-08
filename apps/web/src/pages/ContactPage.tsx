@@ -179,7 +179,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
-    { k: 'loans', node: <Box k="loans" title="Opportunities" start={!!loan} count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
+    { k: 'loans', node: <Box k="loans" title="Opportunities" start count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => {
                 const isOpen = openOpps.has(r.id);
@@ -754,8 +754,8 @@ const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
 function Box({ k, title, count, add, tools, start, children }: { k: string; title: string; count?: number; start?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
   const grip = useContext(GripCtx)?.(k, title);
-  // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: closed, Sam; open when
-  // you came for one of them, e.g. from the Pipeline).
+  // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: always open, Sam,
+  // with each opportunity folded to its summary; the one you came for, e.g. from the Pipeline, opens too).
   const [kept, setOpen] = useState(() => start ?? !folded().includes(k));
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
