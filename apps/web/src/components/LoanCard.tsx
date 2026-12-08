@@ -6,11 +6,12 @@ import { Editable, EditableSelect } from './Editable';
 import { StatusPill } from './StatusPill';
 import { toast } from '../toast';
 import { before, remember } from '../undo';
-import { go, opens } from '../router';
+import { go, opens, swapTo } from '../router';
 import { PersonPicker } from './PersonPicker';
 import { ConfirmX } from './ConfirmX';
 import { LinkOrText, type LinkOpt } from './LinkOrText';
 import { statusText, type Sel } from '../wheel';
+import { LoansLine, loansFor } from './Loans';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
 // stage and status, who's applying and the loan's details. Fact Find and
@@ -93,6 +94,14 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
   const feeText = !r.referrer ? 'None' : !r.referral_fee_payable ? 'Not payable on this one' : fee ? `${fee} · ${r.referral_fee_paid_on ? 'paid ' + day(r.referral_fee_paid_on) : 'at settlement'}`
     : terms?.fee_type === 'none' ? 'No fee' : 'Not agreed yet';
 
+  // The Loans view sits on the person's page: open it there (in place when already on it), showing this opportunity.
+  const openLoans = (person: string) => {
+    loansFor.id = id;
+    const page = here ?? person;
+    if (location.hash.startsWith('#/contact/' + page) || /^#\/(call|docs|workshop|quickli|scenario|loans)\//.test(location.hash) && location.hash.endsWith('/' + page)) swapTo('loans/' + page);
+    else go('loans/' + page);
+  };
+
   const remove = async () => {
     setAsk(false);
     try {
@@ -144,6 +153,8 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
         <div><dt>Referral fee</dt><dd className="num">{feeText}</dd></div>
         <div><dt>Credit Analyst</dt><dd><Editable label="Credit Analyst" value={r.credit_analyst} placeholder="Not assigned" onSave={(v) => patchRec({ creditAnalyst: v }, { credit_analyst: v || null })} /></dd></div>
         <div><dt>Loan Processor</dt><dd><Editable label="Loan Processor" value={r.loan_processor} placeholder="Not assigned" onSave={(v) => patchRec({ loanProcessor: v }, { loan_processor: v || null })} /></dd></div>
+        {/* Lodgements and splits (Loan Book): a line each here, the full view opens beside. Not on a Lead. */}
+        {r.grp !== 'Lead' && <div><dt>Loans</dt><dd><LoansLine rec={id} onOpen={() => openLoans(r.contact_id)} /></dd></div>}
         <div><dt>Lender</dt><dd><Editable label="Lender" value={r.lender} placeholder="Not chosen" onSave={(v) => patchRec({ lender: v }, { lender: v || null })} /></dd></div>
         {(r.lodged_on || LODGED_ON.includes(r.grp)) && <div><dt>Lodged</dt><dd><Editable className="num" kind="date" label="Lodgement date" placeholder="Add date" value={r.lodged_on} display={day} onSave={(v) => patchRec({ lodgedOn: v || null }, { lodged_on: v || null })} /></dd></div>}
         {(r.settled_on || SETTLED_ON.includes(r.grp)) && <div><dt>Settled</dt><dd><Editable className="num" kind="date" label="Settlement date" placeholder="Add date" value={r.settled_on} display={day} onSave={(v) => patchRec({ settledOn: v || null }, { settled_on: v || null })} /></dd></div>}

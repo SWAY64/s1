@@ -19,6 +19,7 @@ import { copyNote, offsetAt, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
 import { WorkshopPage } from './Workshop';
 import { FactFind } from './FactFind';
+import { Loans, loansFor } from '../components/Loans';
 import { LoanCard } from '../components/LoanCard';
 import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
@@ -68,9 +69,9 @@ const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.la
 
 // open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
 // A person's tools, opened in the middle column of their page (#/call/<id>, #/docs/<id>…).
-export type Tool = 'call' | 'docs' | 'workshop' | 'quickli' | 'scenario';
-export const TOOLS = new Set<string>(['call', 'docs', 'workshop', 'quickli', 'scenario']);
-const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request', workshop: 'Workshop', quickli: 'Quickli', scenario: 'Scenario' };
+export type Tool = 'call' | 'docs' | 'workshop' | 'quickli' | 'scenario' | 'loans';
+export const TOOLS = new Set<string>(['call', 'docs', 'workshop', 'quickli', 'scenario', 'loans']);
+const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request', workshop: 'Workshop', quickli: 'Quickli', scenario: 'Scenario', loans: 'Loans' };
 
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
@@ -86,7 +87,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   // the right panel's cards move under the header, all closed (as when an Add form is open), until the
   // Fact Find closes or drops back to 2 applicants, and then everything goes back as it was.
   const [ffCols, setFfCols] = useState(0);
-  const ffWide = open === 'call' && ffCols >= 3;
+  const ffWide = (open === 'call' && ffCols >= 3) || open === 'loans';   // Loans always wants the room (its split table is wide)
   const fit = useCols();
   const cols = ffWide && fit === 3 ? 2 : fit;
   const wide = cols === 3;
@@ -340,7 +341,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
@@ -1276,6 +1277,31 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: s
       </div>
     )}
     <FactFind key={shown.id} rec={shown.id} onCols={onCols} />
+  </>);
+}
+
+// Loans: the lodgements and splits of one opportunity, full width. Opens from the Loans line on an opportunity
+// card; on several opportunities the chips say which one is showing.
+function LoansSwitch({ id, recs, loan, stage, colour }: { id: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string }) {
+  const [pick, setPick] = useState<string | null>(loansFor.id);
+  if (!recs) return null;
+  const shown = recs.find((r) => r.id === pick) ?? recs.find((r) => r.id === loan) ?? latestFor(recs, id);
+  return (<>
+    <div className="ln-top">
+      <h2>Loans</h2>
+      {recs.length > 1 && (
+        <div className="ffm-chips ff-opps" role="group" aria-label="Which opportunity's loans">
+          {recs.map((r) => (
+            <button key={r.id} type="button" className={'ffm-chip' + (r.id === shown?.id ? ' on' : '')} aria-pressed={r.id === shown?.id} onClick={() => setPick(r.id)}>
+              <i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status} · {day(r.received_on)}{r.contact_id && r.contact_id !== id ? ` · with ${r.applicant}` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      <span className="spacer" />
+      <button type="button" className="btn sm" onClick={() => swapTo('contact/' + id)}>Close</button>
+    </div>
+    {shown ? <Loans key={shown.id} rec={shown.id} /> : <div className="pf-card"><p className="pf-empty">No opportunity yet.</p></div>}
   </>);
 }
 
