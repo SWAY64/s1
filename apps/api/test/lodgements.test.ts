@@ -123,6 +123,20 @@ describe('lodgements and splits', () => {
     expect((await db(env.DATABASE_URL_PIPELINE, uid, 'select qualified_on::text as d from pipeline.record where id = $1', [recordId])).rows[0].d).toBe('2026-01-02');
   });
 
+  it('set to Qualified is qualified; moving on to Deal keeps that one date (no second qualified lead)', async () => {
+    const qd = async () => (await db(env.DATABASE_URL_PIPELINE, uid, 'select qualified_on::text as d from pipeline.record where id = $1', [recordId])).rows[0].d;
+    await db(env.DATABASE_URL_PIPELINE, uid, `update pipeline.record set grp = 'Lead', status = 'TBC', qualified_on = null where id = $1`, [recordId]);
+    await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Nurture' });
+    expect(await qd()).toBeNull();
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Qualified' })).statusCode).toBe(200);
+    expect(await qd()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await db(env.DATABASE_URL_PIPELINE, uid, `update pipeline.record set qualified_on = '2026-03-04' where id = $1`, [recordId]);
+    await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Deal', status: 'Docs Missing' });
+    expect(await qd()).toBe('2026-03-04');
+    const n = (await db(env.DATABASE_URL_PIPELINE, uid, 'select count(*)::int n from pipeline.record where id = $1', [recordId])).rows[0].n;
+    expect(n).toBe(1);
+  });
+
   it('an opportunity arriving already settled gets Lodgement 1 from its record (once)', async () => {
     const rid = (await db(env.DATABASE_URL_PIPELINE, uid, `insert into pipeline.record (owner_id, contact_id, grp, status, value, purpose, lender, loan_id, lodged_on, settled_on)
       values ($1, $2, 'Settled', 'Settled', 640000, 'Refinance', 'Macquarie', 'M-77', '2026-09-02', '2026-10-22') returning id`, [uid, chris])).rows[0].id;

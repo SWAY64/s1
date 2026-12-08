@@ -247,6 +247,7 @@ export async function registerPipelineImport(app: FastifyInstance) {
           if (!b.dryRun) {
             // The later tab is the truth for the loan itself; everything else only fills blanks.
             await tx.execute(sql`update pipeline.record set grp = ${r.target.grp}, status = ${r.target.status},
+                qualified_on = case when ${r.target.grp} <> 'Lead' or ${r.target.status} = 'Qualified' then coalesce(qualified_on, current_date) else qualified_on end,
                 value = coalesce(${r.value}::numeric, value), lender = coalesce(${r.lender}, lender), broker = coalesce(${r.broker}, broker),
                 lodged_on = coalesce(${r.lodged}::date, lodged_on), settled_on = coalesce(${r.settled}::date, settled_on), loan_id = coalesce(${r.loanId}, loan_id),
                 referral_fee = coalesce(${r.fee}::numeric, referral_fee), referral_fee_paid_on = coalesce(${r.feePaid}::date, referral_fee_paid_on),
@@ -278,8 +279,8 @@ export async function registerPipelineImport(app: FastifyInstance) {
             await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, at, by_user)
               values (${id}, null, null, ${r.target.grp}, ${r.target.status},
                       coalesce((${stageDate ?? received}::date + time '12:00') at time zone 'Australia/Sydney', now()), ${uid})`);
-            // Arriving past Leads: qualified on the day received; past Deals: Lodgement 1 from what the row says.
-            if (r.target.grp !== 'Lead') await tx.execute(sql`update pipeline.record set qualified_on = received_on where id = ${id}`);
+            // Arriving Qualified or past Leads: qualified on the day received; past Deals: Lodgement 1 from what the row says.
+            if (r.target.grp !== 'Lead' || r.target.status === 'Qualified') await tx.execute(sql`update pipeline.record set qualified_on = received_on where id = ${id}`);
             await firstLodgementFromRecord(tx, uid, id);
           }
           have.set(contact, [...list, { id, contact, grp: r.target.grp, status: r.target.status, value: r.value, received, lodged: r.lodged, settled: r.settled, loanId: r.loanId }]);

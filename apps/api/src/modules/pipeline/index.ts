@@ -248,8 +248,8 @@ export const pipelineModule: S1Module = {
         // Reaching Lodgements or Settled dates the record, once: Reports count by these dates.
         const lodged = b.grp === 'Lodged' ? sql`coalesce(lodged_on, current_date)` : sql`lodged_on`;
         const settled = b.grp === 'Settled' && b.status === 'Settled' ? sql`coalesce(settled_on, current_date)` : sql`settled_on`;
-        // Out of Leads for the first time: qualified, dated once and never cleared (the Loan Book's Qualified Leads).
-        const qualified = b.grp !== 'Lead' ? sql`coalesce(qualified_on, current_date)` : sql`qualified_on`;
+        // Set to Qualified, or out of Leads, for the first time: dated once and never cleared (the Loan Book's Qualified Leads).
+        const qualified = b.grp !== 'Lead' || b.status === 'Qualified' ? sql`coalesce(qualified_on, current_date)` : sql`qualified_on`;
         await tx.execute(sql`update pipeline.record set grp = ${b.grp}, status = ${b.status}, call_attempts = ${attempts},
           lodged_on = ${lodged}, settled_on = ${settled}, qualified_on = ${qualified}, updated_at = now() where id = ${id}`);
         await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)

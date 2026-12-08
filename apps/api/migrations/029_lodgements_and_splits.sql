@@ -6,7 +6,7 @@
 --    follow the lodgement's (the API writes the lodgement's date to every split) unless one is changed on its own.
 -- Amounts and dates aren't sensitive (the record's value, lender and loan ID are plain columns too).
 
-alter table pipeline.record add column qualified_on date;   -- the day it first became a Deal; never cleared
+alter table pipeline.record add column qualified_on date;   -- the day it was first Qualified or a Deal (whichever came first); one date, never cleared
 
 create table pipeline.lodgement (
   id                  uuid primary key default gen_random_uuid(),
@@ -80,11 +80,14 @@ alter table pipeline.co_applicant no force row level security;  alter table pipe
 alter table pipeline.lodgement no force row level security;     alter table pipeline.lodgement disable row level security;
 alter table pipeline.loan_split no force row level security;    alter table pipeline.loan_split disable row level security;
 
--- Qualified: the first move out of Leads; failing a log of it (imported straight into a later stage), the day received.
+-- Qualified: the first time it was set to "Qualified" or moved out of Leads, whichever came first; failing a log of
+-- either (imported straight into a later stage), the day received. Counts leads on "Qualified" now or before.
+-- One date per opportunity, so a lead that was Qualified and then became a Deal is still one qualified lead.
 update pipeline.record r set qualified_on = coalesce(
-  (select min(s.at)::date from pipeline.status_change s where s.record_id = r.id and s.to_grp <> 'Lead'),
+  (select min(s.at)::date from pipeline.status_change s where s.record_id = r.id and (s.to_grp <> 'Lead' or s.to_status = 'Qualified')),
   r.received_on)
-where r.grp <> 'Lead';
+where r.grp <> 'Lead' or r.status = 'Qualified'
+   or exists (select 1 from pipeline.status_change s where s.record_id = r.id and s.to_status = 'Qualified');
 
 -- Lodgement 1, with one split, for every opportunity that reached Lodgements. Dates come from the record, or else
 -- from the first time it reached that status.
