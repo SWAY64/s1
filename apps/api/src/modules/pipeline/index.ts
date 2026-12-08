@@ -14,6 +14,7 @@ import type { S1Module } from '../../core/module.js';
 import { registerRecordRoutes } from './record.js';
 import { registerPipelineImport } from './import.js';
 import { registerReportRoutes } from './report.js';
+import { registerLoanBook } from './loanbook.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
@@ -40,6 +41,7 @@ export const pipelineModule: S1Module = {
     await registerRecordFactFind(app);
     await registerPipelineImport(app);
     await registerReportRoutes(app);
+    await registerLoanBook(app);
 
     // Published lookup: a person's records, newest first (used by search).
     provide('pipeline.recordsFor', async (userId: string, ids: string[]) => {

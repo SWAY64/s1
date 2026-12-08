@@ -8,6 +8,7 @@ import { Contacts } from './pages/Contacts';
 import { RecordPage } from './pages/Record';
 import { ImportPage } from './pages/Import';
 import { Reports } from './pages/Reports';
+import { LoanBook } from './pages/LoanBook';
 import { ContactPage, TOOLS, type Tool } from './pages/ContactPage';
 import { Search } from './components/Search';
 import { NewLead } from './components/NewLead';
@@ -18,10 +19,11 @@ import { NewContact } from './components/NewContact';
 import { NewNote } from './components/NewNote';
 import { Assistant } from './components/Assistant';
 import { useRoute, go, useTitle } from './router';
-const TITLES: Record<string, string> = { contacts: 'Contacts', reports: 'Reports', import: 'Import', bin: 'Recently deleted', backup: 'Backup' };
+const TITLES: Record<string, string> = { loanbook: 'Loan Book', contacts: 'Contacts', reports: 'Reports', import: 'Import', bin: 'Recently deleted', backup: 'Backup' };
 
 const NAV = [
   ['pipeline', 'Pipeline'],
+  ['loanbook', 'Loan Book'],
   ['contacts', 'Contacts'],
   ['reports', 'Reports'],
   ['import', 'Import'],
@@ -32,6 +34,7 @@ const NAV = [
 const ICON: Record<string, React.ReactNode> = {
   pipeline: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>,
   contacts: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></>,
+  loanbook: <><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z" /><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H19v-3M9 7.5h6M9 11h4" /></>,
   reports: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   import: <><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
   bin: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
@@ -132,7 +135,7 @@ export function App() {
       </aside>
       <div className="main">
         <main ref={view} className={'view' + (route.page === 'pipeline' ? ' soft' : route.page === 'contact' || route.page === 'record' || route.page === 'bin' ? ' tint' : '')}>
-          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : (route.page === 'contact' || TOOLS.has(route.page)) && route.id ? <ContactPage key={route.id} id={route.id} open={TOOLS.has(route.page) ? route.page as Tool : undefined} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
+          {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : (route.page === 'contact' || TOOLS.has(route.page)) && route.id ? <ContactPage key={route.id} id={route.id} open={TOOLS.has(route.page) ? route.page as Tool : undefined} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'loanbook' ? <LoanBook /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
         </main>
       </div>
       <ContactSheet />

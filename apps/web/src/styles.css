@@ -414,6 +414,25 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 
 /* ---- Reports: spreadsheet-style, collapsible quarters, soft section tints ---- */
 .reports { max-width: 1280px; display: grid; gap: 12px; }
+/* Loan Book: three tabs of running tallies (Qualified Leads, Lodgements, Settlements) for a year or a month. */
+.loanbook { max-width: 1280px; display: grid; gap: 12px; }
+.lb-head { flex-wrap: wrap; }
+.pf-card.lb-card { padding: 0; }
+.lb-sum { margin: 0; padding: 10px 18px; font-size: 13px; color: var(--text); }
+.lb-sum b { color: var(--ink); font-weight: 600; }
+.lb-wrap table.lb tfoot td { font-weight: 600; color: var(--ink); border-top: 1px solid var(--line-control); border-bottom: 0; background: var(--mist); }
+.lb-seq, .lb-who { color: var(--muted); font-weight: 400; }
+.lb-fold { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -3px 4px -3px -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; vertical-align: middle; }
+.lb-fold:hover { background: var(--line-soft); color: var(--ink); }
+.lb-fold svg { width: 14px; height: 14px; transition: transform .15s; }
+.lb-fold.open svg { transform: rotate(90deg); }
+.lb-split td { background: #FAFBFC; font-size: 13px; }
+.lb-splitname { padding-left: 34px !important; }
+.lb-est { color: var(--muted); }
+.lb-note { margin: 0; font-size: 12px; color: var(--muted); }
+/* On a phone "Qualified Leads" is just "Qualified", so all three tabs fit. */
+.pf-tabs button .lb-long { margin-left: -6px; }
+@media (max-width: 520px) { .pf-tabs button .lb-long { display: none; } .lb-card .pf-tabs { padding: 0 2px; } }
 .rpt-head { display: flex; align-items: center; gap: 12px; }
 .edit-select.tall { height: 32px; font-size: 13px; padding: 0 10px; }
 .rgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
