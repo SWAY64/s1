@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // Makes note text safe to store and show again. Notes are rich text typed (or
 // pasted) into the Initial Call page, so they arrive as HTML. Only plain
-// formatting is kept: paragraphs, bold, italic, underline, strikethrough, lists, headings
+// formatting is kept: paragraphs, bold, italic, underline, strikethrough, lists, headings, tables
 // and the yellow highlight, plus @ tags, S1's own pictures (by id) and links. Every other attribute is removed,
 // so nothing that can run or load survives: no scripts, handlers, outside images or frames. A link keeps only
 // its address, and only an https, http or mailto one (written out again by the URL parser, quotes encoded).
@@ -23,6 +23,28 @@ const colours = (style: string) => {
   return [bg && `background-color: ${bg};`, fg && `color: ${fg};`].filter(Boolean).join(' ');
 };
 const text = (t: string) => t.replace(/</g, '&lt;');
+// Tables keep their rows and cells. A cell keeps its fill, text colour, text size (8 to 48px) and alignment, plus
+// how many columns or rows it spans; words in a table keep any colour and size. Nothing else in a style survives,
+// and every value is checked and written out again (kept in step with tableStyle in the web app's notes.ts).
+const TABLE: Record<string, string> = { table: 'table', thead: 'thead', tbody: 'tbody', tfoot: 'tbody', tr: 'tr', td: 'td', th: 'th' };
+const rgb = (v: string | undefined) => {
+  const m = /^\s*rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)\s*$/i.exec(v ?? '');
+  return m && [m[1], m[2], m[3]].every((x) => Number(x) <= 255) ? `rgb(${Number(m[1])}, ${Number(m[2])}, ${Number(m[3])})` : null;
+};
+export function tableStyle(style: string, cell: boolean) {
+  const d: Record<string, string> = {};
+  for (const part of style.split(';')) { const i = part.indexOf(':'); if (i > 0) d[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim().toLowerCase(); }
+  const bg = rgb(d['background-color'] ?? d.background), fg = rgb(d.color);
+  const px = /^(\d{1,2})px$/.exec(d['font-size'] ?? '')?.[1], fs = px && Number(px) >= 8 && Number(px) <= 48 ? Number(px) : null;
+  const al = cell && /^(center|right|justify)$/.test(d['text-align'] ?? '') ? d['text-align'] : null;
+  return [bg && `background-color: ${bg};`, fg && `color: ${fg};`, fs && `font-size: ${fs}px;`, al && `text-align: ${al};`].filter(Boolean).join(' ');
+}
+const STYLE = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+const styleOf = (tag: string) => { const m = STYLE.exec(tag); return m?.[1] ?? m?.[2] ?? ''; };
+const spanAttr = (tag: string, a: 'colspan' | 'rowspan') => {
+  const n = Number(new RegExp(`\\b${a}\\s*=\\s*["']?(\\d{1,3})`, 'i').exec(tag)?.[1]);
+  return n > 1 && n <= 50 ? ` ${a}="${n}"` : '';
+};
 // A pasted image is kept only as a reference to one of S1's own stored images (its id), never a web address:
 // <img data-s1-img="…id…">. The page fills in where to load it from.
 const IMG_ID = /\bdata-s1-img\s*=\s*["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["'\s>/]/i;
@@ -58,6 +80,7 @@ export function sanitizeNotes(html: string): string {
   const out: string[] = [];
   const spans: boolean[] = [];   // for each open span/mark: was it kept as a highlight?
   const links: boolean[] = [];   // for each open link: was it kept?
+  let tables = 0;                // how many tables we're inside (words in a table keep any colour and size)
   let last = 0;
   for (const m of s.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g)) {
     out.push(text(s.slice(last, m.index)));
@@ -68,8 +91,7 @@ export function sanitizeNotes(html: string): string {
       if (closing) { if (spans.pop()) out.push('</span>'); continue; }
       const at = name === 'span' ? AT_ID.exec(m[0] + ' ') : null;
       if (at) { spans.push(true); out.push(`<span data-s1-at="${at[1].toLowerCase()}:${at[2].toLowerCase()}">`); continue; }
-      const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[0]);
-      const kept = name === 'mark' ? `background-color: ${HIGHLIGHTS[0]};` : colours(style?.[1] ?? style?.[2] ?? '');
+      const kept = name === 'mark' ? `background-color: ${HIGHLIGHTS[0]};` : tables > 0 ? tableStyle(styleOf(m[0]), false) : colours(styleOf(m[0]));
       spans.push(!!kept);
       if (kept) out.push(`<span style="${kept}">`);
     } else if (name === 'a') {
@@ -80,6 +102,12 @@ export function sanitizeNotes(html: string): string {
     } else if (name === 'img') {
       const ref = IMG_ID.exec(m[0] + ' ');
       if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}"${widthOf(m[0])}>`);
+    } else if (TABLE[name]) {
+      const t = TABLE[name];
+      if (t === 'table') tables = Math.max(0, tables + (closing ? -1 : 1));
+      if (closing) out.push(`</${t}>`);
+      else if (t === 'td' || t === 'th') { const st = tableStyle(styleOf(m[0]), true); out.push(`<${t}${st ? ` style="${st}"` : ''}${spanAttr(m[0], 'colspan')}${spanAttr(m[0], 'rowspan')}>`); }
+      else out.push(`<${t}>`);
     } else if (STRIKE.has(name)) {
       out.push(closing ? '</s>' : '<s>');
     } else if (KEEP.has(name)) {
@@ -93,12 +121,12 @@ export function sanitizeNotes(html: string): string {
 }
 
 // A draft edit of a note: the edited text (cleaned the same way), or null to throw the draft away.
-export const DraftBody = z.object({ draft: z.string().trim().max(20000).transform(sanitizeNotes).nullable() }).strict();
+export const DraftBody = z.object({ draft: z.string().trim().max(100000).transform(sanitizeNotes).nullable() }).strict();
 
 // A note in the activity timeline (on a person or an opportunity): rich text, cleaned on
 // every save, and a type saying what it was (a note, a call, an SMS or an email).
 const NoteFields = {
-  body: z.string().trim().min(1).max(20000).transform(sanitizeNotes)
+  body: z.string().trim().min(1).max(100000).transform(sanitizeNotes)
     .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
   type: z.enum(['note', 'call', 'sms', 'email']).optional(),
 };

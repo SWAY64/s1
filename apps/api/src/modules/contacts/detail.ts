@@ -34,7 +34,7 @@ const Patch = z.object({
   emailLabel: z.enum(['Work', 'Personal', 'Other']).nullable(),
   birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && d >= '1900-01-01' && d <= new Date().toISOString().slice(0, 10), 'not a real birthday')]).nullable(),
   // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
-  notes: z.string().trim().max(20000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
+  notes: z.string().trim().max(100000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
   inEffi: z.boolean(),
   // Spam Act: permission to send marketing email. Ticking it records when.
   emailConsent: z.boolean(),

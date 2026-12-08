@@ -1476,6 +1476,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .note-rich p, .pf-note.rich p { margin: 0; }
 .note-rich h2, .note-rich h3, .note-rich h4, .pf-note.rich h2, .pf-note.rich h3, .pf-note.rich h4 { margin: 6px 0 2px; font-size: 14px; }
 .pf-note.rich { white-space: normal; display: block; -webkit-line-clamp: none; max-height: 12em; overflow: hidden; }
+/* Tables in notes (pasted from Excel, Sheets, Word …): light grid lines, cells sized to their words; a table wider
+   than the note scrolls sideways instead of being cut off. Pasted fills, colours and sizes sit on the cells. */
+:where(.ffm-rich, .note-rich, .rich, .ws-text, .pf-richnotes) table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 6px 0; white-space: normal; overflow-wrap: normal; word-break: normal; }
+:where(.ffm-rich, .note-rich, .rich, .ws-text, .pf-richnotes) :is(td, th) { border: 1px solid var(--line-control); padding: 3px 8px; white-space: normal; height: auto; vertical-align: top; text-align: left; min-width: 48px; }
+:where(.ffm-rich, .note-rich, .rich, .ws-text, .pf-richnotes) th { font-weight: 600; font-size: inherit; color: inherit; text-transform: none; letter-spacing: normal; background: none; position: static; }
+:where(.ffm-rich, .note-rich, .rich, .ws-text, .pf-richnotes) :is(td, th) :is(p, div, h2, h3, h4) { margin: 0; }
 .cpanel .note-rich { min-height: 200px; }
 .note-foot { display: flex; align-items: center; gap: 8px; }
 .note-status { font-size: 12px; color: var(--muted); }

@@ -2,8 +2,8 @@
 // and turning the notes into clean plain text for EFFI.
 //
 // Notes are rich text. Only plain formatting is allowed: paragraphs, bold,
-// italic, underline, lists, headings, highlights and pen colours, @ tags, S1's own
-// pictures and web links (https, http or email only; they open in a new tab).
+// italic, underline, strikethrough, lists, headings, highlights and pen colours, @ tags, S1's own
+// pictures, web links (https, http or email only; they open in a new tab) and tables (with cell colours and sizes).
 // Nothing in a note can run or load. (The server cleans every save again; this copy is for what is shown.)
 
 const HL = 'background-color: rgb(255, 242, 122);';
@@ -38,7 +38,68 @@ export function template(today: Date): string {
 }
 
 const KEEP = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4']);
-const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'SVG', 'MATH', 'NOSCRIPT', 'TITLE', 'TEXTAREA', 'SELECT', 'HEAD', 'META', 'LINK', 'BASE', 'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'INPUT', 'BUTTON']);
+const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'SVG', 'MATH', 'NOSCRIPT', 'TITLE', 'TEXTAREA', 'SELECT', 'HEAD', 'META', 'LINK', 'BASE', 'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'INPUT', 'BUTTON', 'COL', 'COLGROUP']);
+// Tables (pasted from Excel, Sheets, Numbers, Word, Docs or a web page) keep their rows and cells. Each cell keeps
+// its fill, text colour, text size and alignment, and words in it keep bold, italic, underline, strikethrough,
+// colour and size. (The server keeps exactly these too: sanitize.ts.)
+const TABLE_TAG: Record<string, string> = { TABLE: 'table', THEAD: 'thead', TBODY: 'tbody', TFOOT: 'tbody', TR: 'tr', TD: 'td', TH: 'th' };
+let paint: CanvasRenderingContext2D | null | undefined;
+// Any colour as "rgb(r, g, b)", or null (see-through, or not a colour). Named colours ("yellow") are looked up.
+export function rgbOf(c: string | null | undefined): string | null {
+  let t = (c ?? '').trim().toLowerCase();
+  if (!t || t === 'transparent' || t === 'inherit' || t === 'initial') return null;
+  if (/^[a-z]+$/.test(t)) {
+    if (paint === undefined) paint = document.createElement('canvas').getContext('2d');
+    if (!paint) return null;
+    paint.fillStyle = '#010203'; paint.fillStyle = t;
+    if (paint.fillStyle === '#010203') return null;
+    t = String(paint.fillStyle);
+  }
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(t);
+  if (m) { const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; return `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`; }
+  m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+%?)\s*)?\)$/.exec(t);
+  if (!m || [m[1], m[2], m[3]].some((v) => Number(v) > 255) || (m[4] !== undefined && parseFloat(m[4]) === 0)) return null;
+  return `rgb(${Number(m[1])}, ${Number(m[2])}, ${Number(m[3])})`;
+}
+// A text size in whole pixels (8 to 48), or null when it's about the note's own size (13 to 15px).
+function sizeOf(fs: string): number | null {
+  const m = /^([\d.]+)(px|pt)$/.exec(fs.trim().toLowerCase());
+  if (!m) return null;
+  const px = Math.round(Math.min(48, Math.max(8, parseFloat(m[1]) * (m[2] === 'pt' ? 4 / 3 : 1))));
+  return px >= 13 && px <= 15 ? null : px;
+}
+// The style a table cell (cell) or words in a table keep, always written the same way. Plain black text and a
+// white fill are the note's own, so they're left out.
+function tableStyle(el: HTMLElement, cell: boolean): string {
+  const s = el.style;
+  const bg = rgbOf(s.backgroundColor || el.getAttribute('bgcolor')), fg = rgbOf(s.color || (el.tagName === 'FONT' ? el.getAttribute('color') : ''));
+  const fs = sizeOf(s.fontSize), al = cell ? (s.textAlign || el.getAttribute('align') || '').toLowerCase() : '';
+  return [
+    bg && bg !== 'rgb(255, 255, 255)' && `background-color: ${bg};`,
+    fg && fg !== 'rgb(0, 0, 0)' && `color: ${fg};`,
+    fs && `font-size: ${fs}px;`,
+    /^(center|right|justify)$/.test(al) && `text-align: ${al};`,
+  ].filter(Boolean).join(' ');
+}
+// Excel (and some web pages) style table cells by class, in a <style> block that's thrown away: those styles are
+// copied onto the cells (and the words in them) first, so they aren't lost.
+const CLASS_PROPS = ['background-color', 'color', 'font-size', 'font-weight', 'font-style', 'text-align', 'text-decoration-line'];
+function inlineTableStyles(src: Document) {
+  if (!src.querySelector('table') || typeof CSSStyleSheet === 'undefined') return;
+  src.querySelectorAll('style').forEach((st) => {
+    const sheet = new CSSStyleSheet();
+    try { sheet.replaceSync(st.textContent ?? ''); } catch { return; }
+    for (const r of Array.from(sheet.cssRules)) {
+      if (!(r instanceof CSSStyleRule)) continue;
+      let els: NodeListOf<HTMLElement>;
+      try { els = src.body.querySelectorAll<HTMLElement>(r.selectorText); } catch { continue; }
+      els.forEach((e) => {
+        if (!e.closest('table')) return;
+        for (const p of CLASS_PROPS) { const v = r.style.getPropertyValue(p); if (v && !e.style.getPropertyValue(p)) e.style.setProperty(p, v); }
+      });
+    }
+  });
+}
 const HEADING: Record<string, string> = { H1: 'h2', H5: 'h4', H6: 'h4' };
 const yellow = (c: string) => /rgb\(\s*255,\s*(242|255),\s*(122|0)\s*\)|#fff27a|#ffff00|^yellow$/i.test(c);
 
@@ -84,9 +145,12 @@ export function cleanHtml(html: string): string {
   if (!html) return '';
   const src = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html');
   const doc = src.implementation.createHTMLDocument('');
+  inlineTableStyles(src);
   const copy = (from: Node, to: Node) => {
     from.childNodes.forEach((n) => {
       if (n.nodeType === Node.TEXT_NODE) {
+        // Spaces and line breaks between a table's rows and cells aren't text (left in, they'd show as gaps).
+        if (/^(TABLE|THEAD|TBODY|TR)$/.test((to as Element).tagName ?? '') && !n.nodeValue?.trim()) return;
         // A web address in plain text becomes a link (not inside a link already).
         const t = n.nodeValue ?? '', inLink = !!(to as Element).closest?.('a');
         let last = 0;
@@ -123,27 +187,47 @@ export function cleanHtml(html: string): string {
       if (DROP.has(tag)) return;
       let into: Node = to;
       const wrap = (name: string) => { const w = doc.createElement(name); into.appendChild(w); into = w; };
+      // Bold, italic, underline and strikethrough set as a style (on a cell, or pasted words).
+      const styled = (s: CSSStyleDeclaration, bold = true) => {
+        if (bold && /^(bold|[6-9]00)$/.test(s.fontWeight)) wrap('b');
+        if (s.fontStyle === 'italic') wrap('i');
+        if (/underline/.test(s.textDecoration + s.textDecorationLine)) wrap('u');
+        if (/line-through/.test(s.textDecoration + s.textDecorationLine)) wrap('s');
+      };
+      if (TABLE_TAG[tag]) {
+        const t = doc.createElement(TABLE_TAG[tag]);
+        to.appendChild(t); into = t;
+        if (tag === 'TD' || tag === 'TH') {
+          const st = tableStyle(el, true);
+          if (st) t.setAttribute('style', st);
+          for (const a of ['colspan', 'rowspan']) { const k = Math.round(Number(el.getAttribute(a))); if (k > 1 && k <= 50) t.setAttribute(a, String(k)); }
+          styled(el.style, tag === 'TD');   // a heading cell is bold already
+        }
+        copy(el, into);
+        return;
+      }
+      const inTable = !!(to as Element).closest?.('td, th');
       const at = tag === 'SPAN' ? AT_RE.exec(el.getAttribute('data-s1-at') ?? '') : null;
       if (at) { to.appendChild(atChipNode(doc, at[1], at[2], el.textContent ?? '')); return; }
       if (tag === 'SPAN' || tag === 'MARK' || tag === 'FONT') {
         // Pasted text (from Google Docs, say) carries its formatting as styles: keep bold, italic, underline and highlight.
         const s = el.style;
         // An allowed highlight and/or pen colour (pasted yellow counts as the yellow highlighter).
-        const bg = tag === 'MARK' || yellow(s.backgroundColor) ? HIGHLIGHTS[0][1] : highlightOf(s.backgroundColor);
-        const fg = penOf(s.color);
-        if (bg || fg) { const w = doc.createElement('span'); w.setAttribute('style', [bg && `background-color: ${bg};`, fg && `color: ${fg};`].filter(Boolean).join(' ')); into.appendChild(w); into = w; }
-        if (/^(bold|[6-9]00)$/.test(s.fontWeight)) wrap('b');
-        if (s.fontStyle === 'italic') wrap('i');
-        if (/underline/.test(s.textDecoration + s.textDecorationLine)) wrap('u');
-        if (/line-through/.test(s.textDecoration + s.textDecorationLine)) wrap('s');
+        // In a table, words keep any colour and their size (as pasted); elsewhere only the highlighters and pens.
+        const st = inTable ? (tag === 'MARK' ? `background-color: ${HIGHLIGHTS[0][1]};` : tableStyle(el, false)) : (() => {
+          const bg = tag === 'MARK' || yellow(s.backgroundColor) ? HIGHLIGHTS[0][1] : highlightOf(s.backgroundColor);
+          const fg = penOf(s.color);
+          return [bg && `background-color: ${bg};`, fg && `color: ${fg};`].filter(Boolean).join(' ');
+        })();
+        if (st) { const w = doc.createElement('span'); w.setAttribute('style', st); into.appendChild(w); into = w; }
+        styled(s);
       } else if ((tag === 'B' || tag === 'STRONG') && /^(normal|[1-4]00)$/.test(el.style.fontWeight)) {
         // Google Docs wraps a whole paste in a "bold" tag that isn't bold.
       } else if (tag === 'STRIKE' || tag === 'DEL') wrap('s');   // strikethrough, however it arrives
       else if (KEEP.has(tag)) wrap(tag.toLowerCase());
       else if (HEADING[tag]) wrap(HEADING[tag]);
-      else if (tag === 'TR' || tag === 'BLOCKQUOTE' || tag === 'PRE' || tag === 'SECTION' || tag === 'ARTICLE') wrap('div');
+      else if (tag === 'BLOCKQUOTE' || tag === 'PRE' || tag === 'SECTION' || tag === 'ARTICLE' || tag === 'CAPTION') wrap('div');
       copy(el, into);
-      if (tag === 'TD' || tag === 'TH') into.appendChild(doc.createTextNode(' '));
     });
   };
   copy(src.body, doc.body);
@@ -174,6 +258,13 @@ export function toPlainText(root: Node): string {
       }
       if (/^H[1-6]$/.test(tag)) { flush(); lines.push(''); walk(n, depth, null); flush(); return; }
       if (tag === 'P' || tag === 'DIV') { flush(); walk(n, depth, null); flush(); return; }
+      // A table row: one line, its cells split by " | ".
+      if (tag === 'TR') {
+        flush();
+        line = [...(n as Element).children].filter((c) => c.tagName === 'TD' || c.tagName === 'TH').map((c) => toPlainText(c).replace(/\s+/g, ' ')).join(' | ');
+        flush();
+        return;
+      }
       walk(n, depth, counter);
     });
   };

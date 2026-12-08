@@ -7,6 +7,7 @@ import { toast } from '../toast';
 
 // Notes as rich text: the same keys as the current Fact Find. ⌘B bold, ⌘I italic,
 // ⌘U underline, ⌘⇧H highlight, Tab / ⇧Tab indent, "- " or ⌘⇧8 bullets, ⌘⇧7 numbers, Backspace at a line's start steps it back.
+// Tables pasted in keep their cells, colours and sizes; Tab / ⇧Tab move between cells (Tab in the last adds a row).
 // ⌘K adds a link (pasting a web address over selected words does too; one typed or pasted on its own becomes a link).
 // Pasted text is cleaned (no stray fonts or colours).
 const HILITE = /255,\s*242,\s*122|fff27a/i;
@@ -191,6 +192,26 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     } else document.execCommand(c, false);
     changed();
   };
+  // Tables: Tab goes to the next cell (⇧Tab the one before); Tab in the last cell adds a row.
+  const toCell = (back: boolean) => {
+    const d = el.current, n = getSelection()?.anchorNode;
+    const c = (n?.nodeType === Node.ELEMENT_NODE ? n as Element : n?.parentElement)?.closest('td, th');
+    if (!d || !c || !d.contains(c)) return false;
+    const table = c.closest('table')!;
+    const cells = [...table.querySelectorAll('td, th')].filter((x) => x.closest('table') === table);
+    const i = cells.indexOf(c) + (back ? -1 : 1);
+    if (i < 0) return true;
+    if (i >= cells.length) {
+      const row = c.closest('tr')!, add = document.createElement('tr');
+      [...row.children].forEach((x) => { const td = document.createElement('td'); const cs = x.getAttribute('colspan'); if (cs) td.setAttribute('colspan', cs); td.appendChild(document.createElement('br')); add.appendChild(td); });
+      row.after(add); cells.push(...add.children);
+    }
+    const r = document.createRange(); r.selectNodeContents(cells[i]);
+    if (!cells[i].textContent) r.collapse(true);
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+    changed();
+    return true;
+  };
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (at && opts.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : opts.length - 1)) % opts.length); return; }
@@ -225,6 +246,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
     else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
     else if (mod && e.shiftKey && k === 'x') { e.preventDefault(); cmd('strikeThrough'); }   // ⌘⇧X: strikethrough
+    else if (e.key === 'Tab' && !mod && toCell(e.shiftKey)) e.preventDefault();
     else if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
     // Lists: "- " at the start of a line makes a bullet ("1. " stays as typed). ⌘⇧8 bullets and
     // ⌘⇧7 numbers too, pressed again to turn off.

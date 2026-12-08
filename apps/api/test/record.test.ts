@@ -150,7 +150,7 @@ describe('activity notes', () => {
   });
   it('refuses empty or oversized notes', async () => {
     expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: '   ' })).statusCode).toBe(400);
-    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x'.repeat(20001) })).statusCode).toBe(400);
+    expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'x'.repeat(100001) })).statusCode).toBe(400);
     expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: '<ul><li><br></li></ul>' })).statusCode).toBe(400);
     expect((await req('POST', `/api/pipeline/${recordId}/activity`, { body: 'hi', type: 'fax' })).statusCode).toBe(400);
   });
