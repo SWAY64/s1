@@ -6,7 +6,7 @@ import { StatusPill } from '../components/StatusPill';
 import { Kanban } from '../components/Kanban';
 import { toast } from '../toast';
 import { go, opens, useTitle } from '../router';
-import type { Sel } from '../wheel';
+import { statusText, type Sel } from '../wheel';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -88,7 +88,7 @@ export function Pipeline({ group }: { group?: string }) {
     finally { qc.invalidateQueries({ queryKey: ['pipeline'] }); qc.invalidateQueries({ queryKey: ['groups'] }); qc.invalidateQueries({ queryKey: ['record', r.id] }); qc.invalidateQueries({ queryKey: ['activity', r.id] }); }
     if (offerUndo) {
       const label = groups.data?.find((g) => g.key === to.grp)?.label ?? to.grp;
-      toast(to.grp !== from.grp ? `${r.name} moved to ${label} · ${to.status}` : `${r.name} moved to ${to.status}`, () => void changeStatus(r, from, to, false));
+      toast(to.grp !== from.grp ? `${r.name} moved to ${label} · ${statusText(to)}` : `${r.name} moved to ${statusText(to)}`, () => void changeStatus(r, from, to, false));
     }
   };
 

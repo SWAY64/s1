@@ -10,7 +10,7 @@ import { go, opens } from '../router';
 import { PersonPicker } from './PersonPicker';
 import { ConfirmX } from './ConfirmX';
 import { LinkOrText, type LinkOpt } from './LinkOrText';
-import type { Sel } from '../wheel';
+import { statusText, type Sel } from '../wheel';
 
 // One loan (a lead, deal, lodgement, settlement…) on the person's page: its
 // stage and status, who's applying and the loan's details. Fact Find and
@@ -80,10 +80,10 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
     if (offerUndo) toast(link ? `${label}: ${link.name}` : text ? `${label}: ${text} (not linked)` : `${label} removed`, () => void setLinked(f, was.link, was.text, false));
   };
   const changeStatus = async (to: Sel, from: Sel, offerUndo = true) => {
-    qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status } : old));
+    qc.setQueryData<RecDetail>(['record', id], (old) => (old ? { ...old, grp: to.grp, status: to.status, ...(to.attempts ? { call_attempts: to.attempts } : {}) } : old));
     const ok = await run(() => api(`/api/pipeline/${id}/status`, { method: 'PATCH', json: to }));
     refresh(['record', id], ['activity', id], ['groups'], ['pipeline'], ['contact'], ['contacts']);   // (Lead / Deal / Client labels follow)
-    if (ok && offerUndo) toast(to.grp !== from.grp ? `Moved to ${stage(to.grp)} · ${to.status}` : `Moved to ${to.status}`, () => void changeStatus(from, to, false));
+    if (ok && offerUndo) toast(to.grp !== from.grp ? `Moved to ${stage(to.grp)} · ${statusText(to)}` : `Moved to ${statusText(to)}`, () => void changeStatus(from, to, false));
   };
   // Referral fee: the saved amount if there is one, otherwise worked out from the referrer's terms.
   const terms = referrer.data?.referral_terms;

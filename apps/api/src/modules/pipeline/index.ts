@@ -209,16 +209,24 @@ export const pipelineModule: S1Module = {
     // Change status (and group). Dated in status_change for Reports, audited, announced.
     app.patch('/api/pipeline/:id/status', { preHandler: requireUser }, async (req, reply) => {
       const id = Uuid.parse((req.params as any).id);
-      const b = z.object({ grp: z.string().max(40), status: z.string().max(60) }).parse(req.body);
+      const b = z.object({ grp: z.string().max(40), status: z.string().max(60), attempts: z.number().int().min(1).max(20).optional() }).parse(req.body);
+      // Attempting 1, 2, 3…: the number is the call attempt count, picked by hand (only means something on Attempting).
+      const setTo = b.status === 'Attempting' ? b.attempts : undefined;
       const uid = req.user!.id;
       const out = await asUser(pool(), uid, async (tx) => {
-        const cur = (await tx.execute(sql`select grp, status, contact_id from pipeline.record where id = ${id} for update`)).rows[0] as any;
+        const cur = (await tx.execute(sql`select grp, status, contact_id, call_attempts from pipeline.record where id = ${id} for update`)).rows[0] as any;
         if (!cur) return null;
         const ok = (await tx.execute(sql`select 1 from pipeline.status where grp = ${b.grp} and name = ${b.status}`)).rows.length;
         if (!ok) throw Object.assign(new Error('unknown status'), { statusCode: 400 });
-        if (cur.grp === b.grp && cur.status === b.status) return { ...cur, same: true }; // nothing changed: no log entry
-        // Moving into Attempting counts as at least one try; "Log call attempt" adds the rest.
-        const attempts = b.status === 'Attempting' ? sql`greatest(call_attempts, 1)` : sql`call_attempts`;
+        if (cur.grp === b.grp && cur.status === b.status) {
+          // Same status, new attempt number (Attempting 1 → 2): just the count; no status log entry, still audited.
+          if (setTo == null || setTo === cur.call_attempts) return { ...cur, same: true };
+          await tx.execute(sql`update pipeline.record set call_attempts = ${setTo}, updated_at = now() where id = ${id}`);
+          await audit(tx, { userId: uid, module: 'pipeline', action: 'update', entity: 'record', entityId: id, detail: { fields: ['callAttempts'] }, ip: req.ip });
+          return { ...cur, attemptsOnly: true };
+        }
+        // Moving into Attempting counts as at least one try (or the number picked); "Log call attempt" adds the rest.
+        const attempts = setTo != null ? sql`${setTo}` : b.status === 'Attempting' ? sql`greatest(call_attempts, 1)` : sql`call_attempts`;
         // Reaching Lodgements or Settled dates the record, once: Reports count by these dates.
         const lodged = b.grp === 'Lodged' ? sql`coalesce(lodged_on, current_date)` : sql`lodged_on`;
         const settled = b.grp === 'Settled' && b.status === 'Settled' ? sql`coalesce(settled_on, current_date)` : sql`settled_on`;
@@ -231,6 +239,7 @@ export const pipelineModule: S1Module = {
       });
       if (!out) return reply.code(404).send({ error: 'not_found' });
       if (out.same) return { ok: true, changed: false };
+      if (out.attemptsOnly) return { ok: true };
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: out.contact_id, from: { grp: out.grp, status: out.status }, to: b }, req.log);
       await syncStages(uid, await asUser(pool(), uid, (tx) => peopleOn(tx, id)));   // their Lead / Deal / Client label follows
       return { ok: true };

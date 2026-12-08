@@ -123,6 +123,15 @@ describe('status and call attempts', () => {
     expect(r.json()).toEqual({ ok: true, changed: false });
     expect((await req('GET', `/api/pipeline/${recordId}/activity`)).json().length).toBe(before);
   });
+  it('picking Attempting 3 sets the count by hand, without a status log entry', async () => {
+    const before = (await req('GET', `/api/pipeline/${recordId}/activity`)).json().length;
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Attempting', attempts: 3 })).json()).toEqual({ ok: true });
+    expect((await req('GET', `/api/pipeline/${recordId}`)).json()).toMatchObject({ status: 'Attempting', call_attempts: 3 });
+    expect((await req('GET', `/api/pipeline/${recordId}/activity`)).json().length).toBe(before);
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Attempting', attempts: 1 })).json()).toEqual({ ok: true });
+    expect((await req('GET', `/api/pipeline/${recordId}`)).json().call_attempts).toBe(1);
+    expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Lead', status: 'Attempting', attempts: 0 })).statusCode).toBe(400);
+  });
   it('moving between groups is dated in the activity', async () => {
     expect((await req('PATCH', `/api/pipeline/${recordId}/status`, { grp: 'Deal', status: 'Docs Missing' })).statusCode).toBe(200);
     const top = (await req('GET', `/api/pipeline/${recordId}/activity`)).json()[0];

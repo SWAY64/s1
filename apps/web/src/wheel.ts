@@ -6,7 +6,9 @@
 // Ported from the approved mockup. Built with DOM calls (no innerHTML with
 // data), so status names can never be treated as HTML.
 export type WheelGroup = { key: string; label: string; statuses: { name: string; colour: string }[] };
-export type Sel = { grp: string; status: string };
+export type Sel = { grp: string; status: string; attempts?: number };   // attempts: which Attempting (1, 2, 3…), set by hand
+// "Attempting 2" in toasts and labels; every other status reads as itself.
+export const statusText = (s: Sel) => (s.status === 'Attempting' && s.attempts ? `Attempting ${s.attempts}` : s.status);
 type Opts = { anchor: HTMLElement; groups: WheelGroup[]; current: Sel; onPreview?: (s: Sel) => void; onDone: (s: Sel | null) => void };
 
 const IH = 32, REP = 5, MID = 2, PAD = 96;
