@@ -1,3 +1,4 @@
+import { linkReferrerCompany } from './sourceLink.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config, isDev } from '../../config.js';
@@ -161,6 +162,7 @@ export const pipelineModule: S1Module = {
       });
       if (b.referrerId) await call('contacts.link', uid, [{ from: person.id, to: b.referrerId, label: 'Referred by' }], false);
       if (b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
+      if (b.referrerId) await linkReferrerCompany(uid, id);   // Source links the referrer's company record, if it has one
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: person.id, from: null, to: { grp: 'Lead', status: 'NEW!' } }, req.log);
       await syncStages(uid, [person.id]);
       return reply.code(201).send({ id, contactId: person.id });

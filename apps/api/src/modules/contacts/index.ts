@@ -78,6 +78,19 @@ export const contactsModule: S1Module = {
       });
     });
 
+    // The company record a person works at: their Company (business) matches a company record (no last name, named
+    // as its business). Used to link an opportunity's Source to the referrer's company. Null when there isn't one.
+    provide('contacts.companyOf', async (userId: string, personId: string) =>
+      asUser(pool(), userId, async (tx) => {
+        const r = await tx.execute(sql`
+          select co.id, co.first_name as name from contacts.contact p
+          join contacts.contact co on co.id <> p.id and trim(co.last_name) = '' and co.business is not null
+           and lower(trim(co.business)) = lower(trim(co.first_name)) and lower(trim(co.first_name)) = lower(trim(p.business))
+          where p.id = ${personId} and trim(coalesce(p.business, '')) <> '' and trim(p.last_name) <> ''
+          order by co.created_at limit 1`);
+        return (r.rows[0] as { id: string; name: string } | undefined) ?? null;
+      }));
+
     // A complete copy of the user's contacts, for "Download a copy".
     provide('contacts.export', async (userId: string, arg: { ip?: string }) =>
       asUser(pool(), userId, async (tx) => {

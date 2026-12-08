@@ -7,6 +7,7 @@ import { requireUser } from '../../core/auth.js';
 import { DraftBody, NewNoteBody, NoteBody, NoteType, imageIds } from '../../core/sanitize.js';
 import { call } from '../../core/services.js';
 import { score } from './score.js';
+import { linkReferrerCompany } from './sourceLink.js';
 
 // The client record: one opportunity's details, edits, activity and call attempts.
 const pool = () => poolFor('pipeline', config.DATABASE_URL_PIPELINE);
@@ -100,6 +101,8 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     }
     const fields = Object.keys(b);
     const sets = fields.map((k) => sql`${sql.identifier(COLUMN[k])} = ${(b as Record<string, unknown>)[k]}`);
+    // Source typed over (New Lead form) without a company: it's text now, so any company link it had goes.
+    if (b.source !== undefined && b.sourceCompanyId === undefined) sets.push(sql`source_company_id = null`);
     const ok = await asUser(pool(), uid, async (tx) => {
       const r = await tx.execute(sql`update pipeline.record set ${sql.join(sets, sql`, `)}, updated_at = now() where id = ${id} returning contact_id`);
       if (!r.rows.length) return false;
@@ -109,6 +112,8 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     });
     if (ok && b.referrerId) await call('contacts.link', uid, [{ from: ok, to: b.referrerId, label: 'Referred by' }], false);
     if (ok && b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
+    // A referrer picked later (New Lead form after it saved, or the opportunity card): Source follows, unless set in this same save.
+    if (ok && b.referrerId && b.sourceCompanyId === undefined) await linkReferrerCompany(uid, id);
     return ok ? { ok: true, savedAt: new Date().toISOString() } : reply.code(404).send({ error: 'not_found' });
   });
 

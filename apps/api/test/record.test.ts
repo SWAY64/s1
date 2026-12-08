@@ -228,3 +228,36 @@ describe('quickli links', () => {
     expect((await put([{ name: 'X', url: 'https://app.quickli.com.au/x' }], otherCookie)).statusCode).toBe(404);
   });
 });
+
+describe("Source links the referrer's company", () => {
+  it('links the company record when there is one, else keeps the Source as text', async () => {
+    const coId = (await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.contact (owner_id, first_name, last_name, business) values ($1, 'Test Realty', '', 'Test Realty') returning id`, [uid])).rows[0].id;
+    const loneId = (await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.contact (owner_id, first_name, last_name, business) values ($1, 'Lou', 'Lone', 'Nowhere Pty') returning id`, [uid])).rows[0].id;
+    const made: { id: string; contactId: string }[] = [];
+    try {
+      // Referrer at Test Realty (which has a record): Source links it.
+      const a = await req('POST', '/api/pipeline/leads', { firstName: 'Zz', lastName: 'Sourcelink A', mobile: '0400 111 201', source: 'Test Realty', referrerId, confirmNew: true });
+      made.push(a.json());
+      expect((await req('GET', `/api/pipeline/${a.json().id}`)).json()).toMatchObject({ source_company_id: coId, source: 'Test Realty' });
+      // Referrer whose company has no record: Source stays text.
+      const b = await req('POST', '/api/pipeline/leads', { firstName: 'Zz', lastName: 'Sourcelink B', mobile: '0400 111 202', source: 'Nowhere Pty', referrerId: loneId, confirmNew: true });
+      made.push(b.json());
+      expect((await req('GET', `/api/pipeline/${b.json().id}`)).json()).toMatchObject({ source_company_id: null, source: 'Nowhere Pty' });
+      // A different Source typed in is left alone.
+      const c = await req('POST', '/api/pipeline/leads', { firstName: 'Zz', lastName: 'Sourcelink C', mobile: '0400 111 203', source: 'Facebook', referrerId, confirmNew: true });
+      made.push(c.json());
+      expect((await req('GET', `/api/pipeline/${c.json().id}`)).json()).toMatchObject({ source_company_id: null, source: 'Facebook' });
+      // Referrer picked later (PATCH), Source empty: links too.
+      const d = await req('POST', '/api/pipeline/leads', { firstName: 'Zz', lastName: 'Sourcelink D', mobile: '0400 111 204', confirmNew: true });
+      made.push(d.json());
+      expect((await req('PATCH', `/api/pipeline/${d.json().id}`, { referrerId })).statusCode).toBe(200);
+      expect((await req('GET', `/api/pipeline/${d.json().id}`)).json()).toMatchObject({ source_company_id: coId, source: 'Test Realty' });
+      // Typing over the Source afterwards makes it text again.
+      expect((await req('PATCH', `/api/pipeline/${d.json().id}`, { source: 'Open home' })).statusCode).toBe(200);
+      expect((await req('GET', `/api/pipeline/${d.json().id}`)).json()).toMatchObject({ source_company_id: null, source: 'Open home' });
+    } finally {
+      await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record where id = any($1::uuid[])', [made.map((m) => m.id)]);
+      await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact where id = any($1::uuid[])', [[coId, loneId, ...made.map((m) => m.contactId)]]);
+    }
+  });
+});
