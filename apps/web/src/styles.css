@@ -1957,6 +1957,18 @@ input[list]::-webkit-list-button { display: none !important; }
 /* @ tags in notes: a small badge (the Fact Find name badge's colours), deleted as a whole. Only a tag, nobody is told. */
 .at { display: inline-block; padding: 0 7px; border-radius: var(--r-pill); background: #E3EEF4; color: var(--ink); font-size: .92em; font-weight: 500; line-height: 1.55; white-space: nowrap; vertical-align: baseline; user-select: all; }
 /* Typing @ in a note: who or which opportunity to tag (the person search list's look). */
+/* A note's @ tags sit in its header (activity card, note box, + Note), not in its words. */
+.note-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.note-tag { font-size: 12px; line-height: 20px; user-select: none; }
+.note-tag.x { display: inline-flex; align-items: center; gap: 2px; padding-right: 2px; }
+.note-tag .note-tagx { width: 18px; height: 18px; padding: 0; border-radius: 50%; color: var(--muted); }
+.note-tag .note-tagx svg { width: 11px; height: 11px; }
+.note-tag .note-tagx:hover { background: rgba(0, 0, 0, .07); color: var(--ink); }
+.note-tag .pf-rmconfirm { margin-left: 4px; }
+.pf-ev header:has(> .pf-tags) { flex-wrap: wrap; align-items: center; }
+.pf-ev header:has(> .pf-tags) > .pf-kind { margin-right: 0; }
+.pf-ev header > .pf-tags { margin-right: auto; display: inline-flex; min-width: 0; }
+.nn-notehead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .at-list { position: fixed; z-index: 60; width: 300px; margin: 0; padding: 4px; list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); max-height: 280px; overflow: auto; }
 .at-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .at-list li.on { background: var(--mist); }

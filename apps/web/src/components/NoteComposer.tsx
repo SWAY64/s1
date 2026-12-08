@@ -4,7 +4,7 @@ import type { NoteFields } from '../noteDrafts';
 import { useNoteBox, type NoteBackup } from '../noteBackup';
 import { toast } from '../toast';
 import { RichBox } from './RichBox';
-import { PERSON, TypeChips, hasWords, useNoteSaver } from './NoteForm';
+import { NoteTags, PERSON, TypeChips, hasWords, tagged, useNoteSaver } from './NoteForm';
 import { atChip, type AtOpt } from '../notes';
 
 // The Note button on a contact's page: a big rich text box at the top of the
@@ -23,6 +23,7 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
   });
   const { saver, saved, remove, ids } = useNoteSaver(f, { start: resume?.ids, edit: editing });
   const words = hasWords(f.body);
+  const t = tagged(f.body, (fn) => setF((o) => ({ ...o, body: fn(o.body) })));
   const first = contact.name.split(' ')[0];
   const box = useNoteBox(contact.id, editing ? 'edit' : 'new', f, words, saver, ids);
 
@@ -45,8 +46,9 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
       {resume && <p className="note-resumed">{editing ? 'Carrying on with your edit from earlier.' : 'Carrying on with your note from earlier.'}</p>}
       <div className="note-top">
         <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
+        <NoteTags tags={t.tags} onRemove={t.remove} />
       </div>
-      <RichBox className="note-rich" big tools autoFocus images={contact.id} mentions={{ suggest: recs }} value={f.body} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <RichBox className="note-rich" big tools autoFocus images={contact.id} mentions={{ suggest: recs, onPick: t.add }} value={t.rest} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
       <div className="note-foot">
         <span className={'note-status' + (s.state === 'error' ? ' error' : saved ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />

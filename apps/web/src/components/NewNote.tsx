@@ -7,7 +7,7 @@ import { AutoFill, useGlow } from './AutoFill';
 import { RichBox } from './RichBox';
 import { nameCandidates, type Found } from '../autofill';
 import { dropNoteDraft, getNoteDraft, putNoteDraft, type NoteFields } from '../noteDrafts';
-import { PERSON, TypeChips, hasWords, plainToRich, useNoteSaver, whereOf } from './NoteForm';
+import { NoteTags, PERSON, TypeChips, hasWords, plainToRich, tagged, useNoteSaver, whereOf } from './NoteForm';
 import { atChip, recOf } from '../notes';
 import { toast } from '../toast';
 
@@ -22,6 +22,7 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
   const [f, setF] = useState<NoteFields>(() => getNoteDraft(id)?.f ?? INIT);
   const { saver, saved } = useNoteSaver(f);
   const words = hasWords(f.body);
+  const t = tagged(f.body, (fn) => setF((o) => ({ ...o, body: fn(o.body) })));
   // Kept on this device while it isn't in S1 yet; gone from the list once it is.
   useEffect(() => {
     if (saved || !words) dropNoteDraft(id); else putNoteDraft(id, f);
@@ -77,8 +78,8 @@ export function NewNote({ draftId, onClose }: { draftId?: string; onClose: () =>
         </div>
       </div>
       <div className="field"><span>Type</span><TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} /></div>
-      <div className={'field' + (g('body') ? ' glowwrap' : '')}><span id="nn-note">Note</span>
-        <RichBox className="note-rich" big tools images={f.person?.id ?? null} noImages="Pick who the note is for first, then paste the picture." mentions={{}} value={f.body} label="Note" placeholder="What was said, what’s next (@ to tag)" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      <div className={'field' + (g('body') ? ' glowwrap' : '')}><span id="nn-note" className="nn-notehead">Note<NoteTags tags={t.tags} onRemove={t.remove} /></span>
+        <RichBox className="note-rich" big tools images={f.person?.id ?? null} noImages="Pick who the note is for first, then paste the picture." mentions={{ onPick: t.add }} value={t.rest} label="Note" placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
       </div>
       {onLoan && <div><button type="button" className="btn sm" onClick={() => void attempt()}>Log a call attempt</button></div>}
     </CreatePanel>

@@ -18,7 +18,7 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // mentions: typing @ offers contacts and opportunities to tag (suggest: what shows before anything's typed after @).
 export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[] }; sticky?: boolean;
+  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   // @ tagging: what's typed after the @, where to show the list, the choices and which one is picked.
@@ -63,6 +63,14 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     if (!sel || !n || q === null) { setAt(null); return; }
     const r = document.createRange();
     r.setStart(n, sel.anchorOffset - q.length - 1); r.setEnd(n, sel.anchorOffset); r.deleteContents();
+    // Tags that live in the note's header: the typed "@name" just goes, and the tag is handed up.
+    if (mentions?.onPick) {
+      // (A space left at the end of the line would be swallowed by the browser: it's kept as a fixed space.)
+      const t = n as Text, at = r.startOffset;
+      if (at > 0 && t.data[at - 1] === ' ') { t.replaceData(at - 1, 1, '\u00a0'); }
+      const c = document.createRange(); c.setStart(t, at); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
+      setAt(null); mentions.onPick(o); changed(); return;
+    }
     const chip = atChipNode(document, o.kind, o.id, o.label), gap = document.createTextNode('\u00a0');
     r.insertNode(gap); r.insertNode(chip);
     const c = document.createRange(); c.setStartAfter(gap); c.collapse(true); sel.removeAllRanges(); sel.addRange(c);
@@ -322,7 +330,16 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
       putLink(href, sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null, plain);
       return;
     }
-    if (!file) { pasteRich(e); dressLinks(); changed(); return; }
+    if (!file) {
+      pasteRich(e); dressLinks();
+      // Tags pasted in (copied from another note) go up to the header too.
+      if (mentions?.onPick) el.current?.querySelectorAll<HTMLElement>('[data-s1-at]').forEach((sp) => {
+        const m = /^([co]):([0-9a-f-]{36})$/i.exec(sp.dataset.s1At ?? '');
+        if (m) mentions.onPick!({ kind: m[1].toLowerCase() as 'c' | 'o', id: m[2].toLowerCase(), label: (sp.textContent ?? '').replace(/^@/, '') });
+        sp.remove();
+      });
+      changed(); return;
+    }
     // A picture: shrunk, stored (encrypted) with the person, then put where the cursor was.
     e.preventDefault();
     if (!images) { toast(noImages ?? 'Pictures can’t be pasted here.'); return; }

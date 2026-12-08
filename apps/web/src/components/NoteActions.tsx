@@ -5,7 +5,7 @@ import { api } from '../api';
 import type { NoteType } from '../noteDrafts';
 import { toast } from '../toast';
 import { RichBox } from './RichBox';
-import { PERSON, hasWords, plainToRich, useNoteSaver, whereOf } from './NoteForm';
+import { NoteTags, PERSON, hasWords, plainToRich, tagged, useNoteSaver, whereOf } from './NoteForm';
 import { clock } from '../draft';
 import { useNoteBox } from '../noteBackup';
 import { placeCaret } from '../notes';
@@ -39,6 +39,11 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   const refresh = useRefresh();
   const wrap = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
+  // Its @ tags show in the card's header (taking one off asks first), the words in the box.
+  const t = tagged(f.body, (fn) => setF((o) => ({ ...o, body: fn(o.body) })));
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-tags') ?? null); }, []);
+  const untag = (x: Parameters<typeof t.remove>[0]) => { t.remove(x); requestAnimationFrame(() => wrap.current?.querySelector<HTMLElement>('.note-rich')?.focus({ preventScroll: true })); };
   // The cursor goes where the note was clicked (after the box has put it at the end).
   useLayoutEffect(() => {
     const ed = wrap.current?.querySelector<HTMLElement>('.note-rich');
@@ -73,7 +78,8 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' && st.at ? `Saved ${clock(st.at)} · click away when done` : 'Saves as you type · click away when done';
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
-      <RichBox className="note-rich inline" tools sticky autoFocus images={note.contactId} mentions={{}} value={f.body} label="Edit note" placeholder="What was said, what’s next" onChange={(body) => setF((o) => ({ ...o, body }))} />
+      {slot && createPortal(<NoteTags tags={t.tags} onRemove={untag} />, slot)}
+      <RichBox className="note-rich inline" tools sticky autoFocus images={note.contactId} mentions={{ onPick: t.add }} value={t.rest} label="Edit note" placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
       <div className="note-foot">
         <span className={'note-status' + (st.state === 'error' ? ' error' : '')} role="status" aria-live="polite">{status}</span>
       </div>

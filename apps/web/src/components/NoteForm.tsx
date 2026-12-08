@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAutoSave } from '../draft';
-import { cleanHtml, recOf } from '../notes';
+import { cleanHtml, recOf, splitTags, withTags, type NoteTag } from '../notes';
+import { ConfirmX } from './ConfirmX';
 import type { NoteFields, NoteType } from '../noteDrafts';
 
 // What a note, call, SMS or email note needs, shared by the note box on a
@@ -40,6 +41,32 @@ export function NoteText({ body, className }: { body: string; className: string 
   return /<[a-z]/i.test(body)
     ? <div ref={(n) => { el.current = n; }} className={cls + ' rich'} dangerouslySetInnerHTML={{ __html: cleanHtml(body) }} />
     : <p ref={(n) => { el.current = n; }} className={cls}>{body}</p>;
+}
+
+// A note's @ tags, shown in its header. In a note being written each has a × that asks first ("Remove tag"):
+// taking off the opportunity tag moves the note onto just the person.
+export function NoteTags({ tags, onRemove }: { tags: NoteTag[]; onRemove?: (t: NoteTag) => void }) {
+  if (!tags.length) return null;
+  return (
+    <span className="note-tags">
+      {tags.map((t) => (
+        <span key={t.kind + t.id} className={'at note-tag' + (onRemove ? ' x' : '')}>@{t.label}
+          {onRemove && <ConfirmX className="note-tagx" label={`Remove the tag @${t.label}`} confirm="Remove tag" onConfirm={() => onRemove(t)} />}
+        </span>
+      ))}
+    </span>
+  );
+}
+// A note body as its tags (for the header) and its words (for the text box), with ways to change either.
+export function tagged(body: string, set: (fn: (b: string) => string) => void) {
+  const { tags, rest } = splitTags(body);
+  const same = (a: NoteTag, b: NoteTag) => a.kind === b.kind && a.id === b.id;
+  return {
+    tags, rest,
+    write: (r: string) => set((b) => withTags(splitTags(b).tags, r)),
+    add: (t: NoteTag) => set((b) => { const x = splitTags(b); return x.tags.some((y) => same(y, t)) ? b : withTags([...x.tags, t], x.rest); }),
+    remove: (t: NoteTag) => set((b) => { const x = splitTags(b); return withTags(x.tags.filter((y) => !same(y, t)), x.rest); }),
+  };
 }
 
 export function TypeChips({ value, onChange }: { value: NoteType; onChange: (t: NoteType) => void }) {

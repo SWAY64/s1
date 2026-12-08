@@ -138,6 +138,26 @@ export const linkNode = (doc: Document, href: string) => {
   return a;
 };
 export const recOf = (html: string) => /data-s1-at="o:([0-9a-f-]{36})"/i.exec(html)?.[1]?.toLowerCase() ?? null;
+// A note's @ tags sit in its header, not in its words. They're still stored in the note (a first line of tag
+// badges), so where it's saved and who sees it work as before. splitTags takes them out (each once, in order;
+// a line left empty by that goes too); withTags puts them back as that first line.
+export type NoteTag = { kind: 'c' | 'o'; id: string; label: string };
+export function splitTags(html: string): { tags: NoteTag[]; rest: string } {
+  if (!html.includes('data-s1-at')) return { tags: [], rest: html };
+  const b = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html').body;   // inert: nothing runs
+  const tags: NoteTag[] = [], seen = new Set<string>();
+  b.querySelectorAll('[data-s1-at]').forEach((sp) => {
+    const m = AT_RE.exec(sp.getAttribute('data-s1-at') ?? '');
+    if (m && !seen.has(m[1] + m[2].toLowerCase())) { seen.add(m[1] + m[2].toLowerCase()); tags.push({ kind: m[1] as 'c' | 'o', id: m[2].toLowerCase(), label: (sp.textContent ?? '').replace(/^@/, '') }); }
+    const line = sp.parentElement;
+    if (sp.nextSibling?.nodeType === Node.TEXT_NODE) sp.nextSibling.nodeValue = sp.nextSibling.nodeValue!.replace(/^[\s\u00a0]+/, '');
+    sp.remove();
+    if (line && line !== b && /^(P|DIV)$/.test(line.tagName) && !line.textContent?.replace(/\u00a0/g, ' ').trim() && !line.querySelector('img, table, li')) line.remove();
+  });
+  return { tags, rest: b.innerHTML };
+}
+export const withTags = (tags: NoteTag[], rest: string) =>
+  tags.length ? `<p>${tags.map((t) => atChipNode(document, t.kind, t.id, t.label).outerHTML).join('&nbsp;')}</p>` + rest : rest;
 
 // Rebuilds the text from scratch out of allowed pieces only. The input is
 // parsed into an inert document: nothing in it runs or loads while we read it.

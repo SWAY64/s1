@@ -11,11 +11,11 @@ import { latestFor } from '../latest';
 import { NoteComposer } from '../components/NoteComposer';
 import { QuickliButton } from '../components/QuickliButton';
 import { getNoteBackup } from '../noteBackup';
-import { NOTE_TYPES, NoteText, textOf, typeName } from '../components/NoteForm';
+import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/NoteForm';
 import type { NoteType } from '../noteDrafts';
 import { DeleteNote, NoteEdit, setNoteType, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
-import { copyNote, offsetAt, type AtOpt } from '../notes';
+import { copyNote, offsetAt, splitTags, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
 import { WorkshopPage } from './Workshop';
 import { FactFind } from './FactFind';
@@ -932,13 +932,14 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
               <header>
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
                   : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
+                {a.kind === 'note' && <span className="pf-tags">{!edit && <NoteTags tags={splitTags(a.draft ?? a.body).tags} />}</span>}
                 <span className="muted pf-when">{when(a.at)}</span>
                 {note && (on || edit) && <NoteMore onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
                 : a.kind === 'note'
-                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}{edit && note ? <NoteEdit note={note} caretAt={caretAt} onDone={() => setEditing(null)} /> : <NoteText className={'pf-note' + (on ? ' full' : '')} body={a.draft ?? a.body} />}</>
+                ? <>{ref && rec && <p className="pf-move"><b>{rec.name}</b></p>}{edit && note ? <NoteEdit note={note} caretAt={caretAt} onDone={() => setEditing(null)} /> : <NoteText className={'pf-note' + (on ? ' full' : '')} body={splitTags(a.draft ?? a.body).rest} />}</>
                 : <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> {a.from_status ? 'moved to' : 'added as'} </> : a.from_status ? 'Moved to ' : 'Added as '}<b>{stage(a.to_grp)} · {a.to_status}</b>{a.from_status ? <span className="muted"> from {a.from_grp && a.from_grp !== a.to_grp ? `${stage(a.from_grp)} · ` : ''}{a.from_status}</span> : null}</p>}
               {rec && (ref || manyLoans) && <button type="button" className="linkbtn dark pf-evlink" {...(ref ? openRecord(rec.id) : { onClick: () => pick(rec.id) })}>{ref ? 'Open their page' : `Show the ${stage(rec.grp)} opportunity`}</button>}
             </article>
