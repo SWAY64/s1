@@ -374,6 +374,7 @@ function RichCard({ html, label, onChange }: { html: string; label: string; onCh
   return (
     <div ref={el} className="ws-text" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} spellCheck
       onInput={() => onChange(el.current?.innerHTML ?? '')}
+      onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') { e.preventDefault(); document.execCommand('styleWithCSS', false, 'false'); document.execCommand('strikeThrough', false); onChange(el.current?.innerHTML ?? ''); } }}   // ⌘⇧X: strikethrough
       onPaste={(e) => { pasteRich(e); onChange(el.current?.innerHTML ?? ''); }} />
   );
 }

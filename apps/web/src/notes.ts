@@ -37,7 +37,7 @@ export function template(today: Date): string {
   ].join('');
 }
 
-const KEEP = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4']);
+const KEEP = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'SVG', 'MATH', 'NOSCRIPT', 'TITLE', 'TEXTAREA', 'SELECT', 'HEAD', 'META', 'LINK', 'BASE', 'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'INPUT', 'BUTTON']);
 const HEADING: Record<string, string> = { H1: 'h2', H5: 'h4', H6: 'h4' };
 const yellow = (c: string) => /rgb\(\s*255,\s*(242|255),\s*(122|0)\s*\)|#fff27a|#ffff00|^yellow$/i.test(c);
@@ -135,9 +135,11 @@ export function cleanHtml(html: string): string {
         if (/^(bold|[6-9]00)$/.test(s.fontWeight)) wrap('b');
         if (s.fontStyle === 'italic') wrap('i');
         if (/underline/.test(s.textDecoration + s.textDecorationLine)) wrap('u');
+        if (/line-through/.test(s.textDecoration + s.textDecorationLine)) wrap('s');
       } else if ((tag === 'B' || tag === 'STRONG') && /^(normal|[1-4]00)$/.test(el.style.fontWeight)) {
         // Google Docs wraps a whole paste in a "bold" tag that isn't bold.
-      } else if (KEEP.has(tag)) wrap(tag.toLowerCase());
+      } else if (tag === 'STRIKE' || tag === 'DEL') wrap('s');   // strikethrough, however it arrives
+      else if (KEEP.has(tag)) wrap(tag.toLowerCase());
       else if (HEADING[tag]) wrap(HEADING[tag]);
       else if (tag === 'TR' || tag === 'BLOCKQUOTE' || tag === 'PRE' || tag === 'SECTION' || tag === 'ARTICLE') wrap('div');
       copy(el, into);

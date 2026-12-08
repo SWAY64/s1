@@ -2,11 +2,13 @@ import { z } from 'zod';
 
 // Makes note text safe to store and show again. Notes are rich text typed (or
 // pasted) into the Initial Call page, so they arrive as HTML. Only plain
-// formatting is kept: paragraphs, bold, italic, underline, lists, headings
+// formatting is kept: paragraphs, bold, italic, underline, strikethrough, lists, headings
 // and the yellow highlight, plus @ tags, S1's own pictures (by id) and links. Every other attribute is removed,
 // so nothing that can run or load survives: no scripts, handlers, outside images or frames. A link keeps only
 // its address, and only an https, http or mailto one (written out again by the URL parser, quotes encoded).
-const KEEP = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'h4']);
+const KEEP = new Set(['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'ul', 'ol', 'li', 'h2', 'h3', 'h4']);
+// Strikethrough arrives as <s>, <strike> or <del> (the browser's own ⌘⇧X writes <strike>); it's kept as <s>.
+const STRIKE = new Set(['strike', 'del']);
 export const HIGHLIGHT_OPEN = '<span style="background-color: rgb(255, 242, 122);">';
 // The colours a note may carry: four highlighters (yellow, orange, blue, green) and five pens (dark green, wine,
 // blue, black, grey). Anything else is dropped. Kept in step with HIGHLIGHTS and PENS in the web app's notes.ts.
@@ -78,6 +80,8 @@ export function sanitizeNotes(html: string): string {
     } else if (name === 'img') {
       const ref = IMG_ID.exec(m[0] + ' ');
       if (!closing && ref) out.push(`<img data-s1-img="${ref[1].toLowerCase()}"${widthOf(m[0])}>`);
+    } else if (STRIKE.has(name)) {
+      out.push(closing ? '</s>' : '<s>');
     } else if (KEEP.has(name)) {
       if (name === 'br') { if (!closing) out.push('<br>'); } else out.push(closing ? `</${name}>` : `<${name}>`);
     }

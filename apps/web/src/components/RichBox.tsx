@@ -224,6 +224,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     if (mod && !e.shiftKey && k === 'k') { e.preventDefault(); openAsk(); return; }
     if (mod && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) { e.preventDefault(); cmd(k === 'b' ? 'bold' : k === 'i' ? 'italic' : 'underline'); }
     else if (mod && e.shiftKey && k === 'h') { e.preventDefault(); cmd('hilite'); }
+    else if (mod && e.shiftKey && k === 'x') { e.preventDefault(); cmd('strikeThrough'); }   // ⌘⇧X: strikethrough
     else if (e.key === 'Tab') { e.preventDefault(); const box = e.currentTarget as HTMLElement; if (e.shiftKey ? outdentItem(box) : indentItem(box)) changed(); else cmd(e.shiftKey ? 'outdent' : 'indent'); }
     // Lists: "- " at the start of a line makes a bullet ("1. " stays as typed). ⌘⇧8 bullets and
     // ⌘⇧7 numbers too, pressed again to turn off.
