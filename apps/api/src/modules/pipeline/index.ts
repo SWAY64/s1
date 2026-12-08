@@ -17,6 +17,7 @@ import { registerReportRoutes } from './report.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
+import { registerLodgements } from './lodgements.js';
 import { syncStages, peopleOn } from './stage.js';
 import { registerRecordFactFind, openRecordFactFind, bindRecordFactFind } from './factfind.js';
 import { cleanStored } from '../../core/factfindDoc.js';
@@ -34,6 +35,7 @@ export const pipelineModule: S1Module = {
     await registerLayoutRoutes(app);
     await registerPipelineBin(app);
     await registerApplicants(app);
+    await registerLodgements(app);
     await registerRecordFactFind(app);
     await registerPipelineImport(app);
     await registerReportRoutes(app);
@@ -66,6 +68,7 @@ export const pipelineModule: S1Module = {
         const data: Part = {
           record: await dump(tx, sql`pipeline.record`), status_change: await dump(tx, sql`pipeline.status_change`),
           note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`), fact_find: ffs,
+          lodgement: await dump(tx, sql`pipeline.lodgement`), loan_split: await dump(tx, sql`pipeline.loan_split`),
         };
         await audit(tx, { userId, module: 'pipeline', action: 'export', detail: { records: data.record.length, notes: notes.length }, ip: arg.ip });
         return data;
@@ -84,6 +87,14 @@ export const pipelineModule: S1Module = {
         await load(tx, 'pipeline', 'status_change', (d.status_change ?? []).filter((s) => to(s.record_id)).map((s) => ({ ...s, record_id: to(s.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'note', (d.note ?? []).filter((n) => to(n.record_id)).map((n) => ({ ...n, record_id: to(n.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'co_applicant', (d.co_applicant ?? []).filter((a) => to(a.record_id) && person(a.contact_id)).map((a) => ({ ...a, record_id: to(a.record_id), contact_id: person(a.contact_id) })));
+        // Lodgements and their splits, onto the new records (borrowers mapped to the new contacts; unknown ones dropped).
+        const lodgements = (d.lodgement ?? []).filter((l) => to(l.record_id));
+        const lids = remap(lodgements.map((l) => l.id));
+        await load(tx, 'pipeline', 'lodgement', lodgements.map((l) => ({ ...l, id: lids.get(String(l.id)), owner_id: userId, record_id: to(l.record_id) })));
+        await load(tx, 'pipeline', 'loan_split', (d.loan_split ?? []).filter((s) => lids.get(String(s.lodgement_id))).map((s) => ({
+          ...s, id: undefined, owner_id: userId, lodgement_id: lids.get(String(s.lodgement_id)),
+          borrowers: (Array.isArray(s.borrowers) ? s.borrowers : []).map(person).filter(Boolean),
+        })), ['id']);
         for (const n of d.call_notes ?? []) {
           const id = to(n.record_id);
           if (!id || typeof n.html !== 'string') continue;
@@ -110,6 +121,9 @@ export const pipelineModule: S1Module = {
         await tx.execute(sql`delete from pipeline.co_applicant a where a.contact_id = ${arg.from} and (exists (select 1 from pipeline.co_applicant b where b.record_id = a.record_id and b.contact_id = ${arg.to})
                                or exists (select 1 from pipeline.record r where r.id = a.record_id and r.contact_id = ${arg.to}))`);
         await tx.execute(sql`update pipeline.co_applicant set contact_id = ${arg.to} where contact_id = ${arg.from}`);
+        // Splits they borrow on: the kept contact takes their place (once).
+        await tx.execute(sql`update pipeline.loan_split set borrowers = array(select distinct unnest(array_replace(borrowers, ${arg.from}::uuid, ${arg.to}::uuid)))
+                             where ${arg.from}::uuid = any(borrowers)`);
         return a.rowCount ?? 0;
       }));
 
@@ -232,8 +246,10 @@ export const pipelineModule: S1Module = {
         // Reaching Lodgements or Settled dates the record, once: Reports count by these dates.
         const lodged = b.grp === 'Lodged' ? sql`coalesce(lodged_on, current_date)` : sql`lodged_on`;
         const settled = b.grp === 'Settled' && b.status === 'Settled' ? sql`coalesce(settled_on, current_date)` : sql`settled_on`;
+        // Out of Leads for the first time: qualified, dated once and never cleared (the Loan Book's Qualified Leads).
+        const qualified = b.grp !== 'Lead' ? sql`coalesce(qualified_on, current_date)` : sql`qualified_on`;
         await tx.execute(sql`update pipeline.record set grp = ${b.grp}, status = ${b.status}, call_attempts = ${attempts},
-          lodged_on = ${lodged}, settled_on = ${settled}, updated_at = now() where id = ${id}`);
+          lodged_on = ${lodged}, settled_on = ${settled}, qualified_on = ${qualified}, updated_at = now() where id = ${id}`);
         await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, by_user)
                              values (${id}, ${cur.grp}, ${cur.status}, ${b.grp}, ${b.status}, ${uid})`);
         await audit(tx, { userId: uid, module: 'pipeline', action: 'status_change', entity: 'record', entityId: id, detail: { from: `${cur.grp}/${cur.status}`, to: `${b.grp}/${b.status}` }, ip: req.ip });

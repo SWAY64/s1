@@ -1,3 +1,4 @@
+import { firstLodgementFromRecord } from './lodgements.js';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { config } from '../../config.js';
@@ -277,6 +278,9 @@ export async function registerPipelineImport(app: FastifyInstance) {
             await tx.execute(sql`insert into pipeline.status_change (record_id, from_grp, from_status, to_grp, to_status, at, by_user)
               values (${id}, null, null, ${r.target.grp}, ${r.target.status},
                       coalesce((${stageDate ?? received}::date + time '12:00') at time zone 'Australia/Sydney', now()), ${uid})`);
+            // Arriving past Leads: qualified on the day received; past Deals: Lodgement 1 from what the row says.
+            if (r.target.grp !== 'Lead') await tx.execute(sql`update pipeline.record set qualified_on = received_on where id = ${id}`);
+            await firstLodgementFromRecord(tx, uid, id);
           }
           have.set(contact, [...list, { id, contact, grp: r.target.grp, status: r.target.status, value: r.value, received, lodged: r.lodged, settled: r.settled, loanId: r.loanId }]);
         }
