@@ -11,6 +11,12 @@ export function useRoute() {
   return { page: page || 'pipeline', id };
 }
 export const go = (path: string) => { location.hash = '#/' + path; };
+// Opening an opportunity with its card unfolded on the person's page (only from the Loan Book and a newly made
+// lead, Sam; everywhere else cards start folded). Good for the page that opens next, within a few seconds.
+let unfold: { id: string; at: number } | null = null;
+export const goUnfolded = (recordId: string) => { unfold = { id: recordId, at: Date.now() }; go('record/' + recordId); };
+export const opensUnfolded = (recordId: string | undefined) => !!recordId && unfold?.id === recordId && Date.now() - unfold.at < 5000;
+export const unfoldUsed = () => { unfold = null; };   // once that page has opened
 
 // Opening something in a new browser tab: the wheel (middle) click, or ⌘/Ctrl-click,
 // on anything that has a page of its own. A normal click does what it always did.

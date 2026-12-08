@@ -9,7 +9,7 @@ import { DupeCheck, dupesFrom, fillInto, type Match } from './DupeCheck';
 import { useState } from 'react';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
-import { go } from '../router';
+import { go, goUnfolded } from '../router';
 import { toast } from '../toast';
 import { RICH, asRichNotes } from '../notes';
 import { badgeName } from '../badges';
@@ -128,7 +128,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
   const done = async () => {
     if (!ids && (f.existing || f.firstName.trim())) { finishing.current = true; await saver.flush(); finishing.current = false; }
     const got = ids ?? made.current;
-    if (got) { d.clear(); onClose(); go('record/' + got.recordId); } else if (!dupesNow.current) onClose();
+    if (got) { d.clear(); onClose(); goUnfolded(got.recordId); } else if (!dupesNow.current) onClose();
   };
   const discard = () => { d.clear(); d.setF(INIT); onClose(); };
   return (

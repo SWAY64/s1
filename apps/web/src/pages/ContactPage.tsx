@@ -5,7 +5,7 @@ import { api, ApiError, type Method, type Activity, type Contact, type ContactDe
 import { Editable, EditableSelect } from '../components/Editable';
 import { DupeBanner } from '../components/DupeBanner';
 import { PersonPicker, type Picked } from '../components/PersonPicker';
-import { cameFrom, go, goBack, opens, swapTo, useTitle } from '../router';
+import { cameFrom, go, goBack, opens, opensUnfolded, swapTo, unfoldUsed, useTitle } from '../router';
 import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
 import { NoteComposer } from '../components/NoteComposer';
@@ -75,8 +75,10 @@ const TOOL_NAMES: Record<Tool, string> = { call: 'Fact Find', docs: 'Doc Request
 
 export function ContactPage({ id, loan, open }: { id: string; loan?: string; open?: Tool }) {
   const qc = useQueryClient();
-  // Every opportunity card starts folded, however the page was reached (Sam): click one to open it.
-  const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set());
+  // Every opportunity card starts folded (Sam): click one to open it. Coming from the Loan Book or a lead just made,
+  // that opportunity's card opens.
+  const [openOpps, setOpenOpps] = useState<Set<string>>(() => new Set(opensUnfolded(loan) ? [loan!] : []));
+  useEffect(() => { unfoldUsed(); }, []);
   // The note box at the top of the middle column. A note or edit left unfinished here (tab closed
   // before it reached S1) opens again straight away.
   const [resume, setResume] = useState(() => getNoteBackup(id));
@@ -756,7 +758,7 @@ const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FO
 function Box({ k, title, count, add, tools, start, children }: { k: string; title: string; count?: number; start?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
   const grip = useContext(GripCtx)?.(k, title);
   // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: always open, Sam,
-  // with every opportunity folded to its summary, even the one you came for).
+  // with every opportunity folded to its summary, unless you came from the Loan Book or a lead just made).
   const [kept, setOpen] = useState(() => start ?? !folded().includes(k));
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.

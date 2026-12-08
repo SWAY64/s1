@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Group } from '../api';
 import { usePlace } from '../place';
-import { go, opens } from '../router';
+import { goUnfolded, opens } from '../router';
 
 // The Loan Book (CRM/LOAN-BOOK-PLAN.md, step 4): every milestone as a running tally that never loses a row.
 // Three tabs, each a sheet for the chosen financial year (July to June) and month, with its count and $ total;
@@ -47,7 +47,7 @@ export function LoanBook() {
   const colour = (s: string, g?: string) => (g ? groups.data?.find((x) => x.key === g) : null)?.statuses.find((y) => y.name === s)?.colour
     ?? groups.data?.flatMap((x) => x.statuses).find((y) => y.name === s)?.colour ?? '#999';
   const chip = (text: string, c: string) => <span className="chip"><i className="dot" style={{ background: c }} />{text}</span>;
-  const row = (recordId: string) => ({ className: 'rowlink', tabIndex: 0, ...opens('record/' + recordId, () => go('record/' + recordId)), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') go('record/' + recordId); } });
+  const row = (recordId: string) => ({ className: 'rowlink', tabIndex: 0, ...opens('record/' + recordId, () => goUnfolded(recordId)), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') goUnfolded(recordId); } });
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const period = fy === 'all' ? 'all years' : month === 'all' ? `FY ${fy}–${String(fy + 1).slice(2)}` : `${MONTHS[month]} ${month < 6 ? fy : fy + 1}`;
   const noSettled = settlements.filter((x) => x.amount == null && x.approved != null).length;
@@ -119,7 +119,7 @@ export function LoanBook() {
                       <td className="num">{day(x.settledOn)}</td>
                     </tr>
                     {shown && x.splits.map((s, i) => (
-                      <tr key={s.id} className="lb-split rowlink" {...opens('record/' + x.recordId, () => go('record/' + x.recordId))}>
+                      <tr key={s.id} className="lb-split rowlink" {...opens('record/' + x.recordId, () => goUnfolded(x.recordId))}>
                         <td />
                         <td className="lb-splitname">{s.name || `Split ${i + 1}`}{s.borrowers.length > 0 && <span className="lb-who"> · {s.borrowers.join(' & ')}</span>}</td>
                         <td>{s.purpose ?? ''}</td>
