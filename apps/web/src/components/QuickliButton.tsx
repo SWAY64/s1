@@ -98,9 +98,9 @@ export function QuickliButton({ recs, label, icon }: { recs?: Rec[]; label: (r: 
   );
 }
 
-// "app.quickli.com.au/scenarios/…": enough to tell links apart without the full address.
+// "scenario/KpuFhRS3…": the part after the address, cut short to save space (the edit form shows it all).
 const shortUrl = (url: string) => {
-  try { const u = new URL(url); const p = u.pathname.replace(/\/$/, ''); return u.hostname + (p.length > 24 ? p.slice(0, 22) + '…' : p); } catch { return url; }
+  try { const p = new URL(url).pathname.replace(/^\/|\/$/g, ''); return p.length > 18 ? p.slice(0, 17) + '…' : p || new URL(url).hostname; } catch { return url; }
 };
 
 // Add or edit one link: Address first (it's what gets pasted), then Name, and which opportunity when there's a choice.

@@ -2022,7 +2022,7 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .ql-row:hover { background: var(--mist); }
 .ql-row a { flex: 1; min-width: 0; display: grid; padding: 6px 8px; color: var(--ink); text-decoration: none; }
 .ql-row a b { font-weight: 500; font-size: 14px; }
-.ql-row a span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.ql-row a span { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .menu .ql-add { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--action); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .menu .ql-add:hover { background: var(--mist); }
 .ql-form { display: grid; gap: 8px; padding: 6px; }
