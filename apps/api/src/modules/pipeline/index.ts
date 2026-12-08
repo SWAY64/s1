@@ -17,7 +17,7 @@ import { registerReportRoutes } from './report.js';
 import { registerLayoutRoutes } from './layout.js';
 import { registerPipelineBin } from './bin.js';
 import { registerApplicants } from './applicants.js';
-import { registerLodgements } from './lodgements.js';
+import { registerLodgements, firstLodgementFromRecord } from './lodgements.js';
 import { syncStages, peopleOn } from './stage.js';
 import { registerRecordFactFind, openRecordFactFind, bindRecordFactFind } from './factfind.js';
 import { cleanStored } from '../../core/factfindDoc.js';
@@ -95,6 +95,8 @@ export const pipelineModule: S1Module = {
           ...s, id: undefined, owner_id: userId, lodgement_id: lids.get(String(s.lodgement_id)),
           borrowers: (Array.isArray(s.borrowers) ? s.borrowers : []).map(person).filter(Boolean),
         })), ['id']);
+        // A copy made before lodgements existed: build Lodgement 1 from each record, as the release did.
+        if (!d.lodgement) for (const id of ids.values()) await firstLodgementFromRecord(tx, userId, id);
         for (const n of d.call_notes ?? []) {
           const id = to(n.record_id);
           if (!id || typeof n.html !== 'string') continue;
@@ -121,8 +123,8 @@ export const pipelineModule: S1Module = {
         await tx.execute(sql`delete from pipeline.co_applicant a where a.contact_id = ${arg.from} and (exists (select 1 from pipeline.co_applicant b where b.record_id = a.record_id and b.contact_id = ${arg.to})
                                or exists (select 1 from pipeline.record r where r.id = a.record_id and r.contact_id = ${arg.to}))`);
         await tx.execute(sql`update pipeline.co_applicant set contact_id = ${arg.to} where contact_id = ${arg.from}`);
-        // Splits they borrow on: the kept contact takes their place (once).
-        await tx.execute(sql`update pipeline.loan_split set borrowers = array(select distinct unnest(array_replace(borrowers, ${arg.from}::uuid, ${arg.to}::uuid)))
+        // Splits they borrow on: the kept contact takes their place (once, order kept: primary first).
+        await tx.execute(sql`update pipeline.loan_split set borrowers = array(select b from unnest(array_replace(borrowers, ${arg.from}::uuid, ${arg.to}::uuid)) with ordinality t(b, i) group by b order by min(i))
                              where ${arg.from}::uuid = any(borrowers)`);
         return a.rowCount ?? 0;
       }));

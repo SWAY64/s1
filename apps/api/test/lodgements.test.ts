@@ -4,12 +4,13 @@ import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { asUser, closeAll, poolFor, sql } from '../src/core/db.js';
 import { firstLodgementFromRecord } from '../src/modules/pipeline/lodgements.js';
+import { call } from '../src/core/services.js';
 
 // Lodgements and loan splits (Loan Book step 1). Own made-up people and opportunity, removed afterwards.
 const env = process.env as Record<string, string>;
 const WEB = env.WEB_ORIGIN;
 let app: FastifyInstance;
-let cookie = '', otherCookie = '', uid = '';
+let cookie = '', otherCookie = '', uid = '', other = '';
 let chris = '', mia = '', stranger = '', recordId = '';
 
 async function db(url: string, userId: string | null, q: string, params: unknown[] = []) {
@@ -38,7 +39,7 @@ beforeAll(async () => {
   recordId = (await db(env.DATABASE_URL_PIPELINE, uid, `insert into pipeline.record (owner_id, contact_id, grp, status, value, purpose, lender)
     values ($1, $2, 'Deal', 'Preparing Lodgement', 1145000, 'Purchase', 'CBA') returning id`, [uid, chris])).rows[0].id;
   await db(env.DATABASE_URL_PIPELINE, uid, `insert into pipeline.co_applicant (record_id, contact_id) values ($1, $2)`, [recordId, mia]);
-  const other = (await db(env.DATABASE_URL_CORE, null, `insert into core.users (email, name) values ('other-test@s1.local', 'Other') on conflict (email) do update set name = excluded.name returning id`)).rows[0].id;
+  other = (await db(env.DATABASE_URL_CORE, null, `insert into core.users (email, name) values ('other-test@s1.local', 'Other') on conflict (email) do update set name = excluded.name returning id`)).rows[0].id;
   otherCookie = 's1_session=' + encodeURIComponent(app.signCookie(JSON.stringify({ uid: other, exp: Date.now() + 600_000, su: 0 })));
 });
 
@@ -136,6 +137,29 @@ describe('lodgements and splits', () => {
       expect(Number(ls[0].splits[0].settled_amount)).toBe(640000);
     } finally {
       await db(env.DATABASE_URL_PIPELINE, uid, 'delete from pipeline.record where id = $1', [rid]);
+    }
+  });
+  it('merging two people keeps the borrowers in order, once each', async () => {
+    const dup = await person('Zz', 'Lodgechris2');
+    const sid = (await list())[0].splits[0].id;
+    await db(env.DATABASE_URL_PIPELINE, uid, 'update pipeline.loan_split set borrowers = $2::uuid[] where id = $1', [sid, `{${dup},${mia},${chris}}`]);
+    await call('pipeline.reassignContact', uid, { from: dup, to: chris }, 0);
+    expect((await db(env.DATABASE_URL_PIPELINE, uid, 'select borrowers::text[] as b from pipeline.loan_split where id = $1', [sid])).rows[0].b).toEqual([chris, mia]);
+    await db(env.DATABASE_URL_CONTACTS, uid, 'delete from contacts.contact where id = $1', [dup]);
+  });
+
+  it('restoring a copy made before lodgements existed builds Lodgement 1', async () => {
+    // Restore replaces the whole pipeline of whoever runs it, so this runs as the throwaway second user.
+    const old = { id: '00000000-0000-4000-8000-000000000001', owner_id: other, contact_id: chris, grp: 'Settled', status: 'Settled', value: 510000, purpose: 'Purchase', lender: 'NAB', settled_on: '2026-10-01' };
+    const records = await call<Record<string, string> | null>('pipeline.restore', other, { data: { record: [old] }, people: { [chris]: chris } }, null);
+    try {
+      expect(records).not.toBeNull();
+      const ls = (await req('GET', `/api/pipeline/${records![old.id]}/lodgements`, undefined, otherCookie)).json();
+      expect(ls).toHaveLength(1);
+      expect(ls[0]).toMatchObject({ lender: 'NAB', status: 'Settled', settled_on: '2026-10-01' });
+      expect(ls[0].splits[0].borrowers).toEqual([chris]);
+    } finally {
+      await db(env.DATABASE_URL_PIPELINE, other, 'delete from pipeline.record where owner_id = $1', [other]);
     }
   });
 });
