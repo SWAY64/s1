@@ -308,7 +308,8 @@ const SECTIONS: Section[] = [
 const COL_NAME: Input = { t: 'text', k: 'name', label: 'Name', link: 'person' };
 const COL_MOBILE: Input = { t: 'text', k: 'mobile', label: 'Mobile' };
 const COL_EMAIL: Input = { t: 'text', k: 'email', label: 'Email' };
-const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Parent', 'Child', 'Sibling', 'Friend', 'Business partner', 'Other'] };
+// Same family words as Connections (never "Child"): what this applicant is to the primary applicant.
+const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Friend', 'Business partner', 'Other'] };
 const colQ = (q: Input, slot: number): [Input, string] => (slot === 1 ? [{ ...q, k: 'p_' + q.k }, 'app'] : [q, `app.more.${slot - 2}`]);
 // The questions laid out in a grid need at least this much room per column; less, and each person is a card instead.
 const COL_MIN = 145, LABEL_W = 112;

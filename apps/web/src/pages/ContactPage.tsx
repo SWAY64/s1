@@ -45,14 +45,16 @@ const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).m
 // Connections come in three kinds, each with its own list of links.
 const LINK_GROUPS = [
   { k: 'rel', title: 'Relationships', add: 'Link family or partner', empty: 'No family or partner linked.',
-    labels: ['Spouse', 'De facto', 'Partner', 'Co-applicant', 'Primary applicant', 'Parent', 'Child', 'Brother', 'Sister', 'Sibling', 'Family', 'Friend', 'Guarantor', 'Guarantor for'] },
+    labels: ['Spouse', 'De facto', 'Partner', 'Mother', 'Father', 'Parent', 'Son', 'Daughter', 'Brother', 'Sister', 'Sibling', 'Family', 'Friend', 'Guarantor', 'Guarantor for',
+      'Co-applicant', 'Primary applicant', 'Child'] },   // the last three: older links only, never offered
   { k: 'ref', title: 'Referrer', add: 'Add who referred them', empty: 'No referrer yet.', labels: ['Referred by', 'Referral'] },
   { k: 'pro', title: 'Professionals', add: 'Link a professional', empty: 'No accountant, solicitor or agent linked.',
     labels: ['Accountant', 'Solicitor', 'Conveyancer', 'Sales agent', 'Buyers agent', 'Financial planner', 'Insurance broker', 'Builder', 'Works at', 'Employee', 'Client', 'Other'] },
 ] as const;
 type LinkGroup = (typeof LINK_GROUPS)[number];
 // What can be picked when adding to a group ("Referral" only shows when it's already there).
-const offered = (g: LinkGroup) => (g.k === 'ref' ? ['Referred by'] : [...g.labels]);
+const NOT_OFFERED = new Set(['Co-applicant', 'Primary applicant', 'Child', 'Referral']);   // loan roles come from the opportunity now
+const offered = (g: LinkGroup) => g.labels.filter((l) => !NOT_OFFERED.has(l));
 // Anything not listed (an old or typed-in label) sits with Professionals.
 const groupOf = (label: string) => LINK_GROUPS.find((g) => (g.labels as readonly string[]).includes(label))?.k ?? 'pro';
 // The same link seen from the other side: if Mia is Chris's co-applicant, Chris is Mia's primary applicant.
@@ -65,7 +67,23 @@ const REVERSE: Record<string, string> = {
   'Insurance broker': 'Client', 'Builder': 'Client',
   'Referred by': 'Referral', 'Referral': 'Referred by', 'Other': 'Other',
 };
-const seenAs = (x: Relationship, first: string) => (x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`);
+// Family words name the person by what they are, never "Child": Son / Daughter, Mother / Father, Brother / Sister.
+// Seen from the other side the word follows that person's gender when S1 knows it (from a word used for them in
+// any link), else the neutral one (Parent, Sibling, and "Son / Daughter" as a prompt to pick).
+const KIN: Record<string, 'parent' | 'child' | 'sibling'> = { mother: 'parent', father: 'parent', parent: 'parent', son: 'child', daughter: 'child', child: 'child', brother: 'sibling', sister: 'sibling', sibling: 'sibling' };
+const KIN_WORD = { parent: ['Mother', 'Father', 'Parent'], child: ['Daughter', 'Son', 'Son / Daughter'], sibling: ['Sister', 'Brother', 'Sibling'] } as const;
+const OTHER_SIDE = { parent: 'child', child: 'parent', sibling: 'sibling' } as const;
+const seenAs = (x: Relationship, first: string) => {
+  const kin = KIN[x.label.toLowerCase()];
+  if (kin) {
+    const k = x.direction === 'out' ? kin : OTHER_SIDE[kin];
+    if (x.direction === 'out' && !['parent', 'child', 'sibling'].includes(x.label.toLowerCase())) return x.label;   // the word chosen for them
+    return KIN_WORD[k][x.gender === 'F' ? 0 : x.gender === 'M' ? 1 : 2];
+  }
+  return x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`;
+};
+// Loan roles (Primary Applicant, Co-Applicant) aren't picked by hand: they come from the opportunities two people share.
+const ROLE_LABELS = new Set(['Co-applicant', 'Primary applicant']);
 
 // open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
 // A person's tools, opened in the middle column of their page (#/call/<id>, #/docs/<id>…).
@@ -224,7 +242,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               ) : <p className="pf-empty">Nobody referred yet.</p>}
             </Box> }] : []),
     { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} patch={patch} /> },
-    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} openPerson={openPerson} stage={stage} /> },
+    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} recs={own.data} openPerson={openPerson} stage={stage} /> },
   ]} />;
   const about = (<>
           <DetailsCard rows={[
@@ -989,8 +1007,8 @@ const when = (d: string) => {
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
-function Connections({ id, first, name, links, openPerson, stage }: {
-  id: string; first: string; name: string; links: Relationship[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
+function Connections({ id, first, name, links, recs, openPerson, stage }: {
+  id: string; first: string; name: string; links: Relationship[]; recs?: Rec[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
@@ -1017,6 +1035,15 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   const relabel = async (x: Relationship, next: string) => {
     setEditing(null);
     if (next === seenAs(x, first)) return;
+    // Family both ways: naming them from this side (Father) adds this side's word and keeps theirs (Daughter), so each
+    // page shows the word chosen for that person and S1 still knows both genders.
+    if (x.direction === 'in' && KIN[x.label.toLowerCase()] && KIN[next.toLowerCase()]) {
+      try {
+        const r = await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: x.contact_id, label: next } }); refresh(); toast(`${x.name}: ${next}`);
+        remember(`${x.name} link change`, async () => { await api(`/api/contacts/${id}/relationships/${r.id}`, { method: 'DELETE' }); refresh(); });
+      } catch { toast('Couldn’t change that link.'); }
+      return;
+    }
     try {
       await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'PATCH', json: { label: next, mine: true } }); refresh(); toast(`${x.name}: ${next}`);
       // Put it back exactly: the old label, running the way it did.
@@ -1036,8 +1063,20 @@ function Connections({ id, first, name, links, openPerson, stage }: {
   // A connection's tile, one per person: their picture top left; beside it the name, then mobile and email (each
   // with copy), then every way they're linked as badges (the same label never twice). Click a badge to change it
   // (a small pencil shows on hover). The picture and name open their page; × removes them from Connections.
-  const tile = (xs: Relationship[], g: LinkGroup) => {
-    const x = xs[0];
+  // Their part in the loans this contact shares with them: primary on it, or on it with someone else as primary.
+  const rolesOf = (cid: string) => [...new Set((recs ?? []).filter((r) => r.contact_id === cid || (r.co ?? []).some((p) => p.id === cid))
+    .map((r) => (r.contact_id === cid ? 'Primary Applicant' : 'Co-Applicant')))];
+  const tile = (xs0: Relationship[], g: LinkGroup) => {
+    const x = xs0[0];
+    // Older hand-set Co-applicant / Primary applicant links show only when no shared opportunity says it.
+    const derived = g.k === 'rel' ? rolesOf(x.contact_id) : [];
+    const oldRoles = xs0.filter((r) => ROLE_LABELS.has(r.label)).map((r) => (seenAs(r, first) === 'Primary applicant' ? 'Primary Applicant' : 'Co-Applicant'));
+    const roles = derived.length ? derived : [...new Set(oldRoles)];
+    // The same word never twice (a link made from both sides, before they were matched up).
+    // A family word chosen from this side wins over the one worked out from theirs.
+    const ownKin = xs0.some((r) => r.direction === 'out' && KIN[r.label.toLowerCase()]);
+    const keep = xs0.filter((r) => !ROLE_LABELS.has(r.label) && !(ownKin && r.direction === 'in' && KIN[r.label.toLowerCase()]));
+    const xs = keep.filter((r, i) => keep.findIndex((o) => seenAs(o, first) === seenAs(r, first)) === i);
     const has = new Set(xs.map((r) => seenAs(r, first)));
     const go2 = openPerson(x.contact_id);
     // The whole card opens their page (copy, email, the badges and × do their own thing).
@@ -1049,7 +1088,7 @@ function Connections({ id, first, name, links, openPerson, stage }: {
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
           {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
           {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
-          <span className="pf-rels">{xs.map((r) => editing === r.id ? (
+          <span className="pf-rels">{roles.map((l) => <i key={l} className="pf-rel pf-role" title="From the opportunity they share">{l}</i>)}{xs.map((r) => editing === r.id ? (
             <select key={r.id} className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
               onChange={(e) => void relabel(r, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
               {[...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])].map((l) => <option key={l}>{l}</option>)}
@@ -1060,9 +1099,9 @@ function Connections({ id, first, name, links, openPerson, stage }: {
         {confirming === x.contact_id ? (
           <span className="pf-rowacts on">
             <button type="button" className="pf-rmconfirm" autoFocus onBlur={() => setConfirming(null)} onKeyDown={(e) => { if (e.key === 'Escape') setConfirming(null); }}
-              onClick={() => { setConfirming(null); void remove(xs); }}>Remove connection</button>
+              onClick={() => { setConfirming(null); void remove(xs0); }}>Remove connection</button>
           </span>
-        ) : !xs.some((r) => editing === r.id) && (
+        ) : !xs0.some((r) => editing === r.id) && (
           <span className="pf-rowacts">
             <button type="button" className="pf-copy" aria-label={`Remove ${x.name} from Connections`} title="Remove" onClick={() => setConfirming(x.contact_id)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>

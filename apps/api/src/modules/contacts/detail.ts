@@ -88,10 +88,17 @@ export async function registerContactDetail(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
       return (await tx.execute(sql`
-        select r.id, r.label, 'out' as direction, c.id as contact_id, trim(c.first_name || ' ' || c.last_name) as name, c.business, c.mobile, c.email
+        -- gender: only what S1 has been told by the words used for them (Daughter, Brother…) in any link; else null.
+        select r.id, r.label, 'out' as direction, c.id as contact_id, trim(c.first_name || ' ' || c.last_name) as name, c.business, c.mobile, c.email,
+               (select case when bool_or(lower(g.label) in ('mother', 'daughter', 'sister')) then 'F'
+                      when bool_or(lower(g.label) in ('father', 'son', 'brother')) then 'M' end
+             from contacts.relationship g where g.to_id = c.id) as gender
           from contacts.relationship r join contacts.contact c on c.id = r.to_id where r.from_id = ${id}
         union all
-        select r.id, r.label, 'in', c.id, trim(c.first_name || ' ' || c.last_name), c.business, c.mobile, c.email
+        select r.id, r.label, 'in', c.id, trim(c.first_name || ' ' || c.last_name), c.business, c.mobile, c.email,
+               (select case when bool_or(lower(g.label) in ('mother', 'daughter', 'sister')) then 'F'
+                      when bool_or(lower(g.label) in ('father', 'son', 'brother')) then 'M' end
+             from contacts.relationship g where g.to_id = c.id)
           from contacts.relationship r join contacts.contact c on c.id = r.from_id where r.to_id = ${id}
         order by label, name`)).rows;
     });
