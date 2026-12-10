@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, type SearchHit } from '../api';
-import { HIGHLIGHTS, PENS, URL_IN_TEXT, atChipNode, linkHref, linkNode, type AtOpt, cleanHtml, highlightOf, indentItem, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
+import { HIGHLIGHTS, PENS, URL_IN_TEXT, atChipNode, linkHref, linkNode, type AtOpt, cleanHtml, highlightOf, indentItem, lineEndAt, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
 import { clipboardImage, imgTag, uploadImage } from '../images';
 import { toast } from '../toast';
 
@@ -355,7 +355,18 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={() => { changed(); lookAt(); }} onKeyDown={onKeyDown} onPaste={onPaste}
-    {...(images ? { onMouseMove: onImgMove, onMouseDown: onImgDown } : {})}
+    {...(images ? { onMouseMove: onImgMove } : {})}
+    onMouseDown={(e) => {
+      if (images) { onImgDown(e); if (e.defaultPrevented) return; }
+      // A plain click in the blank space right of a line: the cursor goes to that line's end (not its start).
+      const d = el.current;
+      if (!d || e.button !== 0 || e.detail !== 1 || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+      const end = lineEndAt(d, e.clientX, e.clientY);
+      if (!end) return;
+      e.preventDefault();
+      d.focus({ preventScroll: true });
+      const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(end);
+    }}
     onClick={(e) => { const a = (e.target as Element).closest('a'); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener,noreferrer'); } }}
     onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
   const list = at && opts.length > 0 && createPortal(

@@ -462,9 +462,41 @@ export const notesText = (t: string) => (RICH.test(t) ? toPlainText(new DOMParse
 // ---- Notes on the activity: editing where you clicked, and copying with formatting.
 // Characters before a point on screen, inside a note (line breaks not counted, so the same place can be found in the
 // edit box, whose lines are built a little differently).
+// A click in the blank space to the right of a line: the end of that line. (Browsers can put the cursor at the line's
+// start instead, notably on a bullet that has sub-bullets under it.) null when the click isn't beside a line's end:
+// on the words, left of them, on an empty line, or in a table cell other than the line's own.
+export function lineEndAt(root: HTMLElement, x: number, y: number): Range | null {
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !root.contains(hit)) return null;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let best: { node: Text; rect: DOMRect } | null = null, node: Text | null;
+  const r = document.createRange();
+  while ((node = walk.nextNode() as Text | null)) {
+    if (!node.data.trim()) continue;
+    r.selectNodeContents(node);
+    for (const rect of r.getClientRects()) {
+      if (y < rect.top || y > rect.bottom) continue;
+      if (x >= rect.left && x <= rect.right) return null;                       // on the words: the browser gets it right
+      if (rect.right < x && (!best || rect.right > best.rect.right)) best = { node, rect };
+    }
+  }
+  if (!best || !hit.contains(best.node)) return null;
+  // The last character of that node on that row (a long line wraps; only this row counts).
+  const mid = (best.rect.top + best.rect.bottom) / 2, c = document.createRange();
+  for (let i = best.node.data.length; i > 0; i--) {
+    c.setStart(best.node, i - 1); c.setEnd(best.node, i);
+    const cr = c.getBoundingClientRect();
+    if (cr.height && mid >= cr.top && mid <= cr.bottom) {
+      const end = document.createRange(); end.setStart(best.node, best.node.data[i - 1] === ' ' && i < best.node.data.length ? i - 1 : i); end.collapse(true);
+      return end;
+    }
+  }
+  return null;
+}
+
 export function offsetAt(root: HTMLElement, x: number, y: number): number | null {
   const d = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null; caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
-  let r = d.caretRangeFromPoint?.(x, y) ?? null;
+  let r = lineEndAt(root, x, y) ?? d.caretRangeFromPoint?.(x, y) ?? null;
   if (!r && d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); } }
   if (!r || !root.contains(r.startContainer)) return null;
   const before = document.createRange(); before.selectNodeContents(root); before.setEnd(r.startContainer, r.startOffset);

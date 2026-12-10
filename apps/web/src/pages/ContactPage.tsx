@@ -900,9 +900,9 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
-  // Pinned notes first (newest pin first), then everything else by month.
+  // Pinned notes first (as many as you like, newest note first), then everything else by month.
   const pinOf = (x: Item) => (x.a.kind === 'note' ? x.a.pinned_at ?? '' : '');
-  const pinned = shown.filter(pinOf).sort((x, y) => pinOf(y).localeCompare(pinOf(x)));
+  const pinned = shown.filter(pinOf);   // (already newest first)
   const months: [string, Item[]][] = pinned.length ? [['Pinned', pinned]] : [];
   for (const x of shown.filter((y) => !pinOf(y))) {
     const m = new Date(x.a.at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
