@@ -1996,6 +1996,9 @@ input[list]::-webkit-list-button { display: none !important; }
 /* The time stays on the right; open or editing, a ⋯ button sits after it and nudges it left. */
 .pf-ev.on > header { align-items: center; }
 .pf-ev header > .pf-when { margin-left: auto; white-space: nowrap; }
+/* A pinned note: a small pin just before its time (inside it, so the two stay together). */
+.pf-when > .pf-pin { display: inline-flex; vertical-align: -2px; margin-right: 5px; }
+.pf-when > .pf-pin svg { width: 13px; height: 13px; }
 /* Editing: the highlighter panel sits between the time and the ⋯ button, so the time moves left by the panel's width. */
 .pf-ev.editing > header .pf-when { margin-right: 157px; }
 /* A narrow note (phone): no room for all three on one line, so the panel gets its own row above the words. */

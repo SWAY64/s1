@@ -37,7 +37,7 @@ export type RecDetail = Rec & {
   lodged_on: string | null; settled_on: string | null; loan_id: string | null; broker: string | null; referral_fee_payable: boolean;
 };
 export type Activity =
-  | { kind: 'note'; id: string; at: string; body: string; type?: 'note' | 'call' | 'sms' | 'email'; draft?: string | null; contact_id?: string; record_id?: string }   // draft: an edit not saved yet; contact_id / record_id: whose note it is (when it's here because it tags this person)
+  | { kind: 'note'; id: string; at: string; body: string; type?: 'note' | 'call' | 'sms' | 'email'; draft?: string | null; pinned_at?: string | null; contact_id?: string; record_id?: string }   // pinned_at: pinned to the top of the activity; draft: an edit not saved yet; contact_id / record_id: whose note it is (when it's here because it tags this person)
   | { kind: 'status'; id: string; at: string; from_grp: string | null; from_status: string | null; to_grp: string; to_status: string }
   | { kind: 'call'; id: string; at: string };
 export type Method = { id: string; kind: 'email' | 'phone'; label: string; value: string };

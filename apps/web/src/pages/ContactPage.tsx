@@ -13,7 +13,7 @@ import { QuickliButton } from '../components/QuickliButton';
 import { getNoteBackup } from '../noteBackup';
 import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/NoteForm';
 import type { NoteType } from '../noteDrafts';
-import { DeleteNote, NoteEdit, setNoteType, type NoteRef } from '../components/NoteActions';
+import { DeleteNote, NoteEdit, setNotePin, setNoteType, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
 import { copyNote, offsetAt, splitTags, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
@@ -797,8 +797,8 @@ type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a not
 type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
 const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
-// An open (or editing) note's ⋯ button: Copy (with its formatting) or Delete.
-function NoteMore({ onCopy, onDelete }: { onCopy: () => void; onDelete: () => void }) {
+// An open (or editing) note's ⋯ button: Pin (to the top of the activity) or Unpin, Copy (with its formatting), Delete.
+function NoteMore({ pinned, onPin, onCopy, onDelete }: { pinned: boolean; onPin: () => void; onCopy: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -815,6 +815,8 @@ function NoteMore({ onCopy, onDelete }: { onCopy: () => void; onDelete: () => vo
       </button>
       {open && (
         <div className="menu pf-moremenu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); onPin(); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg>{pinned ? 'Unpin' : 'Pin'}</button>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); onCopy(); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>Copy</button>
           <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); onDelete(); }}>
@@ -886,14 +888,23 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     return () => { removeEventListener('mousedown', shut); removeEventListener('scroll', shut, true); removeEventListener('keydown', key); };
   }, [menu]);
   // A note tagging this person can belong to someone else (contact_id) or another opportunity (record_id).
-  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, at: x.a.at, body: x.a.body, type: x.a.type, recordId: x.a.record_id ?? x.rec?.id ?? null, contactId: x.a.contact_id ?? contactId, draft: x.a.draft ?? null } : null);
+  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, at: x.a.at, body: x.a.body, type: x.a.type, recordId: x.a.record_id ?? x.rec?.id ?? null, contactId: x.a.contact_id ?? contactId, draft: x.a.draft ?? null, pinned: !!x.a.pinned_at } : null);
+  const qc = useQueryClient();
+  const pin = async (note: NoteRef) => {
+    try { await setNotePin(note, !note.pinned); } catch { toast('Couldn’t change that. Try again.'); return; }
+    for (const k of [['activity'], ['cnotes']]) await qc.invalidateQueries({ queryKey: k });
+    toast(note.pinned ? 'Note unpinned' : 'Note pinned to the top');
+  };
   const hasRefs = items.some((x) => x.ref);
   const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
-  const months: [string, Item[]][] = [];
-  for (const x of shown) {
+  // Pinned notes first (newest pin first), then everything else by month.
+  const pinOf = (x: Item) => (x.a.kind === 'note' ? x.a.pinned_at ?? '' : '');
+  const pinned = shown.filter(pinOf).sort((x, y) => pinOf(y).localeCompare(pinOf(x)));
+  const months: [string, Item[]][] = pinned.length ? [['Pinned', pinned]] : [];
+  for (const x of shown.filter((y) => !pinOf(y))) {
     const m = new Date(x.a.at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     if (months.at(-1)?.[0] === m) months.at(-1)![1].push(x); else months.push([m, [x]]);
   }
@@ -913,7 +924,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
         </div>
       </div>
       {months.length ? months.map(([m, xs]) => (
-        <section key={m} className="pf-month">
+        <section key={m} className={'pf-month' + (m === 'Pinned' && xs === pinned ? ' pinned' : '')}>
           <h3>{m}</h3>
           {xs.map((x) => { const { a, rec, ref } = x; const k = a.kind + a.id, note = refOf(x), on = sel === k, edit = editing === k; return (
             // A note: the first click opens it; a second click on its text starts editing, with the cursor where you
@@ -936,8 +947,8 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
                   : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
                 {a.kind === 'note' && <span className="pf-tags">{!edit && <NoteTags tags={splitTags(a.draft ?? a.body).tags} />}</span>}
-                <span className="muted pf-when">{when(a.at)}</span>
-                {note && (on || edit) && <NoteMore onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
+                <span className="muted pf-when">{a.kind === 'note' && a.pinned_at && <span className="pf-pin" title="Pinned" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg></span>}{when(a.at)}</span>
+                {note && (on || edit) && <NoteMore pinned={!!note.pinned} onPin={() => void pin(note)} onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>

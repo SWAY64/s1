@@ -14,7 +14,7 @@ import { leftWindow } from '../focus';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
-export type NoteRef = { id: string; at: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null };
+export type NoteRef = { id: string; at: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null; pinned?: boolean };
 const baseOf = (n: NoteRef) => (n.recordId ? `/api/pipeline/${n.recordId}/activity` : `/api/contacts/${n.contactId}/notes`);
 const binOf = (n: NoteRef) => (n.recordId ? '/api/pipeline/note-bin' : '/api/contacts/note-bin');
 const useRefresh = () => {
@@ -25,6 +25,11 @@ const useRefresh = () => {
 // Re-categorising a note (Note, Call, SMS, Email) from its label: saved straight away, a draft is left alone.
 export async function setNoteType(note: NoteRef, type: NoteType) {
   await api(`${baseOf(note)}/${note.id}/type`, { method: 'PUT', json: { type } });
+}
+
+// Pinning a note to the top of the activity (from its ⋯ menu), or unpinning it.
+export async function setNotePin(note: NoteRef, pinned: boolean) {
+  await api(`${baseOf(note)}/${note.id}/pin`, { method: 'PUT', json: { pinned } });
 }
 
 // Editing a note: what's typed saves into the note as you go; clicking away finishes (with Undo). caretAt: where to

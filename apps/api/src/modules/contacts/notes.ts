@@ -20,7 +20,7 @@ export async function registerContactNotes(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
       const tag = `<span data-s1-at="c:${id}">`;
-      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft, contact_id::text as contact_id from contacts.note
+      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft, pinned_at, contact_id::text as contact_id from contacts.note
         where contact_id = ${id} or position(${tag} in body) > 0 order by created_at desc limit 200`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });
@@ -61,6 +61,19 @@ export async function registerContactNotes(app: FastifyInstance) {
     const ok = await asUser(pool(), uid, async (tx) => {
       const r = await tx.execute(sql`update contacts.note set type = ${type} where id = ${noteId} and contact_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'note_type', entity: 'contact', entityId: id, ip: req.ip });
+      return r.rows.length > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // Pin a note to the top of the activity, or unpin it.
+  app.put('/api/contacts/:id/notes/:noteId/pin', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), noteId = Uuid.parse((req.params as any).noteId);
+    const { pinned } = z.object({ pinned: z.boolean() }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`update contacts.note set pinned_at = case when ${pinned}::boolean then coalesce(pinned_at, now()) end where id = ${noteId} and contact_id = ${id} returning id`);
+      if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: pinned ? 'pin_note' : 'unpin_note', entity: 'contact', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
