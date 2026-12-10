@@ -92,15 +92,19 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
     let gone = false;
     const c = s.current;
     api<{ board: Board | null; rev: number }>(url).then((r) => { if (!gone) show(r.board, r.rev); }).catch(() => { if (!gone) setStatus({ state: 'error' }); });
-    const flush = () => {
-      if (!c.dirty || !c.loaded || c.conflict) return;
+    // Tab hidden or another page: a normal save whose reply is read (the page keeps the newest save number; a save
+    // already on its way sends the rest straight after). Tab or window closing: one last send that outlives the page.
+    const now = () => { if (!c.dirty || !c.loaded || c.conflict) return; clearTimeout(c.timer as number); void save(); };
+    const closing = () => {
+      if (!c.dirty || !c.loaded || c.conflict || c.saving) return;
+      const body = JSON.stringify({ board: c.latest, rev: c.rev });
       c.dirty = false; clearTimeout(c.timer as number);
-      void fetch(url, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ board: c.latest, rev: c.rev }) });
+      void fetch(url, { method: 'PUT', keepalive: body.length < 60_000, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body }).catch(() => {});
     };
-    const focus = () => { if (c.loaded && !c.dirty && !c.saving) api<{ board: Board | null; rev: number }>(url).then((r) => { if (!gone && !c.dirty && r.rev !== c.rev) show(r.board, r.rev); }).catch(() => {}); };
-    const hidden = () => { if (document.visibilityState === 'hidden') flush(); };
-    addEventListener('pagehide', flush); addEventListener('focus', focus); document.addEventListener('visibilitychange', hidden);
-    return () => { gone = true; flush(); removeEventListener('pagehide', flush); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
+    const focus = () => { if (c.loaded && !c.dirty && !c.saving) api<{ board: Board | null; rev: number }>(url).then((r) => { if (!gone && !c.dirty && !c.saving && r.rev !== c.rev) show(r.board, r.rev); }).catch(() => {}); };
+    const hidden = () => { if (document.visibilityState === 'hidden') now(); };
+    addEventListener('pagehide', closing); addEventListener('focus', focus); document.addEventListener('visibilitychange', hidden);
+    return () => { gone = true; now(); removeEventListener('pagehide', closing); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Moving around: drag empty space to pan; drag a card from anywhere on it except where you type or click

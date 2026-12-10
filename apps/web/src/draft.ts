@@ -58,14 +58,22 @@ export function useAutoSave(deps: unknown[], save: () => Promise<'draft' | 'save
       if (again.current) { again.current = false; void run(); }
     }
   };
+  const waiting = useRef(false);   // a change is waiting out the 0.7s
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    timer.current = setTimeout(() => void run(), 700);
+    waiting.current = true;
+    timer.current = setTimeout(() => { waiting.current = false; void run(); }, 700);
     return () => clearTimeout(timer.current);
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tab hidden (another tab or app): a change still waiting saves now, not when the browser gets round to the timer.
+  useEffect(() => {
+    const hidden = () => { if (document.visibilityState === 'hidden' && waiting.current) { clearTimeout(timer.current); waiting.current = false; void run(); } };
+    document.addEventListener('visibilitychange', hidden);
+    return () => document.removeEventListener('visibilitychange', hidden);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Save right now and wait for it (Done): skips the 0.7s wait, and waits out a save already running.
   const flush = async () => {
-    clearTimeout(timer.current);
+    clearTimeout(timer.current); waiting.current = false;
     while (busy.current) await new Promise((r) => setTimeout(r, 50));
     again.current = false;
     await run();

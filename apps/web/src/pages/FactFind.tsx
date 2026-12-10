@@ -360,7 +360,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // with the opportunity. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
   // so a second device saving from an older copy is told rather than overwriting.
   const url = `/api/pipeline/${recId}/fact-find`;
-  const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
+  const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, conflict: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
   const [saveState, setSaveState] = useState<SaveState>({ s: 'loading' });
   const now = useRef({ v, added });
   now.current = { v, added };
@@ -376,13 +376,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     setSaveState({ s: 'saving' });
     try {
       const r = await api<{ rev: number }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
-      x.rev = r.rev;
+      x.rev = r.rev; x.conflict = false;
       setSaveState({ s: 'saved', at: new Date() });
       qc.invalidateQueries({ queryKey: ['contact', id] });
       qc.invalidateQueries({ queryKey: ['record', recId] });
     } catch (e) {
       x.dirty = true; x.saving = false;
-      if (e instanceof ApiError && e.status === 409) { setSaveState({ s: 'conflict' }); return; }
+      if (e instanceof ApiError && e.status === 409) { x.conflict = true; setSaveState({ s: 'conflict' }); return; }
       setSaveState({ s: 'error' });
       x.timer = setTimeout(() => void save(), 5000);   // keep trying: nothing typed is lost while the page is open
       return;
@@ -468,7 +468,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     setAdded(new Set(had.filter((k) => k !== 'deps' && k !== 'prop' && k !== 'asset')));
     setV(rest);
     if (first) setTimeout(() => void syncPartners({}, rest), 0);   // older ones: Connections catches up with Relationship
-    x.rev = n.rev; x.loaded = true; x.dirty = false;
+    x.rev = n.rev; x.loaded = true; x.dirty = false; x.conflict = false;
     setSaveState({ s: n.rev ? 'saved' : 'idle' });
     if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
   };
@@ -488,18 +488,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     clearTimeout(x.timer as number);
     if (saveState.s !== 'conflict') x.timer = setTimeout(() => void save(), 900);
   }, [v, added]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Leaving (another page, tab hidden or closed): anything not yet saved is sent. Coming back: another device's save is shown.
+  // Leaving: anything not yet saved is sent. Tab hidden or another page: a normal save, whose reply is read, so this page
+  // always knows the newest save number (and never mistakes its own save for another device's). One save at a time: a save
+  // already on its way sends the rest straight after. Tab or window closing: one last send that outlives the page.
+  // Coming back: another device's save is shown.
   useEffect(() => {
     const x = st.current;
-    const flush = () => {
-      if (!x.dirty || !x.loaded) return;
+    const now = () => { if (!x.dirty || !x.loaded || x.conflict) return; clearTimeout(x.timer as number); void save(); };
+    const closing = () => {
+      if (!x.dirty || !x.loaded || x.saving || x.conflict) return;
+      const body = JSON.stringify({ doc: payload(), rev: x.rev });
       x.dirty = false; clearTimeout(x.timer as number);
-      void fetch(url, { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ doc: payload(), rev: x.rev }) });
+      void fetch(url, { method: 'PUT', keepalive: body.length < 60_000, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body }).catch(() => {});
     };
-    const focus = () => { if (x.loaded && !x.dirty && !x.saving) api<Saved>(url).then((n) => { if (!x.dirty && n.rev !== x.rev) show(n, false); }).catch(() => {}); };
-    const hidden = () => { if (document.visibilityState === 'hidden') flush(); };
-    addEventListener('pagehide', flush); addEventListener('focus', focus); document.addEventListener('visibilitychange', hidden);
-    return () => { flush(); removeEventListener('pagehide', flush); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
+    const focus = () => { if (x.loaded && !x.dirty && !x.saving) api<Saved>(url).then((n) => { if (!x.dirty && !x.saving && n.rev !== x.rev) show(n, false); }).catch(() => {}); };
+    const hidden = () => { if (document.visibilityState === 'hidden') now(); };
+    addEventListener('pagehide', closing); addEventListener('focus', focus); document.addEventListener('visibilitychange', hidden);
+    return () => { now(); removeEventListener('pagehide', closing); removeEventListener('focus', focus); document.removeEventListener('visibilitychange', hidden); };
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
   const theirs = () => { setSaveState({ s: 'loading' }); api<Saved>(url).then((n) => show(n, false)).catch(() => setSaveState({ s: 'error' })); };
 

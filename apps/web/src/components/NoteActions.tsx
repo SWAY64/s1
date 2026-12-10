@@ -10,6 +10,7 @@ import { clock } from '../draft';
 import { useNoteBox } from '../noteBackup';
 import { placeCaret } from '../notes';
 import type { NoteFields } from '../noteDrafts';
+import { leftWindow } from '../focus';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
@@ -54,6 +55,7 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   // changed (added, removed or swapped), the note moves there now, keeping its date. Undo puts the note back as it was.
   const away = async (e: React.FocusEvent) => {
     if (finished.current || (e.relatedTarget && wrap.current?.contains(e.relatedTarget as Node))) return;
+    if (leftWindow(e)) return;   // another tab or app: still editing (what's typed is already saving)
     if ((e.relatedTarget as HTMLElement | null)?.closest?.('.toast, .pf-dialog, .lk-ask, .lk-bubble')) return;   // (the add-a-link box isn't away)
     // (Its own card, such as its label to change the type, isn't clicking away.)
     const card = wrap.current?.closest('.pf-ev');

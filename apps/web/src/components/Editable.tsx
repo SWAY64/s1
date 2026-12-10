@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { leftWindow } from '../focus';
 
 // Edit-in-place field. Click (or Enter) to edit; it saves when you press
 // Enter or click away, and Esc cancels. There are no Save buttons in S1.
@@ -17,22 +18,29 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
   const [draft, setDraft] = useState(value ?? '');
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
+  const sent = useRef<string | null>(null);   // saved on leaving the window, so clicking away later doesn't send it twice
 
   useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
-  useEffect(() => { if (editing) { input.current?.focus(); input.current?.select(); } }, [editing]);
+  useEffect(() => { if (editing) { sent.current = null; input.current?.focus(); input.current?.select(); } }, [editing]);
 
   const commit = () => {
     setEditing(false);
     if (cancelled.current) { cancelled.current = false; return; }
     const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : draft.trim();
-    if (next !== (value ?? '')) void onSave(next);
+    if (next !== (value ?? '') && next !== sent.current) void onSave(next);
+  };
+  // Another tab or app: what's typed is saved, and the box stays open to carry on.
+  const blur = (e: React.FocusEvent) => {
+    if (!leftWindow(e)) { commit(); return; }
+    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : draft.trim();
+    if (!cancelled.current && next !== (value ?? '') && next !== sent.current) { sent.current = next; void onSave(next); }
   };
 
   if (editing) {
     return (
       <input ref={input} className={'edit-input ' + className} aria-label={label} value={draft}
         type={kind === 'money' ? 'text' : kind} inputMode={kind === 'money' ? 'decimal' : undefined}
-        onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+        onChange={(e) => setDraft(e.target.value)} onBlur={blur}
         onKeyDown={(e) => {
           if (e.key === 'Enter') input.current?.blur();
           if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; input.current?.blur(); }
@@ -54,20 +62,25 @@ export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { va
   const [draft, setDraft] = useState(value ?? '');
   const area = useRef<HTMLTextAreaElement>(null);
   const cancelled = useRef(false);
+  const sent = useRef<string | null>(null);
   useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
   const fit = (a: HTMLTextAreaElement) => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
   useLayoutEffect(() => { if (editing && area.current) fit(area.current); }, [editing]);
-  useEffect(() => { if (editing) { const a = area.current; a?.focus(); a?.setSelectionRange(a.value.length, a.value.length); } }, [editing]);
+  useEffect(() => { if (editing) { sent.current = null; const a = area.current; a?.focus(); a?.setSelectionRange(a.value.length, a.value.length); } }, [editing]);
   const commit = () => {
     setEditing(false);
     if (cancelled.current) { cancelled.current = false; return; }
-    if (draft.trim() !== (value ?? '')) void onSave(draft.trim());
+    if (draft.trim() !== (value ?? '') && draft.trim() !== sent.current) void onSave(draft.trim());
+  };
+  const blur = (e: React.FocusEvent) => {
+    if (!leftWindow(e)) { commit(); return; }
+    if (!cancelled.current && draft.trim() !== (value ?? '') && draft.trim() !== sent.current) { sent.current = draft.trim(); void onSave(draft.trim()); }
   };
   if (editing) {
     return (
       // As tall as everything in it (never smaller than what was showing), growing as you type.
       <textarea ref={area} className="edit-area" aria-label={label} value={draft} rows={3} maxLength={4000}
-        onChange={(e) => { setDraft(e.target.value); fit(e.target); }} onBlur={commit}
+        onChange={(e) => { setDraft(e.target.value); fit(e.target); }} onBlur={blur}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) area.current?.blur();
           if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; area.current?.blur(); }
