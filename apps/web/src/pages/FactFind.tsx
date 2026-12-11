@@ -337,7 +337,6 @@ const SECTIONS: Section[] = [
         return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
       }, label: 'Cash', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
       { t: 'text', k: 'bank', label: 'Bank' },
-      { t: 'text', k: 'cit', label: 'Non-citizens', hint: 'e.g. No, or Roger on a 482 visa' },
       { t: 'text', k: 'ids', label: 'ID', hint: 'e.g. DL + passport' },
     ],
   },
@@ -497,6 +496,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (had.includes('deps')) { if (!rest['app.kids#']) rest['app.kids#'] = '1'; made = true; }
     // Where they're looking used to be its own question (Suburbs); it's the Summary's Property box now, with the address.
     if (!rest['deal.address']?.trim() && rest['deal.suburbs']?.trim()) rest['deal.address'] = rest['deal.suburbs'].trim();
+    // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
+    // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
+    const nc = (rest['snap.cit'] ?? '').trim();
+    if (nc && !/^(no|nil|none|n\/a)\.?$/i.test(nc) && !Object.keys(rest).some((k) => /^app\.cit\.\d+$/.test(k) && rest[k].trim())) {
+      rest['app.cit.0'] = nc; rest['app.citopen.0'] = '1'; delete rest['snap.cit']; made = true;
+    }
     // The guarantor used to be asked in Profile; they're added under Applicants now (a scheme like the
     // First Home Guarantee, not a person, goes to the Call Notes).
     if (Object.keys(rest).some((k) => k.startsWith('snap.guar'))) {

@@ -35,7 +35,7 @@ const blank = (value: string) => EMPTY.has(norm(value).toLowerCase());
 // Labels the template uses, and where their answers go now.
 const PROFILE: [RegExp, string][] = [
   [/^current bank/i, 'snap.bank'],
-  [/^(australian )?citizen/i, 'snap.cit'],
+  [/^(australian )?citizen/i, 'app.cit.0'],   // the primary's Citizenship
   [/^(hold a )?dl\b|passport/i, 'snap.ids'],
   [/^net cash/i, 'snap.cash'],
   [/^deposit/i, 'snap.dep'],
@@ -96,7 +96,7 @@ export function mapLegacy(html: string): Vals {
       return false;
     }
     for (const [re, k] of PROFILE) if (re.test(label)) {
-      if (k === 'snap.cit') { put(k, /^yes\b\.?$/i.test(value) ? 'No' : value); return true; }   // "citizens: Yes" = no non-citizens
+      if (k === 'app.cit.0') { put(k, /^yes\b\.?$/i.test(value) ? 'Australian citizen' : value); return true; }
       if (k === 'snap.guar' && /^(no|nil|none)\.?$/i.test(value)) { put(k, 'No'); return true; }
       put(k, value.replace(/^\$\s*/, '')); return true;
     }
