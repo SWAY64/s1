@@ -22,7 +22,7 @@ import { registerContactBin } from './bin.js';
 import { registerFactFind, bindFactFind, cleanStored } from './factfind.js';
 
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
-const BADGES = ['Lead', 'Deal', 'Client', 'Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'] as const;
+const BADGES = ['Lead', 'Deal', 'Client', 'Personal', 'Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'] as const;
 
 // % and _ mean "anything" in a search pattern; typed by a person, they are just characters.
 const literal = (q: string) => q.replace(/[\\%_]/g, '\\$&');

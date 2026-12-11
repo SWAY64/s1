@@ -108,8 +108,8 @@ export async function registerContactDetail(app: FastifyInstance) {
   // Add or remove badges (Referrer, Service, Network...). Lead, Deal and Client follow the pipeline.
   app.post('/api/contacts/:id/badges', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
-    const kinds = z.enum(['Business', 'Target', 'Referrer', 'JV', 'Service', 'Network']);
-    const b = z.object({ add: z.array(kinds).max(6).default([]), remove: z.array(kinds).max(6).default([]) }).strict()
+    const kinds = z.enum(['Personal', 'Business', 'Target', 'Referrer', 'JV', 'Service', 'Network']);
+    const b = z.object({ add: z.array(kinds).max(7).default([]), remove: z.array(kinds).max(7).default([]) }).strict()
       .refine((o) => o.add.filter((k) => PARTNER.includes(k)).length <= 1, 'one partner stage at most').parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {

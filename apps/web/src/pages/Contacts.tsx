@@ -6,7 +6,7 @@ import { usePlace } from '../place';
 import { badgeName } from '../badges';
 
 // The filters along the top: the client ladder, the partner ladder, then the tags.
-const BADGES: [string, string][] = [['Lead', 'Leads'], ['Deal', 'Deals'], ['Client', 'Clients'], ['Business', 'Business'], ['Target', 'Target Partners'],
+const BADGES: [string, string][] = [['Lead', 'Leads'], ['Deal', 'Deals'], ['Client', 'Clients'], ['Personal', 'Personal'], ['Business', 'Industry'], ['Target', 'Target Partners'],
   ['Referrer', 'Referral Partners'], ['JV', 'JV Partners'], ['Service', 'Service'], ['Network', 'Network']];
 const place = (c: Contact) => [c.suburb, c.state].filter(Boolean).join(', ') || c.location || '';
 

@@ -2178,3 +2178,15 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .lc-app.here .lc-appname { font-weight: 500; color: var(--ink); }
 .lc-app .lc-primary.lc-guar { background: #FFF4E0; color: #8A5300; }   /* guarantor: same amber as in Connections */
 .lc-addapps { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* Contact Type chips (Details and New Contact): picked ones look like badges (light, not solid black); a partner step
+   is violet, the referrer colour; + to add is dashed. */
+.ct-chips .ffm-chip.on { background: var(--mist); border-color: var(--line-control); color: var(--ink); font-weight: 600; }
+.ct-chips .ffm-chip.ct-partner.on { background: #EFE9FB; border-color: #D9CCF2; color: #5B3FA6; }
+.ct-chips .ffm-chip:not(.on):not(.ct-add) { color: var(--muted); }
+.ct-chips .ct-add { border-style: dashed; color: var(--muted); min-width: 26px; padding: 0 8px; }
+.ct-chips .ffm-chip:hover { border-color: var(--ink); }
+.field > .ct-chips { margin-top: 2px; }
+/* (The Details list lays out every div inside it as label | value; the chip row is a plain wrapping row.) */
+dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
+.ct-chips .ffm-chip { white-space: nowrap; }

@@ -183,7 +183,7 @@ export const pipelineModule: S1Module = {
         return rid;
       });
       if (b.referrerId) await call('contacts.link', uid, [{ from: person.id, to: b.referrerId, label: 'Referred by' }], false);
-      if (b.referrerId) await call('contacts.markReferrer', uid, b.referrerId, false);
+      // (Being a referrer no longer makes them a Referral Partner: that's only for people who are paid. Dec 2026.)
       if (b.referrerId) await linkReferrerCompany(uid, id);   // Source links the referrer's company record, if it has one
       await emit({ type: 'pipeline.status_changed', userId: uid, recordId: id, contactId: person.id, from: null, to: { grp: 'Lead', status: 'NEW!' } }, req.log);
       await syncStages(uid, [person.id]);

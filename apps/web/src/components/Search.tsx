@@ -9,7 +9,7 @@ import { badgeName } from '../badges';
 // arrow keys move, Enter opens. A client opens their record; anyone else
 // opens in the contact panel. (⌘K is for adding a link in a note, not for jumping here.)
 type Item = { key: string; title: string; sub: string; open: () => void; path: string };
-const OTHER = ['Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'];
+const OTHER = ['Personal', 'Business', 'Target', 'Referrer', 'JV', 'Service', 'Network'];
 
 export function Search() {
   const input = useRef<HTMLInputElement>(null);

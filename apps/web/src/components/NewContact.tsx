@@ -9,7 +9,8 @@ import { toast } from '../toast';
 import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { openContact } from '../sheet';
-import { badgeName, partnerChoices, PARTNER_HELP } from '../badges';
+import { badgeName, PARTNER, PROPERTY_INDUSTRIES } from '../badges';
+import { ContactTypeChips } from './ContactTypeChips';
 
 // New contact (a person) or new company. Saves itself once there's a name and one more detail;
 // every change after that saves as you type.
@@ -32,11 +33,13 @@ export const INDUSTRIES: Record<string, string[]> = {
 const POSITIONS = ['Director', 'Associate Director', 'Principal', 'Employee', 'Contractor'];
 
 type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; position: string; industry: string; role: string; roleOther: boolean;
-  website: string; city: string; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string; confirmNew?: boolean };
+  website: string; city: string; types?: string[]; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string; confirmNew?: boolean };
 type Ids = { id: string; sent: F };
 const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', position: '', industry: '', role: '', roleOther: false, website: '', city: '', stage: '',
   network: false, service: false, linkCo: true, coGuess: '', coSite: '' };
-const badgesOf = (f: F) => [f.stage, f.network && 'Network', f.service && 'Service'].filter(Boolean) as string[];
+// Contact Type chips (types); stage / network / service only from a draft made before them.
+const badgesOf = (f: F) => [...new Set([...(f.types ?? []), f.stage, f.network && 'Network', f.service && 'Service'].filter(Boolean) as string[])];
+const isP = (b: string) => (PARTNER as readonly string[]).includes(b);
 // A company record: a contact that's only a company name.
 const isFirm = (c: Contact) => !c.last_name.trim() && c.business?.trim().toLowerCase() === c.first_name.trim().toLowerCase();
 
@@ -110,7 +113,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       if (x.website || x.guess.website) next.coSite = x.website || x.guess.website;
     }
     put('industry', x.guess.industry, company ? 'industry' : 'company industry'); put('role', x.guess.role, company ? 'what they do' : 'what the company does');
-    if ((x.title || x.company || (company && x.guess.industry)) && !f.stage) { next.stage = 'Business'; got.push('Business Contact'); keys.push('stage'); }
+    // In property or finance: Industry is ticked for them.
+    if (PROPERTY_INDUSTRIES.has(next.industry) && !badgesOf(f).includes('Business')) { next.types = [...badgesOf(f), 'Business']; got.push('Industry'); keys.push('types'); }
     d.setF(next); flash(keys);
     return filledMsg(got);
   };
@@ -221,17 +225,11 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
         </div>
       </>)}
 
-      <div className="two">
-        <label className="field"><span>They Are A</span>
-          <select className={g('stage')} value={f.stage} onChange={text('stage')}><option value="">Contact</option>{partnerChoices(company).map((x) => <option key={x} value={x}>{badgeName(x)}</option>)}</select></label>
-        <label className="field"><span>Owner</span>
-          <select value="me" onChange={() => {}}><option value="me">{me.data?.name ?? 'You'}</option></select></label>
-      </div>
-      <p className="ncm-help">{PARTNER_HELP[f.stage]}</p>
-      <div className="ncm-tags">
-        <label className="ncm-tick"><input type="checkbox" checked={f.network} onChange={(e) => set('network', e.target.checked)} /><span>Network <i>good business people outside the industry (a recruiter, a chef)</i></span></label>
-        <label className="ncm-tick"><input type="checkbox" checked={f.service} onChange={(e) => set('service', e.target.checked)} /><span>Service <i>someone you send clients to</i></span></label>
-      </div>
+      <div className={'field ' + g('types')}><span>Contact Type</span>
+        <ContactTypeChips badges={badgesOf(f)} company={company}
+          onToggle={(b, on) => d.setF({ ...f, stage: '', network: false, service: false, types: on ? [...badgesOf(f).filter((x) => !(isP(b) && isP(x))), b] : badgesOf(f).filter((x) => x !== b) })} /></div>
+      <label className="field"><span>Owner</span>
+        <select value="me" onChange={() => {}}><option value="me">{me.data?.name ?? 'You'}</option></select></label>
     </CreatePanel>
   );
 }

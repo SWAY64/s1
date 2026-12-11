@@ -58,8 +58,9 @@ async function loadKnown(tx: Tx) {
 
 // A person can be a Lead, then a Deal, then a Client: they hold the furthest one only.
 const STAGE = ['Lead', 'Deal', 'Client'];
-// The partner track: Business Contact → Target Partner → Referral Partner → JV Referral Partner (one at most).
-export const PARTNER = ['Business', 'Target', 'Referrer', 'JV'];
+// The partner ladder: Target Partner → Referral Partner (paid) → JV Partner (one at most). Business (shown as Industry)
+// is a Contact Type chip beside it, like Personal, Network and Service.
+export const PARTNER = ['Target', 'Referrer', 'JV'];
 // Both ladders only move up here: a Client isn't made a Lead again, a JV partner isn't made a Referral Partner.
 export async function setBadge(tx: Tx, id: string, badge: string) {
   for (const ladder of [STAGE, PARTNER]) {

@@ -25,7 +25,8 @@ import { useMenu } from '../components/TopActions';
 import { MergeBox } from '../components/MergeBox';
 import { AutoFillUpdate } from '../components/AutoFillUpdate';
 import { RichNotes } from '../components/RichNotes';
-import { badgeName, PARTNER, partnerChoices, partnerOf, PARTNER_HELP } from '../badges';
+import { badgeName, inOrder, PARTNER, TYPE_CHIPS } from '../badges';
+import { ContactTypeChips } from '../components/ContactTypeChips';
 
 // A contact's profile. Built around who they are linked to: their loans (leads,
 // deals, settlements…), the loans they've referred, their company and the
@@ -267,13 +268,11 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
             { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
             { k: 'city', label: 'City', empty: !c.city, node: field('City', 'city', 'city') },
-            { k: 'type', label: 'They Are A', empty: false, node: <div><dt>They Are A</dt><dd title={PARTNER_HELP[partnerOf(c.badges)]}>
-                <EditableSelect label="They are a" placeholder="Contact" value={partnerOf(c.badges) || null} options={partnerChoices(isCompanyRecord)} names={badgeName}
-                  onSave={(v) => { const was = partnerOf(c.badges); void setBadges(v ? [v] : [], !v && was ? [was] : [], v ? `Now a ${badgeName(v)}` : 'Now just a Contact'); }} /></dd></div> },
-            { k: 'tags', label: 'Tags', empty: !c.badges.some((b) => b === 'Network' || b === 'Service'), node: <div><dt>Tags</dt><dd className="pf-tags">
-                {(['Network', 'Service'] as const).map((t) => { const on = c.badges.includes(t);
-                  return <button key={t} type="button" className={'ffm-chip' + (on ? ' on' : '')} aria-pressed={on} title={t === 'Network' ? 'Good business people outside the industry' : 'Someone you send clients to'}
-                    onClick={() => void setBadges(on ? [] : [t], on ? [t] : [])}>{t}</button>; })}</dd></div> },
+            // Contact Type: what they are to you (They Are A and Tags, merged Dec 2026). Their stage (Lead, Deal, Client)
+            // comes from their opportunities and shows at the top, not here.
+            { k: 'type', label: 'Contact Type', empty: !TYPE_CHIPS(isCompanyRecord).some((b) => c.badges.includes(b)), node: <div><dt>Contact Type</dt><dd>
+                <ContactTypeChips compact badges={c.badges} company={isCompanyRecord}
+                  onToggle={(b, on) => void setBadges(on ? [b] : [], on ? [] : [b], `${badgeName(b)} ${on ? 'added' : 'taken off'}`)} /></dd></div> },
             { k: 'suburb', label: 'Suburb', empty: !c.suburb, node: field('Suburb', 'suburb', 'suburb') },
             { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
             // (No Status row: it only held the WORKFLOW sheet's referrer status; kept in the data, not shown. Sam, 3 Dec 2026.)
@@ -342,7 +341,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                     if (Object.keys(f).length) void patch(f, l); }} />
                   : <h1 className="pf-name"><span>{name}</span><CopyBtn text={name} what={isCompanyRecord ? 'Company name' : 'Name'} /></h1>}
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
-                {c.badges.length > 0 && <div className="pf-badges">{c.badges.map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
+                {c.badges.length > 0 && <div className="pf-badges">{inOrder(c.badges).map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
               </div>
               {!editName && <button type="button" className="pf-cog pf-editname" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
@@ -586,16 +585,16 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
 const PROPS: [string, string][] = [['phone', 'Phone'], ['category', 'Category'], ['industry', 'Industry'],
-  ['position', 'Job Title'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
+  ['position', 'Job Title'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'Contact Type'],
   ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'DOB'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
 // The Details card can be set up differently for each type of contact. A contact's type is their "They Are A"
 // stage, then their tags (Service, Network), else a plain Contact; a company page is a Company.
-const TYPES: [string, string][] = [['contact', 'Contact'], ['business', 'Business Contact'], ['target', 'Target Partner'], ['referrer', 'Referral Partner'],
-  ['jv', 'JV Referral Partner'], ['network', 'Network'], ['service', 'Service'], ['company', 'Company']];
+const TYPES: [string, string][] = [['contact', 'Contact'], ['personal', 'Personal'], ['business', 'Industry'], ['network', 'Network'], ['service', 'Service'],
+  ['target', 'Target Partner'], ['referrer', 'Referral Partner'], ['jv', 'JV Partner'], ['company', 'Company']];
 const typeOf = (badges: string[], company: boolean) => company ? 'company' : badges.includes('JV') ? 'jv' : badges.includes('Referrer') ? 'referrer' : badges.includes('Target') ? 'target'
-  : badges.includes('Business') ? 'business' : badges.includes('Service') ? 'service' : badges.includes('Network') ? 'network' : 'contact';
+  : badges.includes('Business') ? 'business' : badges.includes('Service') ? 'service' : badges.includes('Network') ? 'network' : badges.includes('Personal') ? 'personal' : 'contact';
 type AllSettings = Record<string, DSettings | undefined>;
 // A type's settings: its own once saved; until then the card as it was before types (plain Contacts leave out
 // Category and Industry, which are for businesses).
