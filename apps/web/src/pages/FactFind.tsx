@@ -1003,6 +1003,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   };
   const kidsOf = (slot: number) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => kidOf(i) === slot);
   // A dependant added from + goes on a new line under that person.
+  // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
+  const citNew = useRef(-1);
+  useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
   const effect = (q: Input, val: string, key: string) => {
@@ -1521,7 +1524,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
-            else if (k === 'cit') set(`app.citopen.${x.slot}`, '1');
+            else if (k === 'cit') { citNew.current = x.slot; set(`app.citopen.${x.slot}`, '1'); }
             else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
@@ -1538,10 +1541,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
       // Citizenship, added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
-      // Cleared and left, it's taken off again.
+      // It stays once added (empty too) until its × (two clicks, with Undo).
       { k: 'cit', label: 'Citizenship', cells: cols.map((x) => v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`]
-        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={!v[`app.cit.${x.slot}`]} value={v[`app.cit.${x.slot}`] ?? ''}
-            onSave={(t) => set(`app.cit.${x.slot}`, t)} onEmpty={() => setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; })} /> : null) },
+        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
+            onSave={(t) => set(`app.cit.${x.slot}`, t)}
+            end={<ConfirmX className="ffm-citx" label={`Remove ${colName(x.slot)}’s citizenship`} confirm="Remove" onConfirm={() => {
+              const was = v[`app.cit.${x.slot}`] ?? '';
+              setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
+              if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
+            }} />} /> : null) },
       // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
       // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
@@ -1758,15 +1766,15 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 // them lines up: each is as wide as the widest).
 // editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
 // onEmpty: left empty (a chip added from + that's taken off again by clearing it). autoFocus: just added.
-// lead: a grey label at the start of the same box ("Citizen"), the white part after it for typing.
-function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+// lead: a grey label at the start of the same box ("Citizen"), the white part after it for typing; end: a × inside, at the right.
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead, end }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
   const input = <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
     onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
   // The white part starts as wide as "Australian" and grows with what's typed.
-  if (lead) return <span className="ffm-pchip ffm-pchip-lead"><span className="ffm-lead" aria-hidden="true">{lead}</span><span className="ffm-leadfit" data-v={t || hint || 'Australian'}>{input}</span></span>;
+  if (lead) return <span className="ffm-pchip ffm-pchip-lead"><span className="ffm-lead" aria-hidden="true">{lead}</span><span className="ffm-leadfit" data-v={t || hint || 'Australian'}>{input}</span>{end}</span>;
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
     // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.

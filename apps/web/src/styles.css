@@ -2417,13 +2417,19 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
 /* A chip with a grey label at its start ("Citizen"), then the white part to type in: one box, a line between. */
 .ffm-pchip.ffm-pchip-lead, .ffm-pchip.ffm-pchip-lead:focus-within { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; }
+.ffm-pchip.ffm-pchip-lead::after { content: none; }   /* the plain chip's width mirror would add a stray space at the end */
 .ffm-pchip-lead > .ffm-lead { flex: none; display: inline-flex; align-items: center; padding: 0 9px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-weight: 600; cursor: default; user-select: none; }
 .ffm-pchip-lead > .ffm-leadfit { display: inline-grid; align-items: center; padding: 0 10px; }
 .ffm-pchip-lead > .ffm-leadfit::after { content: attr(data-v) ' '; grid-area: 1 / 1; visibility: hidden; white-space: pre; font: inherit; height: 0; }
 .ffm-pchip-lead > .ffm-leadfit > input { grid-area: 1 / 1; width: 100%; min-width: 4ch; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
+/* Its × sits inside, at the right end (its red Remove takes the same place). */
+.ffm-pchip-lead > .ffm-leadfit:has(+ *) { padding-right: 4px; }
+.ffm-pchip-lead > :is(.ffm-citx, .pf-rmconfirm) { flex: none; align-self: center; margin-right: 3px; }
+.ffm-pchip-lead > .pf-rmconfirm { height: 24px; }
 /* Focused, the border's 2px: the inside steps in by 1px each side so nothing moves. */
 .ffm-pchip-lead:focus-within > .ffm-lead { padding-left: 9px; }
-.ffm-pchip-lead:focus-within > .ffm-leadfit { padding-right: 9px; }
+.ffm-pchip-lead:focus-within > .ffm-leadfit:last-child { padding-right: 9px; }
+.ffm-pchip-lead:focus-within > :is(.ffm-citx, .pf-rmconfirm) { margin-right: 2px; }
 /* While typed in, an empty name chip (applicant or dependant) says "Name", faint and not bold. */
 .ffm-card :is(.ffm-pchip-name, .ffm-pchip.solid):focus-within input::placeholder { color: var(--muted); font-weight: 400; }
 /* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows
