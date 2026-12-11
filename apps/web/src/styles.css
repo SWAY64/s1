@@ -680,7 +680,10 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-x { width: 26px; height: 26px; font-size: 16px; opacity: 0; }
 .pf-people li:hover .pf-x, .pf-x:focus-visible { opacity: 1; }
 .pf-link { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border-radius: 10px; background: var(--mist); }
-.pf-link select { height: 36px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; }
+/* Adding a link: the Who? box and the word list match (one height, border, corner and text size), a touch slimmer. */
+.pf-link select, .pf-link .typeahead input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; box-sizing: border-box; }
+.pf-link .typeahead input:focus { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
+.pf-link .pickedchip { height: 32px; border: 1px solid var(--line-control); background: var(--raised); font-size: 13px; box-sizing: border-box; }   /* once picked: same box */
 .pf-link-btns { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* A contact's own page: the panel's contents, in a card. */
