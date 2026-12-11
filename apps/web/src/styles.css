@@ -2263,3 +2263,5 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-pickq .ffm-add { text-decoration: none; }
 .ffm-card .ffm-b .ffm-chip, .ffm-card .ffm-b .ffm-kindtag { flex: none; }
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
+/* Deal box: a gap between one heading's bullets and the next heading. */
+.ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
