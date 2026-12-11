@@ -1524,11 +1524,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
           onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
       }) })),
-      // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
-      // No label: empty, the box reads "Relationship Status", and picking that again clears it.
-      { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
-        <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
-      // +: a blue plus in a box, right of Relationship Status, listing what can still go on this person's line.
+      // +: a blue plus in a box, right of Email, listing what can still go on this person's line.
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
@@ -1546,16 +1542,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
       }) },
+      // Relationship Status (and Related How) go on the line below, so the + always sits right of Email.
+      { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
+      // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
+      // No label: empty, the box reads "Relationship Status", and picking that again clears it.
+      { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
+        <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
-      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
-        <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
-          onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
-      // Take a person off (not Applicant 1): at the end of their line.
+      // No label: empty, the box reads "Related How" (picking that again clears it).
+      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
+        <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
+          onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
+      // Take a person off (not Applicant 1): at the end of their Relationship line.
       { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
-      // Dependants and a note go on the line below (the + stays right of Relationship Status).
-      { k: 'brk', label: '', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.dp.${x.slot}`] || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
-        ? <span key="brk" className="ffm-gbreak" aria-hidden="true" /> : null) },
+      // Dependants and a note go on a line of their own.
+      { k: 'brk2', label: '', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.dp.${x.slot}`] || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+        ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
       // Dependants: how many this person has, added from +; each gets a line under theirs.
       { k: 'deps', label: 'Dependants', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.dp.${x.slot}`] ? cellQ('Dependants',
         <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsOf(x.slot).length} aria-label={`Dependants of ${colName(x.slot)}`} value={String(kidsOf(x.slot).length || '')}
