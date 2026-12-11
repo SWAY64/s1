@@ -2306,3 +2306,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 @media (prefers-reduced-motion: reduce) { .rb-hl, .rb-pencol, .rb-pen { transition: none; } }
 /* Narrow cards: the note starts just below the full-size panel, so its first line never runs into it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; } }
+/* Summary's Property (address) box: 15% narrower than the full line. */
+/* Never so narrow that its hint ("Address, or suburbs / postcodes") is cut off: on a phone it keeps the full line. */
+.ffm-card .ffm-sec-deal .ffm-q-addr { flex: 0 1 max(85%, min(100%, 262px)); max-width: max(85%, min(100%, 262px)); }
