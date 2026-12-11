@@ -1122,9 +1122,9 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
             <select key={r.id} className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
               onChange={(e) => { if (e.target.value === '__remove__') { setEditing(null); setDropping(r.id); } else void relabel(r, e.target.value); }} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
               {wordOptions(g, [...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])])}
-              {/* Set apart: a line, then Remove lined up with the words above (in a group of its own when they're grouped). */}
+              {/* Set apart by a line; when the words are grouped (indented under their headings), Remove is indented to match. */}
               <hr />
-              {g.k === 'rel' ? <optgroup label=" "><option value="__remove__" className="opt-remove">Remove</option></optgroup> : <option value="__remove__" className="opt-remove">Remove</option>}
+              <option value="__remove__" className="opt-remove">{g.k === 'rel' ? '\u00a0\u00a0\u00a0\u00a0Remove' : 'Remove'}</option>
             </select>
           ) : dropping === r.id ? (
             // Asked once more: "Remove Married" has to be clicked (anywhere else cancels).
