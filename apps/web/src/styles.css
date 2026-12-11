@@ -2214,3 +2214,52 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .pf-saved { color: #1E7B45; font-weight: 600; }
 .pf-saved.saving { color: var(--muted); font-weight: 500; }
 .pf-saved.error { color: #B3261E; }
+
+/* ---- Fact Find as one flowing form (mock-factfind, 12 Dec) ----
+   Every section open, its name a small label on the left, its answers packed into lines beside it: each field
+   is its label then its box, side by side, wrapping onto the next line when there's no more room. People and
+   Income are one line per person. On a narrow card the section name sits above its lines. */
+.ffm-card .ffm-sec { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 12px; padding: 12px 16px; overflow: visible; }
+.ffm-card .ffm-h { display: block; width: auto; min-height: 0; height: auto; padding: 8px 0 0; margin: 0; border: 0; background: none; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: default; }
+.ffm-card .ffm-h:hover { background: none; }
+.ffm-card .ffm-sec > .ffm-h { align-self: start; border: 0; }
+.ffm-card .ffm-glines > .ffm-addchip { justify-self: start; margin: 0; }
+.ffm-card .ffm-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0; min-width: 0; }
+.ffm-card .ffm-b .ffm-q, .ffm-card .ffm-b .ffm-q.wide, .ffm-card .ffm-b .ffm-q:has(.ffm-chips) { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; grid-template-columns: none; }
+.ffm-card .ffm-b .ffm-q > .ffm-l { flex: none; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--muted); white-space: nowrap; padding: 0; }
+.ffm-card .ffm-b .ffm-q > .ffm-inrow { flex: 0 1 auto; min-width: 0; }
+.ffm-card .ffm-b .ffm-q.wide, .ffm-card .ffm-b .ffm-q-addr { flex: 1 1 100%; }
+.ffm-card .ffm-b .ffm-q.wide > .ffm-inrow, .ffm-card .ffm-b .ffm-q-addr > :last-child { flex: 1 1 auto; }
+.ffm-card .ffm-b .ffm-note, .ffm-card .ffm-b .ffm-rows, .ffm-card .ffm-b .ffm-glines, .ffm-card .ffm-b > .rb-wrap, .ffm-card .ffm-b .ffm-pinc { flex: 1 1 100%; }
+.ffm-card .ffm-b .ffm-note { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ffm-card .ffm-b .ffm-fx { flex: none; }
+/* Deal: Timeframe chips, then the box. */
+.ffm-card .ffm-sec-deal .ffm-b > .ffm-q { flex: 1 1 100%; display: flex; grid-template-columns: none; }
+/* One line per person. */
+.ffm-glines { display: grid; gap: 8px; }
+.ffm-gline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.ffm-gline + .ffm-gline { padding-top: 8px; border-top: 1px dashed var(--line-soft); }
+.ffm-gline > .ffm-gh { flex: none; min-width: 84px; min-height: 32px; padding: 0; border: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.ffm-gline > .ffm-gh .ffm-whoname i { display: none; }
+.ffm-card .ffm-gline .ffm-selbox { width: auto; min-width: 120px; }
+.ffm-card .ffm-gline .ffm-q > .ffm-gtext { font-size: 13px; color: var(--ink); }
+/* Rows (properties, guarantors, dependants): a line each, no card around them. */
+.ffm-card .ffm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0; border: 0; background: none; }
+.ffm-card .ffm-rows { display: grid; gap: 10px; }
+.ffm-card .ffm-row + .ffm-row { padding-top: 10px; border-top: 1px dashed var(--line-soft); }
+.ffm-card .ffm-row > .ffm-rt { flex: 0 0 auto; min-width: 84px; font-size: 13px; }
+.ffm-card .ffm-rows > .ffm-addchip { justify-self: start; }
+/* Only what's picked (Assets, Debts), then "+ …". */
+.ffm-card .ffm-b .ffm-pickq { flex: 1 1 100%; }
+.ffm-card .ffm-pickq .ffm-chips { align-items: center; gap: 6px 8px; }
+.ffm-card .ffm-pickq .ffm-add { display: inline-flex; align-items: center; height: 28px; }
+@container (max-width: 520px) {
+  .ffm-card .ffm-sec { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ffm-card .ffm-h { padding-top: 0; }
+}
+/* The "+ …" links sit in the line with everything else (no label column to clear any more). */
+.ffm-card .ffm-b .ffm-add, .ffm-card .ffm-b .ffm-links { margin-left: 0 !important; }
+.ffm-card .ffm-b .ffm-inrow > .ffm-in:not(.w-xs) { min-width: 104px; }
+.ffm-card .ffm-pickq .ffm-add { text-decoration: none; }
+.ffm-card .ffm-b .ffm-chip, .ffm-card .ffm-b .ffm-kindtag { flex: none; }
+.ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }

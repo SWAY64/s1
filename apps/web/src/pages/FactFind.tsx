@@ -19,7 +19,7 @@ import { badgeName } from '../badges';
 type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
-  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean }   // extra: shown as a dashed "+ …" add-on until picked
+  | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
@@ -31,7 +31,8 @@ type Q =
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
-type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean };
+// store: where its answers are kept, when that's another section's (Property keeps Assets' keys, from before it had its own line).
+type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -269,7 +270,7 @@ const SECTIONS: Section[] = [
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
-    k: 'app', title: 'Applicants & Dependants',
+    k: 'app', title: 'People',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
       const gs = Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean);
       return join(names.join(' & '), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
@@ -295,13 +296,11 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'snap', title: 'Profile',
+    k: 'snap', title: 'Money',
     summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('bank')),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
-      { t: 'text', k: 'bank', label: 'Current banking' },
-      { t: 'text', k: 'cit', label: 'Any Non-Citizens?', hint: 'e.g. No, or Roger on a 482 visa' },
-      { t: 'text', k: 'ids', label: 'DL & passport', hint: 'e.g. Both, or Roger DL only' },
+      { t: 'text', k: 'price', label: 'Price', dollar: true, hint: 'e.g. 700–750k' },
       // Where the deposit's coming from: "+ Source" under it opens a pop-up to tick every source; they show as labels.
       { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', sources: true },
       // Beside it, a running tally: what's left of their cash once the deposit's taken out.
@@ -311,18 +310,19 @@ const SECTIONS: Section[] = [
         const left = cash - dep;
         // Surplus (green) once the deposit's covered; Shortfall (red) when it isn't.
         return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
-      }, label: 'Net cash position', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
-      { t: 'text', k: 'price', label: 'Desired purchase', dollar: true, hint: 'e.g. 700–750k' },
+      }, label: 'Cash', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
+      { t: 'text', k: 'bank', label: 'Bank' },
+      { t: 'text', k: 'cit', label: 'Non-citizens', hint: 'e.g. No, or Roger on a 482 visa' },
+      { t: 'text', k: 'ids', label: 'ID', hint: 'e.g. DL + passport' },
     ],
   },
   {
-    // Assets: each property first (added with + Property in the heading), then anything else they own
-    // (shares, crypto, super, cars…): tick what they have, each asks its value. Same shape as Debts.
-    k: 'asset', title: 'Assets',
-    summary: (g) => { const n = Number(g('list#') || '0'); return join(n > 0 && `${n} propert${n === 1 ? 'y' : 'ies'}`, g('kinds') && g('kinds').split('|').map(tco).join(', ')); },
+    // Property they own now, one each (+ Property). Kept with Assets' answers (asset.list…), from before it had its own line.
+    k: 'prop', store: 'asset', title: 'Property',
+    summary: (g) => { const n = Number(g('list#') || '0'); return n > 0 ? `${n} propert${n === 1 ? 'y' : 'ies'}` : ''; },
     qs: [
-      { t: 'rows', k: 'list', label: 'Properties', add: 'Add a property', zero: true, noAdd: true, title: (_, i) => `Property ${i + 1}`, qs: [
-        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV, Commercial OO (SMSF)' },
+      { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
+        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV' },
         // What's happening with it; picking one can be undone by clicking it again.
         { t: 'chips', k: 'plan', label: 'Plan', options: ['Keep', 'Selling', 'REFI', 'REFI + CO'] },
         { t: 'money', k: 'sale', label: 'Expected sale price', when: (g) => g('plan') === 'Selling' },
@@ -339,22 +339,29 @@ const SECTIONS: Section[] = [
         { t: 'pinc', k: 'inc', label: 'Income' },
         { t: 'note', k: 'note', label: 'Notes', tucked: true },
       ] },
-      { t: 'multi', k: 'kinds', label: 'Any?', options: [...ASSETS, 'None'] },
-      { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
-      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: `${a}: value`, when: (g) => has(g('kinds'), a) })),
-      { t: 'note', k: 'note', label: 'Notes' },
     ],
   },
   {
-    k: 'debt', title: 'Debts & Liabilities', optional: true,
+    // Anything else they own (shares, crypto, super, cars…): only what they have shows, each with its value (+ Asset adds one).
+    k: 'asset', title: 'Assets',
     summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
-      { t: 'multi', k: 'kinds', label: 'Any?', options: [...DEBTS.map((d) => d[0]), 'None'] },
+      { t: 'multi', k: 'kinds', label: 'Assets', add: 'Asset', options: [...ASSETS, 'None'] },
+      { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
+      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: a, when: (g) => has(g('kinds'), a) })),
+      { t: 'note', k: 'note', label: 'Notes', tucked: true },
+    ],
+  },
+  {
+    k: 'debt', title: 'Debts',
+    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
+    qs: [
+      { t: 'multi', k: 'kinds', label: 'Debts', add: 'Debt', options: [...DEBTS.map((d) => d[0]), 'None'] },
       ...DEBTS.flatMap(([d, a, b], i): Q[] => [
         { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
         ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
       ]),
-      { t: 'note', k: 'note', label: 'Notes' },
+      { t: 'note', k: 'note', label: 'Notes', tucked: true },
     ],
   },
 ];
@@ -750,8 +757,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   };
   // Eye at the top: close every section, or (when all are closed) open them all again.
   const shown = SECTIONS.filter((x) => !x.optional || added.has(x.k)).map((x) => x.k);
-  const allShut = shown.every((k) => !open.has(k));
-  const toggleAll = () => setOpen(allShut ? new Set(shown) : new Set());
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
@@ -1037,6 +1042,22 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         </div>
       );
     }
+    if (q.t === 'multi' && q.add) {
+      // Only what they have shows (click one to take it off); "+ Asset" lists the rest. "None" stands alone.
+      const picked = val ? val.split('|') : [], left = picked.includes('None') ? [] : q.options.filter((o) => !picked.includes(o) && (o !== 'None' || !picked.length));
+      return (
+        <div key={key} className="ffm-q ffm-pickq">
+          <span className="ffm-chips">
+            {picked.map((o) => <button key={o} type="button" className="ffm-chip on" aria-pressed="true" title="Take off" onClick={() => set(key, picked.filter((x) => x !== o).join('|'))}>{tco(o)}</button>)}
+            {left.length > 0 && <span className="linkbtn ffm-add ffm-addpick">{plus(q.add)}
+              <select aria-label={`Add ${q.add.toLowerCase()}`} value="" onChange={(e) => { const x = e.target.value; if (x) set(key, x === 'None' ? 'None' : [...picked.filter((y) => y !== 'None'), x].join('|')); }}>
+                <option value="" hidden />
+                {left.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+              </select></span>}
+          </span>
+        </div>
+      );
+    }
     if (q.t === 'chips' || q.t === 'multi') return (
       <div key={key} className="ffm-q">
         <span className="ffm-l">{tc(q.label)}</span>
@@ -1192,7 +1213,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <div key={i} className="ffm-row">
                 {q.named
                   ? <input className="ffm-rt ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
-                  : <span className="ffm-rt">{q.title(g, i)}</span>}
+                  // A guarantor's name is in its own box beside, so the line just says what they are.
+                  : <span className="ffm-rt">{q.k === 'guar' ? 'Guarantor' : q.title(g, i)}</span>}
                 {(n > 1 || q.zero) && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
                 {links(q.qs.flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
@@ -1370,7 +1392,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
             (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
         });
-        walk(s.qs, s.k, (k) => v[`${s.k}.${k}`] ?? '');
+        walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
@@ -1398,23 +1420,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       try { await navigator.clipboard.writeText(text()); toast('Copied as plain text, ready to paste into EFFI'); } catch { toast('Copying is blocked in this browser.'); }
     }
   };
-  // Applicants and Income: one column per applicant, the questions down the left. Where there isn't room for
-  // every column, each applicant is a card of their own (labels shown in each). Rows nobody needs are left out.
+  // People and Income: one line per applicant (their name first, then each answer beside the last, wrapping
+  // when there's no more room). Answers nobody needs are left out.
   type GridRow = { k: string; label: string; cells: React.ReactNode[] };
   const grid = (key: string, heads: React.ReactNode[], rows: GridRow[], tail?: React.ReactNode) => {
     const norm = (n: React.ReactNode) => { const arr = (Array.isArray(n) ? n : [n]).filter((x) => x !== null && x !== false && x !== undefined); return arr.length ? links(arr) : null; };
     const live = rows.map((r) => ({ ...r, cells: r.cells.map(norm) })).filter((r) => r.cells.some(Boolean));
-    const room = cardW - 56;   // less the section's own padding
-    if (room < LABEL_W + heads.length * (COL_MIN + 12)) return (
-      <div key={key} className="ffm-gcards">
-        {heads.map((h, j) => <div key={j} className="ffm-gcard"><div className="ffm-gh">{h}</div>{live.map((r) => r.cells[j] && <div key={r.k} className="ffm-gcell">{r.cells[j]}</div>)}</div>)}
-        {tail}
-      </div>
-    );
     return (
-      <div key={key} className="ffm-grid" style={{ gridTemplateColumns: `${LABEL_W}px repeat(${heads.length}, minmax(0, 1fr))` }}>
-        <div className="ffm-gh ffm-gcorner">{tail}</div>{heads.map((h, j) => <div key={j} className="ffm-gh">{h}</div>)}
-        {live.map((r) => <Fragment key={r.k}><div className="ffm-gl">{r.label}</div>{r.cells.map((x, j) => <div key={j} className="ffm-gcell">{x}</div>)}</Fragment>)}
+      <div key={key} className="ffm-glines">
+        {heads.map((h, j) => <div key={j} className="ffm-gline"><div className="ffm-gh">{h}</div>{live.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>)}
+        {tail}
       </div>
     );
   };
@@ -1470,15 +1485,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
         <SelBox label={`Relationship of ${colName(x.slot)}`} value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} />)) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
-      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? colField(COL_REL, x.slot) : null) },
-      { k: 'fhb', label: 'FHB', cells: cols.map((x) => cellQ('FHB',
-        <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />Yes</label>)) },
+      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
+        <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
+          onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
+      { k: 'fhb', label: 'FHB', cells: cols.map((x) => <div key="fhb" className="ffm-q ffm-q-bare">
+        <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />FHB</label></div>) },
       { k: 'deps', label: 'Dependants', cells: cols.map((x) => cellQ('Dependants', firstOfHh(x.slot)
         ? <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
             onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>
         : <span className="ffm-in w-xs ffm-off" title={`Counted under ${colName(cols.find((y) => hhOf(y.slot) === hhOf(x.slot))!.slot)}`}><input size={1} disabled value={String(kidsIn(hhOf(x.slot)).length)} /></span>)) },
     ];
-    return grid('app', heads, rows);
+    return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
   const empGrid = (s: Section) => grid('emp',
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
@@ -1499,17 +1516,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {/* Top right of the card: close or open every section, and Copy for EFFI. */}
+      {/* Top right of the card: how saving is going, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
         {/* How saving is going. */}
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
           : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
-        <button type="button" className="pf-cog sm" aria-label={allShut ? 'Open every section' : 'Close every section'} title={allShut ? 'Open all' : 'Close all'} onClick={toggleAll}>
-          {allShut
-            ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.1 6.1C3.8 7.8 2.5 12 2.5 12S6 19 12 19a9.5 9.5 0 0 0 5.1-1.5" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
-            : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="3" /></svg>}
-        </button>
         <button type="button" className="pf-cog sm" aria-label="Copy for EFFI" title="Copy for EFFI" onClick={() => setPreview(true)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
         </button>
@@ -1520,54 +1532,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <span className="ffm-date">{made}</span>
       </div>
       {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
-        const isOpen = open.has(s.k);
-        const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
-        const sum = s.summary(g, names, slots);
-        const fhb = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
+        // One flowing form: every section open, its name on the left (above, on a phone), its lines beside it.
+        const pre = s.store ?? s.k;
+        const g: Get = (k) => v[`${pre}.${k}`] ?? '';
         return (
-          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}` + (isOpen ? ' open' : '')}>
-            <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              <b>{s.title}</b>
-              {s.k === 'app' && <span className="ffm-count">{cols.length}</span>}
-              {s.k === 'app'
-                // Applicants, closed: each applicant (FHB marked in the pill) with their relationship, or how they're related.
-                ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
-                    {cols.map((x, k) => {
-                      const r = rsOf(x.slot), m = r.match(/^(Married|De facto):/), how = x.slot >= 2 && pairOf(r) !== '0' && v[`app.more.${x.slot - 2}.rel`] || (m ? m[1] : r);
-                      return <span key={x.slot} className="ffm-inc-p"><span className={'ffm-name-pill' + (x.name ? '' : ' missing')} title={x.name ? undefined : 'Add their name'}>{x.name || `Applicant ${k + 1}?`}{fhb(x.name) && <i>FHB</i>}</span>{how && <span className="ffm-sum-meta">{tco(how)}</span>}</span>;
-                    })}
-                    {Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean).map((n, i) => (
-                      <span key={'g' + i} className="ffm-inc-p"><span className="ffm-name-pill">{n}</span><span className="ffm-sum-meta">Guarantor</span></span>))}
-                    {(() => { const n = Number(g('kids#') || '0'); return n > 0 && <span className="ffm-sum-meta">{n} dependant{n === 1 ? '' : 's'}</span>; })()}
-                  </span>
-                : s.k === 'emp' && sum
-                // Income, closed: each person's name pill (like Applicants), then how they earn and the base, then other income.
-                ? <span className="ffm-sum ffm-sum-app ffm-sum-inc">
-                    {slots.map((i, j) => {
-                      const t = g(`${i}.type`);
-                      if (!t) return null;
-                      const how = tco(t === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : t === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : t);
-                      const pay = g(`${i}.base`) || g(`${i}.taxable`);
-                      return <span key={i} className="ffm-inc-p"><span className="ffm-name-pill">{names[j].split(' ')[0]}</span>{how}{pay && <i>{money(pay)}</i>}</span>;
-                    })}
-                    {(() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && <span className="ffm-sum-meta">+ {n} other income</span>; })()}
-                  </span>
-                : <span className={'ffm-sum' + (sum ? '' : ' none')}>{sum}</span>}
-            </button>
-            {/* + Applicant: in the Applicants heading, top right (opens the section too). */}
-            {s.k === 'app' && <button type="button" className="ffm-chip ffm-addchip ffm-addhouse ffm-hadd" onClick={() => { addCol(); setOpen((o) => new Set(o).add('app')); }}>{plus('Applicant')}</button>}
-            {s.k === 'asset' && <button type="button" className="ffm-chip ffm-addchip ffm-addhouse ffm-hadd" onClick={() => { setV((o) => ({ ...o, 'asset.list#': String(Number(o['asset.list#'] ?? '0') + 1) })); setOpen((o) => new Set(o).add('asset')); }}>{plus('Property')}</button>}
-            {s.optional && <button type="button" className="pf-copy ffm-drop" aria-label={`Remove ${s.title}`} title="Remove" onClick={() => drop(s.k, s.title)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
-            {isOpen && (
-              <div className="ffm-b">
-                {s.free ? <>{s.qs.map((q) => field(q, s.k, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Deal summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
-                : s.each ? empGrid(s)
-                : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, s.k, g))}</>
-                : s.qs.map((q) => field(q, s.k, g))}
-              </div>
-            )}
+          <section key={s.k} className={`ffm-sec ffm-sec-${s.k} open`} aria-labelledby={`ffm-h-${s.k}`}>
+            <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>
+            <div className="ffm-b">
+              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Deal summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              : s.each ? empGrid(s)
+              : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, pre, g))}</>
+              : s.qs.map((q) => field(q, pre, g))}
+            </div>
           </section>
         );
       })}
