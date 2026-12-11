@@ -1514,18 +1514,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
         <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
-      // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
-      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
-        <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
-          onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
-      // FHB: a chip once added from + (click it to take it off).
-      { k: 'fhb', label: 'FHB', cells: cols.map((x) => fhbOn(x.name) ? <button key="fhb" type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button> : null) },
-      // Dependants: counted once per household, on its first person; shown once added from + (or already counted).
-      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`]) ? cellQ('Dependants',
-        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsIn(hhOf(x.slot)).length} aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
-            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))}
-            onBlur={() => { if (!kidsIn(hhOf(x.slot)).length) set(`app.dp.${x.slot}`, ''); }} /></span>) : null) },
-      // +: a blue plus in a box, listing what can still go on this person's line.
+      // +: a blue plus in a box, right of Relationship Status, listing what can still go on this person's line.
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
@@ -1542,9 +1531,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
       }) },
+      // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
+      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
+        <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
+          onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
       // Take a person off (not Applicant 1): at the end of their line.
       { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
+      // FHB, Dependants and a note go on the line below (the + stays right of Relationship Status).
+      { k: 'brk', label: '', cells: cols.map((x) => fhbOn(x.name) || (firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`])) || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+        ? <span key="brk" className="ffm-gbreak" aria-hidden="true" /> : null) },
+      // FHB: a chip once added from + (click it to take it off).
+      { k: 'fhb', label: 'FHB', cells: cols.map((x) => fhbOn(x.name) ? <button key="fhb" type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button> : null) },
+      // Dependants: counted once per household, on its first person; shown once added from + (or already counted).
+      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`]) ? cellQ('Dependants',
+        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsIn(hhOf(x.slot)).length} aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
+            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))}
+            onBlur={() => { if (!kidsIn(hhOf(x.slot)).length) set(`app.dp.${x.slot}`, ''); }} /></span>) : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
         <span className="ffm-in w-full wrap"><span className="ffm-grow wrap" data-v={v[`app.pn.${x.slot}`] || 'Note'}><textarea rows={1} autoFocus={!v[`app.pn.${x.slot}`]} placeholder="Note" aria-label={`Note about ${colName(x.slot)}`}

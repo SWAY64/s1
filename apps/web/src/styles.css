@@ -2356,3 +2356,8 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-websm:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-websm.off { color: var(--muted); opacity: .45; pointer-events: none; }
 button.ffm-web { padding: 0; cursor: pointer; font: inherit; }
+/* People: FHB / Dependants / note start a new line under the person's details. */
+.ffm-card .ffm-gline > .ffm-gbreak { flex: 0 0 100%; height: 0; }
+/* Dependants: a box for a short number, its space fixed (it can't spill over what's beside it). */
+.ffm-card .ffm-gline > .ffm-q { flex: none; }
+.ffm-card .ffm-gline .ffm-in.w-xs { width: 56px; min-width: 0; }
