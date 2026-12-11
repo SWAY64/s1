@@ -1597,14 +1597,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
         return (
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k} open`} aria-labelledby={`ffm-h-${s.k}`}>
-            <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>
-            {/* People: a dotted circle under the name adds another applicant or a guarantor. */}
-            {s.k === 'app' && <span className="ffm-addpick ffm-hplus" title="Add an applicant or a guarantor">
+            {s.k !== 'app' && <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>}
+            {/* People: a dotted circle centred under the name adds another applicant or a guarantor. */}
+            {s.k === 'app' && <div className="ffm-hcol"><h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3><span className="ffm-addpick ffm-hplus" title="Add an applicant or a guarantor">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
               <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
-              }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span>}
+              }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></div>}
             <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
