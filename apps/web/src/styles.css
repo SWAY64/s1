@@ -2309,3 +2309,17 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* Summary's Property (address) box: 15% narrower than the full line. */
 /* Never so narrow that its hint ("Address, or suburbs / postcodes") is cut off: on a phone it keeps the full line. */
 .ffm-card .ffm-sec-deal .ffm-q-addr { flex: 0 1 max(85%, min(100%, 262px)); max-width: max(85%, min(100%, 262px)); }
+/* People: each person's name, mobile and email as a chip you type in (the Timeframe chip's look), as wide as its words. */
+.ffm-pchip { position: relative; flex: none; display: inline-grid; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 999px;
+  background: var(--raised); font-size: 12px; color: var(--ink); cursor: text; transition: border-color .12s ease, background .12s ease; }
+.ffm-pchip::after { content: attr(data-v) ' '; grid-area: 1 / 1; visibility: hidden; white-space: pre; font: inherit; font-size: 12px; height: 0; }
+.ffm-pchip > input { grid-area: 1 / 1; width: 100%; min-width: 4ch; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 12px; color: var(--ink); }
+.ffm-pchip > input::placeholder { color: var(--muted); }
+@media (hover: hover) { .ffm-pchip:hover { border-color: var(--muted); } }
+.ffm-pchip:focus-within { border: 2px solid var(--focus); padding: 0 9px; }
+/* The name lookup inside a chip: its words sit in the chip, its list drops below. */
+.ffm-pchip-look { display: inline-flex; }
+.ffm-pchip-look > .ffm-look { flex: none; }
+.ffm-pchip-look .ffm-look::after { font-size: 12px; }
+.ffm-pchip-look .ffm-look > input { font-size: 12px; border: 0; outline: none; background: none; padding: 0; }
+.ffm-card .ffm-sec-app .ffm-gh { min-width: 0; width: auto; }

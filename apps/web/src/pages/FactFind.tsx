@@ -21,7 +21,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
@@ -300,9 +300,10 @@ const SECTIONS: Section[] = [
       ] },
       // Guarantors: none until added (+ Guarantor), each linked as a contact. Not applicants, so not columns.
       { t: 'rows', k: 'guar', label: 'Guarantors', add: 'Add guarantor', zero: true, title: (g, i) => g(`guar.${i}.name`).trim() || 'Guarantor', qs: [
-        { t: 'text', k: 'name', label: 'Name', link: 'person' },
-        { t: 'text', k: 'mobile', label: 'Mobile', when: (g) => !!g('name') },
-        { t: 'text', k: 'email', label: 'Email', when: (g) => !!g('name') },
+        // Name, mobile and email as chips, as on the applicants' lines.
+        { t: 'text', k: 'name', label: 'Name', link: 'person', chip: true },
+        { t: 'text', k: 'mobile', label: 'Mobile', chip: true, when: (g) => !!g('name') },
+        { t: 'text', k: 'email', label: 'Email', chip: true, when: (g) => !!g('name') },
       ] },
     ],
   },
@@ -424,8 +425,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [open, setOpen] = useState<Set<string>>(new Set(['deal']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
-  // Applicant columns whose details are open for editing (the pencil beside a linked applicant's name).
-  const [editing, setEditing] = useState<Set<number>>(new Set());
   // How wide the card is: Applicants and Income are a grid when there's room for every column, a card per person when not.
   const [cardW, setCardW] = useState(0);
   const cardRO = useRef<ResizeObserver | null>(null);
@@ -1257,6 +1256,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (f.addable && !val && !v[key + '#open']) return (
       <button key={key + '#later'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>{plus(f.addable)}</button>
     );
+    // A chip you type in (no label: what goes in it is its hint). A name looks up S1's contacts, with Link / + Create beside it.
+    if (f.chip) return (
+      <Fragment key={key}>
+        {f.link
+          ? <span className="ffm-pchip ffm-pchip-look"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+              onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} /></span>
+          : <span className="ffm-pchip" data-v={val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
+              aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)} /></span>}
+        {effect(f, val, key)}
+      </Fragment>
+    );
     if (f.addr) return (
       <div key={key} className="ffm-q wide ffm-q-addr">
         <span className="ffm-l">{tc(q.label)}</span>
@@ -1466,39 +1476,33 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const firstOfHh = (slot: number) => cols.find((x) => hhOf(x.slot) === hhOf(slot))?.slot === slot;
     const fhbOn = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]).join('|')); };
-    const heads = cols.map((x, k) => (
-      <><span>Applicant {k + 1}</span>
-        {k > 0 && <button type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</>
-    ));
+    // Each person's line starts with their name as a chip (typed in place). Applicant 1 is this contact, filled in already.
+    // A linked person's name, mobile and email are their contact's: a change is saved to the contact (with Undo).
+    const heads = cols.map((x, k) => {
+      const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
+      if (pid) return <ChipBox label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
+        if (t === nm.trim()) return;
+        // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
+        const was = namesOf(x.slot), w = t.split(/\s+/);
+        const to = was.first && (t === was.first || t.startsWith(was.first + ' ')) ? { first: was.first, last: t.slice(was.first.length).trim() }
+          : was.last && t.endsWith(' ' + was.last) ? { first: t.slice(0, -was.last.length).trim(), last: was.last }
+          : { first: w[0] ?? '', last: w.slice(1).join(' ') };
+        void renameContact(x.slot, pid, to);
+      }} />;
+      // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
+      const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
+      return <><span className="ffm-pchip ffm-pchip-look"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+        onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} /></span>{effect(q, val, key)}</>;
+    });
     const rows: GridRow[] = [
-      // A linked applicant is a name bubble. Confirmed (linked, with a mobile and an email), their Mobile and Email
-      // rows fold away. ▾ on the bubble opens first name, last name, mobile and email as boxes, saved to their
-      // contact (with Undo); clicking the bubble again closes them. Not linked yet: the boxes as usual.
-      { k: 'name', label: 'Name', cells: cols.map((x) => {
-        const pid = linkedId(x.slot), open = editing.has(x.slot), nm = x.slot === 0 ? name : x.name;
-        if (!pid) return colField(COL_NAME, x.slot);
-        return cellQ('Name', <button type="button" className={'ffm-bub' + (open ? ' open' : '')} aria-expanded={open} title={open ? 'Close their details' : 'Open their details'}
-          onClick={() => setEditing((o) => { const n = new Set(o); if (n.has(x.slot)) n.delete(x.slot); else n.add(x.slot); return n; })}>
-          {nm}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>);
-      }) },
-      ...(['first', 'last'] as const).map((f): GridRow => ({ k: f, label: f === 'first' ? 'First Name' : 'Last Name', cells: cols.map((x) => {
-        const pid = linkedId(x.slot);
-        if (!pid || !editing.has(x.slot)) return null;
-        const parts = namesOf(x.slot), val = parts[f];
-        return cellQ(f === 'first' ? 'First Name' : 'Last Name', <ContactBox label={`${f === 'first' ? 'First' : 'Last'} name of ${x.slot === 0 ? name : x.name}`} kind="text" value={val}
-          onSave={(t) => void renameContact(x.slot, pid, { ...parts, [f]: t })} />);
-      }) })),
+      // Mobile and email: a chip each, empty until typed.
       ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
         const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
-        if (!pid) return colField(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot);
-        const p = personOf(x.slot), val = p?.[f] ?? '';
-        if (editing.has(x.slot)) return cellQ(label, <ContactBox label={`${who}’s ${f}`} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
-          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) { const [k] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot); const sc = x.slot === 1 ? 'app' : `app.more.${x.slot - 2}`; setV((o) => ({ ...o, [`${sc}.${k.k}`]: t })); } }} />);
-        if (p?.mobile && p?.email) return null;   // confirmed: folded away
-        // A long email breaks after the @ (not mid-word) in a narrow column.
-        const shown = f === 'email' && val.includes('@') ? <>{val.slice(0, val.indexOf('@') + 1)}<wbr />{val.slice(val.indexOf('@') + 1)}</> : val;
-        return cellQ(label, <span className={'ffm-gtext' + (val ? '' : ' muted')}>{shown || 'None'}</span>);
+        const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
+        if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
+        const val = personOf(x.slot)?.[f] ?? '';
+        return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
+          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
       }) })),
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
@@ -1513,6 +1517,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) ? cellQ('Dependants',
         <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
             onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>) : null) },
+      // Take a person off (not Applicant 1): at the end of their line.
+      { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
@@ -1659,12 +1666,13 @@ function DateBox({ value, onChange, label }: { value: string; onChange: (v: stri
 }
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
-function ContactBox({ label, kind, value, onSave }: { label: string; kind: 'tel' | 'email' | 'text'; value: string; onSave: (v: string) => void }) {
+// A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
+function ChipBox({ label, hint, kind, value, onSave }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void }) {
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (
-    <span className="ffm-in w-m">
-      <input size={1} type={kind} autoComplete="s1-no-autofill" aria-label={label} value={t} onChange={(e) => setT(e.target.value)}
+    <span className="ffm-pchip" data-v={t || hint}>
+      <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
         onBlur={() => { if (t.trim() !== value) onSave(t.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
     </span>
   );
