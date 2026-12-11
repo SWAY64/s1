@@ -307,9 +307,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
               <span className="spacer" />
-              <button type="button" className="pf-cog" aria-label="Copy contact details" title="Copy contact details (name, mobile, email)" onClick={() => void copyContact(name, c.mobile, c.email)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>
-              </button>
+              {!editName && <button type="button" className="pf-cog" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
               <div className="menubox" ref={menu.box}>
                 <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -318,6 +317,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   <div className="menu" role="menu" aria-label="Contact settings">
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); void copyContact(name, c.mobile, c.email); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Copy Contact Details</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
                     <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
@@ -343,8 +344,6 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
                 {c.badges.length > 0 && <div className="pf-badges">{inOrder(c.badges).map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
               </div>
-              {!editName && <button type="button" className="pf-cog pf-editname" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
             </div>
             {!editName && (c.email || c.mobile) && (
               <div className="pf-reach">

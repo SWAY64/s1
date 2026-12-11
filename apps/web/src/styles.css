@@ -1734,15 +1734,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-name .pf-copy { flex: none; }
 .pf-id { align-items: flex-start; }
 .pf-id .pf-avatar { align-self: center; }
-.pf-editname { flex: none; margin: -4px -4px 0 0; }
-.pf-editname svg { width: 17px; height: 17px; }
 .pf-nameedit { display: grid; gap: 8px; }
 .pf-nameedit-btns { display: flex; justify-content: flex-end; gap: 6px; }
-/* The pencil shows when the pointer is anywhere in the header card (or it has keyboard focus). Touch screens can't hover, so it stays. */
-@media (hover: hover) {
-  .pf-editname { opacity: 0; transition: opacity .12s; }
-  .pf-head:hover .pf-editname, .pf-editname:focus-visible { opacity: 1; }   /* anywhere in the header card */
-}
 /* Text boxes with suggestions (Company, Position…): no browser arrow, so they don't look like dropdowns.
    The suggestions still show as you type. */
 input[list]::-webkit-calendar-picker-indicator { display: none !important; }
