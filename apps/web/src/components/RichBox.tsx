@@ -21,6 +21,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
+  const endClick = useRef<{ x: number; y: number; end: Range } | null>(null);   // a click beside a line end, waiting for mouse-up
   // @ tagging: what's typed after the @, where to show the list, the choices and which one is picked.
   const [at, setAt] = useState<{ q: string; x: number; y: number } | null>(null);
   const [opts, setOpts] = useState<AtOpt[]>([]);
@@ -355,17 +356,29 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const box = <div ref={el} className={className + (big ? ' big' : '') + (free ? ' free' : '') + (tools ? ' tooled' : '')} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true"
     aria-label={label} data-ph={placeholder} spellCheck onInput={() => { changed(); lookAt(); }} onKeyDown={onKeyDown} onPaste={onPaste}
-    {...(images ? { onMouseMove: onImgMove } : {})}
+    onMouseMove={(e) => {
+      if (images) onImgMove(e);
+      // A drag that started beside a line end: it selects from that end (browsers can anchor it at the line's start).
+      const c = endClick.current, sel = getSelection();
+      if (!c || !(e.buttons & 1) || !sel?.focusNode || Math.hypot(e.clientX - c.x, e.clientY - c.y) <= 3) return;
+      if (sel.anchorNode !== c.end.startContainer || sel.anchorOffset !== c.end.startOffset) sel.setBaseAndExtent(c.end.startContainer, c.end.startOffset, sel.focusNode, sel.focusOffset);
+    }}
     onMouseDown={(e) => {
       if (images) { onImgDown(e); if (e.defaultPrevented) return; }
-      // A plain click in the blank space right of a line: the cursor goes to that line's end (not its start).
+      // A plain click in the blank space right of a line: the cursor goes to that line's end (not its start). Set on
+      // mouse-up, and only if the mouse didn't move, so a drag that starts there still selects text.
       const d = el.current;
+      endClick.current = null;
       if (!d || e.button !== 0 || e.detail !== 1 || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
       const end = lineEndAt(d, e.clientX, e.clientY);
-      if (!end) return;
-      e.preventDefault();
-      d.focus({ preventScroll: true });
-      const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(end);
+      if (end) endClick.current = { x: e.clientX, y: e.clientY, end };
+    }}
+    onMouseUp={(e) => {
+      const c = endClick.current; endClick.current = null;
+      const sel = getSelection();
+      if (!c || !sel) return;
+      if (Math.hypot(e.clientX - c.x, e.clientY - c.y) <= 3) { if (sel.isCollapsed) { sel.removeAllRanges(); sel.addRange(c.end); } return; }
+      if (sel.focusNode && (sel.anchorNode !== c.end.startContainer || sel.anchorOffset !== c.end.startOffset)) sel.setBaseAndExtent(c.end.startContainer, c.end.startOffset, sel.focusNode, sel.focusOffset);
     }}
     onClick={(e) => { const a = (e.target as Element).closest('a'); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener,noreferrer'); } }}
     onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
