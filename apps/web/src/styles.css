@@ -2357,3 +2357,5 @@ button.ffm-web { padding: 0; cursor: pointer; font: inherit; }
 /* People "+ Add": the light blue add button, outlined in blue, the chips' height. */
 .ffm .ffm-plusadd { flex: none; display: inline-flex; align-items: center; height: 28px; margin: 0 !important; border: 1px solid var(--action); text-decoration: none; }
 @media (hover: hover) { .ffm .ffm-plusadd:hover { background: #D3E4EE; } }
+/* The copy icon inside the address box is a button. */
+button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }

@@ -1784,17 +1784,17 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
             else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label, list[at]); else choose(part); }
             else if (e.key === 'Escape') setOpen(false);
           }} />
-        {/* Search what's typed on Google in a new tab: listings, sales history, street view. */}
-        <a className={'ffm-websm' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
-          target="_blank" rel="noopener noreferrer" aria-label="Search this address on Google (opens a new tab)" title="Search on Google (new tab)" aria-disabled={!value.trim()}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
-        </a>
+        {/* Copy whatever's in the box. */}
+        <button type="button" className={'ffm-websm' + (value.trim() ? '' : ' off')} disabled={!value.trim()} aria-label="Copy the address" title="Copy"
+          onClick={async () => { try { await navigator.clipboard.writeText(value.trim()); toast('Address copied'); } catch { toast('Couldn’t copy. Try again.'); } }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+        </button>
       </span>
-      {/* Copy whatever's in the box. */}
-      <button type="button" className={'ffm-web' + (value.trim() ? '' : ' off')} disabled={!value.trim()} aria-label="Copy the address" title="Copy"
-        onClick={async () => { try { await navigator.clipboard.writeText(value.trim()); toast('Address copied'); } catch { toast('Couldn’t copy. Try again.'); } }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
-      </button>
+      {/* Search what's typed on Google in a new tab: listings, sales history, street view. */}
+      <a className={'ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
+        target="_blank" rel="noopener noreferrer" aria-label="Search this address on Google (opens a new tab)" title="Search on Google (new tab)" aria-disabled={!value.trim()}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+      </a>
       {open && opts && (
         <ul className="results small ffm-addr-list" role="listbox">
           {list.map((o, i) => (
