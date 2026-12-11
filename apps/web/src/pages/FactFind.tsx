@@ -1496,8 +1496,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const shown = f === 'email' && val.includes('@') ? <>{val.slice(0, val.indexOf('@') + 1)}<wbr />{val.slice(val.indexOf('@') + 1)}</> : val;
         return cellQ(label, <span className={'ffm-gtext' + (val ? '' : ' muted')}>{shown || 'None'}</span>);
       }) })),
-      { k: 'hh', label: 'Household', cells: cols.map((x) => cellQ('Household',
-        <SelBox label={`Household of ${colName(x.slot)}`} value={hhOf(x.slot)} options={Array.from({ length: most }, (_, i) => [String(i + 1), `Household ${i + 1}`])} onChange={(h) => setHh(x.slot, h)} />)) },
+      // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
         <SelBox label={`Relationship of ${colName(x.slot)}`} value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} />)) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
@@ -1506,10 +1505,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
       { k: 'fhb', label: 'FHB', cells: cols.map((x) => <div key="fhb" className="ffm-q ffm-q-bare">
         <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />FHB</label></div>) },
-      { k: 'deps', label: 'Dependants', cells: cols.map((x) => cellQ('Dependants', firstOfHh(x.slot)
-        ? <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
-            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>
-        : <span className="ffm-in w-xs ffm-off" title={`Counted under ${colName(cols.find((y) => hhOf(y.slot) === hhOf(x.slot))!.slot)}`}><input size={1} disabled value={String(kidsIn(hhOf(x.slot)).length)} /></span>)) },
+      // Dependants: counted once per household, on its first person.
+      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) ? cellQ('Dependants',
+        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
+            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>) : null) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };

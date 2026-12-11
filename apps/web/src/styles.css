@@ -2265,3 +2265,9 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
 /* Deal box: a gap between one heading's bullets and the next heading. */
 .ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
+/* The Objective box lines up with the answers below it: past the section-name column (16 + 92 + 12), or at 16 when names sit above. */
+.ffm-card .ffm-top { padding-left: 120px; }
+@container (max-width: 520px) {
+  .ffm-card .ffm-top { padding-left: 16px; }
+  .ffm-card .ffm-top .ffm-date { padding-left: 0; }
+}
