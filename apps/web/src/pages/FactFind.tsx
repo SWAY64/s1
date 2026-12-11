@@ -21,7 +21,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean }
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
@@ -242,7 +242,7 @@ function dealStart(v: Record<string, string>) {
   const under: Record<string, string[]> = {
     'Goals & Objectives': bits([f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
       f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`,
-      f('address'), f('suburbs') && `Looking in ${f('suburbs')}`, f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
+      f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
   };
   const html: Record<string, string> = { 'Goals & Objectives': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
   const list = (xs: string[]) => `<ul>${xs.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`;
@@ -282,7 +282,9 @@ const SECTIONS: Section[] = [
   // Summary: the Timeframe chips (the opportunity's bucket), then one box in their words, which starts with a
   // bold heading and an empty bullet for each part (DEAL_HEADS). The Objective is the Fact Find's title, above it all.
   { k: 'deal', title: 'Summary', free: true, summary: (g) => tco(g('when')),
-    qs: [{ t: 'chips', k: 'when', label: 'Timeframe', options: BUCKETS }] },
+    qs: [{ t: 'chips', k: 'when', label: 'Timeframe', options: BUCKETS },
+      // Found one: its exact address. Not yet: the suburbs or postcodes they're looking in. (Looked up either way.)
+      { t: 'text', k: 'address', label: 'Property', addr: true, areas: true }] },
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
@@ -488,6 +490,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       else if (had.includes('deps')) { rest['app.' + k.slice(5)] = val; made = true; }
     }
     if (had.includes('deps')) { if (!rest['app.kids#']) rest['app.kids#'] = '1'; made = true; }
+    // Where they're looking used to be its own question (Suburbs); it's the Summary's Property box now, with the address.
+    if (!rest['deal.address']?.trim() && rest['deal.suburbs']?.trim()) rest['deal.address'] = rest['deal.suburbs'].trim();
     // The guarantor used to be asked in Profile; they're added under Applicants now (a scheme like the
     // First Home Guarantee, not a person, goes to the Call Notes).
     if (Object.keys(rest).some((k) => k.startsWith('snap.guar'))) {
@@ -1256,7 +1260,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (f.addr) return (
       <div key={key} className="ffm-q wide ffm-q-addr">
         <span className="ffm-l">{tc(q.label)}</span>
-        <AddressBox value={val} onChange={(x) => set(key, x)} />
+        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} />
       </div>
     );
     return (
@@ -1389,7 +1393,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       if (s.optional && !added.has(s.k)) continue;   // an extra section (Property, Assets…) only once it's been added
       const free = s.k === 'deal' ? dealFilled(dealHtml(v)) : v[`${s.k}.text`]?.trim();
       if (s.free) {
-        const t = plain(free ?? ''), head = s.k === 'deal' ? [v['deal.obj']?.trim() && `- Objective: ${v['deal.obj'].trim()}`, v['deal.when'] && `- Timeframe: ${tco(v['deal.when'])}`].filter(Boolean) as string[] : [];
+        const t = plain(free ?? ''), head = s.k === 'deal' ? [v['deal.obj']?.trim() && `- Objective: ${v['deal.obj'].trim()}`, v['deal.when'] && `- Timeframe: ${tco(v['deal.when'])}`, v['deal.address']?.trim() && `- Property: ${v['deal.address'].trim()}`].filter(Boolean) as string[] : [];
         if (t || head.length) out.push(`${s.title}: ${made}`, ...head);
         if (t) { notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|'); }
         if (t || head.length) out.push('');
@@ -1685,39 +1689,45 @@ function SelBox({ label, value, options, onChange }: { label: string; value: str
 // Address confirmation: type, then pick the real address from the list (looked up by
 // S1's server through Esri). Not listed, like a new build? Keep what you typed.
 type AddressOption = { label: string; main: string; sub: string };
-function AddressBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+// areas: also suburbs and postcodes. What's typed is an address when it starts with a house number ("12 Smith…");
+// otherwise each part between commas is a suburb or postcode, looked up as it's typed ("Marrickville NSW, Dulwich…").
+function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: string) => void; areas?: boolean }) {
+  const areaMode = !!areas && !/^\s*(?:(?:unit|u|apt|apartment|flat|shop|suite|lot)\s*)?\d+[a-z]?(?:\s*\/\s*\d+[a-z]?)?[\s,]+[a-z]/i.test(value);
+  const cut = areaMode ? value.lastIndexOf(',') + 1 : 0;
+  const before = value.slice(0, cut), part = value.slice(cut).trim();
   const [opts, setOpts] = useState<AddressOption[] | null>(null);
   const [down, setDown] = useState(false);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState(false);
   useEffect(() => {
-    const q = value.trim();
+    const q = part;
     if (!open || picked || q.length < 3) { setOpts(null); return; }
     let gone = false;
     const t = setTimeout(() => {
-      api<{ options: AddressOption[] }>('/api/address', { method: 'POST', json: { q } })
+      api<{ options: AddressOption[] }>('/api/address', { method: 'POST', json: areaMode ? { q, areas: true } : { q } })
         .then((r) => { if (!gone) { setOpts(r.options); setDown(false); setAt(0); } })
         .catch(() => { if (!gone) { setOpts([]); setDown(true); } });
     }, 220);
     return () => { gone = true; clearTimeout(t); };
   }, [value, open, picked]);
-  const choose = (label: string) => { onChange(label); setPicked(true); setOpen(false); };
+  // An area picked replaces just the part being typed (earlier ones stay).
+  const choose = (label: string) => { onChange(areaMode && before ? `${before.trimEnd()} ${label}` : label); setPicked(true); setOpen(false); };
   const list = opts ?? [];
   return (
     <div className="ffm-addr">
       <span className={'ffm-in w-full' + (picked ? ' ok' : '')}>
-        <input value={value} placeholder="Type the address" autoComplete="off" aria-label="Address" role="combobox" aria-expanded={open && !!opts}
+        <input value={value} placeholder={areas ? 'Address, or suburbs / postcodes' : 'Type the address'} autoComplete="off" aria-label={areas ? 'Property: address, or suburbs or postcodes' : 'Address'} role="combobox" aria-expanded={open && !!opts}
           onChange={(e) => { onChange(e.target.value); setPicked(false); setOpen(true); }}
           onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {
             if (!open || !opts) return;
             if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, list.length)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
-            else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label); else choose(value.trim()); }
+            else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label); else choose(part); }
             else if (e.key === 'Escape') setOpen(false);
           }} />
-        {picked && <i className="ffm-ok" aria-label="Address confirmed">✓</i>}
+        {picked && !areaMode && <i className="ffm-ok" aria-label="Address confirmed">✓</i>}
       </span>
       {/* Search the address on Google in a new tab: listings, sales history, street view. */}
       <a className={'ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
@@ -1730,8 +1740,8 @@ function AddressBox({ value, onChange }: { value: string; onChange: (v: string) 
             <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label); }}><b>{o.main}</b><span>{o.sub}</span></li>
           ))}
           {down && <li className="none">Address lookup isn’t answering right now.</li>}
-          <li className="pp-new" role="option" aria-selected={at === list.length} onMouseDown={(e) => { e.preventDefault(); choose(value.trim()); }}>
-            <i aria-hidden="true">+</i><b>{list.length ? 'Not listed? ' : ''}Keep “{value.trim()}” as typed</b></li>
+          <li className="pp-new" role="option" aria-selected={at === list.length} onMouseDown={(e) => { e.preventDefault(); choose(part); }}>
+            <i aria-hidden="true">+</i><b>{list.length ? 'Not listed? ' : ''}Keep “{part}” as typed</b></li>
           <li className="ffm-esri">Powered by Esri</li>
         </ul>
       )}

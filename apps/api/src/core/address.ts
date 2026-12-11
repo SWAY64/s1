@@ -54,16 +54,50 @@ export function shape(texts: string[], p: Parsed): AddressOption[] {
   return out.slice(0, 6);
 }
 
+// Suburbs and postcodes (for where they're looking, before they've found a place):
+// "Newtown, Geelong, Victoria, AUS" → "Newtown VIC" (Geelong shown beside it in the list, to tell Newtowns apart);
+// "2204, Marrickville, Sydney, New South Wales, AUS" → "Marrickville NSW 2204"; "2204, Sydney, …" → "2204 NSW".
+export function shapeAreas(texts: string[]): AddressOption[] {
+  const out: AddressOption[] = [];
+  const seen = new Set<string>();
+  for (const text of texts) {
+    const parts = text.split(',').map((x) => x.trim()).filter(Boolean);
+    if (parts[parts.length - 1] === 'AUS') parts.pop();
+    const stName = parts.find((x) => STATES[x]);
+    if (!stName || parts.length < 2) continue;
+    const st = STATES[stName];
+    const rest = parts.filter((x) => x !== stName);
+    let main: string, label: string, sub: string;
+    if (/^\d{4}$/.test(rest[0])) {
+      const pc = rest[0], suburb = rest.length > 2 ? rest[1] : '';
+      main = suburb ? `${suburb} ${st} ${pc}` : `${pc} ${st}`;
+      label = main;
+      sub = suburb ? 'Postcode' : rest[1] ? `Postcode, ${rest[1]}` : 'Postcode';
+    } else {
+      main = `${rest[0]} ${st}`;
+      label = main;
+      sub = rest[1] ? `${rest[1]} ${st}` : 'Suburb';
+    }
+    if (seen.has(label.toLowerCase())) continue;
+    seen.add(label.toLowerCase());
+    out.push({ label, main, sub });
+  }
+  return out.slice(0, 6);
+}
+
 export async function registerAddress(app: FastifyInstance) {
   app.post('/api/address', { preHandler: requireUser, config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const { q } = z.object({ q: z.string().trim().min(3).max(200) }).strict().parse(req.body);
+    // areas: suburbs and postcodes instead of street addresses.
+    const { q, areas } = z.object({ q: z.string().trim().min(3).max(200), areas: z.boolean().optional() }).strict().parse(req.body);
     const p = parse(q);
-    const text = p.num ? `${p.num} ${p.rest}` : p.rest;
-    const url = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=AUS&category=Address&maxSuggestions=8&text=' + encodeURIComponent(text);
+    const text = areas ? q : p.num ? `${p.num} ${p.rest}` : p.rest;
+    const url = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?f=json&countryCode=AUS&category='
+      + (areas ? 'Postal,Populated%20Place' : 'Address') + '&maxSuggestions=8&text=' + encodeURIComponent(text);
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
       const d = (await r.json()) as { suggestions?: { text?: string }[] };
-      return { options: shape((d.suggestions ?? []).map((s) => String(s.text ?? '')), p) };
+      const texts = (d.suggestions ?? []).map((s) => String(s.text ?? ''));
+      return { options: areas ? shapeAreas(texts) : shape(texts, p) };
     } catch {
       return reply.code(503).send({ error: 'address_lookup_unavailable' });   // the page lets you keep what you typed
     }

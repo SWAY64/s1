@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
-import { parse, shape } from '../src/core/address.js';
+import { parse, shape, shapeAreas } from '../src/core/address.js';
 
 // Address confirmation. Esri is replaced with a fake reply, so nothing here talks to Esri.
 let app: FastifyInstance;
@@ -51,6 +51,15 @@ describe('address lookup', () => {
 
   it('ignores very short searches', async () => {
     expect((await app.inject({ method: 'POST', url: '/api/address', payload: { q: '10' }, headers: { cookie } })).statusCode).toBe(400);
+  });
+
+  it('finds suburbs and postcodes when asked for areas', async () => {
+    esriReplies(['Newtown, Sydney, New South Wales, AUS', 'Newtown, Geelong, Victoria, AUS', 'Newtown, New South Wales, AUS']);
+    const r = await app.inject({ method: 'POST', url: '/api/address', payload: { q: 'newtown', areas: true }, headers: { cookie } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().options.map((o: { label: string }) => o.label)).toEqual(['Newtown NSW', 'Newtown VIC']);
+    expect(new URL(asked).searchParams.get('category')).toBe('Postal,Populated Place');
+    expect(shapeAreas(['2204, Marrickville, Sydney, New South Wales, AUS', '2204, Sydney, New South Wales, AUS']).map((o) => o.label)).toEqual(['Marrickville NSW 2204', '2204 NSW']);
   });
 
   it('reads units and lot numbers', () => {
