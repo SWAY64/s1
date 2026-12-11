@@ -966,7 +966,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
             // A note: the first click opens it; a second click on its text starts editing, with the cursor where you
             // clicked (a click on its top strip closes it again). Right-click: Copy, with its formatting.
             <article key={k} className={'pf-card pf-ev' + (note ? ' pickable' : '') + (on ? ' on' : '') + (edit ? ' editing' : '')}
-              {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? 'Click the text to edit' : 'Click to open',
+              {...(note && !edit ? { tabIndex: 0, 'aria-expanded': on, title: on ? undefined : 'Click to open',
                 onClick: (e: React.MouseEvent) => {
                   if ((e.target as HTMLElement).closest('button, a') || getSelection()?.toString()) return;
                   if (!on) { setSel(k); return; }
@@ -985,7 +985,6 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
                 {a.kind === 'note' && <span className="pf-tags">{!edit && <NoteTags tags={splitTags(a.draft ?? a.body).tags} />}</span>}
                 {note && (on || edit) && <NoteMore pinned={!!note.pinned} onPin={() => void pin(note)} onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
                 <span className="muted pf-when">{a.kind === 'note' && a.pinned_at && <span className="pf-pin" title="Pinned" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg></span>}<span className="pf-time" title={a.kind === 'note' && a.written && a.written !== a.at ? `Edited. First written ${when(a.written)}` : undefined}>{when(edit ? atOf(x) : a.at)}</span>{edit && <span className="pf-savedslot" />}</span>
-                {note && (on || edit) && !ref && <span className="note-toolslot pf-toolrow">{!edit && <span className="pf-edithint">Click text to edit</span>}</span>}
               </header>
               {a.kind === 'call'
                 ? <p className="pf-move">{ref && rec ? <><b>{rec.name}</b> · </> : null}Call attempt logged</p>
