@@ -536,7 +536,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     toRecord(k, val);
     // Renaming someone already linked: the link comes off (the tick clears too).
     const was = v[k + '#ok'];
-    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '', [k + '#co']: '' })); return; }
+    if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '', [k + '#co']: '', [k + '#gu']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
     // Related How changed for someone already linked: their Connections link changes with it (and a son or
     // daughter is linked to the primary's partner too, see partnerLinks).
@@ -637,6 +637,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // Take out one dependant or property: the ones after it move up. Undo puts it all back.
   const dropRow = (key: string, i: number, n: number, title: string) => {
     const before = v;
+    // A guarantor taken out comes off the opportunity too (Undo puts them back on).
+    const gk = `${key}.${i}.name`, gRec = key === 'app.guar' ? v[gk + '#gu'] : '', gId = v[gk + '#id'];
+    if (gRec && gId) void guarOn(gRec, gId, false);
     setV((o) => {
       const next: Vals = {};
       for (const [k, val] of Object.entries(o)) {
@@ -649,7 +652,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       next[`${key}#`] = String(n - 1);
       return next;
     });
-    toast(`${title} removed`, () => setV(before));
+    toast(`${title} removed`, () => { setV(before); if (gRec && gId) void guarOn(gRec, gId, true); });
   };
   // "+ Add …" links that come one after another sit on one line.
   const links = (nodes: React.ReactNode[]) => {
@@ -696,7 +699,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // The Connections link the Fact Find makes for them: only a real word (Daughter, Friend, Business partner…).
   // Being on the loan isn't a link: that shows from the opportunity. Blank, "Other" or the spouse place: no link
   // (a spouse's Married / De facto link comes from Relationship, see syncPartners).
-  const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Co-applicant', 'Other'].includes(l) || key === 'app.p_name' ? '' : l; };
+  const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Co-applicant', 'Other', 'Guarantor'].includes(l) || key === 'app.p_name' ? '' : l; };
+  // A guarantor goes on the opportunity (like a co-applicant), not into Connections as a relationship.
+  const isGuar = (key: string) => /^app\.guar\.\d+\.name$/.test(key);
+  const guarOn = (rec: string, cid: string, on: boolean) => api(on ? `/api/pipeline/${rec}/guarantors` : `/api/pipeline/${rec}/guarantors/${cid}`, on ? { method: 'POST', json: { contactId: cid } } : { method: 'DELETE' })
+    .then(() => { for (const q of [['record', rec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); return true; }, () => false);
   const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
   // ---- Relationship -> Connections. Two applicants married (or de facto) have a Spouse (De facto) link between
   // their contacts, however they were added. Changing Relationship swaps it; Single, Separated or removing one of
@@ -741,6 +748,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const isApplicant = (key: string) => key === 'app.p_name' || /^app\.more\.\d+\.name$/.test(key);
   const unlink = (key: string, _was: string) => {
     const coRec = v[key + '#co'], pid = v[key + '#id'];
+    if (v[key + '#gu'] && pid) void guarOn(v[key + '#gu'], pid, false);
     if (coRec && pid) api(`/api/pipeline/${coRec}/applicants/${pid}`, { method: 'DELETE' }).then(() => { for (const q of [['record', coRec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); }, () => {});
     const rel = v[key + '#rel'];
     if (rel) { api(`/api/contacts/${id}/relationships/${rel}`, { method: 'DELETE' }).then(() => refresh(), () => toast('Couldn’t take that link off. Remove it in Connections.')); return; }
@@ -797,6 +805,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         }
         // A Relationship already chosen for them (Married to…) now has two people to link.
         if (isApplicant(key)) void syncPartners({ ...v, [key + '#ok']: '' }, { ...v, [key]: nm, [key + '#ok']: nm, [key + '#id']: res.contactId });
+        // A guarantor: on this opportunity as its guarantor.
+        if (isGuar(key) && await guarOn(recId, res.contactId, true)) setV((o) => ({ ...o, [key + '#gu']: recId }));
         // On this opportunity, as a co-applicant.
         if (isApplicant(key)) {
           const ok = await api(`/api/pipeline/${recId}/applicants`, { method: 'POST', json: { contactId: res.contactId } }).then(() => true, () => false);

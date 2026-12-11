@@ -181,14 +181,19 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
 // the co-applicants. The person whose page this is shows as plain text; the others open their page. Add someone,
 // remove a co-applicant, or make one the primary (they swap).
 function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChange: () => void }) {
-  const [adding, setAdding] = useState(false);
-  const co = r.co ?? [];
+  const [adding, setAdding] = useState<false | 'co' | 'guar'>(false);
+  const co = r.co ?? [], guar = r.guar ?? [];
   const all = [{ id: r.contact_id, name: r.name, primary: true }, ...co.map((p) => ({ ...p, primary: false }))];
   const run = async (work: () => Promise<unknown>, fail: string) => { try { await work(); onChange(); return true; } catch { toast(fail); return false; } };
   const add = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t add them.')
     .then((ok) => { if (ok) { setAdding(false); toast(`${p.name} added as a co-applicant`, () => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}`, { method: 'DELETE' }), 'Couldn’t undo that.')); } });
   const remove = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}`, { method: 'DELETE' }), 'Couldn’t remove them.')
     .then((ok) => ok && toast(`${p.name} is no longer on this opportunity`, () => run(() => api(`/api/pipeline/${r.id}/applicants`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t undo that.')));
+  // Guarantors: on the opportunity, listed under the applicants with an amber tag (not applying, so never primary).
+  const addGuar = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/guarantors`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t add them.')
+    .then((ok) => { if (ok) { setAdding(false); toast(`${p.name} added as a guarantor`, () => run(() => api(`/api/pipeline/${r.id}/guarantors/${p.id}`, { method: 'DELETE' }), 'Couldn’t undo that.')); } });
+  const removeGuar = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/guarantors/${p.id}`, { method: 'DELETE' }), 'Couldn’t remove them.')
+    .then((ok) => ok && toast(`${p.name} is no longer a guarantor here`, () => run(() => api(`/api/pipeline/${r.id}/guarantors`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t undo that.')));
   const primary = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}/primary`, { method: 'POST' }), 'Couldn’t change the primary applicant.')
     .then((ok) => ok && toast(`${p.name} is now the primary applicant`, () => run(() => api(`/api/pipeline/${r.id}/applicants/${r.contact_id}/primary`, { method: 'POST' }), 'Couldn’t undo that.')));
   return (
@@ -209,10 +214,19 @@ function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChan
             )}
           </span>
         ))}
+        {guar.map((p) => (
+          <span key={'g' + p.id} className={'lc-app' + (p.id === here ? ' here' : '')}>
+            {p.id === here ? <span className="lc-appname">{p.name}</span>
+              : <button type="button" className="linkbtn dark" {...opens('contact/' + p.id, () => go('contact/' + p.id))}>{p.name}</button>}
+            <i className="lc-primary lc-guar">Guarantor</i>
+            <span className="lc-appacts">{p.id !== here && <ConfirmX label={`Take ${p.name} off as guarantor`} confirm="Remove guarantor" onConfirm={() => void removeGuar(p)} />}</span>
+          </span>
+        ))}
         {adding ? (
-          <span className="lc-appadd"><PersonPicker value={null} placeholder="Who’s applying with them?" onPick={(p) => void add(p)} onClear={() => {}} />
+          <span className="lc-appadd"><PersonPicker value={null} placeholder={adding === 'guar' ? 'Who’s guaranteeing?' : 'Who’s applying with them?'} onPick={(p) => void (adding === 'guar' ? addGuar(p) : add(p))} onClear={() => {}} />
             <button type="button" className="btn sm" onClick={() => setAdding(false)}>Cancel</button></span>
-        ) : <button type="button" className="linkbtn dark lc-addapp" onClick={() => setAdding(true)}>+ Add co-applicant</button>}
+        ) : <span className="lc-addapps"><button type="button" className="linkbtn dark lc-addapp" onClick={() => setAdding('co')}>+ Add co-applicant</button>
+            <button type="button" className="linkbtn dark lc-addapp" onClick={() => setAdding('guar')}>+ Add guarantor</button></span>}
       </div>
     </div>
   );

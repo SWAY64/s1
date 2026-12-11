@@ -70,7 +70,7 @@ export const pipelineModule: S1Module = {
         for (const f of (await tx.execute(sql`select record_id from pipeline.fact_find`)).rows as { record_id: string }[]) ffs.push({ record_id: f.record_id, text: (await openRecordFactFind(tx, f.record_id)) ?? '' });
         const data: Part = {
           record: await dump(tx, sql`pipeline.record`), status_change: await dump(tx, sql`pipeline.status_change`),
-          note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`), fact_find: ffs,
+          note: await dump(tx, sql`pipeline.note`), call_notes: notes, co_applicant: await dump(tx, sql`pipeline.co_applicant`), guarantor: await dump(tx, sql`pipeline.guarantor`), fact_find: ffs,
           lodgement: await dump(tx, sql`pipeline.lodgement`), loan_split: await dump(tx, sql`pipeline.loan_split`),
         };
         await audit(tx, { userId, module: 'pipeline', action: 'export', detail: { records: data.record.length, notes: notes.length }, ip: arg.ip });
@@ -90,6 +90,7 @@ export const pipelineModule: S1Module = {
         await load(tx, 'pipeline', 'status_change', (d.status_change ?? []).filter((s) => to(s.record_id)).map((s) => ({ ...s, record_id: to(s.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'note', (d.note ?? []).filter((n) => to(n.record_id)).map((n) => ({ ...n, record_id: to(n.record_id), by_user: userId })), ['id']);
         await load(tx, 'pipeline', 'co_applicant', (d.co_applicant ?? []).filter((a) => to(a.record_id) && person(a.contact_id)).map((a) => ({ ...a, record_id: to(a.record_id), contact_id: person(a.contact_id) })));
+        await load(tx, 'pipeline', 'guarantor', (d.guarantor ?? []).filter((a) => to(a.record_id) && person(a.contact_id)).map((a) => ({ ...a, record_id: to(a.record_id), contact_id: person(a.contact_id) })));
         // Lodgements and their splits, onto the new records (borrowers mapped to the new contacts; unknown ones dropped).
         const lodgements = (d.lodgement ?? []).filter((l) => to(l.record_id));
         const lids = remap(lodgements.map((l) => l.id));
@@ -126,6 +127,8 @@ export const pipelineModule: S1Module = {
         await tx.execute(sql`delete from pipeline.co_applicant a where a.contact_id = ${arg.from} and (exists (select 1 from pipeline.co_applicant b where b.record_id = a.record_id and b.contact_id = ${arg.to})
                                or exists (select 1 from pipeline.record r where r.id = a.record_id and r.contact_id = ${arg.to}))`);
         await tx.execute(sql`update pipeline.co_applicant set contact_id = ${arg.to} where contact_id = ${arg.from}`);
+        await tx.execute(sql`delete from pipeline.guarantor a where a.contact_id = ${arg.from} and exists (select 1 from pipeline.guarantor b where b.record_id = a.record_id and b.contact_id = ${arg.to})`);
+        await tx.execute(sql`update pipeline.guarantor set contact_id = ${arg.to} where contact_id = ${arg.from}`);
         // Splits they borrow on: the kept contact takes their place (once, order kept: primary first).
         await tx.execute(sql`update pipeline.loan_split set borrowers = array(select b from unnest(array_replace(borrowers, ${arg.from}::uuid, ${arg.to}::uuid)) with ordinality t(b, i) group by b order by min(i))
                              where ${arg.from}::uuid = any(borrowers)`);
@@ -209,12 +212,14 @@ export const pipelineModule: S1Module = {
         const r = await tx.execute(sql`
           select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id, r.referrer_text,
                  r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
-                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
+                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids,
+                 coalesce((select array_agg(x.contact_id order by x.added_at) from pipeline.guarantor x where x.record_id = r.id), '{}') as guar_ids
           from pipeline.record r join pipeline.grp g on g.key = r.grp
           where (${q.grp ?? null}::text is null or r.grp = ${q.grp ?? null})
             and (${q.status ?? null}::text is null or r.status = ${q.status ?? null})
             and (${q.contact ?? null}::uuid is null or r.contact_id = ${q.contact ?? null}::uuid
-                 or exists (select 1 from pipeline.co_applicant a where a.record_id = r.id and a.contact_id = ${q.contact ?? null}::uuid))
+                 or exists (select 1 from pipeline.co_applicant a where a.record_id = r.id and a.contact_id = ${q.contact ?? null}::uuid)
+                 or exists (select 1 from pipeline.guarantor x where x.record_id = r.id and x.contact_id = ${q.contact ?? null}::uuid))
             and (${q.referrer ?? null}::uuid is null or r.referrer_contact_id = ${q.referrer ?? null}::uuid)
           order by g.sort, r.received_on desc limit 500`);
         // Qualified leads stay on the Leads board for good (Loan Book): an opportunity that became a Deal, or went
@@ -223,17 +228,19 @@ export const pipelineModule: S1Module = {
         const c = await tx.execute(sql`
           select r.id, r.contact_id, 'Lead' as grp, 'Qualified' as status, r.grp as now_grp, r.status as now_status, r.bucket, r.value, r.purpose, r.source,
                  r.referrer_contact_id, r.referrer_text, r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
-                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids
+                 coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids,
+                 coalesce((select array_agg(x.contact_id order by x.added_at) from pipeline.guarantor x where x.record_id = r.id), '{}') as guar_ids
           from pipeline.record r where r.grp <> 'Lead' and r.qualified_on is not null order by r.received_on desc limit 500`);
         return [...(r.rows as any[]), ...(c.rows as any[])].sort((a, b) => String(b.received_on).localeCompare(String(a.received_on))).slice(0, 500);
       });
-      const ids = [...new Set(rows.flatMap((r) => [r.contact_id, r.referrer_contact_id, ...r.co_ids]).filter(Boolean))];
+      const ids = [...new Set(rows.flatMap((r) => [r.contact_id, r.referrer_contact_id, ...r.co_ids, ...(r.guar_ids ?? [])]).filter(Boolean))];
       const names = await call<Record<string, string>>('contacts.names', uid, ids, {});
       // "Chris Murphy & Mia": the primary applicant, then co-applicants by first name.
       const first = (n?: string) => (n ?? '').split(' ')[0];
-      return rows.map(({ co_ids, ...r }) => ({
+      return rows.map(({ co_ids, guar_ids, ...r }) => ({
         ...r, ...(r.now_grp ? { now: { grp: r.now_grp, status: r.now_status } } : {}), now_grp: undefined, now_status: undefined, name: [names[r.contact_id] ?? '—', ...co_ids.map((c: string) => first(names[c])).filter(Boolean)].join(' & '),
         applicant: names[r.contact_id] ?? '—', co: co_ids.map((c: string) => ({ id: c, name: names[c] ?? '—' })),
+        guar: (guar_ids ?? []).map((c: string) => ({ id: c, name: names[c] ?? '—' })),   // guarantors on it (not applicants)
         referrer: r.referrer_contact_id ? names[r.referrer_contact_id] ?? '—' : r.referrer_text ?? null,   // typed-in ones shown too (not counted anywhere)
       }));
     });

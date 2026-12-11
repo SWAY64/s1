@@ -20,7 +20,7 @@ export type Rec = {
   id: string; name: string; grp: string; status: string; bucket: string | null; value: string | null;
   purpose: string | null; source: string | null; referrer: string | null; credit_analyst: string | null;
   loan_processor: string | null; received_on: string; call_attempts: number; next_step: string | null;
-  contact_id?: string; applicant?: string; co?: { id: string; name: string }[];   // primary applicant, and anyone applying with them
+  contact_id?: string; applicant?: string; co?: { id: string; name: string }[]; guar?: { id: string; name: string }[];   // primary applicant, and anyone applying with them
   quickli?: { name: string; url: string }[];   // links to its scenarios in Quickli
   now?: { grp: string; status: string };   // on the Leads board: a qualified one that has moved on, and where it is now
 };

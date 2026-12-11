@@ -44,6 +44,33 @@ export async function registerApplicants(app: FastifyInstance) {
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 
+  // Guarantors: on the opportunity like co-applicants, but not applying (no stage label, never the primary).
+  app.post('/api/pipeline/:id/guarantors', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id);
+    const { contactId } = z.object({ contactId: Uuid }).strict().parse(req.body);
+    const uid = req.user!.id;
+    const known = await call<Record<string, string>>('contacts.names', uid, [contactId], {});
+    if (!known[contactId]) return reply.code(400).send({ error: 'unknown_contact' });
+    const out = await asUser(pool(), uid, async (tx) => {
+      if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return false;
+      await tx.execute(sql`insert into pipeline.guarantor (record_id, contact_id) values (${id}, ${contactId}) on conflict do nothing`);
+      await audit(tx, { userId: uid, module: 'pipeline', action: 'add_guarantor', entity: 'record', entityId: id, ip: req.ip });
+      return true;
+    });
+    return out ? reply.code(201).send({ ok: true }) : reply.code(404).send({ error: 'not_found' });
+  });
+
+  app.delete('/api/pipeline/:id/guarantors/:cid', { preHandler: requireUser }, async (req, reply) => {
+    const id = Uuid.parse((req.params as any).id), cid = Uuid.parse((req.params as any).cid);
+    const uid = req.user!.id;
+    const ok = await asUser(pool(), uid, async (tx) => {
+      const r = await tx.execute(sql`delete from pipeline.guarantor where record_id = ${id} and contact_id = ${cid}`);
+      if (r.rowCount) await audit(tx, { userId: uid, module: 'pipeline', action: 'remove_guarantor', entity: 'record', entityId: id, ip: req.ip });
+      return (r.rowCount ?? 0) > 0;
+    });
+    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
   // Make a co-applicant the primary: they swap places.
   app.post('/api/pipeline/:id/applicants/:cid/primary', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id), cid = Uuid.parse((req.params as any).cid);

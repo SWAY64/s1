@@ -45,19 +45,19 @@ const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).m
 // Connections come in three kinds, each with its own list of links.
 const LINK_GROUPS = [
   { k: 'rel', title: 'Relationships', add: 'Link family or partner', empty: 'No family or partner linked.',
-    labels: ['Married', 'De facto', 'Ex-partner', 'Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family', 'Friend', 'Business partner', 'Guarantor',
-      // older words: shown on links that have them, never offered
-      'Spouse', 'Partner', 'Parent', 'Sibling', 'Family', 'Guarantor for', 'Co-applicant', 'Primary applicant', 'Child'] },
+    labels: ['Married', 'De facto', 'Ex-partner', 'Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family', 'Friend', 'Business partner',
+      // older words: shown on links that have them, never offered (Guarantor is the opportunity's now)
+      'Spouse', 'Partner', 'Parent', 'Sibling', 'Son / Daughter', 'Family', 'Guarantor', 'Guarantor for', 'Co-applicant', 'Primary applicant', 'Child'] },
   { k: 'ref', title: 'Referrer', add: 'Add who referred them', empty: 'No referrer yet.', labels: ['Referred by', 'Referral'] },
   { k: 'pro', title: 'Professionals', add: 'Link a professional', empty: 'No accountant, solicitor or agent linked.',
     labels: ['Accountant', 'Solicitor', 'Conveyancer', 'Sales agent', 'Buyers agent', 'Financial planner', 'Insurance broker', 'Builder', 'Works at', 'Employee', 'Client', 'Other'] },
 ] as const;
 type LinkGroup = (typeof LINK_GROUPS)[number];
 // What can be picked when adding to a group ("Referral" only shows when it's already there).
-const NOT_OFFERED = new Set(['Spouse', 'Partner', 'Parent', 'Sibling', 'Family', 'Guarantor for', 'Co-applicant', 'Primary applicant', 'Child', 'Referral']);   // loan roles come from the opportunity now
+const NOT_OFFERED = new Set(['Spouse', 'Partner', 'Parent', 'Sibling', 'Son / Daughter', 'Family', 'Guarantor', 'Guarantor for', 'Co-applicant', 'Primary applicant', 'Child', 'Referral']);   // loan roles come from the opportunity now
 const offered = (g: LinkGroup) => g.labels.filter((l) => !NOT_OFFERED.has(l));
 // Relationships are picked from three groups (headings in the list); other groups are one plain list.
-const REL_SETS: [string, string[]][] = [['Partner', ['Married', 'De facto', 'Ex-partner']], ['Family', ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family']], ['Other', ['Friend', 'Business partner', 'Guarantor']]];
+const REL_SETS: [string, string[]][] = [['Partner', ['Married', 'De facto', 'Ex-partner']], ['Family', ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family']], ['Other', ['Friend', 'Business partner']]];
 const wordOptions = (g: LinkGroup, words: string[]) => g.k !== 'rel' ? words.map((l) => <option key={l}>{l}</option>) : <>
   {words.filter((l) => !REL_SETS.some(([, ws]) => ws.includes(l))).map((l) => <option key={l}>{l}</option>)}
   {REL_SETS.map(([t, ws]) => ws.some((l) => words.includes(l)) && <optgroup key={t} label={t}>{ws.filter((l) => words.includes(l)).map((l) => <option key={l}>{l}</option>)}</optgroup>)}
@@ -91,7 +91,7 @@ const seenAs = (x: Relationship, first: string) => {
   return x.direction === 'out' ? x.label : REVERSE[x.label] ?? `${first} is their ${x.label.toLowerCase()}`;
 };
 // Loan roles (Primary Applicant, Co-Applicant) aren't picked by hand: they come from the opportunities two people share.
-const ROLE_LABELS = new Set(['Co-applicant', 'Primary applicant']);
+const ROLE_LABELS = new Set(['Co-applicant', 'Primary applicant', 'Guarantor', 'Guarantor for']);
 
 // open: their Fact Find (#/call/<id>) or Workshop (#/workshop/<id>) is open in the middle column.
 // A person's tools, opened in the middle column of their page (#/call/<id>, #/docs/<id>…).
@@ -1023,7 +1023,7 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   const qc = useQueryClient();
   // Everyone on an opportunity with this contact shows in Relationships even with no link between them (just their
   // loan role, in blue): applicants on one file always see each other.
-  const shared = [...new Map((recs ?? []).flatMap((r) => [{ id: r.contact_id ?? '', name: r.applicant ?? '' }, ...(r.co ?? [])])
+  const shared = [...new Map((recs ?? []).flatMap((r) => [{ id: r.contact_id ?? '', name: r.applicant ?? '' }, ...(r.co ?? []), ...(r.guar ?? [])])
     .filter((p) => p.id && p.id !== id && !linked.some((l) => l.contact_id === p.id)).map((p) => [p.id, p] as const)).values()];
   const links: Relationship[] = [...linked, ...shared.map((p) => {
     const who = people?.find((c) => c.id === p.id);
@@ -1032,7 +1032,8 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   const onlyShared = (xs: Relationship[]) => xs.every((r) => r.id.startsWith('opp:'));
   const [adding, setAdding] = useState<LinkGroup | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);   // the connection whose × was clicked, waiting for "Remove connection"
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [dropping, setDropping] = useState<string | null>(null);   // one badge picked to remove, waiting for "Remove Married"   // the connection whose × was clicked, waiting for "Remove connection"
   const [who, setWho] = useState<Picked | null>(null);
   const [label, setLabel] = useState('');
   const startAdd = (g: LinkGroup) => { setAdding(g); setWho(null); setLabel(offered(g)[0]); };
@@ -1068,6 +1069,15 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
     }
     catch { toast('Couldn’t change that link.'); }
   };
+  // Take one word off (Married, Friend…), keeping the person and their other links. Undo puts it back.
+  const dropOne = async (x: Relationship) => {
+    setDropping(null);
+    try {
+      await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh();
+      toast(`${seenAs(x, first)} taken off ${x.name}`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
+    }
+    catch { toast('Couldn’t take that off. Try again.'); refresh(); }
+  };
   // Remove a person from Connections: every link with them here (Undo puts them all back).
   const remove = async (xs: Relationship[]) => {
     try {
@@ -1081,13 +1091,16 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   // with copy), then every way they're linked as badges (the same label never twice). Click a badge to change it
   // (a small pencil shows on hover). The picture and name open their page; × removes them from Connections.
   // Their part in the loans this contact shares with them: primary on it, or on it with someone else as primary.
-  const rolesOf = (cid: string) => [...new Set((recs ?? []).filter((r) => r.contact_id === cid || (r.co ?? []).some((p) => p.id === cid))
-    .map((r) => (r.contact_id === cid ? 'Primary applicant' : 'Co-applicant')))];
+  // Applying (blue) or guaranteeing (amber); applicant roles first.
+  const rolesOf = (cid: string) => [...new Set((recs ?? []).flatMap((r) => [r.contact_id === cid && 'Primary applicant', (r.co ?? []).some((p) => p.id === cid) && 'Co-applicant',
+    (r.guar ?? []).some((p) => p.id === cid) && 'Guarantor']).filter((l): l is string => !!l))].sort((a, b) => Number(a === 'Guarantor') - Number(b === 'Guarantor'));
   const tile = (xs0: Relationship[], g: LinkGroup) => {
     const x = xs0[0];
     // Older hand-set Co-applicant / Primary applicant links show only when no shared opportunity says it.
     const derived = g.k === 'rel' ? rolesOf(x.contact_id) : [];
-    const oldRoles = xs0.filter((r) => ROLE_LABELS.has(r.label)).map((r) => (seenAs(r, first) === 'Primary applicant' ? 'Primary applicant' : 'Co-applicant'));
+    // (An older Guarantor link shows only on the borrower's page, where that person is the guarantor.)
+    const oldRoles = xs0.filter((r) => ROLE_LABELS.has(r.label)).map((r) => seenAs(r, first)).filter((l) => l !== 'Guarantor for')
+      .map((l) => (l === 'Primary applicant' || l === 'Guarantor' ? l : 'Co-applicant'));
     const roles = derived.length ? derived : [...new Set(oldRoles)];
     // The same word never twice (a link made from both sides, before they were matched up).
     // A family word chosen from this side wins over the one worked out from theirs.
@@ -1105,11 +1118,16 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
           {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
           {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
-          <span className="pf-rels">{roles.map((l) => <i key={l} className="pf-rel pf-role" title="From the opportunity they share">{l}</i>)}{xs.map((r) => editing === r.id ? (
+          <span className="pf-rels">{roles.map((l) => <i key={l} className={'pf-rel pf-role' + (l === 'Guarantor' ? ' pf-guar' : '')} title="From the opportunity they share">{l}</i>)}{xs.map((r) => editing === r.id ? (
             <select key={r.id} className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
-              onChange={(e) => void relabel(r, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
+              onChange={(e) => { if (e.target.value === '__remove__') { setEditing(null); setDropping(r.id); } else void relabel(r, e.target.value); }} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
               {wordOptions(g, [...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])])}
+              <option value={'__remove__'}>Remove</option>
             </select>
+          ) : dropping === r.id ? (
+            // Asked once more: "Remove Married" has to be clicked (anywhere else cancels).
+            <button key={r.id} type="button" className="pf-rel pf-rmbadge" autoFocus onBlur={() => setDropping(null)} onKeyDown={(e) => { if (e.key === 'Escape') setDropping(null); }}
+              onClick={() => void dropOne(r)}>Remove {seenAs(r, first)}</button>
           ) : <button key={r.id} type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
         </div>
         {/* × asks once more: "Remove connection" has to be clicked to remove them (clicking anywhere else cancels). */}
