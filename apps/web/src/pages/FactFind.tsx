@@ -1522,8 +1522,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         if (!can.length) return null;
-        // The "+ Asset" / "+ Note" look, with a blue outline.
-        return <span key="plus" className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">{plus('Add')}
+        // The "+ Asset" / "+ Note" look, with a blue outline: a square with a plus.
+        return <span key="plus" className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);

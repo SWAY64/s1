@@ -2359,3 +2359,8 @@ button.ffm-web { padding: 0; cursor: pointer; font: inherit; }
 @media (hover: hover) { .ffm .ffm-plusadd:hover { background: #D3E4EE; } }
 /* The copy icon inside the address box is a button. */
 button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
+/* "+" alone: a 28px square, the plus 16px. */
+.ffm .ffm-plusadd { width: 28px; padding: 0 !important; justify-content: center; }
+.ffm-plusadd > svg { width: 16px; height: 16px; }
+.ffm .ffm-plusadd select { min-width: 0; max-width: 100%; padding: 0; border: 0; }
+.ffm .ffm-plusadd { overflow: hidden; }   /* the hidden menu (and its click area) stays inside the square */
