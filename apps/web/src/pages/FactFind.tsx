@@ -1544,7 +1544,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       {/* The Objective is the Fact Find's title (and the opportunity's purpose), with the date it was made. */}
       <div className="ffm-top">
         <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
-        <span className="ffm-date">{made}</span>
+        <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
       </div>
       {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
         // One flowing form: every section open, its name on the left (above, on a phone), its lines beside it.
