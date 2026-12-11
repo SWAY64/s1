@@ -2415,6 +2415,15 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-row.ffm-row-line > .pf-rmconfirm { top: 50%; transform: translateY(-50%); }
 /* Name chips: "Applicant 2" (until a name is typed) reads in full colour, like typed text. */
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
+/* A chip with a grey label at its start ("Citizen"), then the white part to type in: one box, a line between. */
+.ffm-pchip.ffm-pchip-lead, .ffm-pchip.ffm-pchip-lead:focus-within { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; }
+.ffm-pchip-lead > .ffm-lead { flex: none; display: inline-flex; align-items: center; padding: 0 9px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-weight: 600; cursor: default; user-select: none; }
+.ffm-pchip-lead > .ffm-leadfit { display: inline-grid; align-items: center; padding: 0 10px; }
+.ffm-pchip-lead > .ffm-leadfit::after { content: attr(data-v) ' '; grid-area: 1 / 1; visibility: hidden; white-space: pre; font: inherit; height: 0; }
+.ffm-pchip-lead > .ffm-leadfit > input { grid-area: 1 / 1; width: 100%; min-width: 4ch; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
+/* Focused, the border's 2px: the inside steps in by 1px each side so nothing moves. */
+.ffm-pchip-lead:focus-within > .ffm-lead { padding-left: 9px; }
+.ffm-pchip-lead:focus-within > .ffm-leadfit { padding-right: 9px; }
 /* While typed in, an empty name chip (applicant or dependant) says "Name", faint and not bold. */
 .ffm-card :is(.ffm-pchip-name, .ffm-pchip.solid):focus-within input::placeholder { color: var(--muted); font-weight: 400; }
 /* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows

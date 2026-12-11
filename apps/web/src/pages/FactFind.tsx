@@ -1537,9 +1537,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
-      // Citizenship, added from + (free text: "Australian", "NZ", "482 visa"…). Cleared and left, it's taken off again.
+      // Citizenship, added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
+      // Cleared and left, it's taken off again.
       { k: 'cit', label: 'Citizenship', cells: cols.map((x) => v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`]
-        ? <ChipBox key="cit" label={`${colName(x.slot)}’s citizenship`} hint="Citizenship" autoFocus={!v[`app.cit.${x.slot}`]} value={v[`app.cit.${x.slot}`] ?? ''}
+        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={!v[`app.cit.${x.slot}`]} value={v[`app.cit.${x.slot}`] ?? ''}
             onSave={(t) => set(`app.cit.${x.slot}`, t)} onEmpty={() => setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; })} /> : null) },
       // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
       // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
@@ -1757,16 +1758,20 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 // them lines up: each is as wide as the widest).
 // editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
 // onEmpty: left empty (a chip added from + that's taken off again by clearing it). autoFocus: just added.
-function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+// lead: a grey label at the start of the same box ("Citizen"), the white part after it for typing.
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
+  const input = <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
+    onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
+  // The white part starts as wide as "Australian" and grows with what's typed.
+  if (lead) return <span className="ffm-pchip ffm-pchip-lead"><span className="ffm-lead" aria-hidden="true">{lead}</span><span className="ffm-leadfit" data-v={t || hint || 'Australian'}>{input}</span></span>;
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
     // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.
     <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
-      <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
-        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+      {input}
       {tag}
     </span>
   );
