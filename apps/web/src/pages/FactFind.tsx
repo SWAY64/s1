@@ -1261,7 +1261,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (f.chip) return (
       <Fragment key={key}>
         {f.link
-          ? <span className="ffm-pchip ffm-pchip-look"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+          ? <span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
               onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} /></span>
           : <span className="ffm-pchip" data-v={f.k === 'mobile' && val.length <= 12 ? '0400 000 000' : val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
               aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)}
@@ -1482,7 +1482,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // A linked person's name, mobile and email are their contact's: a change is saved to the contact (with Undo).
     const heads = cols.map((x, k) => {
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
-      if (pid) return <ChipBox label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
+      if (pid) return <ChipBox name label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1493,7 +1493,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       }} />;
       // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
       const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
-      return <><span className="ffm-pchip ffm-pchip-look"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} done={v[key + '#ok'] === val.trim()} people={people} self={id}
         onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} /></span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
@@ -1670,12 +1670,12 @@ function DateBox({ value, onChange, label }: { value: string; onChange: (v: stri
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
 // A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
-function ChipBox({ label, hint, kind, value, onSave }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void }) {
+function ChipBox({ label, hint, kind, value, onSave, name }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean }) {
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
-    <span className="ffm-pchip" data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
+    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
       <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
         onBlur={() => { const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
     </span>

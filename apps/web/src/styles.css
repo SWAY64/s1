@@ -2333,3 +2333,9 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-seltext.ffm-selblank { color: var(--muted); }
 /* The empty wording in a dropdown's list ("Relationship Status"): grey, so it reads as "none", not an answer. */
 .ffm-optblank { color: var(--muted); }
+/* A person's name chip stands out from Mobile / Email beside it: the light blue of a dependant's name, semi-bold. */
+.ffm-pchip-name { background: #E3EEF4; border-color: #C3DAE7; font-weight: 600; }
+.ffm-pchip-name > input, .ffm-pchip-name .ffm-look > input { font-weight: 600; }
+.ffm-pchip-name::after, .ffm-pchip-name .ffm-look::after { font-weight: 600; }
+@media (hover: hover) { .ffm-pchip-name:hover { background: #D3E4EE; border-color: #A9C8DA; } }
+.ffm-pchip-name:focus-within { background: var(--raised); }
