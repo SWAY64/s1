@@ -1498,7 +1498,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // A linked person's name, mobile and email are their contact's: a change is saved to the contact (with Undo).
     const heads = cols.map((x, k) => {
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
-      if (pid) return <ChipBox name label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
+      // FHB: a tag inside their name chip once added from + (click it to take it off).
+      const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
+      if (pid) return <ChipBox name tag={fhb} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1510,7 +1512,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
       const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
       return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} done={v[key + '#ok'] === val.trim()} people={people} self={id}
-        onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} /></span>{effect(q, val, key)}</>;
+        onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} />{fhb}</span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
       // Mobile and email: a chip each, empty until typed.
@@ -1581,9 +1583,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         );
       })}</div> : null; }) },
     ];
-    // FHB: a chip right of their name once added from + (click it to take it off).
-    const named = heads.map((h, k) => { const x = cols[k]; return <>{h}{fhbOn(x.name) && <button type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>}</>; });
-    return grid('app', named, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
+    return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
   const empGrid = (s: Section) => grid('emp',
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
@@ -1760,14 +1760,15 @@ function DateBox({ value, onChange, label }: { value: string; onChange: (v: stri
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
 // A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
-function ChipBox({ label, hint, kind, value, onSave, name }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean }) {
+function ChipBox({ label, hint, kind, value, onSave, name, tag }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode }) {
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
-    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
+    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
       <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
         onBlur={() => { const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+      {tag}
     </span>
   );
 }

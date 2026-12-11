@@ -2384,3 +2384,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Name chip, date of birth, age, ×: wraps under the chip (never under the number). */
 .ffm-pkid-b { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .ffm-pkid .ffm-in { flex: none; --w: 136px; width: 136px; }
+/* A tag inside a name chip (FHB), after the name; click takes it off. */
+.ffm-pchip.tagged { grid-template-columns: auto auto; column-gap: 6px; padding-right: 6px; }
+.ffm-pchip.tagged:focus-within { padding-right: 5px; }
+.ffm-pchip-look:has(.ffm-pchip-tag) { gap: 6px; padding-right: 6px; }
+.ffm-pchip-tag { grid-area: 1 / 2; flex: none; height: 16px; padding: 0 5px; border: 0; border-radius: 4px; background: var(--action); color: #fff; font: inherit; font-size: 10px; font-weight: 700; line-height: 16px; letter-spacing: .02em; cursor: pointer; }
+@media (hover: hover) { .ffm-pchip-tag:hover { filter: brightness(1.12); } }
+.ffm-pchip-tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
