@@ -2429,3 +2429,5 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
 .ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
+/* Dependant names: the width mirror holds every name in the box (one per line), flat so it adds no height. */
+.ffm-kidsbox .ffm-pchip::after { line-height: 0; }

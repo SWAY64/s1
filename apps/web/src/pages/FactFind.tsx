@@ -1535,11 +1535,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
       // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
       // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
-      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
+      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
           <span key={i} className="ffm-kid">
-            <ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
+            <ChipBox solid fit={names} label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
             <span className="ffm-boxsep" aria-hidden="true" />
             <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
@@ -1738,13 +1738,14 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
 // A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
-// solid: the hint reads as if typed ("Dependant 1"), not faint.
-function ChipBox({ label, hint, kind, value, onSave, name, tag, solid }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean }) {
+// solid: the hint reads as if typed ("Dependant 1"), not faint. fit: other chips' text it's at least as wide as (so a column of
+// them lines up: each is as wide as the widest).
+function ChipBox({ label, hint, kind, value, onSave, name, tag, solid, fit }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
-    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
+    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
       <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
         onBlur={() => { const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
       {tag}
