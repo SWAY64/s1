@@ -2365,13 +2365,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* A person's dependants: their own lines under the person's, full width. */
 .ffm-card .ffm-gline > .ffm-pkids { flex: 0 0 100%; display: grid; gap: 6px; }
 .ffm-card .ffm-pkids > .ffm-row-line { margin: 0; }
-/* Formatting bar: Bold and Bullets first, the size of the pen "A". */
-.rb-fmt { position: relative; flex: none; display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--ink); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; transition: background .12s ease; }
-.rb-fmt b { font-weight: 800; }
-.rb-fmt svg { width: 14px; height: 14px; }
-@media (hover: hover) { .rb-fmt:hover { background: var(--mist); } }
-.rb-fmt.on { background: #E3EEF4; color: var(--action); }
-.rb-fmt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Fact Find notes start under their formatting bar (it never covers the first line). */
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; }
 /* A person's note fills its line, × beside it. */
