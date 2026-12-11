@@ -228,7 +228,7 @@ const DEBTS: [string, string, string?][] = [
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
 // The follow-up questions read the words in it.
-const DEAL_HEADS = ['Objective', 'Timeframe', 'Property', 'Goals & Objectives', 'Call Notes'];
+const DEAL_HEADS = ['Objective', 'Property', 'Goals & Objectives', 'Call Notes'];
 const BUCKETS = ['Early Stages', 'Pre-Approval', 'Fast-Track'];
 const escHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The box as it starts: each heading, then one bullet (with what's already known, else empty). A Fact Find from
@@ -239,7 +239,6 @@ function dealStart(v: Record<string, string>) {
   const under: Record<string, string[]> = {
     Objective: bits([f('obj'), f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
       f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`]),
-    Timeframe: bits([f('when')]),
     Property: bits([f('address'), f('suburbs') && `Looking in ${f('suburbs')}`, f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
   };
   const html: Record<string, string> = { 'Goals & Objectives': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
@@ -247,7 +246,7 @@ function dealStart(v: Record<string, string>) {
     : `<ul>${(under[h]?.length ? under[h] : ['']).map((x) => `<li>${x ? escHtml(x) : '<br>'}</li>`).join('')}</ul>`)).join('');
 }
 const dealHtml = (v: Record<string, string>) => v['deal.text'] || dealStart(v);
-// What's on the first bullet under a heading (Objective, Timeframe), as plain words.
+// What's on the first bullet under a heading (Objective), as plain words.
 function dealLine(html: string, head: string) {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   let on = false;
@@ -262,9 +261,10 @@ function dealLine(html: string, head: string) {
 }
 
 const SECTIONS: Section[] = [
-  // Deal Summary: one box, in their words. It starts with a bold heading and an empty bullet for each part
-  // (DEAL_HEADS); the first bullet under Objective and Timeframe is also the opportunity's purpose and bucket.
-  { k: 'deal', title: 'Deal Summary', free: true, summary: (g) => join(g('obj'), g('when') && tco(g('when'))), qs: [] },
+  // Deal Summary: the Timeframe chips (the opportunity's bucket), then one box in their words. The box starts with a
+  // bold heading and an empty bullet for each part (DEAL_HEADS); the first bullet under Objective is the purpose.
+  { k: 'deal', title: 'Deal Summary', free: true, summary: (g) => join(g('obj'), g('when') && tco(g('when'))),
+    qs: [{ t: 'chips', k: 'when', label: 'Timeframe', options: BUCKETS }] },
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
@@ -608,13 +608,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   };
   const [preview, setPreview] = useState(false);
   const set = (k: string, val: string) => {
-    // The Deal Summary box: its Objective and Timeframe lines are the opportunity's purpose and bucket.
+    // The Deal Summary box: its Objective line is the opportunity's purpose (the Timeframe chips are its bucket).
     if (k === 'deal.text') {
-      const obj = dealLine(val, 'Objective'), w = dealLine(val, 'Timeframe').toLowerCase().replace(/[^a-z]/g, '');
-      const when = BUCKETS.find((b) => b.toLowerCase().replace(/[^a-z]/g, '') === w) ?? (w ? v['deal.when'] ?? '' : '');
+      const obj = dealLine(val, 'Objective');
       if (obj !== (v['deal.obj'] ?? '')) toRecord('deal.obj', obj);
-      if (when !== (v['deal.when'] ?? '')) toRecord('deal.when', when);
-      setV((o) => ({ ...o, 'deal.text': val, 'deal.obj': obj, 'deal.when': when }));
+      setV((o) => ({ ...o, 'deal.text': val, 'deal.obj': obj }));
       return;
     }
     toRecord(k, val);
@@ -1520,7 +1518,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const sum = s.summary(g, names, slots);
         const fhb = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
         return (
-          <section key={s.k} className={'ffm-sec' + (isOpen ? ' open' : '')}>
+          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}` + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
@@ -1557,7 +1555,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
             {isOpen && (
               <div className="ffm-b">
-                {s.free ? <RichBox free tools keepEmpty value={dealHtml(v)} label="Deal summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} />
+                {s.free ? <>{s.qs.map((q) => field(q, s.k, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Deal summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
                 : s.each ? empGrid(s)
                 : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, s.k, g))}</>
                 : s.qs.map((q) => field(q, s.k, g))}

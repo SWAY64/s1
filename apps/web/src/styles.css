@@ -1283,6 +1283,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-sec + .ffm-sec { border-top: 1px solid var(--line-soft); }
 .ffm-h { min-height: 44px; }
 .ffm-date { font-size: 12px; font-weight: 400; }
+/* Deal Summary's Timeframe chips: label above, so all three sit on one line. */
+.ffm-sec-deal .ffm-b > .ffm-q { flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+/* Phone: no room for the date beside Deal Summary and the tools (Saved, eye, copy). */
+@container (max-width: 330px) { .ffm-sec .ffm-date { display: none; } }
 .ffm-b { display: grid; gap: 8px; padding: 0 16px 14px 40px; }
 .ffm-q, .ffm-q.wide, .ffm-note, .ffm-q:has(.ffm-chips) { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .ffm-l { font-size: 13px; font-weight: 500; color: var(--text); line-height: 18px; }
