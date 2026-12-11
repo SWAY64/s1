@@ -229,7 +229,9 @@ const DEBTS: [string, string, string?][] = [
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
 // The follow-up questions read the words in it.
-const DEAL_HEADS = ['Property', 'Goals & Objectives', 'Call Notes'];
+const DEAL_HEADS = ['Goals & Objectives', 'Call Notes'];
+// Headings the box used to start with (their answers have their own places now): taken out of a saved box when nothing's under them.
+const OLD_HEADS = ['Objective', 'Timeframe', 'Property'];
 const BUCKETS = ['Early Stages', 'Pre-Approval', 'Fast-Track'];
 const escHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The box as it starts: each heading, then one bullet (with what's already known, else empty). A Fact Find from
@@ -239,15 +241,29 @@ function dealStart(v: Record<string, string>) {
   const bits = (xs: (string | false)[]) => xs.filter(Boolean) as string[];
   const under: Record<string, string[]> = {
     'Goals & Objectives': bits([f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
-      f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`]),
-    Property: bits([f('address'), f('suburbs') && `Looking in ${f('suburbs')}`, f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
+      f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`,
+      f('address'), f('suburbs') && `Looking in ${f('suburbs')}`, f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
   };
   const html: Record<string, string> = { 'Goals & Objectives': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
   const list = (xs: string[]) => `<ul>${xs.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`;
   return DEAL_HEADS.map((h) => `<p><b>${escHtml(h)}</b></p>` + (html[h] && plain(html[h]) ? (under[h]?.length ? list(under[h]) : '') + html[h]
     : under[h]?.length ? list(under[h]) : '<ul><li><br></li></ul>')).join('');
 }
-const dealHtml = (v: Record<string, string>) => v['deal.text'] || dealStart(v);
+const dealHtml = (v: Record<string, string>) => (v['deal.text'] ? withoutOld(v['deal.text']) : dealStart(v));
+// A saved box without the old headings (Objective, Timeframe, Property) that have nothing under them.
+function withoutOld(html: string) {
+  if (!OLD_HEADS.some((h) => html.includes(`>${h}<`))) return html;
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  const els = Array.from(body.children);
+  els.forEach((el, i) => {
+    if (!OLD_HEADS.includes((el.textContent ?? '').trim())) return;
+    const next = els[i + 1];
+    const emptyList = next && /^(UL|OL)$/.test(next.tagName) && !(next.textContent ?? '').trim() && !next.querySelector('img');
+    if (emptyList) { el.remove(); next.remove(); }
+    else if (!next || [...DEAL_HEADS, ...OLD_HEADS].includes((next.textContent ?? '').trim())) el.remove();
+  });
+  return body.innerHTML;
+}
 // The box as copied out: a heading with nothing under it (and empty bullets) left out.
 function dealFilled(html: string) {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
