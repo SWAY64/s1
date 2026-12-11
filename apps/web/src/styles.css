@@ -1511,6 +1511,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .note-status.error { color: #B3261E; }
 .pf-kind.sms::before { background: #7A5AC8; }
 .pf-kind.email::before { background: #C77A12; }
+.pf-kind.meeting::before { background: #0E7C86; }   /* Meeting notes: teal */
 /* Draft notes listed under Note in the + menu */
 .menu button.menu-sub { padding: 6px 10px 6px 38px; font-size: 13px; color: var(--text); }
 .menu button.menu-sub .drafttag { margin-left: 0; flex: none; }

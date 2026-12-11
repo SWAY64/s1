@@ -821,9 +821,10 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
 
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
-type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'meeting' | 'status' | 'ref';
+type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
-const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
+// (Meeting notes sit under Notes: there's no Meetings tab.)
+const tabOf = (a: Activity): string => (a.kind === 'note' ? (a.type === 'meeting' ? 'note' : a.type ?? 'note') : a.kind);
 // An open (or editing) note's ⋯ button: Pin (to the top of the activity) or Unpin, Copy (with its formatting), Delete.
 function NoteMore({ pinned, onPin, onCopy, onDelete }: { pinned: boolean; onPin: () => void; onCopy: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
@@ -923,7 +924,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     toast(note.pinned ? 'Note unpinned' : 'Note pinned to the top');
   };
   const hasRefs = items.some((x) => x.ref);
-  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
@@ -972,7 +973,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (on) { (e.currentTarget as HTMLElement).blur(); setCaretAt(null); setEditing(k); } else setSel(k); } else if (e.key === 'Escape') setSel(null); } } : {})}>
               <header>
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
-                  : <span className={'pf-kind ' + tabOf(a)}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
+                  : <span className={'pf-kind ' + (a.kind === 'note' ? a.type ?? 'note' : tabOf(a))}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
                 {a.kind === 'note' && <span className="pf-tags">{!edit && <NoteTags tags={splitTags(a.draft ?? a.body).tags} />}</span>}
                 <span className="muted pf-when">{a.kind === 'note' && a.pinned_at && <span className="pf-pin" title="Pinned" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg></span>}{when(a.at)}</span>
                 {note && (on || edit) && <NoteMore pinned={!!note.pinned} onPin={() => void pin(note)} onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
@@ -992,7 +993,6 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           email: `No emails logged yet. Pick Email when you add a note (S1 isn’t connected to email yet).`,
           call: `No calls logged yet. Calls with ${first} will show here.`,
           sms: `No SMS logged yet. Pick SMS when you add a note.`,
-          meeting: `Meetings will show here once S1 is connected to your calendar.`,
           status: 'No stage moves yet.',
           ref: 'Nothing on their referrals yet.',
           all: 'Nothing has happened yet. Notes, calls and stage moves on their opportunities show here.',

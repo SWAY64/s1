@@ -5,7 +5,7 @@ import type { Picked } from './components/PersonPicker';
 // device only (nothing reaches S1 until someone is picked), listed under Note
 // in the + menu, and each opens again from there. Once a note is saved to
 // someone it leaves this list: from then on it's a real note in S1.
-export type NoteType = 'note' | 'call' | 'sms' | 'email';
+export type NoteType = 'note' | 'call' | 'meeting' | 'sms' | 'email';
 export type NoteFields = { person: Picked | null; recs: { id: string; where: string }[]; rec: string; body: string; type: NoteType };
 export type NoteDraft = { id: string; f: NoteFields; at: number };
 

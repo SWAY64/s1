@@ -11,7 +11,7 @@ import type { NoteFields, NoteType } from '../noteDrafts';
 export const PERSON = 'person';   // where a note is saved: just the person, not one of their opportunities
 // Where a note goes: the opportunity its first @ opportunity tag names, or else just the person.
 export const whereOf = (body: string) => recOf(body) ?? PERSON;
-export const NOTE_TYPES: [NoteType, string][] = [['note', 'Note'], ['call', 'Call'], ['sms', 'SMS'], ['email', 'Email']];
+export const NOTE_TYPES: [NoteType, string][] = [['note', 'Note'], ['call', 'Call'], ['meeting', 'Meeting'], ['sms', 'SMS'], ['email', 'Email']];
 export const typeName = (t?: string) => NOTE_TYPES.find(([k]) => k === t)?.[1] ?? 'Note';
 
 // Rich text with any words in it (an empty bullet isn't a note).

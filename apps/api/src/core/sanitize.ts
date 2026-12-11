@@ -128,7 +128,7 @@ export const DraftBody = z.object({ draft: z.string().trim().max(100000).transfo
 const NoteFields = {
   body: z.string().trim().min(1).max(100000).transform(sanitizeNotes)
     .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
-  type: z.enum(['note', 'call', 'sms', 'email']).optional(),
+  type: z.enum(['note', 'call', 'meeting', 'sms', 'email']).optional(),
 };
 export const NoteBody = z.object(NoteFields).strict();
 // Just a note's type (re-categorising it from its label).
