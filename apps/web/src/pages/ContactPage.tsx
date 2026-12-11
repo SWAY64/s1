@@ -1042,7 +1042,7 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   const [adding, setAdding] = useState<LinkGroup | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [dropping, setDropping] = useState<string | null>(null);   // one badge picked to remove, waiting for "Remove Married"   // the connection whose × was clicked, waiting for "Remove connection"
+  const [dropping, setDropping] = useState<string | null>(null);   // one badge picked to remove, waiting for "Remove Married"   // the connection whose × was clicked, waiting for "Unlink"
   const [who, setWho] = useState<Picked | null>(null);
   const [label, setLabel] = useState('');
   const startAdd = (g: LinkGroup) => { setAdding(g); setWho(null); setLabel(offered(g)[0]); };
@@ -1180,11 +1180,11 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
               onClick={() => void dropOne(r)}>Remove {tagCase(seenAs(r, first))}</button>
           ) : <button key={r.id} type="button" className={'pf-rel pf-relbtn' + (g.k === 'ref' ? ' pf-refb' : '')} aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{tagCase(seenAs(r, first))}</button>)}</span>
         </div>
-        {/* × asks once more: "Remove connection" has to be clicked to remove them (clicking anywhere else cancels). */}
+        {/* × asks once more: "Unlink" has to be clicked to remove them (clicking anywhere else cancels). */}
         {confirming === x.contact_id ? (
           <span className="pf-rowacts on">
             <button type="button" className="pf-rmconfirm" autoFocus onBlur={() => setConfirming(null)} onKeyDown={(e) => { if (e.key === 'Escape') setConfirming(null); }}
-              onClick={() => { setConfirming(null); void remove(xs0); }}>Remove connection</button>
+              onClick={() => { setConfirming(null); void remove(xs0); }}>Unlink</button>
           </span>
         ) : !onlyShared(xs0) && !xs0.some((r) => editing === r.id) && (
           <span className="pf-rowacts">
