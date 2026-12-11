@@ -1980,28 +1980,30 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-ev.editing:hover { border-color: var(--focus); }
 /* The text sits exactly where it was when the note was open: the header keeps its height (Delete hides while
    editing) and the text keeps the open note's small top gap. */
-.pf-ev.on > header { min-height: 26px; }
 /* An open note's label strip stays at the top of the screen while a long note scrolls past, frosted white behind it.
    (The strip reaches the card's edges; the card's own gap moves into the strip, so nothing shifts.) */
 .pf-ev.on { gap: 0; }
 .pf-ev.on > header { position: sticky; top: -16px; z-index: 3;   /* flush with the top of the page area (past its 16px padding) */
-  min-height: 46px; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
+  min-height: 0; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
   background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); }
-.pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 15px 6px; border-radius: 12px 12px 0 0; }
-/* The time stays on the right. Open or editing, a ⋯ button sits just before it, so the time never moves. */
+.pf-ev.editing > header { min-height: 0; margin: -13px -15px 0; padding: 13px 15px 6px; border-radius: 12px 12px 0 0; }
+/* The time stays on the right; open or editing, a ⋯ button sits after it, on the far right. */
 .pf-ev.on > header { align-items: center; }
 .pf-ev header > .pf-when { margin-left: auto; white-space: nowrap; }
 /* A pinned note: a small pin just before its time (inside it, so the two stay together). */
 .pf-when > .pf-pin { display: inline-flex; vertical-align: -2px; margin-right: 5px; }
 .pf-when > .pf-pin svg { width: 13px; height: 13px; }
-.pf-ev header > .pf-morebox { margin-left: auto; }
-.pf-ev header > .pf-morebox + .pf-when { margin-left: 0; }
-/* Editing: the highlighter panel sits in the top-right corner of the words, which wrap around it. An open note keeps
-   the same corner free, so starting to edit moves nothing; the header strip stays as it was. */
-.pf-toolfloat, .pf-ev.on > .pf-note.full::before { float: right; width: 112px; height: 20px; margin: 0 0 0 10px; }
-.pf-ev.on > .pf-note.full::before { content: ''; }
-.note-toolslot.pf-toolfloat { justify-content: flex-end; }
-.note-toolslot.pf-toolfloat > .rb-tools { height: 20px; padding: 0; }
+/* Editing: the highlighter panel sits in the header, between the time (or "Auto-Saved …") and the ⋯ button on the far
+   right. The ⋯ button and the type label are kept to the text's 20px line, so the label never drops when a note opens. */
+.note-toolslot.pf-headtools { margin-left: 0; }
+.note-toolslot.pf-headtools > .rb-tools { height: 20px; padding: 0; }
+.pf-ev header > .pf-morebox { margin-block: -3px; }
+.pf-ev header .pf-kindbox { margin-block: -1px; }
+/* A narrow note (phone): no room for the time as well, so it steps aside while editing (an error still shows). */
+@container (max-width: 330px) {
+  .pf-ev.editing > header .pf-when:not(:has(.pf-saved.error)) { display: none; }
+  .pf-ev.editing > header .pf-headtools { margin-left: auto; }
+}
 /* Open or editing, the words get at least a new note's room (it shrinks back when closed). */
 .pf-ev.on > .pf-note.full, .pf-ev.editing .note-rich.inline, .pf-ev.editing .note-rich.inline:focus { min-height: 140px; }
 .pf-ev { container-type: inline-size; }
@@ -2011,7 +2013,8 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-more:hover, .pf-more[aria-expanded="true"] { border-color: var(--line-control); color: var(--ink); }
 .pf-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pf-moremenu { top: calc(100% + 6px); min-width: 150px; }
-.pf-ev.editing .note-edit { display: block; margin-top: 10px; }   /* same gap as the open note, so the words stay put (block, so the words wrap round the panel) */
+.pf-ev.on:has(> header > .pf-tags) > header + *, .pf-ev.editing .note-edit { margin-top: 16px; }   /* the closed card's 6px gap + 10px, so the words stay put */
+.pf-ev.editing .note-edit { display: block; }   /* same gap as the open note, so the words stay put (block, so the words wrap round the panel) */
 /* Its highlighter panel stays at the top of the screen while a long note scrolls past, and settles in its corner at the top. */
 .rb-wrap.sticky { display: grid; }
 .rb-wrap.sticky > * { grid-area: 1 / 1; }

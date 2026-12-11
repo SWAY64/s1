@@ -52,8 +52,9 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   useLayoutEffect(() => { setSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-tags') ?? null); }, []);
   // Saving shows in the card's header, where its time is ("Auto-Saved 3:42 pm", in green).
   const [timeSlot, setTimeSlot] = useState<HTMLElement | null>(null);
-  // Its highlighter panel sits in the top-right corner of the words (an open note keeps the same corner free, so nothing moves).
+  // Its highlighter panel sits in the card's header, between the time and the ⋯ button.
   const [toolSlot, setToolSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setToolSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-headtools') ?? null); }, []);
   useLayoutEffect(() => { setTimeSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-savedslot') ?? null); }, []);
   const untag = (x: Parameters<typeof t.remove>[0]) => { t.remove(x); requestAnimationFrame(() => wrap.current?.querySelector<HTMLElement>('.note-rich')?.focus({ preventScroll: true })); };
   // The cursor goes where the note was clicked (after the box has put it at the end).
@@ -92,7 +93,6 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       {slot && createPortal(<NoteTags tags={t.tags} onRemove={untag} />, slot)}
-      <span className="note-toolslot pf-toolfloat" ref={setToolSlot} />
       <RichBox className="note-rich inline" tools toolsIn={toolSlot} autoFocus images={note.contactId} mentions={{ onPick: t.add }} value={t.rest} label="Edit note" placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
       {timeSlot && createPortal(<span className={'pf-saved' + (st.state === 'error' ? ' error' : st.state === 'saving' ? ' saving' : '')} role="status" aria-live="polite">{status}</span>, timeSlot)}
     </div>
