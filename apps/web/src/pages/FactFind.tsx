@@ -1578,8 +1578,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         return (
           <div key={i} className="ffm-pkid">
             <span className="ffm-pkid-b">
-            <ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
-            <DateBox label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
+            {/* One box: their name ("Dependant 1" until named), then date of birth or age. */}
+            <DateBox lead={<ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />} label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <button type="button" className="pf-copy ffm-gx" aria-label={`Remove ${title}`} title="Remove" onClick={() => dropRow('app.kids', i, kidsN, title)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>
           </div>
@@ -1739,13 +1739,15 @@ function dateOf(text: string) {
   m = /^(?:\/*)(\d{4})$/.exec(t);
   return m && okY(m[1]) ? m[1] : '';
 }
-function DateBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+// lead: something in the same box before the date (a dependant's name), with a line between.
+function DateBox({ value, onChange, label, lead }: { value: string; onChange: (v: string) => void; label: string; lead?: React.ReactNode }) {
   const [t, setT] = useState(() => DATE_SHOW(value));
   useEffect(() => { if (dobOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useRef<HTMLInputElement>(null);
   const bad = !!t.trim() && !dobOf(t), calc = dobCalc(dobOf(t));
   return (<>
-    <span className={'ffm-in w-s ffm-datebox' + (bad ? ' bad' : '')}>
+    <span className={'ffm-in w-s ffm-datebox' + (bad ? ' bad' : '') + (lead ? ' led' : '')}>
+      {lead && <>{lead}<span className="ffm-boxsep" aria-hidden="true" /></>}
       {/* A date saves as it's typed; an age ("12yrs", "12") when you leave the box (so "12/04/…" isn't taken for 12 on the way). */}
       <input value={t} placeholder="DOB or age" aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}

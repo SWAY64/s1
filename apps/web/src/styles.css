@@ -2402,3 +2402,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
 .ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
 .ffm-pchip.solid > input::placeholder { color: var(--ink); }
+/* A dependant: name and date of birth in one box, a thin line between. */
+.ffm-card .ffm-sec-app .ffm-datebox.led { width: auto; --w: auto; max-width: 100%; padding-left: 1px; }
+.ffm-card .ffm-sec-app .ffm-datebox.led:focus-within { padding-left: 0; }
+.ffm-card .ffm-sec-app .ffm-datebox.led > input:not(.ffm-calpick) { flex: none; width: 76px; }
+.ffm-card .ffm-sec-app .ffm-datebox.led > .ffm-pchip, .ffm-card .ffm-sec-app .ffm-datebox.led > .ffm-pchip:focus-within { height: 100%; border: 0; border-radius: 0; background: none; padding: 0 2px 0 10px; min-width: 0; }
+.ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
