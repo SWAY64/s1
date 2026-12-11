@@ -262,7 +262,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             // (No Company row: the Company card shows and links it. Sam, 3 Dec 2026.)
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
-            ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Position', empty: !c.position, node: field('Position', 'position', 'position') }]),
+            ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Job Title', empty: !c.position, node: field('Job Title', 'position', 'position') }]),
             ...(isCompanyRecord ? [
               { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
               { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
@@ -587,7 +587,7 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
 const PROPS: [string, string][] = [['phone', 'Phone'], ['category', 'Category'], ['industry', 'Industry'],
-  ['position', 'Position'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
+  ['position', 'Job Title'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'They Are A'], ['tags', 'Tags'],
   ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'DOB'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };

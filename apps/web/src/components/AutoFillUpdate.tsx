@@ -40,7 +40,7 @@ export function AutoFillUpdate({ c, onClose }: { c: ContactDetail; onClose: () =
     const firm = !c.last_name.trim() && c.business?.trim().toLowerCase() === c.first_name.trim().toLowerCase();
     if (!firm) add('business', 'Company', c.business, f.company);
     if (firm) add('website', 'Website', c.website, f.website || f.guess.website);
-    else add('position', 'Position', c.position, f.title.slice(0, 60));
+    else add('position', 'Job Title', c.position, f.title.slice(0, 60));
     add('birthday', 'DOB', c.birthday, f.birthday, dateText);
     setChanges(list);
     setOn(Object.fromEntries(list.map((x) => [x.key, !x.now])));

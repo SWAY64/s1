@@ -194,7 +194,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
             {!f.linkCo && <p className="ncm-guess">Kept as text on {first} only. No company is made.</p>}
           </div>
         )}
-        <label className="field"><span>Position</span>
+        <label className="field"><span>Job Title</span>
           <input className={g('position')} value={f.position} onChange={text('position')} maxLength={60} list="nc-positions" placeholder="e.g. Associate Director" autoComplete="off" /></label>
         <datalist id="nc-positions">{POSITIONS.map((x) => <option key={x} value={x} />)}</datalist>
       </>)}
