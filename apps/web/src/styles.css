@@ -2001,7 +2001,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-ev header > .pf-morebox { margin-block: -3px; }
 .pf-ev header .pf-kindbox { margin-block: -1px; }
 /* A narrow note (phone): no room for the time as well, so it steps aside while editing (an error still shows). */
-@container (max-width: 330px) {
+@container (max-width: 380px) {   /* label + "Auto-Saved …" + panel + ⋯ need about 375px */
   .pf-ev.editing > header .pf-when:not(:has(.pf-saved.error)) { display: none; }
   .pf-ev.editing > header .pf-headtools { margin-left: auto; }
 }

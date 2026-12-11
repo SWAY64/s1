@@ -1028,7 +1028,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (q.t === 'chips' || q.t === 'multi') return (
       <div key={key} className="ffm-q">
         <span className="ffm-l">{tc(q.label)}</span>
-        <span className="ffm-chips">{q.options.map((o) => {
+        {/* An older answer that's no longer offered (Parent, before Mother / Father) still shows, picked. */}
+        <span className="ffm-chips">{(q.t === 'chips' && val && !q.options.includes(val) ? [val, ...q.options] : q.options).map((o) => {
           const on = q.t === 'multi' ? has(val, o) : val === o;
           const add = !on && !!q.extra?.includes(o);   // an add-on not picked yet: "+ Trust", dashed
           return <button key={o} type="button" className={'ffm-chip' + (on ? ' on' : '') + (add ? ' ffm-addchip ffm-chipadd' : '')} aria-pressed={on} onClick={() => {
