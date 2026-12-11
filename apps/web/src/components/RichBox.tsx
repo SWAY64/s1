@@ -15,10 +15,11 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // noImages: what to say then.
 // tools: a slim panel at the top right with four highlighters and one pen-colour button (Fact Find's big notes).
 // sticky: the panel stays at the top of the screen while a long note scrolls past (editing a note in place).
+// toolsIn: put the panel there instead (a new note: full size in the row above the box).
 // mentions: typing @ offers contacts and opportunities to tag (suggest: what shows before anything's typed after @).
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky }: {
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky, toolsIn }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean;
+  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean; toolsIn?: HTMLElement | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const endClick = useRef<{ x: number; y: number; end: Range } | null>(null);   // a click beside a line end, waiting for mouse-up
@@ -433,10 +434,8 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   if (!tools) return <>{box}{extra}</>;
   // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
   const keep = (e: React.MouseEvent) => e.preventDefault();
-  return (
-    <div className={'rb-wrap' + (sticky ? ' sticky' : '')}>
-      {box}{extra}
-      <div className="rb-tools" style={bar ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
+  const panel = (
+      <div className="rb-tools" style={bar && !toolsIn ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
         {HIGHLIGHTS.map(([n, c]) => (
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
             aria-label={`${n} highlight`} title={`${n} highlight`} onMouseDown={keep} onClick={() => highlight(c)} />
@@ -456,6 +455,11 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
           )}
         </span>
       </div>
+  );
+  return (
+    <div className={'rb-wrap' + (sticky ? ' sticky' : '')}>
+      {box}{extra}
+      {toolsIn ? createPortal(panel, toolsIn) : panel}
     </div>
   );
 }

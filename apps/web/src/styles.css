@@ -2191,3 +2191,16 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 /* (The Details list lays out every div inside it as label | value; the chip row is a plain wrapping row.) */
 dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
 .ct-chips .ffm-chip { white-space: nowrap; }
+
+/* A new note: the highlighter / link / pen panel sits full size in the row above the box, at its right end (level with
+   Note · Call · Meeting when there's room; its own line when not). No enlarging on hover. */
+.note-toolslot { margin-left: auto; display: inline-flex; }
+.note-toolslot > .rb-tools { position: static; height: 28px; gap: 6px; padding: 0 2px; }
+.note-toolslot > .rb-tools, .note-toolslot > .rb-tools:hover, .note-toolslot > .rb-tools:focus-within { transform: none; box-shadow: none; background: none; }
+.note-toolslot .rb-hl, .note-toolslot .rb-pencol { width: 12px; height: 12px; }
+.note-toolslot .rb-hl.on, .note-toolslot .rb-pencol.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--ink); }
+.note-toolslot .rb-sep { height: 13px; }
+.note-toolslot .rb-link { width: 15px; height: 19px; }
+.note-toolslot .rb-link svg { width: 13px; height: 13px; }
+.note-toolslot .rb-pen { width: 15px; height: 19px; font-size: 13px; }
+.note-toolslot .rb-pen i { bottom: 2px; left: 3px; width: 9px; }

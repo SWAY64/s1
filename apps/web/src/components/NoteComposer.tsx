@@ -17,6 +17,7 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
   contact: { id: string; name: string }; recs: AtOpt[]; startRec?: string; resume?: NoteBackup | null; onClose: () => void;
 }) {
   const editing = resume?.kind === 'edit';
+  const [slot, setSlot] = useState<HTMLSpanElement | null>(null);   // where the highlighter panel goes: the type row
   const [f, setF] = useState<NoteFields>(() => {
     const tag = recs.find((r) => r.id === startRec) ?? recs[0];
     return { person: contact, recs: [], rec: PERSON, body: resume?.body ?? (tag ? `<p>${atChip(tag)}&nbsp;</p>` : ''), type: resume?.type ?? 'note' };
@@ -47,8 +48,9 @@ export function NoteComposer({ contact, recs, startRec, resume, onClose }: {
       <div className="note-top">
         <TypeChips value={f.type} onChange={(type) => setF((o) => ({ ...o, type }))} />
         <NoteTags tags={t.tags} onRemove={t.remove} />
+        <span className="note-toolslot" ref={setSlot} />
       </div>
-      <RichBox className="note-rich" big tools autoFocus images={contact.id} mentions={{ suggest: recs, onPick: t.add }} value={t.rest} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
+      <RichBox className="note-rich" big tools toolsIn={slot} autoFocus images={contact.id} mentions={{ suggest: recs, onPick: t.add }} value={t.rest} label={`Note for ${first}`} placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
       <div className="note-foot">
         <span className={'note-status' + (s.state === 'error' ? ' error' : saved ? ' saved' : '')} role="status" aria-live="polite">{status}</span>
         <span className="spacer" />
