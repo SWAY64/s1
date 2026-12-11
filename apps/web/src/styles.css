@@ -1988,28 +1988,29 @@ input[list]::-webkit-list-button { display: none !important; }
   min-height: 46px; margin: -14px -16px 0; padding: 14px 16px 6px; border-radius: 13px 13px 0 0;
   background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4); }
 .pf-ev.editing > header { min-height: 45px; margin: -13px -15px 0; padding: 13px 15px 6px; border-radius: 12px 12px 0 0; }
-/* The time stays on the right; open or editing, a ⋯ button sits after it and nudges it left. */
+/* The time stays on the right. Open or editing, a ⋯ button sits just before it, so the time never moves. */
 .pf-ev.on > header { align-items: center; }
 .pf-ev header > .pf-when { margin-left: auto; white-space: nowrap; }
 /* A pinned note: a small pin just before its time (inside it, so the two stay together). */
 .pf-when > .pf-pin { display: inline-flex; vertical-align: -2px; margin-right: 5px; }
 .pf-when > .pf-pin svg { width: 13px; height: 13px; }
-/* Editing: the highlighter panel sits between the time and the ⋯ button, so the time moves left by the panel's width. */
-.pf-ev.editing > header .pf-when { margin-right: 157px; }
-/* A narrow note (phone): no room for all three on one line, so the panel gets its own row above the words. */
+.pf-ev header > .pf-morebox { margin-left: auto; }
+.pf-ev header > .pf-morebox + .pf-when { margin-left: 0; }
+/* Open or editing: a row under the labels (in the strip that stays at the top). Open, it says to click the text;
+   editing, the highlighter panel sits there, full size. Same height both ways, so the words don't move. */
+.pf-ev.on > header { flex-wrap: wrap; row-gap: 0; }
+.pf-toolrow { flex: 0 0 100%; justify-content: flex-end; align-items: center; height: 28px; }
+.pf-edithint { font-size: 12px; color: var(--muted); }
+/* Open or editing, the words get at least a new note's room (it shrinks back when closed). */
+.pf-ev.on > .pf-note.full, .pf-ev.editing .note-rich.inline, .pf-ev.editing .note-rich.inline:focus { min-height: 140px; }
 .pf-ev { container-type: inline-size; }
-@container (max-width: 450px) {
-  .pf-ev.editing > header .pf-when { margin-right: 0; }
-  .pf-ev.editing .rb-wrap.sticky > .rb-tools { margin: 0 -4px 6px 0; }
-  .pf-ev.editing .rb-wrap.sticky > :not(.rb-tools) { grid-row: 2; }
-}
 .pf-morebox { position: relative; display: inline-flex; margin-left: 2px; }
 .pf-more { display: grid; place-items: center; width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--raised); color: var(--muted); cursor: pointer; }
 .pf-more svg { width: 16px; height: 16px; }
 .pf-more:hover, .pf-more[aria-expanded="true"] { border-color: var(--line-control); color: var(--ink); }
 .pf-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pf-moremenu { top: calc(100% + 6px); min-width: 150px; }
-.pf-ev.editing .note-edit { margin-top: 4px; }
+.pf-ev.editing .note-edit { margin-top: 10px; }   /* same gap as the open note, so the words stay put */
 /* Its highlighter panel stays at the top of the screen while a long note scrolls past, and settles in its corner at the top. */
 .rb-wrap.sticky { display: grid; }
 .rb-wrap.sticky > * { grid-area: 1 / 1; }
