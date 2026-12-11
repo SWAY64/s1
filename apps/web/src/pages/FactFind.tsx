@@ -1531,21 +1531,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
-      // Take a person off (not Applicant 1): at the end of their Relationship line.
-      { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
-      // Dependants and a note go on a line of their own.
-      { k: 'brk2', label: '', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
-        ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
-      // A note about this person, added from + (× takes it off, with Undo).
-      { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
-        <RichBox tools autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
-        <button type="button" className="pf-copy ffm-notex" aria-label={`Remove the note about ${colName(x.slot)}`} title="Remove note" onClick={() => {
-          const was = v[`app.pn.${x.slot}`] ?? '';
-          setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
-          if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
-        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div> : null) },
-      // Their dependants, one line each under theirs: name, date of birth, age, × (with Undo).
+      // Their dependants, right of Relationship Status on the same line: one box each (name | date of birth), age, × (with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot); return ks.length ? <div key="kids" className="ffm-pkids">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
@@ -1558,6 +1544,20 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           </div>
         );
       })}</div> : null; }) },
+      // Take a person off (not Applicant 1): at the end of their Relationship line.
+      { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
+      // A note goes on a line of its own.
+      { k: 'brk2', label: '', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+        ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
+      // A note about this person, added from + (× takes it off, with Undo).
+      { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
+        <RichBox tools autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
+        <button type="button" className="pf-copy ffm-notex" aria-label={`Remove the note about ${colName(x.slot)}`} title="Remove note" onClick={() => {
+          const was = v[`app.pn.${x.slot}`] ?? '';
+          setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
+          if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
+        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div> : null) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };

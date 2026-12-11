@@ -2378,8 +2378,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-pnote > .rb-wrap { flex: 1; min-width: 0; }
 /* Contact Notes: text starts under the formatting bar. */
 .pf-richnotes .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; }
-/* Dependant lines sit under their person, a little in. */
-.ffm-card .ffm-gline > .ffm-pkids { padding-left: 16px; }
+/* Dependants sit on the Relationship line, each one a piece of its own. */
+.ffm-card .ffm-gline > .ffm-pkids { display: contents; }
+.ffm-card .ffm-gline .ffm-pkid { flex: none; max-width: 100%; }
 .ffm-pkid { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 /* Name chip, date of birth, age, ×: wraps under the chip (never under the number). */
 .ffm-pkid-b { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
