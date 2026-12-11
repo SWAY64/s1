@@ -1186,7 +1186,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (q.t === 'note') return (
       <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <RichBox autoFocus={!!q.tucked && !val} big={q.big} tools={!!q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
+        <RichBox autoFocus={!!q.tucked && !val} big={q.big} tools value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <button type="button" className="pf-copy ffm-notex" aria-label="Remove this note" title="Remove note" onClick={(e) => {
           e.preventDefault();
@@ -1412,9 +1412,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const lp = personOf(x.slot);
           const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.pn.${x.slot}`]?.trim() && `Note: ${v[`app.pn.${x.slot}`].trim()}`,
-            ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
+            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
               return `Dependant: ${[nm || `Dependant ${n + 1}`, dob && `DOB ${dob.split('-').reverse().join('/')}`, age].filter(Boolean).join(', ')}`; })].filter(Boolean).map((l) => `  - ${l}`));
+          // Their note, with its formatting (bold, bullets) kept, like the section notes.
+          const pn = v[`app.pn.${x.slot}`] ?? '';
+          if (plain(pn)) { out.push('  - Note:'); notesHtml.push(pn); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
         });
         walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
@@ -1534,8 +1536,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'fhb', label: 'FHB', cells: cols.map((x) => fhbOn(x.name) ? <button key="fhb" type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button> : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
-        <span className="ffm-in w-full wrap"><span className="ffm-grow wrap" data-v={v[`app.pn.${x.slot}`] || 'Note'}><textarea rows={1} autoFocus={!v[`app.pn.${x.slot}`]} placeholder="Note" aria-label={`Note about ${colName(x.slot)}`}
-          value={v[`app.pn.${x.slot}`] ?? ''} onChange={(e) => set(`app.pn.${x.slot}`, e.target.value)} /></span></span>
+        <RichBox tools autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
         <button type="button" className="pf-copy ffm-notex" aria-label={`Remove the note about ${colName(x.slot)}`} title="Remove note" onClick={() => {
           const was = v[`app.pn.${x.slot}`] ?? '';
           setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });

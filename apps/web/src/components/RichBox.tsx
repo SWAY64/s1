@@ -127,14 +127,15 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   };
   const unlink = (a: HTMLAnchorElement) => { a.replaceWith(...a.childNodes); setOn(null); changed(); };
   // What's under the cursor (for the panel to show which highlighter and pen are on), and whether the pens are open.
-  const [now, setNow] = useState<{ hl?: string; pen?: string }>({});
+  const [now, setNow] = useState<{ hl?: string; pen?: string; b?: boolean; ul?: boolean }>({});
   const [pens, setPens] = useState(false);
   useEffect(() => {
     if (!tools) return;
     const look = () => {
       const d = el.current, sel = getSelection();
       if (!d || !sel?.anchorNode || !d.contains(sel.anchorNode)) return;
-      setNow({ hl: highlightOf(String(document.queryCommandValue('backColor') || '')), pen: penOf(String(document.queryCommandValue('foreColor') || '')) });
+      setNow({ hl: highlightOf(String(document.queryCommandValue('backColor') || '')), pen: penOf(String(document.queryCommandValue('foreColor') || '')),
+        b: document.queryCommandState('bold'), ul: document.queryCommandState('insertUnorderedList') });
     };
     document.addEventListener('selectionchange', look);
     return () => document.removeEventListener('selectionchange', look);
@@ -436,7 +437,14 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   // The panel's buttons never take the cursor out of the note (mouse down is held back), so the selection stays put.
   const keep = (e: React.MouseEvent) => e.preventDefault();
   const panel = (
-      <div className="rb-tools" style={bar && !toolsIn ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: highlight and pen colour`}>
+      <div className="rb-tools" style={bar && !toolsIn ? { right: 5 + bar } : undefined} role="toolbar" aria-label={`${label}: formatting`}>
+        {/* Bold and bullets (also ⌘B, and "- " at a line's start). */}
+        <button type="button" className={'rb-fmt' + (now.b ? ' on' : '')} aria-pressed={!!now.b} aria-label="Bold" title="Bold (⌘B)" onMouseDown={keep}
+          onClick={() => { cmd('bold'); setNow((o) => ({ ...o, b: document.queryCommandState('bold') })); }}><b aria-hidden="true">B</b></button>
+        <button type="button" className={'rb-fmt' + (now.ul ? ' on' : '')} aria-pressed={!!now.ul} aria-label="Bullets" title="Bullets (or type - at the start of a line)" onMouseDown={keep}
+          onClick={() => { cmd('insertUnorderedList'); setNow((o) => ({ ...o, ul: document.queryCommandState('insertUnorderedList') })); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10" /><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none" /><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none" /></svg></button>
+        <span className="rb-sep" aria-hidden="true" />
         {HIGHLIGHTS.map(([n, c]) => (
           <button key={n} type="button" className={'rb-hl' + (now.hl === c ? ' on' : '')} style={{ background: c }} aria-pressed={now.hl === c}
             aria-label={`${n} highlight`} title={`${n} highlight`} onMouseDown={keep} onClick={() => highlight(c)} />
