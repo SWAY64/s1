@@ -2287,3 +2287,22 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec > .ffm-b { padding: 0; }
 /* The Objective box: shorter (280 at most). */
 .ffm-card .ffm-title { flex: 0 1 280px; max-width: 280px; }
+/* Highlight / pen panel: full size at all times (no growing on hover), as in a new contact note. */
+.rb-tools { height: 20px; gap: 6px; padding: 0 6px; background: var(--raised); }
+.rb-tools:hover, .rb-tools:focus-within { transform: none; box-shadow: none; background: var(--raised); }
+.rb-hl, .rb-pencol { width: 12px; height: 12px; transition: transform .12s ease, box-shadow .12s ease; }
+.rb-hl.on, .rb-pencol.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--ink); }
+.rb-sep { height: 13px; }
+.rb-pen { width: 19px; height: 19px; font-size: 13px; border-radius: 5px; transition: background .12s ease; }
+.rb-pen i { bottom: 2px; left: 5px; width: 9px; }
+.rb-wrap.sticky .rb-pen, .note-toolslot .rb-pen { width: 19px; }
+.rb-wrap.sticky .rb-pen i, .note-toolslot .rb-pen i { left: 5px; }
+/* Hover: each dot lifts a little with a soft ring; the pen button gets a light backing. Everywhere the panel shows. */
+@media (hover: hover) {
+  .rb-hl:hover, .rb-pencol:hover { transform: scale(1.18); }
+  .rb-hl:not(.on):hover, .rb-pencol:not(.on):hover { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--line-control); }
+  .rb-pen:hover, .rb-pen[aria-expanded="true"] { background: var(--mist); }
+}
+@media (prefers-reduced-motion: reduce) { .rb-hl, .rb-pencol, .rb-pen { transition: none; } }
+/* Narrow cards: the note starts just below the full-size panel, so its first line never runs into it. */
+@container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; } }
