@@ -250,7 +250,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               ) : <p className="pf-empty">Nobody referred yet.</p>}
             </Box> }] : []),
     { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} patch={patch} /> },
-    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} recs={own.data} openPerson={openPerson} stage={stage} /> },
+    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} recs={own.data} people={everyone.data} openPerson={openPerson} stage={stage} /> },
   ]} />;
   const about = (<>
           <DetailsCard rows={[
@@ -1015,12 +1015,21 @@ const when = (d: string) => {
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
-function Connections({ id, first, name, links, recs, openPerson, stage }: {
-  id: string; first: string; name: string; links: Relationship[]; recs?: Rec[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
+function Connections({ id, first, name, links: linked, recs, people, openPerson, stage }: {
+  id: string; first: string; name: string; links: Relationship[]; recs?: Rec[]; people?: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
   const [offer, setOffer] = useState<{ co: { id: string; name: string }; primary: { id: string; name: string } } | null>(null);
   const qc = useQueryClient();
+  // Everyone on an opportunity with this contact shows in Relationships even with no link between them (just their
+  // loan role, in blue): applicants on one file always see each other.
+  const shared = [...new Map((recs ?? []).flatMap((r) => [{ id: r.contact_id ?? '', name: r.applicant ?? '' }, ...(r.co ?? [])])
+    .filter((p) => p.id && p.id !== id && !linked.some((l) => l.contact_id === p.id)).map((p) => [p.id, p] as const)).values()];
+  const links: Relationship[] = [...linked, ...shared.map((p) => {
+    const who = people?.find((c) => c.id === p.id);
+    return { id: 'opp:' + p.id, label: '', direction: 'out' as const, contact_id: p.id, name: p.name || (who ? `${who.first_name} ${who.last_name}`.trim() : ''), business: who?.business ?? null, mobile: who?.mobile ?? null, email: who?.email ?? null };
+  })];
+  const onlyShared = (xs: Relationship[]) => xs.every((r) => r.id.startsWith('opp:'));
   const [adding, setAdding] = useState<LinkGroup | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);   // the connection whose × was clicked, waiting for "Remove connection"
@@ -1083,7 +1092,7 @@ function Connections({ id, first, name, links, recs, openPerson, stage }: {
     // The same word never twice (a link made from both sides, before they were matched up).
     // A family word chosen from this side wins over the one worked out from theirs.
     const ownKin = xs0.some((r) => r.direction === 'out' && KIN[r.label.toLowerCase()]);
-    const keep = xs0.filter((r) => !ROLE_LABELS.has(r.label) && !(ownKin && r.direction === 'in' && KIN[r.label.toLowerCase()]));
+    const keep = xs0.filter((r) => !r.id.startsWith('opp:') && !ROLE_LABELS.has(r.label) && !(ownKin && r.direction === 'in' && KIN[r.label.toLowerCase()]));
     const xs = keep.filter((r, i) => keep.findIndex((o) => seenAs(o, first) === seenAs(r, first)) === i);
     const has = new Set(xs.map((r) => seenAs(r, first)));
     const go2 = openPerson(x.contact_id);
@@ -1109,7 +1118,7 @@ function Connections({ id, first, name, links, recs, openPerson, stage }: {
             <button type="button" className="pf-rmconfirm" autoFocus onBlur={() => setConfirming(null)} onKeyDown={(e) => { if (e.key === 'Escape') setConfirming(null); }}
               onClick={() => { setConfirming(null); void remove(xs0); }}>Remove connection</button>
           </span>
-        ) : !xs0.some((r) => editing === r.id) && (
+        ) : !onlyShared(xs0) && !xs0.some((r) => editing === r.id) && (
           <span className="pf-rowacts">
             <button type="button" className="pf-copy" aria-label={`Remove ${x.name} from Connections`} title="Remove" onClick={() => setConfirming(x.contact_id)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -1124,7 +1133,7 @@ function Connections({ id, first, name, links, recs, openPerson, stage }: {
     <Box k="links" title="Connections" count={new Set(links.map((x) => x.contact_id)).size}>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
-        const mine = byPerson(links.filter((x) => groupOf(seenAs(x, first)) === g.k));
+        const mine = byPerson(links.filter((x) => (x.id.startsWith('opp:') ? 'rel' : groupOf(seenAs(x, first))) === g.k));
         const open = adding?.k === g.k;
         return (
           <div key={g.k} className="pf-lg">
