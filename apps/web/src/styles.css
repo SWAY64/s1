@@ -2265,11 +2265,13 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
 /* Deal box: a gap between one heading's bullets and the next heading. */
 .ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
-/* The Objective box lines up with the answers below it: past the section-name column (16 + 92 + 12), or at 16 when names sit above. */
-.ffm-card .ffm-top { padding-left: 120px; }
+/* The date sits far top left, in the section-name column (92 wide); the Objective box lines up with the answers below
+   it (16 + 92 + 12). When names sit above their lines, the date is on the first line at the left and the box below. */
+.ffm-card .ffm-top { padding-left: 16px; gap: 12px; }
+.ffm-card .ffm-top .ffm-date { order: -1; flex: 0 0 92px; }
 @container (max-width: 520px) {
   .ffm-card .ffm-top { padding-left: 16px; }
-  .ffm-card .ffm-top .ffm-date { padding-left: 0; }
+  .ffm-card .ffm-top .ffm-date { padding-left: 0; flex-basis: auto; }
 }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-b > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
