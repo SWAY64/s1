@@ -996,30 +996,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return cols.find((x) => hhOf(x.slot) === h)?.slot ?? 0;
   };
   const kidsOf = (slot: number) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => kidOf(i) === slot);
-  // How many dependants a person has (their Dependants box): more adds lines under them; fewer takes their last ones off (Undo).
-  const setKidsOf = (slot: number, want: number) => {
-    const have = kidsOf(slot);
-    if (want === have.length || want < 0 || want > 20) return;
-    if (want > have.length) {
-      const add: Vals = {};
-      for (let j = 0; j < want - have.length; j++) { add[`app.kids.${kidsN + j}.of`] = String(slot); add[`app.kids.${kidsN + j}.hh`] = hhOf(slot); }
-      setV((o) => ({ ...o, ...add, 'app.kids#': String(kidsN + want - have.length) }));
-      return;
-    }
-    const gone = new Set(have.slice(want)), before = v;
-    setV((o) => {
-      const next: Vals = {};
-      for (const [k, val] of Object.entries(o)) {
-        const m = k.match(/^app\.kids\.(\d+)\.(.*)$/);
-        if (!m) { next[k] = val; continue; }
-        const i = Number(m[1]);
-        if (!gone.has(i)) next[`app.kids.${i - [...gone].filter((g) => g < i).length}.${m[2]}`] = val;
-      }
-      next['app.kids#'] = String(kidsN - gone.size);
-      return next;
-    });
-    if ([...gone].some((i) => v[`app.kids.${i}.name`] || v[`app.kids.${i}.dob`])) toast(gone.size > 1 ? 'Dependants removed' : 'Dependant removed', () => setV(before));
-  };
+  // A dependant added from + goes on a new line under that person.
+  const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
@@ -1528,7 +1506,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
-          ...(!kidsOf(x.slot).length && !v[`app.dp.${x.slot}`] ? [['dp', 'Dependants'] as [string, string]] : []),
+          ['kid', 'Dependant'] as [string, string],
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         if (!can.length) return null;
@@ -1538,7 +1516,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
-            else if (k === 'dp') set(`app.dp.${x.slot}`, '1');
+            else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
       }) },
@@ -1557,13 +1535,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
       // Dependants and a note go on a line of their own.
-      { k: 'brk2', label: '', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.dp.${x.slot}`] || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+      { k: 'brk2', label: '', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
-      // Dependants: how many this person has, added from +; each gets a line under theirs.
-      { k: 'deps', label: 'Dependants', cells: cols.map((x) => kidsOf(x.slot).length || v[`app.dp.${x.slot}`] ? cellQ('Dependants',
-        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsOf(x.slot).length} aria-label={`Dependants of ${colName(x.slot)}`} value={String(kidsOf(x.slot).length || '')}
-          onChange={(e) => setKidsOf(x.slot, Number(e.target.value.replace(/\D/g, '') || '0'))}
-          onBlur={() => { if (!kidsOf(x.slot).length) set(`app.dp.${x.slot}`, ''); }} /></span>) : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
         <RichBox tools autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
