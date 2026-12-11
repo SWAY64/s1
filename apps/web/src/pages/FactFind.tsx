@@ -54,9 +54,50 @@ const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).to
 const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
 const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(“"]?)([a-z])/, (_, p, c) => p + c.toUpperCase()))).join(' ');
 // Choices (buttons and dropdowns) shown in Title Case, hyphenated words too (Self-Employed). What's stored stays as written.
-// Relationship words are tags: sentence case, the same as in Connections ("Other family", "Business partner").
-const TAG_WORDS = new Set(['Other family', 'Business partner']);
-const tco = (t: string) => (TAG_WORDS.has(t) ? t : tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase()));
+// ("De facto" stays as is, the same as in Connections.)
+const tco = (t: string) => (t === 'De facto' ? t : tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase()));
+// The applicant places in a Fact Find: 0 is them, 1 their spouse (when shown), 2+ more applicants.
+const colSlots = (o: Vals) => [0, ...((!!o['app.p_name']?.trim() || o['app.p#on'] === '1') && o['app.p#off'] !== '1' ? [1] : []),
+  ...Array.from({ length: Number(o['app.more#'] ?? '0') }, (_, i) => 2 + i)];
+// One applicant place taken out: later places move up with their answers.
+const withoutCol = (o: Vals, slot: number): Vals => {
+  // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
+  const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
+  const next: Vals = {};
+  for (const [k, val] of Object.entries(o)) {
+    let m: RegExpMatchArray | null;
+    if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
+    if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
+    if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
+    if ((m = k.match(/^app\.(rs|hh)\.(\d+)$/))) { const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
+    next[k] = val;
+  }
+  // Anyone married to them is now married to someone not applying; title ownership by place follows too.
+  for (const [k, val] of Object.entries(next)) {
+    const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
+    if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
+    const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
+    if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
+  }
+  if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
+  // Dependants of a household nobody's left in go to the primary's.
+  const lived = new Set(colSlots(o).filter((n) => n !== slot).map((n) => next[`app.hh.${move(n)}`] || '1'));
+  for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
+  return next;
+};
+// One row of a list (dependant, guarantor…) taken out: the ones after it move up.
+const withoutRow = (o: Vals, key: string, i: number): Vals => {
+  const next: Vals = {};
+  for (const [k, val] of Object.entries(o)) {
+    if (!k.startsWith(key + '.')) { next[k] = val; continue; }
+    const [idx, ...rest] = k.slice(key.length + 1).split('.');
+    const j = Number(idx);
+    if (j === i) continue;
+    next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
+  }
+  next[`${key}#`] = String(Math.max(0, Number(o[`${key}#`] ?? '1') - 1));
+  return next;
+};
 // + buttons: the + says "add", so the word itself is left off ("Add a dependant" → "+ Dependant").
 const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
@@ -467,6 +508,27 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       Object.assign(rest, { [`app.more.${i}.name`]: p.name, [`app.more.${i}.name#ok`]: p.name, [`app.more.${i}.name#id`]: p.id, [`app.more.${i}.name#co`]: recId, 'app.more#': String(i + 1) });
       made = true;
     }
+    // Anyone this Fact Find put on the opportunity who has since come off it (in Connections or on the opportunity
+    // card) comes out of it too. Their Connections words (Daughter, Married…) are left as they are.
+    if (rec.data) {
+      const on = new Set([rec.data.contact_id, ...(rec.data.co ?? []).map((p) => p.id)]), guars = new Set((rec.data.guar ?? []).map((p) => p.id));
+      const swap = (n: Vals) => { for (const k of Object.keys(rest)) delete rest[k]; Object.assign(rest, n); made = true; };
+      for (const slot of colSlots(rest).filter((n) => n > 0).reverse()) {
+        const k = slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`;
+        if (rest[k + '#co'] === recId && rest[k + '#id'] && !on.has(rest[k + '#id'])) swap(withoutCol(rest, slot));
+      }
+      for (let i = Number(rest['app.guar#'] ?? '0') - 1; i >= 0; i--) {
+        const k = `app.guar.${i}.name`;
+        if (rest[k + '#gu'] === recId && rest[k + '#id'] && !guars.has(rest[k + '#id'])) swap(withoutRow(rest, 'app.guar', i));
+      }
+      // And the other way: a guarantor added on the opportunity card joins the Fact Find's guarantors, already linked.
+      for (const p of rec.data.guar ?? []) {
+        const n = Number(rest['app.guar#'] ?? '0');
+        if (Array.from({ length: n }, (_, i) => `app.guar.${i}.name`).some((k) => rest[k + '#id'] === p.id)) continue;
+        Object.assign(rest, { [`app.guar.${n}.name`]: p.name, [`app.guar.${n}.name#ok`]: p.name, [`app.guar.${n}.name#id`]: p.id, [`app.guar.${n}.name#gu`]: recId, 'app.guar#': String(n + 1) });
+        made = true;
+      }
+    }
     x.quiet = true;
     setAdded(new Set(had.filter((k) => k !== 'deps' && k !== 'prop' && k !== 'asset')));
     setV(rest);
@@ -840,31 +902,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const removeCol = (slot: number) => {
     holdHeading();
     const before = v, key = nameKeyOf(slot), coRec = v[key + '#co'], pid = v[key + '#id'], who = colName(slot);
-    // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
-    const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
-    const after = ((o: Vals) => {
-      const next: Vals = {};
-      for (const [k, val] of Object.entries(o)) {
-        let m: RegExpMatchArray | null;
-        if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
-        if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
-        if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-        if ((m = k.match(/^app\.(rs|hh)\.(\d+)$/))) { const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
-        next[k] = val;
-      }
-      // Anyone married to them is now married to someone not applying; title ownership by place follows too.
-      for (const [k, val] of Object.entries(next)) {
-        const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
-        if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
-        const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
-        if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
-      }
-      if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
-      // Dependants of a household nobody's left in go to the primary's.
-      const lived = new Set(cols.filter((x) => x.slot !== slot).map((x) => next[`app.hh.${move(x.slot)}`] || '1'));
-      for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
-      return next;
-    })(v);
+    const after = withoutCol(v, slot);
     setV(after);
     void syncPartners(v, after);   // their Spouse / De facto link comes off
     const sync = (how: 'DELETE' | 'POST') => coRec && pid && api(how === 'DELETE' ? `/api/pipeline/${coRec}/applicants/${pid}` : `/api/pipeline/${coRec}/applicants`, how === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', json: { contactId: pid } })

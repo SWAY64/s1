@@ -58,9 +58,12 @@ const NOT_OFFERED = new Set(['Spouse', 'Partner', 'Parent', 'Sibling', 'Son / Da
 const offered = (g: LinkGroup) => g.labels.filter((l) => !NOT_OFFERED.has(l));
 // Relationships are picked from three groups (headings in the list); other groups are one plain list.
 const REL_SETS: [string, string[]][] = [['Partner', ['Married', 'De facto', 'Ex-partner']], ['Family', ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family']], ['Other', ['Friend', 'Business partner']]];
-const wordOptions = (g: LinkGroup, words: string[]) => g.k !== 'rel' ? words.map((l) => <option key={l}>{l}</option>) : <>
-  {words.filter((l) => !REL_SETS.some(([, ws]) => ws.includes(l))).map((l) => <option key={l}>{l}</option>)}
-  {REL_SETS.map(([t, ws]) => ws.some((l) => words.includes(l)) && <optgroup key={t} label={t}>{ws.filter((l) => words.includes(l)).map((l) => <option key={l}>{l}</option>)}</optgroup>)}
+// Tags show a capital on each word ("Primary Applicant", "Co-Applicant", "Business Partner"); "De facto" stays as is,
+// short joining words stay small ("Referred by"). What's stored is unchanged.
+const tagCase = (t: string) => t === 'De facto' ? t : t.split(' ').map((w, i) => (i > 0 && ['by', 'for', 'with', 'of'].includes(w) ? w : w.replace(/(^|-)([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase()))).join(' ');
+const wordOptions = (g: LinkGroup, words: string[]) => g.k !== 'rel' ? words.map((l) => <option key={l} value={l}>{tagCase(l)}</option>) : <>
+  {words.filter((l) => !REL_SETS.some(([, ws]) => ws.includes(l))).map((l) => <option key={l} value={l}>{tagCase(l)}</option>)}
+  {REL_SETS.map(([t, ws]) => ws.some((l) => words.includes(l)) && <optgroup key={t} label={t}>{ws.filter((l) => words.includes(l)).map((l) => <option key={l} value={l}>{tagCase(l)}</option>)}</optgroup>)}
 </>;
 // Anything not listed (an old or typed-in label) sits with Professionals.
 const groupOf = (label: string) => LINK_GROUPS.find((g) => (g.labels as readonly string[]).includes(label))?.k ?? 'pro';
@@ -1074,9 +1077,29 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
     setDropping(null);
     try {
       await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' }); refresh();
-      toast(`${seenAs(x, first)} taken off ${x.name}`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
+      toast(`${tagCase(seenAs(x, first))} taken off ${x.name}`, async () => { await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } }); refresh(); });
     }
     catch { toast('Couldn’t take that off. Try again.'); refresh(); }
+  };
+  // Take a loan role off (Co-applicant or Guarantor): they come off every opportunity shared here, and the Fact Find
+  // drops them next time it opens. Their other words stay; with none left they leave Connections. Undo puts them back.
+  const [roleDrop, setRoleDrop] = useState<string | null>(null);   // "<contact id>|<role>" waiting for the red confirm
+  const dropRole = async (cid: string, who: string, role: string, olds: Relationship[]) => {
+    setRoleDrop(null);
+    const guar = role === 'Guarantor', path = guar ? 'guarantors' : 'applicants';
+    const on = (recs ?? []).filter((r) => (guar ? r.guar : r.co)?.some((p) => p.id === cid)).map((r) => r.id);
+    const again = () => { qc.invalidateQueries({ queryKey: ['pipeline'] }); qc.invalidateQueries({ queryKey: ['record'] }); refresh(); };
+    try {
+      for (const rid of on) await api(`/api/pipeline/${rid}/${path}/${cid}`, { method: 'DELETE' });
+      for (const x of olds) await api(`/api/contacts/${id}/relationships/${x.id}`, { method: 'DELETE' });   // older hand-set role links
+      again();
+      toast(`${who} taken off as ${tagCase(role)}`, async () => {
+        for (const rid of on) await api(`/api/pipeline/${rid}/${path}`, { method: 'POST', json: { contactId: cid } });
+        for (const x of olds) await api(`/api/contacts/${x.direction === 'out' ? id : x.contact_id}/relationships`, { method: 'POST', json: { toId: x.direction === 'out' ? x.contact_id : id, label: x.label } });
+        again();
+      });
+    }
+    catch { toast('Couldn’t take that off. Try again.'); again(); }
   };
   // Remove a person from Connections: every link with them here (Undo puts them all back).
   const remove = async (xs: Relationship[]) => {
@@ -1118,7 +1141,20 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
           {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
           {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
-          <span className="pf-rels">{roles.map((l) => <i key={l} className={'pf-rel pf-role' + (l === 'Guarantor' ? ' pf-guar' : '')} title="From the opportunity they share">{l}</i>)}{xs.map((r) => editing === r.id ? (
+          <span className="pf-rels">{roles.map((l) => {
+            const cls = 'pf-rel pf-role' + (l === 'Guarantor' ? ' pf-guar' : ''), key = x.contact_id + '|' + l;
+            // The primary applicant owns the opportunity, so that one can't come off here.
+            if (l === 'Primary applicant') return <i key={l} className={cls} title="From the opportunity they share">{tagCase(l)}</i>;
+            const olds = derived.length ? [] : xs0.filter((r) => ROLE_LABELS.has(r.label) && (r.label === 'Guarantor' ? 'Guarantor' : 'Co-applicant') === l);
+            // Asked once more, with what else it does: "Remove Co-Applicant" has to be clicked (anywhere else cancels).
+            return roleDrop === key ? (
+              <span key={l} className="pf-rmrole">
+                <button type="button" className="pf-rel pf-rmbadge" autoFocus onBlur={() => setRoleDrop(null)} onKeyDown={(e) => { if (e.key === 'Escape') setRoleDrop(null); }}
+                  onClick={() => void dropRole(x.contact_id, x.name, l, olds)}>Remove {tagCase(l)}</button>
+                <span className="pf-rmwarn">Also off the loan and Fact Find</span>
+              </span>
+            ) : <button key={l} type="button" className={cls + ' pf-relbtn'} aria-label={`${tagCase(l)}: take ${x.name} off`} title={`Take off as ${tagCase(l)}`} onClick={() => setRoleDrop(key)}>{tagCase(l)}</button>;
+          })}{xs.map((r) => editing === r.id ? (
             // Changing the word: the list, with a red bin beside it to take this word off instead (asked once more).
             <span key={r.id} className="pf-reledit">
               <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
@@ -1135,8 +1171,8 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           ) : dropping === r.id ? (
             // Asked once more: "Remove Married" has to be clicked (anywhere else cancels).
             <button key={r.id} type="button" className="pf-rel pf-rmbadge" autoFocus onBlur={() => setDropping(null)} onKeyDown={(e) => { if (e.key === 'Escape') setDropping(null); }}
-              onClick={() => void dropOne(r)}>Remove {seenAs(r, first)}</button>
-          ) : <button key={r.id} type="button" className={'pf-rel pf-relbtn' + (g.k === 'ref' ? ' pf-refb' : '')} aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
+              onClick={() => void dropOne(r)}>Remove {tagCase(seenAs(r, first))}</button>
+          ) : <button key={r.id} type="button" className={'pf-rel pf-relbtn' + (g.k === 'ref' ? ' pf-refb' : '')} aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{tagCase(seenAs(r, first))}</button>)}</span>
         </div>
         {/* × asks once more: "Remove connection" has to be clicked to remove them (clicking anywhere else cancels). */}
         {confirming === x.contact_id ? (
