@@ -1233,7 +1233,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             // Another property: the dashed section-style button, with a house.
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>{plus('Property')}</button>
-            // + Applicant, + Dependant: the dashed style of + Income Source, at the left.
+            // + Guarantor, then + Applicant on the same line, right of it.
+            : q.k === 'guar' && scope === 'app'
+            ? <span className="ffm-addline">
+                <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add)}</button>
+                <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button></span>
+            // + Dependant and the like: the dashed style of + Income Source, at the left.
             : <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus(q.add)}</button>}
         </div>
       );
@@ -1552,7 +1557,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
         }} /></div> : null) },
     ];
-    return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
+    return grid('app', heads, rows);   // + Applicant sits right of + Guarantor, below the guarantors
   };
   const empGrid = (s: Section) => grid('emp',
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),

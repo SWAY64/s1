@@ -2427,3 +2427,5 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-row.ffm-row-line > .pf-rmconfirm { top: 50%; transform: translateY(-50%); }
 /* Name chips: "Applicant 2" (until a name is typed) reads in full colour, like typed text. */
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
+/* People: + Guarantor and + Applicant side by side. */
+.ffm-card .ffm-rows > .ffm-addline { justify-self: start; display: flex; flex-wrap: wrap; gap: 8px; }
