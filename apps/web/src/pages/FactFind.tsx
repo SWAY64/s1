@@ -62,6 +62,8 @@ const tco = (t: string) => (t === 'De facto' ? t : tc(t).replace(/-([a-z])/g, (_
 const colSlots = (o: Vals) => [0, ...((!!o['app.p_name']?.trim() || o['app.p#on'] === '1') && o['app.p#off'] !== '1' ? [1] : []),
   ...Array.from({ length: Number(o['app.more#'] ?? '0') }, (_, i) => 2 + i)];
 // One applicant place taken out: later places move up with their answers.
+// First home buyers: their full names (older Fact Finds saved first names only, still read).
+const isFhb = (o: Vals, n: string) => { const l = (o['app.fhb'] ?? '').split('|'); return !!n && (l.includes(n) || l.includes(n.split(' ')[0])); };
 const withoutCol = (o: Vals, slot: number): Vals => {
   // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
   const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
@@ -71,7 +73,8 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-    if ((m = k.match(/^app\.(rs|hh)\.(\d+)$/))) { const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
+    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp)\.(\d+)$/))) {   // pn: their note; pnopen / dp: note / Dependants added from +
+      const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
   }
   // Anyone married to them is now married to someone not applying; title ownership by place follows too.
@@ -1422,7 +1425,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const lp = personOf(x.slot);
           const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            (v['app.fhb'] ?? '').split('|').includes(x.name.split(' ')[0]) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`].filter(Boolean).map((l) => `  - ${l}`));
+            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.pn.${x.slot}`]?.trim() && `Note: ${v[`app.pn.${x.slot}`].trim()}`].filter(Boolean).map((l) => `  - ${l}`));
         });
         walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
@@ -1476,8 +1479,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const firstOfHh = (slot: number) => cols.find((x) => hhOf(x.slot) === hhOf(slot))?.slot === slot;
-    const fhbOn = (n: string) => !!n && (v['app.fhb'] ?? '').split('|').includes(n.split(' ')[0]);
-    const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]).join('|')); };
+    const fhbOn = (n: string) => isFhb(v, n);
+    // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
+    const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
     // Each person's line starts with their name as a chip (typed in place). Applicant 1 is this contact, filled in already.
     // A linked person's name, mobile and email are their contact's: a change is saved to the contact (with Undo).
     const heads = cols.map((x, k) => {
@@ -1514,15 +1518,42 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
         <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} />) : null) },
-      { k: 'fhb', label: 'FHB', cells: cols.map((x) => <div key="fhb" className="ffm-q ffm-q-bare">
-        <label className="ffm-tick"><input type="checkbox" disabled={!x.name} checked={fhbOn(x.name)} onChange={() => flipFhb(x.name)} />FHB</label></div>) },
-      // Dependants: counted once per household, on its first person.
-      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) ? cellQ('Dependants',
-        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
-            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))} /></span>) : null) },
+      // FHB: a chip once added from + (click it to take it off).
+      { k: 'fhb', label: 'FHB', cells: cols.map((x) => fhbOn(x.name) ? <button key="fhb" type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button> : null) },
+      // Dependants: counted once per household, on its first person; shown once added from + (or already counted).
+      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`]) ? cellQ('Dependants',
+        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsIn(hhOf(x.slot)).length} aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
+            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))}
+            onBlur={() => { if (!kidsIn(hhOf(x.slot)).length) set(`app.dp.${x.slot}`, ''); }} /></span>) : null) },
+      // +: a blue plus in a box, listing what can still go on this person's line.
+      { k: 'plus', label: '', cells: cols.map((x) => {
+        const can: [string, string][] = [
+          ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
+          ...(firstOfHh(x.slot) && !kidsIn(hhOf(x.slot)).length && !v[`app.dp.${x.slot}`] ? [['dp', 'Dependants'] as [string, string]] : []),
+          ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
+        ];
+        if (!can.length) return null;
+        return <span key="plus" className="ffm-plusbox" title="Add FHB, Dependants or a note">
+          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 6v12M6 12h12" /></svg></i>
+          <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
+            const k = e.target.value;
+            if (k === 'fhb') flipFhb(x.name);
+            else if (k === 'dp') set(`app.dp.${x.slot}`, '1');
+            else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
+          }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
+      }) },
       // Take a person off (not Applicant 1): at the end of their line.
       { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
+      // A note about this person, added from + (× takes it off, with Undo).
+      { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
+        <span className="ffm-in w-full wrap"><span className="ffm-grow wrap" data-v={v[`app.pn.${x.slot}`] || 'Note'}><textarea rows={1} autoFocus={!v[`app.pn.${x.slot}`]} placeholder="Note" aria-label={`Note about ${colName(x.slot)}`}
+          value={v[`app.pn.${x.slot}`] ?? ''} onChange={(e) => set(`app.pn.${x.slot}`, e.target.value)} /></span></span>
+        <button type="button" className="pf-copy ffm-notex" aria-label={`Remove the note about ${colName(x.slot)}`} title="Remove note" onClick={() => {
+          const was = v[`app.pn.${x.slot}`] ?? '';
+          setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
+          if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
+        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div> : null) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
