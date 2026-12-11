@@ -2331,3 +2331,5 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .pf-tile:has(.pf-rowacts.on) .pf-cname { max-width: calc(100% - var(--rm-w, 84px)); }
 /* A dropdown's empty wording ("Relationship Status"): muted, like a hint. */
 .ffm-seltext.ffm-selblank { color: var(--muted); }
+/* The empty wording in a dropdown's list ("Relationship Status"): grey, so it reads as "none", not an answer. */
+.ffm-optblank { color: var(--muted); }

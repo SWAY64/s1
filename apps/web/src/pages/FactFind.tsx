@@ -1692,7 +1692,8 @@ function SelBox({ label, value, options, onChange, blank }: { label: string; val
     <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
       <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || blank}</span>
       <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
-        {blank ? <option value="">{blank}</option> : !shown && <option value="" hidden />}
+        {/* The empty wording sits apart from the answers: grey, a line under it, and not pickable while already empty. */}
+        {blank ? <><option value="" className="ffm-optblank" disabled={!shown}>{blank}</option><hr /></> : !shown && <option value="" hidden />}
         {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
     </span>
