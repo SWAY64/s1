@@ -2412,8 +2412,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-row.ffm-row-line > .pf-rmconfirm { top: 50%; transform: translateY(-50%); }
 /* Name chips: "Applicant 2" (until a name is typed) reads in full colour, like typed text. */
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
-/* People: + Guarantor and + Applicant side by side. */
-.ffm-card .ffm-rows > .ffm-addline { justify-self: start; display: flex; flex-wrap: wrap; gap: 8px; }
 /* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows
    down as more are added. Row: name | date of birth or age, the age, × at the right (the age drops under when narrow). */
 .ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 1px; }
@@ -2431,3 +2429,17 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
 /* Dependant names: the width mirror holds every name in the box (one per line), flat so it adds no height. */
 .ffm-kidsbox .ffm-pchip::after { line-height: 0; }
+/* People: the dotted circle under the section name (adds an applicant or a guarantor). */
+.ffm-card .ffm-sec-app { grid-template-rows: min-content 1fr; }
+.ffm-card .ffm-sec-app > .ffm-b { grid-row: 1 / span 2; }
+.ffm-card .ffm-sec-app > .ffm-hplus { grid-column: 1; grid-row: 2; align-self: start; margin-top: 8px; }
+.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px dashed var(--line-control); border-radius: 50%; color: var(--muted); background: none; transition: border-color .12s ease, color .12s ease; }
+.ffm-hplus > svg { width: 14px; height: 14px; }
+@media (hover: hover) { .ffm .ffm-hplus:hover { border-color: var(--action); color: var(--action); } }
+.ffm-hplus.ffm-addpick:focus-within { outline: none; border: 2px solid var(--focus); }
+.ffm-hplus select { padding: 0; min-width: 0; border: 0; border-radius: 50%; }
+@container (max-width: 520px) {
+  .ffm-card .ffm-sec-app { grid-template-rows: none; }
+  .ffm-card .ffm-sec-app > .ffm-b, .ffm-card .ffm-sec-app > .ffm-hplus { grid-row: auto; }
+  .ffm-card .ffm-sec-app > .ffm-hplus { margin-top: 0; }
+}
