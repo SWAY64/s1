@@ -2325,3 +2325,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec-app .ffm-gh { min-width: 0; width: auto; }
 /* People chips: rectangles with the 8px corners of the boxes beside them (not pills). */
 .ffm-pchip { border-radius: 8px; }
+/* A connection's "Remove connection" in two lines (one word each), so it stays clear of the name beside it. */
+.pf-tile .pf-rowacts.on .pf-rmconfirm { width: min-content; height: auto; padding: 4px 10px; line-height: 14px; white-space: normal; text-align: center; }
+/* …and while it shows, the name wraps short of it (never underneath). */
+.pf-tile:has(.pf-rowacts.on) .pf-cname { max-width: calc(100% - var(--rm-w, 84px)); }
