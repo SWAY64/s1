@@ -61,13 +61,14 @@ export function swapPrimary(vals: Record<string, string>, to: Who, from: Who, re
   if (slot < 0) { slot = 2 + n; v['app.more#'] = String(n + 1); }   // not named in the Fact Find yet: the old primary is added under More applicants
   const box = slot === 1 ? { name: 'app.p_name', mobile: 'app.p_mobile', email: 'app.p_email' }
     : { name: `app.more.${slot - 2}.name`, mobile: `app.more.${slot - 2}.mobile`, email: `app.more.${slot - 2}.email` };
-  // Income, relationship and household: places 0 and `slot` trade answers.
+  // Income, relationship, household, citizenship, their note and dependants: places 0 and `slot` trade answers.
   const swap = (n: number) => (n === 0 ? slot : n === slot ? 0 : n);
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v)) {
-    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh)\.(\d+)$/);
+    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/);
     if (m) out[`emp.${swap(Number(m[1]))}.${m[2]}`] = val;
     else if (r) out[`app.${r[1]}.${swap(Number(r[2]))}`] = val;
+    else if (/^app\.kids\.\d+\.of$/.test(k)) out[k] = String(swap(Number(val)));   // whose dependant it is
     else out[k] = val;
   }
   // "Married to the applicant in place 1" points at the person, wherever they now are.

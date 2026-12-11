@@ -75,7 +75,7 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
     if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? 0 : at); continue; }   // theirs go to the primary
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp)\.(\d+)$/))) {   // pn: their note; pnopen / dp: note / Dependants added from +
+    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
   }
@@ -1410,7 +1410,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const lp = personOf(x.slot);
           const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
+            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.cit.${x.slot}`]?.trim() && `Citizenship: ${v[`app.cit.${x.slot}`]!.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
               return `Dependant: ${[nm || `Dependant ${n + 1}`, ...dobBits(dob)].join(', ')}`; })].filter(Boolean).map((l) => `  - ${l}`));
           // Their note, with its formatting (bold, bullets) kept, like the section notes.
           const pn = v[`app.pn.${x.slot}`] ?? '';
@@ -1504,17 +1504,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
+          ...(!v[`app.citopen.${x.slot}`] && !v[`app.cit.${x.slot}`] ? [['cit', 'Citizenship'] as [string, string]] : []),
           ['kid', 'Dependant'] as [string, string],
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         // Take a person off (not Applicant 1): right of their +, a little further off (the two wrap together).
         const rm = x.slot > 0 && <ConfirmX className="ffm-gx ffm-rmperson" label={`Remove ${colName(x.slot)}`} confirm="Remove" onConfirm={() => removeCol(x.slot)} />;
         // The "+ Asset" / "+ Note" look, with a blue outline: a square with a plus.
-        return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">
+        return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, citizenship, dependants or a note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
+            else if (k === 'cit') set(`app.citopen.${x.slot}`, '1');
             else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
@@ -1530,6 +1532,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
+      // Citizenship, added from + (free text: "Australian", "NZ", "482 visa"…). Cleared and left, it's taken off again.
+      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`]
+        ? <ChipBox key="cit" label={`${colName(x.slot)}’s citizenship`} hint="Citizenship" autoFocus={!v[`app.cit.${x.slot}`]} value={v[`app.cit.${x.slot}`] ?? ''}
+            onSave={(t) => set(`app.cit.${x.slot}`, t)} onEmpty={() => setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; })} /> : null) },
       // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
       // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
@@ -1745,7 +1751,8 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 // solid: the hint reads as if typed ("Dependant 1"), not faint. fit: other chips' text it's at least as wide as (so a column of
 // them lines up: each is as wide as the widest).
 // editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
-function ChipBox({ label, hint, editHint, kind, value, onSave, name, tag, solid, fit }: { label: string; hint: string; editHint?: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+// onEmpty: left empty (a chip added from + that's taken off again by clearing it). autoFocus: just added.
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
@@ -1753,8 +1760,8 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, name, tag, solid,
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
     // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.
     <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
-      <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
-        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+      <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
+        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
       {tag}
     </span>
   );

@@ -118,6 +118,17 @@ describe('swapPrimary', () => {
     expect(v['app.hh.2']).toBe('2');
   });
 
+  it('citizenship, notes and dependants follow the people', () => {
+    const v = swapPrimary({ 'app.p_name': 'Faith', 'app.p_name#id': 'f', 'app.cit.0': 'Australian', 'app.citopen.1': '1', 'app.cit.1': 'NZ', 'app.pn.1': '<p>hi</p>', 'app.kids#': '2', 'app.kids.0.of': '0', 'app.kids.1.of': '1' },
+      { id: 'f', name: 'Faith' }, { id: 'm', name: 'Mitch' }, 'r');
+    expect(v['app.cit.0']).toBe('NZ');
+    expect(v['app.cit.1']).toBe('Australian');
+    expect(v['app.citopen.0']).toBe('1');
+    expect(v['app.pn.0']).toBe('<p>hi</p>');
+    expect(v['app.kids.0.of']).toBe('1');
+    expect(v['app.kids.1.of']).toBe('0');
+  });
+
   it('someone not named in the Fact Find: the old primary goes under More applicants', () => {
     const v = swapPrimary({ 'emp.0.base': '1', 'app.more#': '1', 'app.more.0.name': 'Kid', 'emp.2.base': '3' }, { id: 'n', name: 'New One' }, { id: 'o', name: 'Old One' }, 'r');
     expect(v['app.more#']).toBe('2');
