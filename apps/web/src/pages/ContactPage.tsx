@@ -222,7 +222,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                         <span className="pf-loan-meta">{[r.purpose, r.bucket, r.referrer && `via ${r.referrer}`].filter(Boolean).join(' · ') || 'No details yet'}</span>
                         <span className="pf-loan-foot"><span className="muted">Received {day(r.received_on)}</span></span>
                       </>)}
-                      {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">Co-applicant with {r.applicant}</span>}
+                      {r.contact_id && r.contact_id !== id && <span className="pf-loan-co">{(r.guar ?? []).some((p) => p.id === id) ? 'Guarantor for' : 'Co-applicant with'} {r.applicant}</span>}
                     </button>
                     {isOpen && <LoanCard id={r.id} loans={[]} onPick={() => {}} groups={groups.data} compact here={id} />}
                   </div>
@@ -1110,11 +1110,9 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
     const has = new Set(xs.map((r) => seenAs(r, first)));
     // The card takes its badge's colour (a little): applicants blue, guarantors amber, referrers violet; others plain.
     const kind = g.k === 'ref' ? ' pf-ct-ref' : roles.some((l) => l !== 'Guarantor') ? ' pf-ct-app' : roles.includes('Guarantor') ? ' pf-ct-guar' : '';
-    const go2 = openPerson(x.contact_id);
-    // The whole card opens their page (copy, email, the badges and × do their own thing).
-    const own = (e: React.MouseEvent) => !!(e.target as Element).closest('button, a, select, input');
     return (
-      <li key={x.contact_id} className={'pf-tile pf-ctile pf-cclick' + kind} onClick={(e) => { if (!own(e)) go2.onClick(e); }} onAuxClick={(e) => { if (!own(e)) go2.onAuxClick(e); }}>
+      // Only the name opens their page (the card itself doesn't).
+      <li key={x.contact_id} className={'pf-tile pf-ctile' + kind}>
         <span className="pf-cav" aria-hidden="true"><span className="avatar"><span className="ink">{initials(x.name)}</span></span></span>
         <div className="pf-cbody">
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>

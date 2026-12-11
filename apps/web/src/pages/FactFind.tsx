@@ -54,7 +54,9 @@ const money = (v: string) => (v ? '$' + Number(v.replace(/[^\d.]/g, '') || 0).to
 const SMALL = new Set(['a', 'an', 'and', 'or', 'of', 'for', 'in', 'to', 'the', 'per', 'on', 'with']);
 const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(“"]?)([a-z])/, (_, p, c) => p + c.toUpperCase()))).join(' ');
 // Choices (buttons and dropdowns) shown in Title Case, hyphenated words too (Self-Employed). What's stored stays as written.
-const tco = (t: string) => tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase());
+// Relationship words are tags: sentence case, the same as in Connections ("Other family", "Business partner").
+const TAG_WORDS = new Set(['Other family', 'Business partner']);
+const tco = (t: string) => (TAG_WORDS.has(t) ? t : tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase()));
 // + buttons: the + says "add", so the word itself is left off ("Add a dependant" → "+ Dependant").
 const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
