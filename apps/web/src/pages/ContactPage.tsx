@@ -821,7 +821,7 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
 
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
-type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'task' | 'meeting' | 'status' | 'ref';
+type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'meeting' | 'status' | 'ref';
 // A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
 const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
 // An open (or editing) note's ⋯ button: Pin (to the top of the activity) or Unpin, Copy (with its formatting), Delete.
@@ -923,7 +923,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     toast(note.pinned ? 'Note unpinned' : 'Note pinned to the top');
   };
   const hasRefs = items.some((x) => x.ref);
-  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['task', 'Tasks'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['meeting', 'Meetings'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
@@ -992,7 +992,6 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           email: `No emails logged yet. Pick Email when you add a note (S1 isn’t connected to email yet).`,
           call: `No calls logged yet. Calls with ${first} will show here.`,
           sms: `No SMS logged yet. Pick SMS when you add a note.`,
-          task: `Tasks are coming. Follow-ups you set for ${first} will show here.`,
           meeting: `Meetings will show here once S1 is connected to your calendar.`,
           status: 'No stage moves yet.',
           ref: 'Nothing on their referrals yet.',
