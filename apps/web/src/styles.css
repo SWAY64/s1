@@ -1446,10 +1446,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-card { position: relative; }
 .ffm-tools { position: absolute; top: 16px; right: 10px; z-index: 2; display: flex; gap: 2px; }
 .ffm-top { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 12px; border-bottom: 1px solid var(--line-soft); }
-.ffm-title { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); }
+/* The Objective: its own text box, half the row. */
+.ffm-title { flex: 0 1 50%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-title::placeholder { color: var(--muted); font-weight: 500; }
-.ffm-title:hover { border-color: var(--line-control); }
-.ffm-title:focus { outline: none; border: 2px solid var(--focus); padding: 0 7px; }
+.ffm-title:focus { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
 .ffm-top .ffm-date { flex: none; color: var(--muted); }
 .ffm-card { container-type: inline-size; }
 /* Narrow: the date sits on the tools' line (left), and the Objective gets the full width below, never cut off. */
