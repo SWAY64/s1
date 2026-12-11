@@ -2391,3 +2391,14 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-pchip-tag { grid-area: 1 / 2; flex: none; height: 16px; padding: 0 5px; border: 0; border-radius: 4px; background: var(--action); color: #fff; font: inherit; font-size: 10px; font-weight: 700; line-height: 16px; letter-spacing: .02em; cursor: pointer; }
 @media (hover: hover) { .ffm-pchip-tag:hover { filter: brightness(1.12); } }
 .ffm-pchip-tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* People lines: every chip and box the same — 32px tall, 8px corners, the Fact Find box border, 13px text. */
+.ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-in, .ffm-age) { height: 32px; border-radius: 8px; }
+.ffm .ffm-sec-app .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
+.ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name) { border-color: var(--ffm-box); }
+@media (hover: hover) { .ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name):hover { border-color: var(--muted); } }
+.ffm-card .ffm-sec-app .ffm-pchip:focus-within { border-color: var(--focus); }
+.ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-pchip > input, .ffm-pchip .ffm-look > input, .ffm-in input, .ffm-selbox, .ffm-seltext, .ffm-age) { font-size: 13px; }
+.ffm-card .ffm-sec-app .ffm-pchip::after, .ffm-card .ffm-sec-app .ffm-pchip .ffm-look::after { font-size: 13px; }
+.ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
+.ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
+.ffm-pchip.solid > input::placeholder { color: var(--ink); }
