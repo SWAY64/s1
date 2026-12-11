@@ -2432,6 +2432,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* People: the section name with the dotted circle centred under it (adds an applicant or a guarantor). */
 .ffm-card .ffm-sec-app > .ffm-hcol { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; display: grid; justify-items: center; row-gap: 8px; margin-top: -4px; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
+/* Optical centre: PEOPLE's weight sits ~1px left of its edges (heavy P stem, open E), so the circle moves with it. */
+.ffm-card .ffm-hcol > .ffm-hplus { position: relative; left: -1px; }
 .ffm .ffm-hplus { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px dashed var(--line-control); border-radius: 50%; color: var(--muted); background: none; transition: border-color .12s ease, color .12s ease; }
 .ffm-hplus > svg { width: 14px; height: 14px; }
 @media (hover: hover) { .ffm .ffm-hplus:hover { border-color: var(--action); color: var(--action); } }
