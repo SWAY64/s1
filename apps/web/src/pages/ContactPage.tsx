@@ -279,11 +279,11 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
             // (No Status row: it only held the WORKFLOW sheet's referrer status; kept in the data, not shown. Sam, 3 Dec 2026.)
             { k: 'birthday', label: 'DOB', empty: !c.birthday, node: <div><dt>DOB</dt><dd><Editable className="num" kind="date" label="DOB" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div> },
-            { k: 'consent', label: 'OK to email', empty: false, node: <div><dt>OK to email</dt><dd>
+            { k: 'consent', label: 'OK to email', empty: !c.email_consent, node: <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
                 <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div> },
             ...(isReferrer ? [
-              { k: 'effi', label: 'In EFFI', empty: false, node: <div><dt>In EFFI</dt><dd>
+              { k: 'effi', label: 'In EFFI', empty: !c.in_effi, node: <div><dt>In EFFI</dt><dd>
                   <button type="button" className="toggle" role="switch" aria-checked={c.in_effi} aria-label="In EFFI" onClick={() => patch({ inEffi: !c.in_effi }, { in_effi: !c.in_effi })}><i /></button>
                   <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div> },
               { k: 'fee', label: 'Referral fee', empty: !terms, node: <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div> },
