@@ -1285,8 +1285,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-date { font-size: 12px; font-weight: 400; }
 /* Deal Summary's Timeframe chips: label above, so all three sit on one line. */
 .ffm-sec-deal .ffm-b > .ffm-q { flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-/* Phone: no room for the date beside Deal Summary and the tools (Saved, eye, copy). */
-@container (max-width: 330px) { .ffm-sec .ffm-date { display: none; } }
+
 .ffm-b { display: grid; gap: 8px; padding: 0 16px 14px 40px; }
 .ffm-q, .ffm-q.wide, .ffm-note, .ffm-q:has(.ffm-chips) { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 4px 12px; }
 .ffm-l { font-size: 13px; font-weight: 500; color: var(--text); line-height: 18px; }
@@ -1445,8 +1444,20 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big .ffm-l { font-weight: 700; color: var(--ink); }
 /* Close-all eye and Copy for EFFI, top right of the Fact Find card, level with the first section title. */
 .ffm-card { position: relative; }
-.ffm-tools { position: absolute; top: 13px; right: 10px; z-index: 2; display: flex; gap: 2px; }
-.ffm-sec:first-of-type .ffm-h { padding-right: calc(var(--ffm-tools-w, 84px) + 22px); }
+.ffm-tools { position: absolute; top: 16px; right: 10px; z-index: 2; display: flex; gap: 2px; }
+.ffm-top { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 12px; border-bottom: 1px solid var(--line-soft); }
+.ffm-title { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); }
+.ffm-title::placeholder { color: var(--muted); font-weight: 500; }
+.ffm-title:hover { border-color: var(--line-control); }
+.ffm-title:focus { outline: none; border: 2px solid var(--focus); padding: 0 7px; }
+.ffm-top .ffm-date { flex: none; color: var(--muted); }
+.ffm-card { container-type: inline-size; }
+/* Narrow: the date sits on the tools' line (left), and the Objective gets the full width below, never cut off. */
+@container (max-width: 520px) {
+  .ffm-top { flex-wrap: wrap; row-gap: 2px; padding-right: 12px; }
+  .ffm-top .ffm-date { order: -1; display: flex; align-items: center; height: 36px; padding-left: 8px; }
+  .ffm-title { flex-basis: 100%; }
+}
 .ffm-after { display: grid; gap: 8px; margin-bottom: 4px; }
 
 /* Rich-text notes (bold, italic, underline, highlight, lists): look like the boxes they replace. */

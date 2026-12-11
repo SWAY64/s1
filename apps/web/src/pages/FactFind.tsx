@@ -228,7 +228,7 @@ const DEBTS: [string, string, string?][] = [
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
 // The follow-up questions read the words in it.
-const DEAL_HEADS = ['Objective', 'Property', 'Goals & Objectives', 'Call Notes'];
+const DEAL_HEADS = ['Property', 'Goals & Objectives', 'Call Notes'];
 const BUCKETS = ['Early Stages', 'Pre-Approval', 'Fast-Track'];
 const escHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The box as it starts: each heading, then one bullet (with what's already known, else empty). A Fact Find from
@@ -237,33 +237,34 @@ function dealStart(v: Record<string, string>) {
   const f = (k: string) => (v[`deal.${k}`] ?? '').trim();
   const bits = (xs: (string | false)[]) => xs.filter(Boolean) as string[];
   const under: Record<string, string[]> = {
-    Objective: bits([f('obj'), f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
+    'Goals & Objectives': bits([f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
       f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`]),
     Property: bits([f('address'), f('suburbs') && `Looking in ${f('suburbs')}`, f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
   };
   const html: Record<string, string> = { 'Goals & Objectives': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
-  return DEAL_HEADS.map((h) => `<p><b>${escHtml(h)}</b></p>` + (html[h] && plain(html[h]) ? html[h]
-    : `<ul>${(under[h]?.length ? under[h] : ['']).map((x) => `<li>${x ? escHtml(x) : '<br>'}</li>`).join('')}</ul>`)).join('');
+  const list = (xs: string[]) => `<ul>${xs.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`;
+  return DEAL_HEADS.map((h) => `<p><b>${escHtml(h)}</b></p>` + (html[h] && plain(html[h]) ? (under[h]?.length ? list(under[h]) : '') + html[h]
+    : under[h]?.length ? list(under[h]) : '<ul><li><br></li></ul>')).join('');
 }
 const dealHtml = (v: Record<string, string>) => v['deal.text'] || dealStart(v);
-// What's on the first bullet under a heading (Objective), as plain words.
-function dealLine(html: string, head: string) {
+// The box as copied out: a heading with nothing under it (and empty bullets) left out.
+function dealFilled(html: string) {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
-  let on = false;
-  for (const el of Array.from(body.children)) {
-    const t = (el.textContent ?? '').trim();
-    if (DEAL_HEADS.some((h) => h.toLowerCase() === t.toLowerCase())) { on = t.toLowerCase() === head.toLowerCase(); continue; }
-    if (!on) continue;
-    const first = el.tagName === 'UL' || el.tagName === 'OL' ? (el.querySelector('li')?.textContent ?? '') : t;
-    return first.trim();
-  }
-  return '';
+  for (const li of Array.from(body.querySelectorAll('li'))) if (!(li.textContent ?? '').trim() && !li.querySelector('img')) li.remove();
+  for (const l of Array.from(body.querySelectorAll('ul, ol'))) if (!l.children.length) l.remove();
+  const els = Array.from(body.children);
+  els.forEach((el, i) => {
+    if (!DEAL_HEADS.includes((el.textContent ?? '').trim())) return;
+    const next = els[i + 1];
+    if (!next || DEAL_HEADS.includes((next.textContent ?? '').trim())) el.remove();
+  });
+  return body.innerHTML;
 }
 
 const SECTIONS: Section[] = [
-  // Deal Summary: the Timeframe chips (the opportunity's bucket), then one box in their words. The box starts with a
-  // bold heading and an empty bullet for each part (DEAL_HEADS); the first bullet under Objective is the purpose.
-  { k: 'deal', title: 'Deal Summary', free: true, summary: (g) => join(g('obj'), g('when') && tco(g('when'))),
+  // Deal Summary: the Timeframe chips (the opportunity's bucket), then one box in their words, which starts with a
+  // bold heading and an empty bullet for each part (DEAL_HEADS). The Objective is the Fact Find's title, above it all.
+  { k: 'deal', title: 'Deal Summary', free: true, summary: (g) => tco(g('when')),
     qs: [{ t: 'chips', k: 'when', label: 'Timeframe', options: BUCKETS }] },
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
@@ -608,13 +609,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   };
   const [preview, setPreview] = useState(false);
   const set = (k: string, val: string) => {
-    // The Deal Summary box: its Objective line is the opportunity's purpose (the Timeframe chips are its bucket).
-    if (k === 'deal.text') {
-      const obj = dealLine(val, 'Objective');
-      if (obj !== (v['deal.obj'] ?? '')) toRecord('deal.obj', obj);
-      setV((o) => ({ ...o, 'deal.text': val, 'deal.obj': obj }));
-      return;
-    }
     toRecord(k, val);
     // Renaming someone already linked: the link comes off (the tick clears too).
     const was = v[k + '#ok'];
@@ -1355,8 +1349,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     };
     for (const s of SECTIONS) {
       if (s.optional && !added.has(s.k)) continue;   // an extra section (Property, Assets…) only once it's been added
-      const free = s.k === 'deal' ? dealHtml(v) : v[`${s.k}.text`]?.trim();
-      if (s.free) { const t = plain(free ?? ''); if (t) { out.push(`${s.title}: ${today}`); notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|', ''); } continue; }
+      const free = s.k === 'deal' ? dealFilled(dealHtml(v)) : v[`${s.k}.text`]?.trim();
+      if (s.free) {
+        const t = plain(free ?? ''), head = s.k === 'deal' ? [v['deal.obj']?.trim() && `- Objective: ${v['deal.obj'].trim()}`, v['deal.when'] && `- Timeframe: ${tco(v['deal.when'])}`].filter(Boolean) as string[] : [];
+        if (t || head.length) out.push(`${s.title}: ${made}`, ...head);
+        if (t) { notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|'); }
+        if (t || head.length) out.push('');
+        continue;
+      }
       const start = out.length;
       out.push(s.title + ':');
       if (s.each) applicants.forEach(({ name: n, slot: i }) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
@@ -1487,6 +1487,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
+  // When the Fact Find was made: the day the opportunity came in (the Fact Find starts with it).
+  const made = r?.received_on ? r.received_on.slice(0, 10).split('-').reverse().map((x, i) => (i === 2 ? x.slice(2) : x)).join('.') : today;
   return (
     <div className="ffm">
       <div className="ffm-card" ref={cardRef}>
@@ -1512,6 +1514,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
         </button>
       </div>
+      {/* The Objective is the Fact Find's title (and the opportunity's purpose), with the date it was made. */}
+      <div className="ffm-top">
+        <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
+        <span className="ffm-date">{made}</span>
+      </div>
       {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
         const isOpen = open.has(s.k);
         const g: Get = (k) => v[`${s.k}.${k}`] ?? '';
@@ -1521,7 +1528,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k}` + (isOpen ? ' open' : '')}>
             <button type="button" className="ffm-h" aria-expanded={isOpen} onClick={() => flip(s.k)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              <b>{s.title}</b>{s.free && <span className="muted ffm-date">{today}</span>}
+              <b>{s.title}</b>
               {s.k === 'app' && <span className="ffm-count">{cols.length}</span>}
               {s.k === 'app'
                 // Applicants, closed: each applicant (FHB marked in the pill) with their relationship, or how they're related.
