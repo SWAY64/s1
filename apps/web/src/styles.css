@@ -2422,3 +2422,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-gline > .ffm-pnote > .ffm-notex { margin-top: 4px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich:focus { min-height: 52px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich { height: auto; max-height: none; overflow: visible; }
+/* Fact Find rows: the two-step "Remove" takes the ×'s place at the row's top right (not the start of the row). */
+.ffm-card .ffm-row > .pf-rmconfirm { position: absolute; top: 5px; right: 6px; z-index: 1; }
+.ffm-card .ffm-row.ffm-row-line > .pf-rmconfirm { top: 50%; transform: translateY(-50%); }
+/* Name chips: "Applicant 2" (until a name is typed) reads in full colour, like typed text. */
+.ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }

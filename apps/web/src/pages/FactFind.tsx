@@ -1,3 +1,4 @@
+import { ConfirmX } from '../components/ConfirmX';
 import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1149,8 +1150,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </span>}
                   <span className="ffm-noterm">
                   <span className="ffm-in wrap ffm-kindtext"><span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label="Notes" placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span></span>
-                  <button type="button" className="pf-copy ffm-notex" aria-label="Remove this income" title="Remove" onClick={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                  <ConfirmX className="ffm-notex" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))} />
                   </span>
                 </span>
               </div>
@@ -1189,12 +1189,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
         <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
-        {q.tucked && <button type="button" className="pf-copy ffm-notex" aria-label="Remove this note" title="Remove note" onClick={(e) => {
-          e.preventDefault();
+        {q.tucked && <ConfirmX className="ffm-notex" label="Remove this note" confirm="Remove" onConfirm={() => {
           const was = val;
           setV((o) => { const n = { ...o }; delete n[key]; delete n[key + '#open']; return n; });
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1' })));
-        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        }} />}
       </div>
     );
     if (q.t === 'rows') {
@@ -1213,8 +1212,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     <NameBadge value={sg('name')} label={`Name of dependant ${i + 1}`} onChange={(x) => set(`${sub}.name`, x)} /></span>
                   <DateBox label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(v) => set(`${sub}.dob`, v)} />
                   {households.length > 1 && <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + (hh === h ? ' on' : '')} aria-pressed={hh === h} onClick={() => set(`${sub}.hh`, h)}>Household {h}</button>)}</span>}
-                  <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                  <ConfirmX className="ffm-rowx" label={`Remove ${q.title(g, i)}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, q.title(g, i))} />
                 </div>
               );
             }
@@ -1224,8 +1222,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   ? <input className="ffm-rt ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
                   // A guarantor's name is in its own box beside, so the line just says what they are.
                   : <span className="ffm-rt">{q.k === 'guar' ? 'Guarantor' : q.title(g, i)}</span>}
-                {(n > 1 || q.zero) && <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${q.title(g, i)}`} title="Remove" onClick={() => dropRow(key, i, n, q.title(g, i))}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+                {(n > 1 || q.zero) && <ConfirmX className="ffm-rowx" label={`Remove ${q.title(g, i)}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, q.title(g, i))} />}
                 {links(q.qs.flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
               </div>
             );
@@ -1299,13 +1296,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
-        {f.addable && <button type="button" className="pf-copy ffm-notex" aria-label={`Remove ${tc(f.label)}`} title="Remove" onClick={(e) => {
-          e.preventDefault();
+        {f.addable && <ConfirmX className="ffm-notex" label={`Remove ${tc(f.label)}`} confirm="Remove" onConfirm={() => {
           const was = val, u = v[key + '#u'];
           if (v[key + '#ok']) unlink(key, v[key + '#ok']);   // a linked employer comes off the contact too
           setV((o) => { const n = { ...o }; for (const s2 of ['', '#open', '#u', '#ok', '#id', '#rel', '#prev']) delete n[key + s2]; return n; });
           if (was.trim()) toast(`${tc(f.label)} removed`, () => setV((o) => ({ ...o, [key]: was, [key + '#open']: '1', ...(u ? { [key + '#u']: u } : {}) })));
-        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
+        }} />}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
         {f.sources && v[key + '#src'] && <span className="ffm-fx ffm-srcs">{v[key + '#src'].split('|').map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}</span>}
@@ -1510,8 +1506,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         // Take a person off (not Applicant 1): right of their +, a little further off (the two wrap together).
-        const rm = x.slot > 0 && <button type="button" className="pf-copy ffm-gx ffm-rmperson" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>;
+        const rm = x.slot > 0 && <ConfirmX className="ffm-gx ffm-rmperson" label={`Remove ${colName(x.slot)}`} confirm="Remove" onConfirm={() => removeCol(x.slot)} />;
         // The "+ Asset" / "+ Note" look, with a blue outline: a square with a plus.
         return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -1541,8 +1536,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             <span className="ffm-pkid-b">
             {/* One box: their name ("Dependant 1" until named), then date of birth or age. */}
             <DateBox lead={<ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />} label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
-            <button type="button" className="pf-copy ffm-gx" aria-label={`Remove ${title}`} title="Remove" onClick={() => dropRow('app.kids', i, kidsN, title)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>
+            <ConfirmX className="ffm-gx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} /></span>
           </div>
         );
       })}</div> : null; }) },
@@ -1552,11 +1546,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
         <RichBox autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
-        <button type="button" className="pf-copy ffm-notex" aria-label={`Remove the note about ${colName(x.slot)}`} title="Remove note" onClick={() => {
+        <ConfirmX className="ffm-notex" label={`Remove the note about ${colName(x.slot)}`} confirm="Remove" onConfirm={() => {
           const was = v[`app.pn.${x.slot}`] ?? '';
           setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
-        }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div> : null) },
+        }} /></div> : null) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
