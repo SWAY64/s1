@@ -2378,3 +2378,13 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-pnote > .rb-wrap { flex: 1; min-width: 0; }
 /* Contact Notes: text starts under the formatting bar. */
 .pf-richnotes .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; }
+/* People: a small number left of each applicant, and of each dependant under them (no box). */
+.ffm-pnum { flex: none; min-width: 10px; font-size: 12px; font-weight: 700; line-height: 1; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.ffm-pnum-kid { font-size: 11px; font-weight: 500; }
+/* Dependant lines sit under their person, the number under the name chip. */
+.ffm-card .ffm-gline > .ffm-pkids { padding-left: 16px; }
+.ffm-pkid { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.ffm-pkid > .ffm-pnum { height: 28px; display: inline-flex; align-items: center; justify-content: flex-end; }
+/* Name chip, date of birth, age, ×: wraps under the chip (never under the number). */
+.ffm-pkid-b { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ffm-pkid .ffm-in { flex: none; --w: 136px; width: 136px; }
