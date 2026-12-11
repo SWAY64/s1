@@ -20,8 +20,8 @@ export async function registerContactNotes(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from contacts.contact where id = ${id}`)).rows.length) return null;
       const tag = `<span data-s1-at="c:${id}">`;
-      return (await tx.execute(sql`select 'note' as kind, id::text as id, created_at as at, body, type, draft, pinned_at, contact_id::text as contact_id from contacts.note
-        where contact_id = ${id} or position(${tag} in body) > 0 order by created_at desc limit 200`)).rows;
+      return (await tx.execute(sql`select 'note' as kind, id::text as id, coalesce(edited_at, created_at) as at, created_at as written, body, type, draft, pinned_at, contact_id::text as contact_id from contacts.note
+        where contact_id = ${id} or position(${tag} in body) > 0 order by coalesce(edited_at, created_at) desc limit 200`)).rows;
     });
     return rows ?? reply.code(404).send({ error: 'not_found' });
   });
@@ -42,11 +42,12 @@ export async function registerContactNotes(app: FastifyInstance) {
   app.patch('/api/contacts/:id/notes/:noteId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const noteId = Uuid.parse((req.params as any).noteId);
-    const { body, type } = Body.parse(req.body);
+    const { body, type, editedAt } = Body.parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
       // Saving the note makes it final: any draft of it is done with.
-      const r = await tx.execute(sql`update contacts.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and contact_id = ${id} returning id`);
+      const r = await tx.execute(sql`update contacts.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null,
+        edited_at = case when ${editedAt !== undefined} then ${editedAt ?? null}::timestamptz when body is distinct from ${body} then now() else edited_at end where id = ${noteId} and contact_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'contacts', action: 'edit_note', entity: 'contact', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });

@@ -163,13 +163,13 @@ export async function registerRecordRoutes(app: FastifyInstance) {
     const rows = await asUser(pool(), req.user!.id, async (tx) => {
       if (!(await tx.execute(sql`select 1 from pipeline.record where id = ${id}`)).rows.length) return null;
       return (await tx.execute(sql`
-        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status, n.draft, n.pinned_at
+        select 'note' as kind, n.id::text as id, coalesce(n.edited_at, n.created_at) as at, n.body, n.type, null::text as from_grp, null::text as from_status, null::text as to_grp, null::text as to_status, n.draft, n.pinned_at, n.created_at as written
           from pipeline.note n where n.record_id = ${id}
         union all
-        select 'status', s.id::text, s.at, null, null, s.from_grp, s.from_status, s.to_grp, s.to_status, null, null
+        select 'status', s.id::text, s.at, null, null, s.from_grp, s.from_status, s.to_grp, s.to_status, null, null, null
           from pipeline.status_change s where s.record_id = ${id}
         union all
-        select 'call', c.id::text, c.at, null, null, null, null, null, null, null, null
+        select 'call', c.id::text, c.at, null, null, null, null, null, null, null, null, null
           from pipeline.call_log c where c.record_id = ${id}
         order by at desc limit 200`)).rows;
     });
@@ -193,11 +193,12 @@ export async function registerRecordRoutes(app: FastifyInstance) {
   app.patch('/api/pipeline/:id/activity/:noteId', { preHandler: requireUser }, async (req, reply) => {
     const id = Uuid.parse((req.params as any).id);
     const noteId = Uuid.parse((req.params as any).noteId);
-    const { body, type } = NoteBody.parse(req.body);
+    const { body, type, editedAt } = NoteBody.parse(req.body);
     const uid = req.user!.id;
     const ok = await asUser(pool(), uid, async (tx) => {
       // Saving the note makes it final: any draft of it is done with.
-      const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null where id = ${noteId} and record_id = ${id} returning id`);
+      const r = await tx.execute(sql`update pipeline.note set body = ${body}, type = coalesce(${type ?? null}, type), draft = null,
+        edited_at = case when ${editedAt !== undefined} then ${editedAt ?? null}::timestamptz when body is distinct from ${body} then now() else edited_at end where id = ${noteId} and record_id = ${id} returning id`);
       if (r.rows.length) await audit(tx, { userId: uid, module: 'pipeline', action: 'edit_note', entity: 'record', entityId: id, ip: req.ip });
       return r.rows.length > 0;
     });
@@ -277,10 +278,10 @@ export async function registerRecordRoutes(app: FastifyInstance) {
       const mine = ((await tx.execute(sql`select id from pipeline.record where contact_id = ${contact} union select record_id from pipeline.co_applicant where contact_id = ${contact}`)).rows as { id: string }[]).map((r) => r.id);
       const tags = [`<span data-s1-at="c:${contact}">`, ...mine.map((r) => `<span data-s1-at="o:${r}">`)];
       return (await tx.execute(sql`
-        select 'note' as kind, n.id::text as id, n.created_at as at, n.body, n.type, n.draft, n.pinned_at, n.record_id::text as record_id
+        select 'note' as kind, n.id::text as id, coalesce(n.edited_at, n.created_at) as at, n.created_at as written, n.body, n.type, n.draft, n.pinned_at, n.record_id::text as record_id
           from pipeline.note n
           where (${sql.join(tags.map((t) => sql`position(${t} in n.body) > 0`), sql` or `)})
-          order by n.created_at desc limit 200`)).rows;
+          order by coalesce(n.edited_at, n.created_at) desc limit 200`)).rows;
     });
   });
 

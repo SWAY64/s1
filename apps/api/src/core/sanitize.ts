@@ -130,12 +130,13 @@ const NoteFields = {
     .refine((b) => b.replace(/<[^>]*>|&nbsp;/g, '').trim().length > 0 || imageIds(b).length > 0, 'empty'),   // words, or a pasted image
   type: z.enum(['note', 'call', 'meeting', 'sms', 'email']).optional(),
 };
-export const NoteBody = z.object(NoteFields).strict();
 // Just a note's type (re-categorising it from its label).
 export const NoteType = z.object({ type: NoteFields.type.unwrap() }).strict();
 // A new note. at: only when a note moves (its @ opportunity tag changed), so it keeps its place in the activity.
 // (A timestamp as S1 hands it out, ISO or Postgres style; never later than now, which the insert also holds to.)
 const STAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
+// Editing: editedAt only when Undo puts a note back where it was (its earlier edit time, or null for none).
+export const NoteBody = z.object({ ...NoteFields, editedAt: z.string().regex(STAMP).nullable().optional() }).strict();
 export const NewNoteBody = z.object({ ...NoteFields, at: z.string().regex(STAMP).refine((t) => !(Date.parse(t.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00')) > Date.now() + 60_000), 'future').optional() }).strict();
 
 // The contact's Notes box: plain text (older notes) or rich text (formatting, lists). Rich text is cleaned

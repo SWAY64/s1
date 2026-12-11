@@ -916,7 +916,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     return () => { removeEventListener('mousedown', shut); removeEventListener('scroll', shut, true); removeEventListener('keydown', key); };
   }, [menu]);
   // A note tagging this person can belong to someone else (contact_id) or another opportunity (record_id).
-  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, at: x.a.at, body: x.a.body, type: x.a.type, recordId: x.a.record_id ?? x.rec?.id ?? null, contactId: x.a.contact_id ?? contactId, draft: x.a.draft ?? null, pinned: !!x.a.pinned_at } : null);
+  const refOf = (x: Item): NoteRef | null => (x.a.kind === 'note' ? { id: x.a.id, at: x.a.at, written: x.a.written, body: x.a.body, type: x.a.type, recordId: x.a.record_id ?? x.rec?.id ?? null, contactId: x.a.contact_id ?? contactId, draft: x.a.draft ?? null, pinned: !!x.a.pinned_at } : null);
   const qc = useQueryClient();
   const pin = async (note: NoteRef) => {
     try { await setNotePin(note, !note.pinned); } catch { toast('Couldn’t change that. Try again.'); return; }
@@ -927,13 +927,22 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
   const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
-  const shown = items.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
+  // An edited note moves to the top with its new time, once you click away: while it's being edited it stays put
+  // (its place and month as they were when editing began).
+  const keyOf = (x: Item) => x.a.kind + x.a.id;
+  const frozen = useRef<{ order: string[]; at: Map<string, string> } | null>(null);
+  if (editing && !frozen.current) frozen.current = { order: items.map(keyOf), at: new Map(items.map((x) => [keyOf(x), x.a.at])) };
+  if (!editing) frozen.current = null;
+  const fz = frozen.current;
+  const ordered = fz ? [...items].sort((p, q) => fz.order.indexOf(keyOf(p)) - fz.order.indexOf(keyOf(q))) : items;
+  const atOf = (x: Item) => fz?.at.get(keyOf(x)) ?? x.a.at;
+  const shown = ordered.filter((x) => inTab(x, tab) && (!q.trim() || words(x).toLowerCase().includes(q.trim().toLowerCase())));
   // Pinned notes first (as many as you like, newest note first), then everything else by month.
   const pinOf = (x: Item) => (x.a.kind === 'note' ? x.a.pinned_at ?? '' : '');
   const pinned = shown.filter(pinOf);   // (already newest first)
   const months: [string, Item[]][] = pinned.length ? [['Pinned', pinned]] : [];
   for (const x of shown.filter((y) => !pinOf(y))) {
-    const m = new Date(x.a.at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+    const m = new Date(atOf(x)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     if (months.at(-1)?.[0] === m) months.at(-1)![1].push(x); else months.push([m, [x]]);
   }
   return (
@@ -975,7 +984,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
                 {note && (on || edit) && !ref ? <TypeLabel note={note} />
                   : <span className={'pf-kind ' + (a.kind === 'note' ? a.type ?? 'note' : tabOf(a))}>{ref ? 'Referral' : a.kind === 'note' ? typeName(a.type) : a.kind === 'call' ? 'Call' : a.from_status ? 'Stage move' : 'New opportunity'}</span>}
                 {a.kind === 'note' && <span className="pf-tags">{!edit && <NoteTags tags={splitTags(a.draft ?? a.body).tags} />}</span>}
-                <span className="muted pf-when">{a.kind === 'note' && a.pinned_at && <span className="pf-pin" title="Pinned" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg></span>}{when(a.at)}</span>
+                <span className="muted pf-when">{a.kind === 'note' && a.pinned_at && <span className="pf-pin" title="Pinned" aria-label="Pinned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3v2H6v-2l4-3-1-7Z" /></svg></span>}<span className="pf-time" title={a.kind === 'note' && a.written && a.written !== a.at ? `Edited. First written ${when(a.written)}` : undefined}>{when(edit ? atOf(x) : a.at)}</span>{edit && <span className="pf-savedslot" />}</span>
                 {note && (on || edit) && <NoteMore pinned={!!note.pinned} onPin={() => void pin(note)} onCopy={async () => toast(await copyNote(note.draft ?? note.body) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.')} onDelete={() => setDeleting(note)} />}
               </header>
               {a.kind === 'call'

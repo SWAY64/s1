@@ -14,7 +14,7 @@ import { leftWindow } from '../focus';
 
 // Editing and deleting a note in the activity. Click a note first: then Edit and
 // Delete show. Delete asks first, then sends it to Recently deleted (30 days), with Undo.
-export type NoteRef = { id: string; at: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null; pinned?: boolean };
+export type NoteRef = { id: string; at: string; written?: string; body: string; type?: NoteType; recordId: string | null; contactId: string; draft?: string | null; pinned?: boolean };
 const baseOf = (n: NoteRef) => (n.recordId ? `/api/pipeline/${n.recordId}/activity` : `/api/contacts/${n.contactId}/notes`);
 const binOf = (n: NoteRef) => (n.recordId ? '/api/pipeline/note-bin' : '/api/contacts/note-bin');
 const useRefresh = () => {
@@ -38,6 +38,7 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   const contact = { id: note.contactId, name: '' };
   const rich = (t: string) => (/<[a-z]/i.test(t) ? t : plainToRich(t));
   const [original] = useState(() => rich(note.body));   // the note as it was when editing began (for Undo)
+  const [wasEdited] = useState(() => (note.written && note.at !== note.written ? note.at : null));   // its edit time then (Undo puts it back)
   const [f, setF] = useState<NoteFields>(() => ({ person: contact, recs: [], rec: note.recordId ?? PERSON, body: rich(note.draft ?? note.body), type: note.type ?? 'note' }));
   const { saver, ids } = useNoteSaver(f, { start: { base: baseOf(note), noteId: note.id }, edit: true, original: rich(note.body) });
   const words = hasWords(f.body);
@@ -49,6 +50,9 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
   const t = tagged(f.body, (fn) => setF((o) => ({ ...o, body: fn(o.body) })));
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { setSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-tags') ?? null); }, []);
+  // Saving shows in the card's header, where its time is ("Auto-Saved 3:42 pm", in green).
+  const [timeSlot, setTimeSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setTimeSlot(wrap.current?.closest('.pf-ev')?.querySelector<HTMLElement>('.pf-savedslot') ?? null); }, []);
   const untag = (x: Parameters<typeof t.remove>[0]) => { t.remove(x); requestAnimationFrame(() => wrap.current?.querySelector<HTMLElement>('.note-rich')?.focus({ preventScroll: true })); };
   // The cursor goes where the note was clicked (after the box has put it at the end).
   useLayoutEffect(() => {
@@ -79,17 +83,15 @@ export function NoteEdit({ note, caretAt, onDone }: { note: NoteRef; caretAt?: n
       } catch { toast('Couldn’t move the note to that opportunity. Its text is saved.'); }
     }
     box.close(); refresh(); onDone();
-    if (changed && at.base === baseOf(note)) toast('Note updated', () => { void api(`${at.base}/${at.id}`, { method: 'PATCH', json: { body: original } }).then(refresh, () => toast('Couldn’t undo. Try again.')); });
+    if (changed && at.base === baseOf(note)) toast('Note updated', () => { void api(`${at.base}/${at.id}`, { method: 'PATCH', json: { body: original, editedAt: wasEdited } }).then(refresh, () => toast('Couldn’t undo. Try again.')); });
   };
   const st = saver.status;
-  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' && st.at ? `Saved ${clock(st.at)} · click away when done` : 'Saves as you type · click away when done';
+  const status = st.state === 'error' ? st.why : st.state === 'saving' ? 'Saving…' : st.state === 'saved' && st.at ? `Auto-Saved ${clock(st.at)}` : '';
   return (
     <div ref={wrap} className="note-edit" onClick={(e) => e.stopPropagation()} onBlur={(e) => void away(e)}>
       {slot && createPortal(<NoteTags tags={t.tags} onRemove={untag} />, slot)}
       <RichBox className="note-rich inline" tools sticky autoFocus images={note.contactId} mentions={{ onPick: t.add }} value={t.rest} label="Edit note" placeholder="What was said, what’s next (@ to tag)" onChange={t.write} />
-      <div className="note-foot">
-        <span className={'note-status' + (st.state === 'error' ? ' error' : '')} role="status" aria-live="polite">{status}</span>
-      </div>
+      {timeSlot && createPortal(<span className={'pf-saved' + (st.state === 'error' ? ' error' : st.state === 'saving' ? ' saving' : '')} role="status" aria-live="polite">{status}</span>, timeSlot)}
     </div>
   );
 }
