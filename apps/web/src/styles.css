@@ -2329,3 +2329,5 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .pf-tile .pf-rowacts.on .pf-rmconfirm { width: min-content; height: auto; padding: 4px 10px; line-height: 14px; white-space: normal; text-align: center; }
 /* …and while it shows, the name wraps short of it (never underneath). */
 .pf-tile:has(.pf-rowacts.on) .pf-cname { max-width: calc(100% - var(--rm-w, 84px)); }
+/* A dropdown's empty wording ("Relationship Status"): muted, like a hint. */
+.ffm-seltext.ffm-selblank { color: var(--muted); }

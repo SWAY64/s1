@@ -1507,8 +1507,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
       }) })),
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
-      { k: 'rs', label: 'Relationship', cells: cols.map((x) => cellQ('Relationship',
-        <SelBox label={`Relationship of ${colName(x.slot)}`} value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} />)) },
+      // No label: empty, the box reads "Relationship Status", and picking that again clears it.
+      { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
+        <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? cellQ('Related How',
         <SelBox label={`How ${colName(x.slot)} is related`} value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
@@ -1684,13 +1685,14 @@ function ChipBox({ label, hint, kind, value, onSave }: { label: string; hint: st
 // A dropdown whose chosen answer can wrap onto a second line (a narrow column never cuts it off): the
 // answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked
 // yet: the box is empty (no "Choose…" line in the list; a hidden blank lets the first choice count as picking).
-function SelBox({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+// blank: what the box reads when empty (muted), listed first so picking it clears the answer.
+function SelBox({ label, value, options, onChange, blank }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string }) {
   const shown = options.find(([k]) => k === value)?.[1] ?? '';
   return (
     <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
-      <span className="ffm-seltext">{shown}</span>
+      <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || blank}</span>
       <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
-        {!shown && <option value="" hidden />}
+        {blank ? <option value="">{blank}</option> : !shown && <option value="" hidden />}
         {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
     </span>
