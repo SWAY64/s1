@@ -1995,8 +1995,9 @@ input[list]::-webkit-list-button { display: none !important; }
 .pf-when > .pf-pin svg { width: 13px; height: 13px; }
 /* Editing: the highlighter panel sits in the header, between the time (or "Auto-Saved …") and the ⋯ button on the far
    right. The ⋯ button and the type label are kept to the text's 20px line, so the label never drops when a note opens. */
-.note-toolslot.pf-headtools { margin-left: 0; }
-.note-toolslot.pf-headtools > .rb-tools { height: 20px; padding: 0; }
+.note-toolslot.pf-headtools { margin-left: 8px; }   /* 16px from the time */
+.note-toolslot.pf-headtools > .rb-tools { height: 20px; padding: 0; gap: 9px; }
+.pf-ev.editing > header > .pf-morebox { margin-left: 6px; }   /* 14px from the panel */
 .pf-ev header > .pf-morebox { margin-block: -3px; }
 .pf-ev header .pf-kindbox { margin-block: -1px; }
 /* A narrow note (phone): no room for the time as well, so it steps aside while editing (an error still shows). */
