@@ -2271,3 +2271,5 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
   .ffm-card .ffm-top { padding-left: 16px; }
   .ffm-card .ffm-top .ffm-date { padding-left: 0; }
 }
+/* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
+.ffm-card .ffm-sec-deal .ffm-b > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
