@@ -265,9 +265,10 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Job Title', empty: !c.position, node: field('Job Title', 'position', 'position') }]),
             ...(isCompanyRecord ? [
               { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
-              { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
-              { k: 'city', label: 'City', empty: !c.city, node: field('City', 'city', 'city') },
             ] : []),
+            // Website and City on people too (Sam, 11 Dec): each contact type's Details settings can hide them.
+            { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
+            { k: 'city', label: 'City', empty: !c.city, node: field('City', 'city', 'city') },
             { k: 'type', label: 'They Are A', empty: false, node: <div><dt>They Are A</dt><dd title={PARTNER_HELP[partnerOf(c.badges)]}>
                 <EditableSelect label="They are a" placeholder="Contact" value={partnerOf(c.badges) || null} options={partnerChoices(isCompanyRecord)} names={badgeName}
                   onSave={(v) => { const was = partnerOf(c.badges); void setBadges(v ? [v] : [], !v && was ? [was] : [], v ? `Now a ${badgeName(v)}` : 'Now just a Contact'); }} /></dd></div> },
