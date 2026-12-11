@@ -1533,18 +1533,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
-      // Their dependants, right of Relationship Status on the same line: one box each (name | date of birth), age, × (with Undo).
-      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot); return ks.length ? <div key="kids" className="ffm-pkids">{ks.map((i, n) => {
+      // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
+      // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
+      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
-          <div key={i} className="ffm-pkid">
-            <span className="ffm-pkid-b">
-            {/* One box: their name ("Dependant 1" until named), then date of birth or age. */}
-            <DateBox lead={<ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />} label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
-            <ConfirmX className="ffm-gx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} /></span>
-          </div>
+          <span key={i} className="ffm-kid">
+            <ChipBox solid label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
+            <span className="ffm-boxsep" aria-hidden="true" />
+            <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
+            <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
+          </span>
         );
-      })}</div> : null; }) },
+      })}</span> : null; }) },
       // A note goes on a line of its own.
       { k: 'brk2', label: '', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
@@ -1710,15 +1711,15 @@ function dateOf(text: string) {
   m = /^(?:\/*)(\d{4})$/.exec(t);
   return m && okY(m[1]) ? m[1] : '';
 }
-// lead: something in the same box before the date (a dependant's name), with a line between.
-function DateBox({ value, onChange, label, lead }: { value: string; onChange: (v: string) => void; label: string; lead?: React.ReactNode }) {
+// bare: no box of its own (it sits inside a bigger one, as a dependant's does), the calc inside beside it.
+function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v: string) => void; label: string; bare?: boolean }) {
   const [t, setT] = useState(() => DATE_SHOW(value));
   useEffect(() => { if (dobOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useRef<HTMLInputElement>(null);
   const bad = !!t.trim() && !dobOf(t), calc = dobCalc(dobOf(t));
+  const tag = calc && <span className="ffm-kindtag ffm-age" title={AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>;
   return (<>
-    <span className={'ffm-in w-s ffm-datebox' + (bad ? ' bad' : '') + (lead ? ' led' : '')}>
-      {lead && <>{lead}<span className="ffm-boxsep" aria-hidden="true" /></>}
+    <span className={(bare ? 'ffm-datebox bare' : 'ffm-in w-s ffm-datebox') + (bad ? ' bad' : '')}>
       {/* A date saves as it's typed; an age ("12yrs", "12") when you leave the box (so "12/04/…" isn't taken for 12 on the way). */}
       <input value={t} placeholder="DOB or age" aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
@@ -1729,8 +1730,9 @@ function DateBox({ value, onChange, label, lead }: { value: string; onChange: (v
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
       </button>
       <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} />
+      {bare && tag}
     </span>
-    {calc && <span className="ffm-kindtag ffm-age" title={AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>}
+    {!bare && tag}
   </>);
 }
 

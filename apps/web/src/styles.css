@@ -2362,21 +2362,11 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-plusadd > svg { width: 16px; height: 16px; }
 .ffm .ffm-plusadd select { min-width: 0; max-width: 100%; padding: 0; border: 0; }
 .ffm .ffm-plusadd { overflow: hidden; }   /* the hidden menu (and its click area) stays inside the square */
-/* A person's dependants: their own lines under the person's, full width. */
-.ffm-card .ffm-gline > .ffm-pkids { flex: 0 0 100%; display: grid; gap: 6px; }
-.ffm-card .ffm-pkids > .ffm-row-line { margin: 0; }
 /* Fact Find notes start at the top; only their first line stops short of the bar (a float the bar's width). */
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:not(:empty)::before { content: ''; float: right; width: 130px; height: 16px; margin-right: -4px; }
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty { padding-right: 140px; }
 /* A person's note fills its line, × beside it. */
 .ffm-card .ffm-pnote > .rb-wrap { flex: 1; min-width: 0; }
-/* Dependants sit on the Relationship line, each one a piece of its own. */
-.ffm-card .ffm-gline > .ffm-pkids { display: contents; }
-.ffm-card .ffm-gline .ffm-pkid { flex: none; max-width: 100%; }
-.ffm-pkid { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-/* Name chip, date of birth, age, ×: wraps under the chip (never under the number). */
-.ffm-pkid-b { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.ffm-pkid .ffm-in { flex: none; --w: 136px; width: 136px; }
 /* A tag inside a name chip (FHB), after the name; click takes it off. */
 .ffm-pchip.tagged { grid-template-columns: auto auto; column-gap: 6px; padding-right: 6px; }
 .ffm-pchip.tagged:focus-within { padding-right: 5px; }
@@ -2395,11 +2385,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
 .ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
 .ffm-pchip.solid > input::placeholder { color: var(--ink); }
-/* A dependant: name and date of birth in one box, a thin line between. */
-.ffm-card .ffm-sec-app .ffm-datebox.led { width: auto; --w: auto; max-width: 100%; padding-left: 1px; }
-.ffm-card .ffm-sec-app .ffm-datebox.led:focus-within { padding-left: 0; }
-.ffm-card .ffm-sec-app .ffm-datebox.led > input:not(.ffm-calpick) { flex: none; width: 76px; }
-.ffm-card .ffm-sec-app .ffm-datebox.led > .ffm-pchip, .ffm-card .ffm-sec-app .ffm-datebox.led > .ffm-pchip:focus-within { height: 100%; border: 0; border-radius: 0; background: none; padding: 0 2px 0 10px; min-width: 0; }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
 /* Narrow cards: the bar is too wide to sit beside the first line, so notes start under it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
@@ -2429,3 +2414,18 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
 /* People: + Guarantor and + Applicant side by side. */
 .ffm-card .ffm-rows > .ffm-addline { justify-self: start; display: flex; flex-wrap: wrap; gap: 8px; }
+/* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows
+   down as more are added. Row: name | date of birth or age, the age, × at the right (the age drops under when narrow). */
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 1px; }
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
+.ffm-kid { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-height: 30px; padding: 0 26px 0 10px; }
+.ffm-kid + .ffm-kid { border-top: 1px solid var(--line); }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-pchip, .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-pchip:focus-within { height: 30px; border: 0; border-radius: 0; background: none; padding: 0 2px 0 0; min-width: 0; }
+.ffm-datebox.bare { display: contents; }
+.ffm-card .ffm-sec-app .ffm-datebox.bare > input:not(.ffm-calpick) { flex: none; width: 76px; height: 30px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-datebox.bare.bad > input { color: #B3261E; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-age { height: 30px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+.ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
+.ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
+/* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
+.ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
