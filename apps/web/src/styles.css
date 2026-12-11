@@ -2049,7 +2049,7 @@ input[list]::-webkit-list-button { display: none !important; }
    shows a small bubble under it (the address, Change, Remove). ⌘K or the chain button asks for an address. */
 a.s1-link { color: var(--action); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; cursor: pointer; overflow-wrap: anywhere; }
 [contenteditable="true"] a.s1-link { cursor: text; }
-.rb-link { display: grid; place-items: center; width: 11px; height: 13px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.rb-link { display: grid; place-items: center; width: 11px; height: 13px; padding: 0; border: 0; background: none; color: var(--action); cursor: pointer; }   /* the link icon: two rounded chain links, in our blue */
 .rb-link svg { width: 10px; height: 10px; }
 .lk-bubble, .lk-ask { position: fixed; z-index: 60; display: flex; align-items: center; gap: 4px; max-width: 330px; padding: 4px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); font-size: 13px; }
 .lk-bubble .lk-url { min-width: 0; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--action); }

@@ -443,7 +443,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
         <button type="button" className="rb-hl rb-off" aria-label="No highlight" title="No highlight" onMouseDown={keep} onClick={unhighlight} />
         <span className="rb-sep" aria-hidden="true" />
         <button type="button" className="rb-link" aria-label="Add a link (⌘K)" title="Add a link (⌘K)" onMouseDown={keep} onClick={() => openAsk()}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M15 14H7a3.5 3.5 0 0 1 0-7h2" /><path d="M9 10h8a3.5 3.5 0 0 1 0 7h-2" /></g></svg>
         </button>
         <span className="rb-penbox" ref={penBox}>
           <button type="button" className="rb-pen" aria-haspopup="true" aria-expanded={pens} aria-label="Pen colour" title="Pen colour" onMouseDown={keep} onClick={() => setPens(!pens)}>
