@@ -1160,6 +1160,14 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
         const mine = byPerson(links.filter((x) => (x.id.startsWith('opp:') ? 'rel' : groupOf(seenAs(x, first))) === g.k));
+        // Relationships: applicants first (primary, then co-applicants), then guarantors, then everyone else (order kept).
+        if (g.k === 'rel') {
+          const rank = (xs: Relationship[]) => {
+            const r = [...rolesOf(xs[0].contact_id), ...xs.filter((x) => ROLE_LABELS.has(x.label)).map((x) => seenAs(x, first))];
+            return r.includes('Primary applicant') ? 0 : r.includes('Co-applicant') ? 1 : r.includes('Guarantor') ? 2 : 3;
+          };
+          mine.sort((a, b) => rank(a) - rank(b));
+        }
         const open = adding?.k === g.k;
         return (
           <div key={g.k} className="pf-lg">
