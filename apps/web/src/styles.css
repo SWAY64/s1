@@ -2155,6 +2155,15 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .pf-rels .pf-role.pf-guar { background: #FFF4E0; color: #8A5300; }
 /* One word picked to remove: asked once more, red like other removals. */
 .pf-reledit { display: inline-flex; align-items: center; gap: 4px; }
+/* Connections cards follow their badge, lightly: avatar tinted, border and hover in the same family. */
+.pf-ctile.pf-ct-app .avatar { background: #E3EEF4; color: var(--action); }
+.pf-ctile.pf-ct-guar { border-color: #F1DFC0; }
+.pf-ctile.pf-ct-guar .avatar { background: #FFF4E0; color: #8A5300; }
+.pf-ctile.pf-ct-guar.pf-cclick:hover { background: #FFFAF1; }
+.pf-ctile.pf-ct-ref { border-color: #E2D9F5; }
+.pf-ctile.pf-ct-ref .avatar { background: #EFE9FB; color: #5B3FA6; }
+.pf-ctile.pf-ct-ref.pf-cclick:hover { background: #FAF8FE; }
+.pf-rels .pf-relbtn.pf-refb { background: #EFE9FB; color: #5B3FA6; box-shadow: inset 0 0 0 1px #E2D9F5; }   /* Referred by: violet, its own family */
 .pf-cog.sm.pf-relbin { width: 24px; height: 24px; margin: 0; color: #B3261E; }   /* same height as the word box beside it */
 .pf-cog.sm.pf-relbin svg { width: 16px; height: 16px; }
 .pf-cog.sm.pf-relbin:hover { background: #FDECEA; color: #B3261E; }

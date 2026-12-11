@@ -1108,11 +1108,13 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
     const keep = xs0.filter((r) => !r.id.startsWith('opp:') && !ROLE_LABELS.has(r.label) && !(ownKin && r.direction === 'in' && KIN[r.label.toLowerCase()]));
     const xs = keep.filter((r, i) => keep.findIndex((o) => seenAs(o, first) === seenAs(r, first)) === i);
     const has = new Set(xs.map((r) => seenAs(r, first)));
+    // The card takes its badge's colour (a little): applicants blue, guarantors amber, referrers violet; others plain.
+    const kind = g.k === 'ref' ? ' pf-ct-ref' : roles.some((l) => l !== 'Guarantor') ? ' pf-ct-app' : roles.includes('Guarantor') ? ' pf-ct-guar' : '';
     const go2 = openPerson(x.contact_id);
     // The whole card opens their page (copy, email, the badges and × do their own thing).
     const own = (e: React.MouseEvent) => !!(e.target as Element).closest('button, a, select, input');
     return (
-      <li key={x.contact_id} className="pf-tile pf-ctile pf-cclick" onClick={(e) => { if (!own(e)) go2.onClick(e); }} onAuxClick={(e) => { if (!own(e)) go2.onAuxClick(e); }}>
+      <li key={x.contact_id} className={'pf-tile pf-ctile pf-cclick' + kind} onClick={(e) => { if (!own(e)) go2.onClick(e); }} onAuxClick={(e) => { if (!own(e)) go2.onAuxClick(e); }}>
         <span className="pf-cav" aria-hidden="true"><span className="avatar"><span className="ink">{initials(x.name)}</span></span></span>
         <div className="pf-cbody">
           <button type="button" className="pf-cname" {...openPerson(x.contact_id)}><b>{x.name}</b>{x.business && <span>{x.business}</span>}</button>
@@ -1136,7 +1138,7 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
             // Asked once more: "Remove Married" has to be clicked (anywhere else cancels).
             <button key={r.id} type="button" className="pf-rel pf-rmbadge" autoFocus onBlur={() => setDropping(null)} onKeyDown={(e) => { if (e.key === 'Escape') setDropping(null); }}
               onClick={() => void dropOne(r)}>Remove {seenAs(r, first)}</button>
-          ) : <button key={r.id} type="button" className="pf-rel pf-relbtn" aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
+          ) : <button key={r.id} type="button" className={'pf-rel pf-relbtn' + (g.k === 'ref' ? ' pf-refb' : '')} aria-label={`${seenAs(r, first)}: change how ${x.name} is linked`} title="Change link" onClick={() => setEditing(r.id)}>{seenAs(r, first)}</button>)}</span>
         </div>
         {/* × asks once more: "Remove connection" has to be clicked to remove them (clicking anywhere else cancels). */}
         {confirming === x.contact_id ? (
