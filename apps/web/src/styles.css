@@ -2408,3 +2408,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   .ffm-card .ffm-sec { grid-template-columns: 80px minmax(0, 1fr); }
   .ffm-card .ffm-top .ffm-date { flex-basis: 80px; }
 }
+/* + and the remove × side by side: the × ink a little further off than the other gaps (18 vs 12; its button has 10px round the icon). */
+.ffm-plusx { flex: none; display: inline-flex; align-items: center; gap: 8px; }
+.ffm-plusx > .ffm-rmperson { margin-left: 0; }

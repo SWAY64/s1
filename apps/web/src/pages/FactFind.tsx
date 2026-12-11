@@ -1509,16 +1509,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           ['kid', 'Dependant'] as [string, string],
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
-        if (!can.length) return null;
+        // Take a person off (not Applicant 1): right of their +, a little further off (the two wrap together).
+        const rm = x.slot > 0 && <button type="button" className="pf-copy ffm-gx ffm-rmperson" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>;
         // The "+ Asset" / "+ Note" look, with a blue outline: a square with a plus.
-        return <span key="plus" className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">
+        return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
             else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
-          }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
+          }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
       }) },
       // Relationship Status (and Related How) go on the line below, so the + always sits right of Email.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
@@ -1544,9 +1546,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           </div>
         );
       })}</div> : null; }) },
-      // Take a person off (not Applicant 1): at the end of their Relationship line.
-      { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
       // A note goes on a line of its own.
       { k: 'brk2', label: '', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
