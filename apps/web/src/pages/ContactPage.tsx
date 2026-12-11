@@ -263,10 +263,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
             ...(isCompanyRecord ? [] : [{ k: 'position', label: 'Job Title', empty: !c.position, node: field('Job Title', 'position', 'position') }]),
-            ...(isCompanyRecord ? [
-              { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
-            ] : []),
-            // Website and City on people too (Sam, 11 Dec): each contact type's Details settings can hide them.
+            // What They Do, Website and City on people too (Sam, 11 Dec): each contact type's Details settings can hide them.
+            { k: 'businessType', label: 'What They Do', empty: !c.business_type, node: field('What They Do', 'business_type', 'businessType') },
             { k: 'website', label: 'Website', empty: !c.website, node: field('Website', 'website', 'website') },
             { k: 'city', label: 'City', empty: !c.city, node: field('City', 'city', 'city') },
             { k: 'type', label: 'They Are A', empty: false, node: <div><dt>They Are A</dt><dd title={PARTNER_HELP[partnerOf(c.badges)]}>
