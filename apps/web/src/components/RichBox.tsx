@@ -16,10 +16,11 @@ const HILITE = /255,\s*242,\s*122|fff27a/i;
 // tools: a slim panel at the top right with four highlighters and one pen-colour button (Fact Find's big notes).
 // sticky: the panel stays at the top of the screen while a long note scrolls past (editing a note in place).
 // toolsIn: put the panel there instead (a new note: full size in the row above the box).
+// keepEmpty: empty bullets stay (the Fact Find's Deal Summary starts with one under each heading).
 // mentions: typing @ offers contacts and opportunities to tag (suggest: what shows before anything's typed after @).
-export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky, toolsIn }: {
+export function RichBox({ value, onChange, placeholder, label, big, free, autoFocus, className = 'ffm-rich', images, noImages, tools, mentions, sticky, toolsIn, keepEmpty }: {
   value: string; onChange: (html: string) => void; placeholder: string; label: string; big?: boolean; free?: boolean; autoFocus?: boolean; className?: string;
-  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean; toolsIn?: HTMLElement | null;
+  images?: string | null; noImages?: string; tools?: boolean; mentions?: { suggest?: AtOpt[]; onPick?: (o: AtOpt) => void }; sticky?: boolean; toolsIn?: HTMLElement | null; keepEmpty?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const endClick = useRef<{ x: number; y: number; end: Range } | null>(null);   // a click beside a line end, waiting for mouse-up
@@ -198,13 +199,13 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   // Filled before the screen updates, so the page never shrinks for a moment (which would jump the scroll).
   useLayoutEffect(() => {
     const d = el.current;
-    if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }   // cleaned first: saved notes are never trusted as-is
+    if (d && document.activeElement !== d && d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d, keepEmpty); }   // cleaned first: saved notes are never trusted as-is
   }, [value]);
   // Focused on opening, with the cursor after what's already there (so editing carries on from the end).
   useLayoutEffect(() => {
     const d = el.current;
     if (!autoFocus || !d) return;
-    if (d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d); }
+    if (d.innerHTML !== value) { d.innerHTML = cleanHtml(value); tidyLists(d, keepEmpty); }
     d.focus({ preventScroll: true });   // the page never jumps to the box
     const r = document.createRange(); r.selectNodeContents(d); r.collapse(false);
     const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);

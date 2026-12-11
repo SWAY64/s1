@@ -305,8 +305,9 @@ const LIST = /^(UL|OL)$/;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Valid, simple lists: nothing but bullets directly in a list, no paragraphs inside a bullet,
-// sub-lists inside the bullet above them, no empty bullets. Works on any element, in place.
-export function tidyLists(root: HTMLElement) {
+// sub-lists inside the bullet above them, no empty bullets (unless keepEmpty: a template's blank bullet to type on).
+// Works on any element, in place.
+export function tidyLists(root: HTMLElement, keepEmpty = false) {
   const doc = root.ownerDocument;
   // A bullet straight inside another bullet (what the browser's own outdent leaves): it goes after it.
   for (let li = root.querySelector('li > li'); li; li = root.querySelector('li > li')) li.parentElement!.after(li);
@@ -335,7 +336,7 @@ export function tidyLists(root: HTMLElement) {
     while (li.lastChild?.nodeName === 'BR' && li.childNodes.length > 1) li.lastChild.remove();
   });
   // Bullets with nothing in them (and no sub-list) go; so do lists left empty.
-  root.querySelectorAll('li').forEach((li) => { if (!li.textContent?.trim() && !li.querySelector('ul, ol')) li.remove(); });
+  if (!keepEmpty) root.querySelectorAll('li').forEach((li) => { if (!li.textContent?.trim() && !li.querySelector('ul, ol')) li.remove(); });
   root.querySelectorAll('ul, ol').forEach((l) => { if (!l.children.length) l.remove(); });
 }
 
