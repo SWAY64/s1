@@ -309,7 +309,7 @@ const COL_NAME: Input = { t: 'text', k: 'name', label: 'Name', link: 'person' };
 const COL_MOBILE: Input = { t: 'text', k: 'mobile', label: 'Mobile' };
 const COL_EMAIL: Input = { t: 'text', k: 'email', label: 'Email' };
 // Same family words as Connections (never "Child"): what this applicant is to the primary applicant.
-const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Friend', 'Business partner', 'Other'] };
+const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family', 'Friend', 'Business partner', 'Other'] };
 const colQ = (q: Input, slot: number): [Input, string] => (slot === 1 ? [{ ...q, k: 'p_' + q.k }, 'app'] : [q, `app.more.${slot - 2}`]);
 // The questions laid out in a grid need at least this much room per column; less, and each person is a card instead.
 const COL_MIN = 145, LABEL_W = 112;
@@ -538,6 +538,21 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const was = v[k + '#ok'];
     if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '', [k + '#co']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
+    // Related How changed for someone already linked: their Connections link changes with it (and a son or
+    // daughter is linked to the primary's partner too, see partnerLinks).
+    const rm = k.match(/^app\.more\.(\d+)\.rel$/);
+    if (rm) {
+      const nk = `app.more.${rm[1]}.name`, pid = v[nk + '#id'], old = v[nk + '#rel'], after = { ...v, [k]: val };
+      if (!pid || !v[nk + '#ok']) return;
+      const word = relLabel(nk, after);
+      (async () => {
+        if (old) await api(`/api/contacts/${id}/relationships/${old}`, { method: 'DELETE' }).catch(() => {});
+        const r = word ? await api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: pid, label: word } }).catch(() => null) : null;
+        setV((o) => ({ ...o, [nk + '#rel']: r?.id ?? '' }));
+        await syncPartners(v, after);
+        refresh(pid);
+      })();
+    }
   };
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
@@ -678,8 +693,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // Where an applicant's name is typed (0 is this contact): 1 the spouse, 2 onwards anyone added.
   const nameKeyOf = (slot: number) => (slot === 1 ? 'app.p_name' : `app.more.${slot - 2}.name`);
   const slotOf = (key: string) => Number(key.match(/^emp\.(\d+)\./)?.[1] ?? 0);
-  // The link as S1 shows it in Connections (a business partner or "other" is simply a co-applicant).
-  const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Business partner', 'Other'].includes(l) ? 'Co-applicant' : l; };
+  // The Connections link the Fact Find makes for them: only a real word (Daughter, Friend, Business partner…).
+  // Being on the loan isn't a link: that shows from the opportunity. Blank, "Other" or the spouse place: no link
+  // (a spouse's Married / De facto link comes from Relationship, see syncPartners).
+  const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Co-applicant', 'Other'].includes(l) || key === 'app.p_name' ? '' : l; };
   const refresh = (...ids: string[]) => { for (const q of [['rels', id], ['contacts'], ['search'], ...ids.map((x) => ['contact', x])]) qc.invalidateQueries({ queryKey: q }); };
   // ---- Relationship -> Connections. Two applicants married (or de facto) have a Spouse (De facto) link between
   // their contacts, however they were added. Changing Relationship swaps it; Single, Separated or removing one of
@@ -692,8 +709,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       if (!m || !p) continue;
       const a = idIn(vals, Number(m[1])), b = idIn(vals, Number(p[2]));
       if (!a || !b || a === b) continue;
-      const [x, y] = [a, b].sort(), label = p[1] === 'Married' ? 'Spouse' : 'De facto';
+      const [x, y] = [a, b].sort(), label = p[1];
       out.set(`${x}|${y}|${label}`, [x, y, label]);
+    }
+    // A son or daughter of the primary is their partner's son or daughter too, when the partner is applying
+    // (one tick in Related How, both parents linked). Siblings and friends stay with the primary only.
+    const pair = pairOf(vals['app.rs.0'] ?? ''), partner = pair && pair !== '0' ? idIn(vals, Number(pair)) : '';
+    if (partner) for (let i = 0; i < Number(vals['app.more#'] ?? '0'); i++) {
+      const kid = idIn(vals, i + 2), word = vals[`app.more.${i}.rel`];
+      if (kid && kid !== partner && (word === 'Son' || word === 'Daughter')) out.set(`${partner}|${kid}|${word}`, [partner, kid, word]);
     }
     return out;
   };
@@ -758,7 +782,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     });
     const [firstName, ...last] = nm.split(' ');
     const typed = ks ? { mobile: v[ks[0]]?.trim() || undefined, email: /@/.test(v[ks[1]] ?? '') ? v[ks[1]].trim() : undefined } : {};
-    api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: relLabel(key), toId: p.id } : { label: relLabel(key), firstName, lastName: last.join(' '), ...typed } })
+    const word = relLabel(key);
+    (word ? api<{ id: string; contactId: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: p ? { label: word, toId: p.id } : { label: word, firstName, lastName: last.join(' '), ...typed } })
+      : p ? Promise.resolve({ id: '', contactId: p.id })
+      : api<{ id: string }>('/api/contacts', { method: 'POST', json: { firstName, lastName: last.join(' '), ...typed, confirmNew: true } }).then((r) => ({ id: '', contactId: r.id })))
       .then(async (res) => {
         setV((o) => ({ ...o, [key + '#id']: res.contactId, [key + '#rel']: res.id }));
         // Someone already in S1: a mobile or email typed here updates their contact record.
@@ -836,7 +863,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     void sync('DELETE');
     toast(`${who} removed`, () => {
       holdHeading(); setV(before); void sync('POST'); void syncPartners(after, before);
-      if (rel && pid) api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: pid, label: relAs } })
+      if (rel && pid && relAs) api<{ id: string }>(`/api/contacts/${id}/relationships`, { method: 'POST', json: { toId: pid, label: relAs } })
         .then((r) => { setV((o) => (o[key + '#id'] === pid ? { ...o, [key + '#rel']: r.id } : o)); refresh(); }, () => {});
     });
   };
