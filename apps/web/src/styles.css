@@ -2307,7 +2307,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* Narrow cards: the note starts just below the full-size panel, so its first line never runs into it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; } }
 /* Summary's Property (address) box: 75% of the line. */
-/* Never so narrow that its hint ("Address, or suburbs / postcodes") is cut off: on a phone it keeps the full line. */
+/* Never so narrow that its hint ("Address, suburb, postcode") is cut off: on a phone it keeps the full line. */
 .ffm-card .ffm-sec-deal .ffm-q-addr { flex: 0 1 max(75%, min(100%, 262px)); max-width: max(75%, min(100%, 262px)); }
 /* People: each person's name, mobile and email as a chip you type in (the Timeframe chip's look), as wide as its words. */
 .ffm-pchip { position: relative; flex: none; display: inline-grid; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 999px;
@@ -2349,3 +2349,10 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* A person's note: on its own line under theirs, as wide as the line. */
 .ffm-card .ffm-gline > .ffm-pnote { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 6px; }
 .ffm-card .ffm-gline > .ffm-pnote > .ffm-in { flex: 1; min-width: 0; }
+/* Address box: the Google search icon inside the box at its right end (where the tick was); copy beside it. */
+.ffm-websm { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-right: -4px; border-radius: 6px; color: var(--action); }
+.ffm-websm svg { width: 14px; height: 14px; }
+@media (hover: hover) { .ffm-websm:hover { background: #EEF4FB; } }
+.ffm-websm:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-websm.off { color: var(--muted); opacity: .45; pointer-events: none; }
+button.ffm-web { padding: 0; cursor: pointer; font: inherit; }
