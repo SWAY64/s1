@@ -1476,7 +1476,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
       // FHB: a tag inside their name chip once added from + (click it to take it off).
       const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
-      if (pid) return <ChipBox name tag={fhb} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} value={nm} onSave={(t) => {
+      if (pid) return <ChipBox name tag={fhb} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1487,7 +1487,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       }} />;
       // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
       const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
-      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} done={v[key + '#ok'] === val.trim()} people={people} self={id}
+      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} editHint="Name" done={v[key + '#ok'] === val.trim()} people={people} self={id}
         onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} />{fhb}</span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
@@ -1536,7 +1536,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
           <span key={i} className="ffm-kid">
-            <ChipBox solid fit={names} label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
+            <ChipBox solid fit={names} label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} editHint="Name" value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
             <span className="ffm-boxsep" aria-hidden="true" />
             <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
@@ -1744,14 +1744,16 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 // A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
 // solid: the hint reads as if typed ("Dependant 1"), not faint. fit: other chips' text it's at least as wide as (so a column of
 // them lines up: each is as wide as the widest).
-function ChipBox({ label, hint, kind, value, onSave, name, tag, solid, fit }: { label: string; hint: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+// editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
+function ChipBox({ label, hint, editHint, kind, value, onSave, name, tag, solid, fit }: { label: string; hint: string; editHint?: string; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
+  const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
     <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
-      <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
-        onBlur={() => { const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+      <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
+        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
       {tag}
     </span>
   );
@@ -1857,8 +1859,8 @@ function plain(html: string) { if (!html) return ''; return toPlainText(new DOMP
 // Typing a person's or company's name searches Contacts as you go: matches show straight
 // under the box. Click one (or arrow down to it and press Enter) to link them. Enter on its
 // own does nothing, and creating someone new is only the "+ Create" button beside the box.
-function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, autoFocus }: {
-  autoFocus?: boolean; kind: 'person' | 'company'; value: string; hint?: string; done: boolean; people: Contact[]; self: string;
+function LinkSearch({ kind, value, hint, editHint, done, people, self, onChange, onPick, autoFocus }: {
+  autoFocus?: boolean; kind: 'person' | 'company'; value: string; hint?: string; editHint?: string; done: boolean; people: Contact[]; self: string;
   onChange: (v: string) => void; onPick: (name: string, there: boolean, who?: Contact) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1875,7 +1877,7 @@ function LinkSearch({ kind, value, hint, done, people, self, onChange, onPick, a
   const choose = (i: number) => { setOpen(false); setAt(-1); onPick(opts[i].name, true, opts[i].who); };
   return (
     <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
-      <input size={1} autoFocus={autoFocus} value={value} placeholder={hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
+      <input size={1} autoFocus={autoFocus} value={value} placeholder={open && editHint ? editHint : hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
         onChange={(e) => { onChange(e.target.value); setOpen(true); setAt(-1); }}
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => {

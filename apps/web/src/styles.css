@@ -2412,6 +2412,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-row.ffm-row-line > .pf-rmconfirm { top: 50%; transform: translateY(-50%); }
 /* Name chips: "Applicant 2" (until a name is typed) reads in full colour, like typed text. */
 .ffm-card .ffm-pchip-name input::placeholder { color: var(--ink); opacity: 1; }
+/* While typed in, an empty name chip (applicant or dependant) says "Name", faint and not bold. */
+.ffm-card :is(.ffm-pchip-name, .ffm-pchip.solid):focus-within input::placeholder { color: var(--muted); font-weight: 400; }
 /* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows
    down as more are added. Row: name | date of birth or age, the age, × at the right (the age drops under when narrow). */
 .ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 1px; }
