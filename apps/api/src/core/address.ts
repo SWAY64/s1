@@ -11,7 +11,8 @@ const STATES: Record<string, string> = {
   Victoria: 'VIC', 'New South Wales': 'NSW', Queensland: 'QLD', 'South Australia': 'SA', 'Western Australia': 'WA',
   Tasmania: 'TAS', 'Northern Territory': 'NT', 'Australian Capital Territory': 'ACT',
 };
-export type AddressOption = { label: string; main: string; sub: string };
+// place: for a suburb (which comes without a postcode), Esri's own words and key, so its postcode can be found once it's picked.
+export type AddressOption = { label: string; main: string; sub: string; place?: string; key?: string };
 type Parsed = { unit: string; num: string; rest: string };
 
 // "3/10 Smith St" → unit 3, number 10. Esri returns the building number only, so units are put back from what was typed.
@@ -57,10 +58,10 @@ export function shape(texts: string[], p: Parsed): AddressOption[] {
 // Suburbs and postcodes (for where they're looking, before they've found a place):
 // "Newtown, Geelong, Victoria, AUS" → "Newtown VIC" (Geelong shown beside it in the list, to tell Newtowns apart);
 // "2204, Marrickville, Sydney, New South Wales, AUS" → "Marrickville NSW 2204"; "2204, Sydney, …" → "2204 NSW".
-export function shapeAreas(texts: string[]): AddressOption[] {
+export function shapeAreas(texts: string[], keys: string[] = []): AddressOption[] {
   const out: AddressOption[] = [];
   const seen = new Set<string>();
-  for (const text of texts) {
+  for (const [i, text] of texts.entries()) {
     const parts = text.split(',').map((x) => x.trim()).filter(Boolean);
     if (parts[parts.length - 1] === 'AUS') parts.pop();
     const stName = parts.find((x) => STATES[x]);
@@ -80,9 +81,23 @@ export function shapeAreas(texts: string[]): AddressOption[] {
     }
     if (seen.has(label.toLowerCase())) continue;
     seen.add(label.toLowerCase());
-    out.push({ label, main, sub });
+    const suburb = !/^\d{4}$/.test(rest[0]);
+    out.push({ label, main, sub, ...(suburb ? { place: parts.join(', '), ...(keys[i] ? { key: keys[i] } : {}) } : {}) });
   }
   return out.slice(0, 6);
+}
+
+// A suburb's postcode: Esri gives the suburb's point, and the address at that point has the postcode.
+const ESRI = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer';
+export async function postcodeOf(place: string, key?: string): Promise<string> {
+  const find = `${ESRI}/findAddressCandidates?f=json&countryCode=AUS&maxLocations=1&SingleLine=${encodeURIComponent(place)}${key ? '&magicKey=' + encodeURIComponent(key) : ''}`;
+  const c = (await (await fetch(find, { signal: AbortSignal.timeout(4000) })).json()) as { candidates?: { location?: { x: number; y: number } }[] };
+  const at = c.candidates?.[0]?.location;
+  if (!at) return '';
+  const rev = `${ESRI}/reverseGeocode?f=json&location=${at.x},${at.y}`;
+  const a = (await (await fetch(rev, { signal: AbortSignal.timeout(4000) })).json()) as { address?: { Postal?: string } };
+  const pc = String(a.address?.Postal ?? '');
+  return /^\d{4}$/.test(pc) ? pc : '';
 }
 
 export async function registerAddress(app: FastifyInstance) {
@@ -95,11 +110,17 @@ export async function registerAddress(app: FastifyInstance) {
       + (areas ? 'Postal,Populated%20Place' : 'Address') + '&maxSuggestions=8&text=' + encodeURIComponent(text);
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      const d = (await r.json()) as { suggestions?: { text?: string }[] };
+      const d = (await r.json()) as { suggestions?: { text?: string; magicKey?: string }[] };
       const texts = (d.suggestions ?? []).map((s) => String(s.text ?? ''));
-      return { options: areas ? shapeAreas(texts) : shape(texts, p) };
+      return { options: areas ? shapeAreas(texts, (d.suggestions ?? []).map((s) => String(s.magicKey ?? ''))) : shape(texts, p) };
     } catch {
       return reply.code(503).send({ error: 'address_lookup_unavailable' });   // the page lets you keep what you typed
     }
+  });
+  // A picked suburb's postcode ('' when Esri can't say; the page keeps the suburb and state).
+  app.post('/api/address/postcode', { preHandler: requireUser, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { place, key } = z.object({ place: z.string().trim().min(3).max(200), key: z.string().max(1000).optional() }).strict().parse(req.body);
+    try { return { postcode: await postcodeOf(place, key) }; }
+    catch { return reply.code(503).send({ error: 'address_lookup_unavailable' }); }
   });
 }

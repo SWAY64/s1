@@ -1688,7 +1688,7 @@ function SelBox({ label, value, options, onChange }: { label: string; value: str
 
 // Address confirmation: type, then pick the real address from the list (looked up by
 // S1's server through Esri). Not listed, like a new build? Keep what you typed.
-type AddressOption = { label: string; main: string; sub: string };
+type AddressOption = { label: string; main: string; sub: string; place?: string; key?: string };
 // areas: also suburbs and postcodes. What's typed is an address when it starts with a house number ("12 Smith…");
 // otherwise each part between commas is a suburb or postcode, looked up as it's typed ("Marrickville NSW, Dulwich…").
 function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: string) => void; areas?: boolean }) {
@@ -1711,8 +1711,17 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
     }, 220);
     return () => { gone = true; clearTimeout(t); };
   }, [value, open, picked]);
-  // An area picked replaces just the part being typed (earlier ones stay).
-  const choose = (label: string) => { onChange(areaMode && before ? `${before.trimEnd()} ${label}` : label); setPicked(true); setOpen(false); };
+  // An area picked replaces just the part being typed (earlier ones stay). A suburb comes without its postcode: it's
+  // looked up and added a moment later ("Newtown VIC" → "Newtown VIC 3220"), if the box still ends with that suburb.
+  const cur = useRef(value);
+  cur.current = value;
+  const choose = (label: string, o?: AddressOption) => {
+    onChange(areaMode && before ? `${before.trimEnd()} ${label}` : label); setPicked(true); setOpen(false);
+    if (!o?.place) return;
+    api<{ postcode: string }>('/api/address/postcode', { method: 'POST', json: o.key ? { place: o.place, key: o.key } : { place: o.place } })
+      .then(({ postcode }) => { const now = cur.current; if (postcode && now.endsWith(label)) onChange(`${now} ${postcode}`); })
+      .catch(() => {});   // no postcode: the suburb and state stay as picked
+  };
   const list = opts ?? [];
   return (
     <div className="ffm-addr">
@@ -1724,7 +1733,7 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
             if (!open || !opts) return;
             if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(i + 1, list.length)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(i - 1, 0)); }
-            else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label); else choose(part); }
+            else if (e.key === 'Enter') { e.preventDefault(); if (list[at]) choose(list[at].label, list[at]); else choose(part); }
             else if (e.key === 'Escape') setOpen(false);
           }} />
         {picked && !areaMode && <i className="ffm-ok" aria-label="Address confirmed">✓</i>}
@@ -1737,7 +1746,7 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
       {open && opts && (
         <ul className="results small ffm-addr-list" role="listbox">
           {list.map((o, i) => (
-            <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label); }}><b>{o.main}</b><span>{o.sub}</span></li>
+            <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label, o); }}><b>{o.main}</b><span>{o.sub}</span></li>
           ))}
           {down && <li className="none">Address lookup isn’t answering right now.</li>}
           <li className="pp-new" role="option" aria-selected={at === list.length} onMouseDown={(e) => { e.preventDefault(); choose(part); }}>

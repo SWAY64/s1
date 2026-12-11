@@ -62,6 +62,20 @@ describe('address lookup', () => {
     expect(shapeAreas(['2204, Marrickville, Sydney, New South Wales, AUS', '2204, Sydney, New South Wales, AUS']).map((o) => o.label)).toEqual(['Marrickville NSW 2204', '2204 NSW']);
   });
 
+  it('finds a picked suburb\'s postcode', async () => {
+    globalThis.fetch = vi.fn(async (url: any, init?: any) => {
+      const u = String(url);
+      if (u.includes('/findAddressCandidates')) { asked = u; return new Response(JSON.stringify({ candidates: [{ location: { x: 144.35, y: -38.15 } }] }), { status: 200 }); }
+      if (u.includes('/reverseGeocode')) return new Response(JSON.stringify({ address: { Postal: '3220' } }), { status: 200 });
+      return realFetch(url, init);
+    }) as typeof fetch;
+    const r = await app.inject({ method: 'POST', url: '/api/address/postcode', payload: { place: 'Newtown, Geelong, Victoria', key: 'k1' }, headers: { cookie } });
+    expect(r.json()).toEqual({ postcode: '3220' });
+    expect(new URL(asked).searchParams.get('magicKey')).toBe('k1');
+    expect((await app.inject({ method: 'POST', url: '/api/address/postcode', payload: { place: 'Newtown' } })).statusCode).toBe(401);
+    expect(shapeAreas(['Newtown, Geelong, Victoria, AUS'], ['k1'])[0]).toEqual({ label: 'Newtown VIC', main: 'Newtown VIC', sub: 'Geelong VIC', place: 'Newtown, Geelong, Victoria', key: 'k1' });
+  });
+
   it('reads units and lot numbers', () => {
     expect(parse('Unit 4, 22 King Rd')).toEqual({ unit: '4', num: '22', rest: 'King Rd' });
     expect(parse('Lot 12 Ridge Way')).toEqual({ unit: '', num: 'Lot 12', rest: 'Ridge Way' });
