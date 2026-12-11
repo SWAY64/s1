@@ -2403,3 +2403,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
 /* Narrow cards: the bar is too wide to sit beside the first line, so notes start under it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
+/* Section names: a 25% smaller gap to their answers (name column 92 → 80); the Created date keeps in step. */
+@container (min-width: 521px) {
+  .ffm-card .ffm-sec { grid-template-columns: 80px minmax(0, 1fr); }
+  .ffm-card .ffm-top .ffm-date { flex-basis: 80px; }
+}
