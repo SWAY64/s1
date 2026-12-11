@@ -279,9 +279,9 @@ function dealFilled(html: string) {
 }
 
 const SECTIONS: Section[] = [
-  // Deal Summary: the Timeframe chips (the opportunity's bucket), then one box in their words, which starts with a
+  // Summary: the Timeframe chips (the opportunity's bucket), then one box in their words, which starts with a
   // bold heading and an empty bullet for each part (DEAL_HEADS). The Objective is the Fact Find's title, above it all.
-  { k: 'deal', title: 'Deal Summary', free: true, summary: (g) => tco(g('when')),
+  { k: 'deal', title: 'Summary', free: true, summary: (g) => tco(g('when')),
     qs: [{ t: 'chips', k: 'when', label: 'Timeframe', options: BUCKETS }] },
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
@@ -1554,7 +1554,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k} open`} aria-labelledby={`ffm-h-${s.k}`}>
             <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>
             <div className="ffm-b">
-              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Deal summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
