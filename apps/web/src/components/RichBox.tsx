@@ -157,10 +157,25 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     addEventListener('mousedown', away); addEventListener('keydown', esc);
     return () => { removeEventListener('mousedown', away); removeEventListener('keydown', esc); };
   }, [pens]);
+  // A fill on a whole cell or block (a pasted box, say) that the selection or cursor is in: the highlighters only
+  // reach words, so taking a highlight off clears these too. Spans are left to the browser (it splits them).
+  const clearFills = () => {
+    const d = el.current, sel = getSelection();
+    if (!d || !sel?.rangeCount || !d.contains(sel.anchorNode)) return;
+    const r = sel.getRangeAt(0), hit = new Set<HTMLElement>();
+    d.querySelectorAll<HTMLElement>('[style]').forEach((x) => { if (r.intersectsNode(x)) hit.add(x); });
+    for (let n: Node | null = r.commonAncestorContainer; n && n !== d; n = n.parentNode) if (n instanceof HTMLElement) hit.add(n);
+    hit.forEach((x) => {
+      if (x.tagName === 'SPAN' || !x.style.backgroundColor) return;
+      x.style.backgroundColor = '';
+      if (!x.getAttribute('style')?.trim()) x.removeAttribute('style');
+    });
+  };
   // A highlighter: on the selection (or what's typed next); the one already on comes off again.
   const highlight = (c: string) => {
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('hiliteColor', false, now.hl === c ? 'transparent' : c);
+    if (now.hl === c) clearFills();
     setNow((o) => ({ ...o, hl: now.hl === c ? undefined : c }));
     changed();
   };
@@ -168,6 +183,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   const unhighlight = () => {
     document.execCommand('styleWithCSS', false, 'true');
     document.execCommand('hiliteColor', false, 'transparent');
+    clearFills();
     setNow((o) => ({ ...o, hl: undefined }));
     changed();
   };
