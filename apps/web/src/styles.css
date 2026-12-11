@@ -2364,3 +2364,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-plusadd > svg { width: 16px; height: 16px; }
 .ffm .ffm-plusadd select { min-width: 0; max-width: 100%; padding: 0; border: 0; }
 .ffm .ffm-plusadd { overflow: hidden; }   /* the hidden menu (and its click area) stays inside the square */
+/* A person's dependants: their own lines under the person's, full width. */
+.ffm-card .ffm-gline > .ffm-pkids { flex: 0 0 100%; display: grid; gap: 6px; }
+.ffm-card .ffm-pkids > .ffm-row-line { margin: 0; }

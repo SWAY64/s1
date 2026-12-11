@@ -72,8 +72,9 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     let m: RegExpMatchArray | null;
     if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
+    if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? 0 : at); continue; }   // theirs go to the primary
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp)\.(\d+)$/))) {   // pn: their note; pnopen / dp: note / Dependants added from +
+    if ((m = k.match(/^app\.(rs|hh|pn|pnopen)\.(\d+)$/))) {   // pn: their note; pnopen: note added from +
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
   }
@@ -985,32 +986,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       return next;
     });
   };
-  // Dependants: counted per household (set on its first applicant). Fewer takes that household's last ones off, with undo.
   const kidsN = Number(v['app.kids#'] ?? '0');
-  const kidsIn = (h: string) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => (v[`app.kids.${i}.hh`] || '1') === h);
-  const setKids = (h: string, want: number) => {
-    const have = kidsIn(h);
-    if (want === have.length || want < 0 || want > 20) return;
-    if (want > have.length) {
-      const add: Vals = {};
-      for (let j = 0; j < want - have.length; j++) add[`app.kids.${kidsN + j}.hh`] = h;
-      setV((o) => ({ ...o, ...add, 'app.kids#': String(kidsN + want - have.length) }));
-      return;
-    }
-    const gone = new Set(have.slice(want)), before = v;
-    setV((o) => {
-      const next: Vals = {};
-      for (const [k, val] of Object.entries(o)) {
-        const m = k.match(/^app\.kids\.(\d+)\.(.*)$/);
-        if (!m) { next[k] = val; continue; }
-        const i = Number(m[1]);
-        if (!gone.has(i)) next[`app.kids.${i - [...gone].filter((g) => g < i).length}.${m[2]}`] = val;
-      }
-      next['app.kids#'] = String(kidsN - gone.size);
-      return next;
-    });
-    if ([...gone].some((i) => Object.keys(v).some((k) => k.startsWith(`app.kids.${i}.`) && !k.endsWith('.hh') && v[k]))) toast('Dependant removed', () => setV(before));
+  // Each dependant belongs to one person and sits under their line. Older Fact Finds had them per household: those go
+  // to the household's first person.
+  const kidOf = (i: number) => {
+    const o = v[`app.kids.${i}.of`];
+    if (o && cols.some((x) => String(x.slot) === o)) return Number(o);
+    const h = v[`app.kids.${i}.hh`] || '1';
+    return cols.find((x) => hhOf(x.slot) === h)?.slot ?? 0;
   };
+  const kidsOf = (slot: number) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => kidOf(i) === slot);
+  const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
   const effect = (q: Input, val: string, key: string) => {
     if (!val.trim()) return null;
@@ -1365,6 +1351,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (q.when && !q.when(g)) continue;
         const key = `${scope}.${q.k}`;
         if (q.t === 'rows') {
+          if (key === 'app.kids') continue;   // under each person instead
           const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
           for (let i = 0; i < n; i++) { out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`; walk(q.qs, sub, (k) => v[`${sub}.${k}`] ?? '', pad + '  '); }
           continue;
@@ -1425,7 +1412,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const lp = personOf(x.slot);
           const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.pn.${x.slot}`]?.trim() && `Note: ${v[`app.pn.${x.slot}`].trim()}`].filter(Boolean).map((l) => `  - ${l}`));
+            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.pn.${x.slot}`]?.trim() && `Note: ${v[`app.pn.${x.slot}`].trim()}`,
+            ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
+              return `Dependant: ${[nm || `Dependant ${n + 1}`, dob && `DOB ${dob.split('-').reverse().join('/')}`, age].filter(Boolean).join(', ')}`; })].filter(Boolean).map((l) => `  - ${l}`));
         });
         walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
@@ -1478,7 +1467,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${x.name || colName(x.slot)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
       ['Separated', 'Separated'],
     ];
-    const firstOfHh = (slot: number) => cols.find((x) => hhOf(x.slot) === hhOf(slot))?.slot === slot;
     const fhbOn = (n: string) => isFhb(v, n);
     // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
@@ -1518,7 +1506,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
-          ...(firstOfHh(x.slot) && !kidsIn(hhOf(x.slot)).length && !v[`app.dp.${x.slot}`] ? [['dp', 'Dependants'] as [string, string]] : []),
+          ['kid', 'Dependant'] as [string, string],
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         if (!can.length) return null;
@@ -1528,7 +1516,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
-            else if (k === 'dp') set(`app.dp.${x.slot}`, '1');
+            else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>;
       }) },
@@ -1540,15 +1528,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'x', label: '', cells: cols.map((x, k) => k > 0 ? <button key="x" type="button" className="pf-copy ffm-gx" aria-label={`Remove ${colName(x.slot)}`} title="Remove" onClick={() => removeCol(x.slot)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button> : null) },
       // FHB, Dependants and a note go on the line below (the + stays right of Relationship Status).
-      { k: 'brk', label: '', cells: cols.map((x) => fhbOn(x.name) || (firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`])) || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+      { k: 'brk', label: '', cells: cols.map((x) => fhbOn(x.name) || v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
         ? <span key="brk" className="ffm-gbreak" aria-hidden="true" /> : null) },
       // FHB: a chip once added from + (click it to take it off).
       { k: 'fhb', label: 'FHB', cells: cols.map((x) => fhbOn(x.name) ? <button key="fhb" type="button" className="ffm-kindtag ffm-chaintag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button> : null) },
-      // Dependants: counted once per household, on its first person; shown once added from + (or already counted).
-      { k: 'deps', label: 'Dependants', cells: cols.map((x) => firstOfHh(x.slot) && (kidsIn(hhOf(x.slot)).length > 0 || v[`app.dp.${x.slot}`]) ? cellQ('Dependants',
-        <span className="ffm-in w-xs"><input size={1} inputMode="numeric" autoFocus={!kidsIn(hhOf(x.slot)).length} aria-label={`Dependants in household ${hhOf(x.slot)}`} value={String(kidsIn(hhOf(x.slot)).length)}
-            onChange={(e) => setKids(hhOf(x.slot), Number(e.target.value.replace(/\D/g, '') || '0'))}
-            onBlur={() => { if (!kidsIn(hhOf(x.slot)).length) set(`app.dp.${x.slot}`, ''); }} /></span>) : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
         <span className="ffm-in w-full wrap"><span className="ffm-grow wrap" data-v={v[`app.pn.${x.slot}`] || 'Note'}><textarea rows={1} autoFocus={!v[`app.pn.${x.slot}`]} placeholder="Note" aria-label={`Note about ${colName(x.slot)}`}
@@ -1558,6 +1541,20 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
         }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div> : null) },
+      // Their dependants, one line each under theirs: name, date of birth, age, × (with Undo).
+      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot); return ks.length ? <div key="kids" className="ffm-pkids">{ks.map((i, n) => {
+        const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', age = ageOf(sg('dob')), title = sg('name').trim() || `Dependant ${n + 1}`;
+        return (
+          <div key={i} className="ffm-row ffm-row-line">
+            <span className="ffm-dep"><b>Dependant {n + 1}</b>
+              <NameBadge value={sg('name')} label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} onChange={(t) => set(`${sub}.name`, t)} /></span>
+            <DateBox label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
+            {age && <span className="ffm-kindtag ffm-age" title={/^\d{4}$/.test(sg('dob')) ? 'Age today, from the year only' : 'Age today'}>{age}</span>}
+            <button type="button" className="pf-copy ffm-rowx" aria-label={`Remove ${title}`} title="Remove" onClick={() => dropRow('app.kids', i, kidsN, title)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </div>
+        );
+      })}</div> : null; }) },
     ];
     return grid('app', heads, rows, <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={addCol}>{plus('Applicant')}</button>);
   };
@@ -1605,7 +1602,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
-              : s.k === 'app' ? <>{appGrid()}{s.qs.map((q) => field(q, pre, g))}</>
+              : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
             </div>
           </section>
