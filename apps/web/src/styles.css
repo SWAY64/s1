@@ -2154,7 +2154,7 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 /* Removable roles keep their colour; on hover a small red × (not the pencil: they come off, not change). */
 .pf-rels .pf-role.pf-relbtn { background: #E3EEF4; color: var(--action); box-shadow: none; cursor: pointer; }
 .pf-rels .pf-role.pf-guar.pf-relbtn { background: #FFF4E0; color: #8A5300; }
-.pf-rels .pf-role.pf-relbtn::after { background: #B3261E no-repeat center / 8px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
+.pf-rels .pf-role.pf-relbtn::after { box-sizing: border-box; border: 1.5px solid #B3261E; background: #fff no-repeat center / 8px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B3261E' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }   /* light: red ring and cross on white */
 /* One word picked to remove: asked once more, red like other removals. */
 .pf-reledit { display: inline-flex; align-items: center; gap: 4px; }
 /* Connections cards follow their badge, lightly: avatar tinted, border and hover in the same family. */
