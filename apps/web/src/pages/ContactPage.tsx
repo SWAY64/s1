@@ -1119,13 +1119,19 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           {x.mobile && <span className="pf-cline"><Mobile value={x.mobile} /><CopyBtn text={x.mobile} what="Mobile" /></span>}
           {x.email && <span className="pf-cline"><a href={`mailto:${x.email}`}>{x.email}</a><CopyBtn text={x.email} what="Email" /></span>}
           <span className="pf-rels">{roles.map((l) => <i key={l} className={'pf-rel pf-role' + (l === 'Guarantor' ? ' pf-guar' : '')} title="From the opportunity they share">{l}</i>)}{xs.map((r) => editing === r.id ? (
-            <select key={r.id} className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
-              onChange={(e) => { if (e.target.value === '__remove__') { setEditing(null); setDropping(r.id); } else void relabel(r, e.target.value); }} onBlur={() => setEditing(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}>
-              {wordOptions(g, [...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])])}
-              {/* Set apart by a line; when the words are grouped (indented under their headings), Remove is indented to match. */}
-              <hr />
-              <option value="__remove__" className="opt-remove">{g.k === 'rel' ? '\u00a0\u00a0\u00a0\u00a0Remove' : 'Remove'}</option>
-            </select>
+            // Changing the word: the list, with a red bin beside it to take this word off instead (asked once more).
+            <span key={r.id} className="pf-reledit">
+              <select className="edit-select pf-relabel" autoFocus aria-label={`How ${x.name} is linked`} defaultValue={seenAs(r, first)}
+                onChange={(e) => void relabel(r, e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }}
+                onBlur={(e) => { if (!(e.relatedTarget as Element | null)?.classList.contains('pf-relbin')) setEditing(null); }}>
+                {wordOptions(g, [...new Set([seenAs(r, first), ...offered(g).filter((l) => !has.has(l))])])}
+              </select>
+              <button type="button" className="pf-cog sm pf-relbin" aria-label={`Remove ${seenAs(r, first)}`} title={`Remove ${seenAs(r, first)}`}
+                onBlur={(e) => { if (!(e.relatedTarget as Element | null)?.classList.contains('pf-relabel')) setEditing(null); }}
+                onClick={() => { setEditing(null); setDropping(r.id); }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+              </button>
+            </span>
           ) : dropping === r.id ? (
             // Asked once more: "Remove Married" has to be clicked (anywhere else cancels).
             <button key={r.id} type="button" className="pf-rel pf-rmbadge" autoFocus onBlur={() => setDropping(null)} onKeyDown={(e) => { if (e.key === 'Escape') setDropping(null); }}

@@ -2151,7 +2151,10 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 /* A guarantor: their part in the application too, but not applying, so its own colour (amber). */
 .pf-rels .pf-role.pf-guar { background: #FFF4E0; color: #8A5300; }
 /* One word picked to remove: asked once more, red like other removals. */
-.pf-relabel .opt-remove { color: #B3261E; }   /* red where the browser lets a list colour an item */
+.pf-reledit { display: inline-flex; align-items: center; gap: 4px; }
+.pf-cog.sm.pf-relbin { width: 24px; height: 24px; margin: 0; color: #B3261E; }   /* same height as the word box beside it */
+.pf-cog.sm.pf-relbin svg { width: 16px; height: 16px; }
+.pf-cog.sm.pf-relbin:hover { background: #FDECEA; color: #B3261E; }
 .pf-rels .pf-rmbadge { border: 1px solid #F2B8B5; background: #FDECEA; color: #B3261E; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 /* Opportunity card Applicants: the primary carries a small blue Primary tag (same family as loan-role badges). */
 .lc-app .lc-primary { height: 18px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: var(--r-pill); background: #E3EEF4; color: var(--action); font-size: 10.5px; font-weight: 600; }
