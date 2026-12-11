@@ -1522,8 +1522,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
         ];
         if (!can.length) return null;
-        return <span key="plus" className="ffm-plusbox" title="Add FHB, Dependants or a note">
-          <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 6v12M6 12h12" /></svg></i>
+        // The "+ Asset" / "+ Note" look, with a blue outline.
+        return <span key="plus" className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add FHB, Dependants or a note">{plus('Add')}
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
