@@ -20,7 +20,7 @@ export function RichNotes({ value, placeholder, onSave }: { value: string | null
   };
   return (
     <div className="pf-richnotes" onFocus={() => { inside.current = true; }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { const away = leftWindow(e); save(); if (away) inside.current = true; } }}>
-      <RichBox tools value={html} label="Notes" placeholder={placeholder} noImages="Pictures go in a note (Note button), not the Notes box."
+      <RichBox value={html} label="Notes" placeholder={placeholder} noImages="Pictures go in a note (Note button), not the Notes box."
         onChange={(h) => { cur.current = h; setHtml(h); }} />
     </div>
   );

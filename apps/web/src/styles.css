@@ -2369,8 +2369,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; }
 /* A person's note fills its line, × beside it. */
 .ffm-card .ffm-pnote > .rb-wrap { flex: 1; min-width: 0; }
-/* Contact Notes: text starts under the formatting bar. */
-.pf-richnotes .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; }
 /* Dependants sit on the Relationship line, each one a piece of its own. */
 .ffm-card .ffm-gline > .ffm-pkids { display: contents; }
 .ffm-card .ffm-gline .ffm-pkid { flex: none; max-width: 100%; }
