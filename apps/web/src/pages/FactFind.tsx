@@ -1,4 +1,5 @@
 import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
@@ -1262,8 +1263,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {f.link
           ? <span className="ffm-pchip ffm-pchip-look"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
               onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} /></span>
-          : <span className="ffm-pchip" data-v={val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
-              aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)} /></span>}
+          : <span className="ffm-pchip" data-v={f.k === 'mobile' && val.length <= 12 ? '0400 000 000' : val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
+              aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)}
+              onBlur={() => { if (f.k === 'mobile' && spaceMobile(val.trim()) !== val) set(key, spaceMobile(val.trim())); }} /></span>}
         {effect(f, val, key)}
       </Fragment>
     );
@@ -1671,9 +1673,10 @@ function ChipBox({ label, hint, kind, value, onSave }: { label: string; hint: st
   const [t, setT] = useState(value);
   useEffect(() => { setT(value); }, [value]);
   return (
-    <span className="ffm-pchip" data-v={t || hint}>
+    // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
+    <span className="ffm-pchip" data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
       <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={hint} value={t} onChange={(e) => setT(e.target.value)}
-        onBlur={() => { if (t.trim() !== value) onSave(t.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
+        onBlur={() => { const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
     </span>
   );
 }

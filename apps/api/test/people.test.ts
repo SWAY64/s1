@@ -186,3 +186,17 @@ describe('the contact itself', () => {
     expect(log).toEqual({ fields: ['emailConsent'] });
   });
 });
+
+describe('mobile spacing', () => {
+  it('spaces an Australian mobile 4-3-3 however it comes in, and leaves other numbers as typed', async () => {
+    const id = (await req('POST', '/api/contacts', { firstName: 'Yqmob', lastName: 'Space', mobile: '0400111222' })).json().id;
+    const row = async () => (await contacts('select mobile, phone from contacts.contact where id = $1', [id]))[0];
+    expect((await row()).mobile).toBe('0400 111 222');
+    await req('PATCH', `/api/contacts/${id}`, { mobile: '04 1234 5678', phone: '0398765432' });
+    expect(await row()).toEqual({ mobile: '0412 345 678', phone: '0398765432' });
+    await req('PATCH', `/api/contacts/${id}`, { mobile: '+61412345678' });
+    expect((await row()).mobile).toBe('+61412345678');
+    await req('POST', `/api/contacts/${id}/methods`, { kind: 'phone', label: 'Work', value: '0499888777' });
+    expect((await contacts('select value from contacts.method where contact_id = $1', [id]))[0].value).toBe('0499 888 777');
+  });
+});

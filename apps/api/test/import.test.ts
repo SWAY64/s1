@@ -147,7 +147,7 @@ describe('importing contacts (Referrers, Services, Network)', () => {
     const one = (await contacts(`select c.*, (select array_agg(badge) from contacts.badge b where b.contact_id = c.id) as badges,
       (select row_to_json(t) from contacts.referral_terms t where t.contact_id = c.id) as terms from contacts.contact c where last_name = 'One'`))[0];
     expect(one).toMatchObject({
-      first_name: 'Zqref', business: 'Zq Realty', state: 'NSW', suburb: 'Manly', in_effi: true, mobile: '0412345678',
+      first_name: 'Zqref', business: 'Zq Realty', state: 'NSW', suburb: 'Manly', in_effi: true, mobile: '0412 345 678',   // spaced 4-3-3 as it's saved (040)
       email: 'zqref.one@example.test', status: 'Active', notes: 'Met at an open home, keen', industry: 'Real estate', category: 'Sales agent',
       badges: ['Referrer'], import_batch: r.batch, email_consent: false,
     });

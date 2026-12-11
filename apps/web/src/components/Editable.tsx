@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { spaceMobile } from '../phone';
 import { leftWindow } from '../focus';
 
 // Edit-in-place field. Click (or Enter) to edit; it saves when you press
@@ -26,13 +27,13 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
   const commit = () => {
     setEditing(false);
     if (cancelled.current) { cancelled.current = false; return; }
-    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : draft.trim();
+    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(draft.trim()) : draft.trim();
     if (next !== (value ?? '') && next !== sent.current) void onSave(next);
   };
   // Another tab or app: what's typed is saved, and the box stays open to carry on.
   const blur = (e: React.FocusEvent) => {
     if (!leftWindow(e)) { commit(); return; }
-    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : draft.trim();
+    const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(draft.trim()) : draft.trim();
     if (!cancelled.current && next !== (value ?? '') && next !== sent.current) { sent.current = next; void onSave(next); }
   };
 
