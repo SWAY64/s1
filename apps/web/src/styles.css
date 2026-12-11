@@ -2382,6 +2382,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-pchip:focus-within { border-color: var(--focus); }
 .ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-pchip > input, .ffm-pchip .ffm-look > input, .ffm-in input, .ffm-selbox, .ffm-seltext, .ffm-age) { font-size: 13px; }
 .ffm-card .ffm-sec-app .ffm-pchip::after, .ffm-card .ffm-sec-app .ffm-pchip .ffm-look::after { font-size: 13px; }
+/* Email chips: as wide as a typical address when the card has room for name, mobile and email on one line (below
+   that they start at "Email" and grow as typed). The widest line of the hidden text sets the width. */
+@container (min-width: 640px) { .ffm-card .ffm-pchip[data-w]::after { content: attr(data-v) '\A' attr(data-w) ' '; } }
 .ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
 .ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
 .ffm-pchip.solid > input::placeholder { color: var(--ink); }

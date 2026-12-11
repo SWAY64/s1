@@ -1251,7 +1251,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {f.link
           ? <span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
               onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} /></span>
-          : <span className="ffm-pchip" data-v={f.k === 'mobile' && val.length <= 12 ? '0400 000 000' : val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
+          : <span className="ffm-pchip" data-w={f.k === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={f.k === 'mobile' && val.length <= 12 ? '0400 000 000' : val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
               aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)}
               onBlur={() => { if (f.k === 'mobile' && spaceMobile(val.trim()) !== val) set(key, spaceMobile(val.trim())); }} /></span>}
         {effect(f, val, key)}
@@ -1750,8 +1750,9 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, name, tag, solid,
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
   return (
-    // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed).
-    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
+    // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
+    // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.
+    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
       <input size={1} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
         onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />
       {tag}
