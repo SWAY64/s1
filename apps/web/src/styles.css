@@ -1581,20 +1581,17 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-pinc-ctl .ffm-kind { width: auto; max-width: 100%; }
 /* Deductions: what it's for is typed beside the amount (grows and wraps like the other word boxes). */
 .ffm .ffm-pinc-ctl .ffm-kindtext { flex: 1 1 110px; min-width: 0; width: auto; max-width: none; }
-/* Base pay: how it was given, and what it comes to a year + super. */
-.ffm-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.ffm-pay b { font-weight: 600; color: var(--ink); }
-.ffm-pay i { font-style: normal; color: var(--muted); }
-.ffm-payhow { width: auto; padding: 0 24px 0 10px; background-position: right 7px center; }
-.ffm-pay::before { content: none !important; }
-/* Base pay Calc: a small button beside Base; its panel underneath works out a year + super. */
+/* Base pay Calc: a small button beside Base; a square pop-up under it works out a year + super (Sam, 12 Dec). */
 .ffm-calcbtn { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: 7px; background: transparent; color: var(--action); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
 .ffm-calcbtn svg { width: 14px; height: 14px; }
 .ffm-calcbtn:hover, .ffm-calcbtn.on { background: #E3EEF4; border-color: #C9DCE7; }
 .ffm-calcbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ffm-pay { padding: 8px; border-radius: 8px; background: var(--mist); }
 /* Calc amount box matches Benefits/Deductions: "$ amount /week ⌄" in one box. */
-.ffm .ffm-pay .ffm-calcamt { width: 172px; min-width: 0; max-width: 100%; gap: 4px; }
+.ffm-srcbtn .ffm-srcpop.ffm-calcpop { left: 0; right: auto; width: 248px; max-width: calc(100vw - 32px); gap: 8px; padding: 12px; }   /* Calc sits at the left of its row: opens rightward */
+.ffm-calcpop i { font-style: normal; color: var(--muted); }
+.ffm .ffm-calcpop .ffm-calcamt { width: 100%; min-width: 0; gap: 4px; }
+.ffm-calcpop .ffm-calcres { justify-content: space-between; }
+.ffm-calcpop .ffm-calcres b { font-weight: 600; color: var(--ink); }
 .ffm-calcamt .ffm-amt { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-calcamt .ffm-per { padding: 0 16px 0 2px !important; margin-right: -4px; background-position: right 0 center !important; background-size: 12px !important; color: var(--muted); }
 .ffm-calcres { display: inline-flex; align-items: center; gap: 8px; }
@@ -1608,7 +1605,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-calcres { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
 /* Dropdowns sized to their text: the text area is exactly as wide as the longest choice, so its last letter
    could lose a pixel ("Shift Penalties"). 4px more room (Chrome and Edge; other browsers keep plain auto). */
-.ffm .ffm-pinc-ctl .ffm-kind, .ffm .ffm-kind.ffm-payhow, .ffm .ffm-per, .ffm .ffm-unit { width: calc-size(auto, size + 4px); }
+.ffm .ffm-pinc-ctl .ffm-kind, .ffm .ffm-per, .ffm .ffm-unit { width: calc-size(auto, size + 4px); }
 /* Benefits / Deductions / Income lines: what it is, set when added (same size as the boxes beside it). */
 .ffm-kindtag { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--mist); font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .ffm .ffm-add.on { background: #D3E4EE; }

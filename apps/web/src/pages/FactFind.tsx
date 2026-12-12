@@ -1043,6 +1043,36 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     );
   };
 
+  // Base pay Calc: a square pop-up under its button (Sam, 12 Dec): the amount as they said it, how, (hours for an hourly
+  // rate), then "Use" puts the year + super figure in Base and closes it. Escape or a click outside closes it too.
+  const calcPop = (f: Input, key: string) => {
+    const open = !!v[key + '#calc'], close = () => set(key + '#calc', '');
+    const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';
+    const hrs = (Number(v[key + '#h'] || '38') || 0) * (HRS_PER.find(([k]) => k === hper)?.[2] ?? 52);
+    const base = yearly(Number((v[key + '#ca'] ?? '').replace(/[^\d.]/g, '')) || 0, per, hrs, adj);
+    const use = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => ({ ...o, [key]: commas(String(Math.round(base))), [key + '#calc']: '' })); };
+    const flip = (k: string) => (e: React.MouseEvent) => { e.preventDefault(); set(key + '#adj', adj === k ? '' : k); };
+    return (
+      <Pop open={open} onClose={close} label={`Work out ${tc(f.label).toLowerCase()} pay`} className="ffm-calcpop"
+        button={<button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} title="Work it out from an hourly rate, a package or take-home pay"
+          onClick={(e) => { e.preventDefault(); set(key + '#calc', open ? '' : '1'); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}>
+        <b>Work Out Base Pay</b>
+        {/* Amount and how often in one box, like Benefits and Deductions. */}
+        <span className="ffm-in ffm-calcamt"><i>$</i><input className="ffm-amt" size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} />
+          <select className="ffm-per" aria-label="Per" value={per} onChange={(e) => set(key + '#b', e.target.value)}>{PAY_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>
+        {/* Hours, and how often: "38 hrs /week" in one box, like the amount above. */}
+        {per === 'hour' && <span className="ffm-in ffm-calcamt ffm-hrs"><input className="ffm-amt" size={1} inputMode="decimal" aria-label="Hours" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i>hrs</i>
+          <select className="ffm-per" aria-label="Hours per" value={hper} onChange={(e) => set(key + '#hp', e.target.value)}>{HRS_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>}
+        <span className="ffm-chips">
+          <button type="button" className={'ffm-chip' + (adj === 'net' ? ' on' : '')} aria-pressed={adj === 'net'} onClick={flip('net')}>After Tax</button>
+          <button type="button" className={'ffm-chip' + (adj === 'pkg' ? ' on' : '')} aria-pressed={adj === 'pkg'} onClick={flip('pkg')}>Including Super</button>
+        </span>
+        {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)}/annum <i>+ Super</i></b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
+        {base > 0 && adj === 'net' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
+      </Pop>
+    );
+  };
   const field = (q: Q, scope: string, g: Get): React.ReactNode => fieldInner(q, scope, g);
   // Net profit's financial year, typed in the label style (starts "FY").
   const fyTag = (key: string) => <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>;
@@ -1383,9 +1413,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-tally">{t}</span>; })()}
         {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
         {f.pay && <i className="ffm-plussuper">+ Super</i>}
-        {f.pay && <button type="button" className={'ffm-calcbtn' + (v[key + '#calc'] ? ' on' : '')} aria-expanded={!!v[key + '#calc']} title="Work it out from an hourly rate, a package or take-home pay"
-          onClick={(e) => { e.preventDefault(); set(key + '#calc', v[key + '#calc'] ? '' : '1'); }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}
+        {f.pay && calcPop(f, key)}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
         {f.addable && <ConfirmX className="ffm-notex" label={`Remove ${tc(f.label)}`} confirm="Remove" onConfirm={() => {
@@ -1397,30 +1425,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
         {f.sources && v[key + '#src'] && <span className="ffm-fx ffm-srcs">{v[key + '#src'].split('|').map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}</span>}
-        {f.pay && v[key + '#calc'] && (() => {
-          // Calc: the amount as they said it, how, (hours for an hourly rate), then "Use" puts the year + super figure in Base.
-          const per = v[key + '#b'] || 'hour', adj = v[key + '#adj'] || '', hper = v[key + '#hp'] || 'wk';
-          const hrs = (Number(v[key + '#h'] || '38') || 0) * (HRS_PER.find(([k]) => k === hper)?.[2] ?? 52);
-          const base = yearly(Number((v[key + '#ca'] ?? '').replace(/[^\d.]/g, '')) || 0, per, hrs, adj);
-          const use = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => ({ ...o, [key]: commas(String(Math.round(base))), [key + '#calc']: '' })); };
-          const flip = (k: string) => (e: React.MouseEvent) => { e.preventDefault(); set(key + '#adj', adj === k ? '' : k); };
-          return (
-            <span className="ffm-fx ffm-pay">
-              {/* Amount and how often in one box, like Benefits and Deductions. */}
-              <span className="ffm-in w-s ffm-calcamt"><i>$</i><input className="ffm-amt" size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} />
-                <select className="ffm-per" aria-label="Per" value={per} onChange={(e) => set(key + '#b', e.target.value)}>{PAY_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>
-              {/* Hours, and how often: "38 hrs /week ⌄" in one box, like the amount above. */}
-              {per === 'hour' && <span className="ffm-in w-s ffm-calcamt ffm-hrs"><input className="ffm-amt" size={1} inputMode="decimal" aria-label="Hours" value={v[key + '#h'] ?? '38'} onChange={(e) => set(key + '#h', e.target.value.replace(/[^\d.]/g, ''))} /><i>hrs</i>
-                <select className="ffm-per" aria-label="Hours per" value={hper} onChange={(e) => set(key + '#hp', e.target.value)}>{HRS_PER.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>}
-              <span className="ffm-chips">
-                <button type="button" className={'ffm-chip' + (adj === 'net' ? ' on' : '')} aria-pressed={adj === 'net'} onClick={flip('net')}>After Tax</button>
-                <button type="button" className={'ffm-chip' + (adj === 'pkg' ? ' on' : '')} aria-pressed={adj === 'pkg'} onClick={flip('pkg')}>Including Super</button>
-              </span>
-              {base > 0 && <span className="ffm-calcres"><b>= {dollars(base)}/annum <i>+ Super</i></b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
-              {base > 0 && adj === 'net' && <i>Estimate: 2026–27 tax rates and Medicare</i>}
-            </span>
-          );
-        })()}
 
       </label>
     );
@@ -2096,32 +2100,40 @@ function LinkSearch({ kind, value, hint, editHint, done, people, self, onChange,
   );
 }
 
+// A small pop-up under a button (+ Source, Calc): Escape or a click outside closes it. A click on its background does
+// nothing (it sits inside a field's label, which would otherwise put the cursor in that field).
+function Pop({ open, onClose, button, label, className = '', children }: { open: boolean; onClose: () => void; button: React.ReactNode; label: string; className?: string; children: React.ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const shut = useRef(onClose); shut.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) shut.current(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') shut.current(); };
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="ffm-srcbtn" ref={box}>
+      {button}
+      {open && <span className={'ffm-srcpop ' + className} role="dialog" aria-label={label} onClick={(e) => { if (e.target === e.currentTarget) e.preventDefault(); }}>{children}</span>}
+    </span>
+  );
+}
+
 // Deposit sources: "+ Source" beside the box opens a small pop-up list to tick every source that applies (they show as
 // labels under the box). Escape, Done or a click outside closes it.
 function SourcePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
   const picked = value ? value.split('|') : [];
-  useEffect(() => {
-    if (!open) return;
-    const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
-  }, [open]);
   const flip = (o: string) => onChange((picked.includes(o) ? picked.filter((x) => x !== o) : SOURCES.filter((x) => x === o || picked.includes(x))).join('|'));
   return (
-    <span className="ffm-srcbtn" ref={box}>
-      <button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit Sources' : '+ Source'}</button>
-      {open && (
-        <span className="ffm-srcpop" role="dialog" aria-label="Where the deposit's coming from">
-          <b>Where's the deposit from?</b>
-          {SOURCES.map((o, i) => (
-            <label key={o} className="ffm-srcopt"><input type="checkbox" autoFocus={i === 0} checked={picked.includes(o)} onChange={() => flip(o)} />{o}</label>
-          ))}
-          <button type="button" className="btn sm primary" onClick={() => setOpen(false)}>Done</button>
-        </span>
-      )}
-    </span>
+    <Pop open={open} onClose={() => setOpen(false)} label="Where the deposit's coming from"
+      button={<button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit Sources' : '+ Source'}</button>}>
+      <b>Where's the deposit from?</b>
+      {SOURCES.map((o, i) => (
+        <label key={o} className="ffm-srcopt"><input type="checkbox" autoFocus={i === 0} checked={picked.includes(o)} onChange={() => flip(o)} />{o}</label>
+      ))}
+      <button type="button" className="btn sm primary" onClick={() => setOpen(false)}>Done</button>
+    </Pop>
   );
 }
