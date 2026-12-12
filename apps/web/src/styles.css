@@ -2503,16 +2503,18 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
    row), a thin line between them, name lines and the rest lined up across (subgrid). Two people from a 600px card, three
    from 800px (narrower, "Married to non-applicant" would wrap); a card too narrow for all of them stacks them instead. */
 @container (min-width: 600px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 14px; row-gap: 8px; align-items: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
   .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson + .ffm-gperson { padding-top: 0; border-top: 0; padding-left: 14px; border-left: 1px solid var(--ffm-box); }
+  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
   .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson > .ffm-gline { align-self: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
 }
 @container (min-width: 800px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 14px; row-gap: 8px; align-items: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
   .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson { padding-top: 0; border-top: 0; padding-left: 14px; border-left: 1px solid var(--ffm-box); }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
   .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson > .ffm-gline { align-self: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
 }
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
@@ -2531,3 +2533,11 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > * { max-width: 100%; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows) { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
+/* Relationship Status: as wide as its longest wording (hidden copies stacked under it), so picking doesn't resize it;
+   Email in People matches that width (--ffm-rsw, measured) and only grows for a longer address. */
+.ffm-selfitbox { display: inline-grid; justify-items: start; }
+.ffm-selfitbox > .ffm-selfit, .ffm-selfitbox > .ffm-seltext { grid-area: 1 / 1; }
+.ffm-selfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
+.ffm-selfit > span { font-size: 13px; line-height: 18px; white-space: nowrap; }
+.ffm-card .ffm-gline .ffm-selbox.ffm-selfitbox { max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w] { min-width: min(var(--ffm-rsw, 0px), 100%); }

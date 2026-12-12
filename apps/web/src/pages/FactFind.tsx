@@ -1,5 +1,5 @@
 import { ConfirmX } from '../components/ConfirmX';
-import { Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
@@ -1019,6 +1019,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     document.addEventListener('focusout', out);
     return () => document.removeEventListener('focusout', out);
   }, [pFocus]);
+  // Email is as wide as Relationship Status (Sam, 12 Dec): its width, measured after each render, goes to --ffm-rsw.
+  useLayoutEffect(() => {
+    const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
+    if (!sec) return;
+    const w = Math.max(0, ...[...sec.querySelectorAll<HTMLElement>('.ffm-selfitbox')].map((e) => e.getBoundingClientRect().width));
+    const px = w ? `${w}px` : '';
+    if (sec.style.getPropertyValue('--ffm-rsw') !== px) { if (px) sec.style.setProperty('--ffm-rsw', px); else sec.style.removeProperty('--ffm-rsw'); }
+  });
   const pOpenHere = (el: Element) => { pLines.current = el.closest('.ffm-glines'); setPFocus(true); };
   useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
@@ -1517,6 +1525,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
+    // Relationship Status: one width for everyone, the longest wording any of them could show (Email matches it).
+    const rsFit = [...new Set(['Relationship Status', ...cols.flatMap((x) => rsOpts(x.slot).map(([, l]) => l))])];
     // Folded (see pFold): by default once everyone has a mobile and an email; open while the cursor is in those boxes.
     const contactOf = (slot: number, f: 'mobile' | 'email') => {
       if (linkedId(slot)) return personOf(slot)?.[f] ?? '';
@@ -1594,7 +1604,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => !open ? null : <div key="rs" className="ffm-q ffm-q-bare" onFocus={onIn}>
-        <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
+        <SelBox fit={rsFit} label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       // No label: empty, the box reads "Related How" (picking that again clears it).
       { k: 'rel', label: 'Related How', cells: cols.map((x) => open && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare" onFocus={onIn}>
@@ -1892,10 +1902,12 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
 // answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked
 // yet: the box is empty (no "Choose…" line in the list; a hidden blank lets the first choice count as picking).
 // blank: what the box reads when empty (muted), listed first so picking it clears the answer.
-function SelBox({ label, value, options, onChange, blank }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string }) {
+// fit: wordings the box is always as wide as the longest of (so it doesn't change size as answers are picked).
+function SelBox({ label, value, options, onChange, blank, fit }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string; fit?: string[] }) {
   const shown = options.find(([k]) => k === value)?.[1] ?? '';
   return (
-    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
+    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty') + (fit ? ' ffm-selfitbox' : '')}>
+      {fit && <span className="ffm-selfit" aria-hidden="true">{fit.map((t) => <span key={t}>{t}</span>)}</span>}
       <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || blank}</span>
       <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
         {/* The empty wording sits apart from the answers: grey, a line under it, and not pickable while already empty. */}
