@@ -305,7 +305,7 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. OO, INV' },   // shown in the property's first line, not on its own
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
-        { t: 'text', k: 'value', label: 'Value', hint: 'Estimate', dollar: true },
+        { t: 'text', k: 'value', label: 'Value', hint: 'estimate', dollar: true },
         // Loan: there when a property is added, between Value and Title; can be taken off and added again from the +.
         { t: 'text', k: 'lender', label: 'Loan', hint: 'Lender', addable: 'Loan', also: { k: 'owing', label: 'Balance', hint: 'Balance', dollar: true } },
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
