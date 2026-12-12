@@ -68,6 +68,12 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
+// How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
+const JOB_KINDS: Record<string, [string, string][]> = {
+  PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
+  'Self-employed': [['Sole trader', 'Sole Trader'], ['Company', 'Company'], ['Trust', 'Trust'], ['Company|Trust', 'Company + Trust']],
+  'Not working': [['Retired|', 'Retired'], ['Retired|Age Pension', 'Age Pension'], ['Retired|Self-funded', 'Self-Funded'], ['Unemployed|', 'Unemployed']],   // Age Pension and Self-Funded are retired too
+};
 const isSE = (g: Get) => g('type') === 'Self-employed';
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
 // Calc: an amount per hour, week, fortnight, month or year, and (one or neither) After Tax or Including Super.
@@ -133,6 +139,9 @@ const EMPLOYMENT: Q[] = [
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
+        // An additional job (Sam, 12 Dec): PAYG or self-employed, and what kind (PAYG, Full-Time when added).
+        { t: 'chips', k: 'jtype', label: 'Job', options: ['PAYG', 'Self-employed'], when: (g) => g('kind') === 'Second job' },
+        { t: 'chips', k: 'jkind', label: 'Kind', options: [], when: (g) => g('kind') === 'Second job' },
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
@@ -1094,11 +1103,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // Not Working, the white part what kind (Full-Time…, Sole Trader / Company / Trust, Retired / Age Pension / Self-Funded /
       // Unemployed). Age Pension and Company + Trust are one choice each, kept in the same keys as before (nw + retire, structure "Company|Trust").
       const scope = key.slice(0, key.lastIndexOf('.')), k2 = (x: string) => `${scope}.${x}`;
-      const kinds: Record<string, [string, string][]> = {
-        PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
-        'Self-employed': [['Sole trader', 'Sole Trader'], ['Company', 'Company'], ['Trust', 'Trust'], ['Company|Trust', 'Company + Trust']],
-        'Not working': [['Retired|', 'Retired'], ['Retired|Age Pension', 'Age Pension'], ['Retired|Self-funded', 'Self-Funded'], ['Unemployed|', 'Unemployed']],   // Age Pension and Self-Funded are retired too
-      };
+      const kinds = JOB_KINDS;
       const sub = val === 'PAYG' ? v[k2('basis')] ?? '' : val === 'Self-employed' ? (/Company/.test(v[k2('structure')] ?? '') && /Trust/.test(v[k2('structure')] ?? '') ? 'Company|Trust' : v[k2('structure')] ?? '') : val === 'Not working' ? (v[k2('nw')] ? `${v[k2('nw')]}|${v[k2('retire')] ?? ''}` : '') : '';
       const pickType = (t: string) => setV((o) => { const n = { ...o }; for (const x of ['basis', 'structure', 'nw', 'retire']) delete n[k2(x)]; if (t) n[key] = t; else delete n[key]; return n; });
       const pickSub = (x: string) => setV((o) => {
@@ -1290,6 +1295,26 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <DateBox label={`Date of birth of ${sg('name').trim() || `dependant ${i + 1}`}`} value={sg('dob')} onChange={(v) => set(`${sub}.dob`, v)} />
                   {households.length > 1 && <span className="ffm-chips">{households.map((h) => <button key={h} type="button" className={'ffm-chip' + (hh === h ? ' on' : '')} aria-pressed={hh === h} onClick={() => set(`${sub}.hh`, h)}>Household {h}</button>)}</span>}
                   <ConfirmX className="ffm-rowx" label={`Remove ${q.title(g, i)}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, q.title(g, i))} />
+                </div>
+              );
+            }
+            // Income's additional job: one box like Benefits (Sam, 12 Dec): PAYG / Self-Employed in grey, what kind in white,
+            // then notes, × inside. (Other income added before, like dividends, keeps its own layout.)
+            if (q.k === 'src' && sg('kind') === 'Second job') {
+              const jt = sg('jtype') || 'PAYG', jk = sg('jkind');
+              return (
+                <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
+                  <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
+                    <select className="ffm-lead ffm-leadsel" aria-label="Additional job: how they earn" value={jt} onChange={(e) => setV((o) => ({ ...o, [`${sub}.jtype`]: e.target.value, [`${sub}.jkind`]: JOB_KINDS[e.target.value][0][0] }))}>
+                      {(['PAYG', 'Self-employed'] as const).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+                    </select>
+                    <select className="ffm-leadkind" aria-label="Additional job: what kind" value={jk} onChange={(e) => set(`${sub}.jkind`, e.target.value)}>
+                      <option value="" hidden />
+                      {JOB_KINDS[jt].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                    <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label="Additional job notes" placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                    <ConfirmX className="ffm-propx" label="Remove this job" confirm="Remove" onConfirm={() => dropRow(key, i, n, 'Additional job')} />
+                  </span>
                 </div>
               );
             }
@@ -1725,7 +1750,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
-      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job' }));
+      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.jtype`]: 'PAYG', [`${sc}.src.${n}.jkind`]: 'Full-time' }));
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
