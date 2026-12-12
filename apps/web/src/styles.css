@@ -2520,8 +2520,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* People: Mobile, then Email under it, on their own lines under the name (one block, so the gaps stay 8px). */
 .ffm-card .ffm-gline > .ffm-pcontact { flex: 0 0 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .ffm-card .ffm-gline > .ffm-pcontact > .ffm-pchip { max-width: 100%; }
-/* People: every box on its own line under the name, one applicant or more (Sam, 12 Dec): Citizen doesn't sit beside Relationship Status just because there's room. */
-.ffm-card .ffm-sec-app .ffm-gperson > .ffm-gline + .ffm-gline { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
-.ffm-card .ffm-sec-app .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-pnote { align-self: stretch; }
-.ffm-card .ffm-sec-app .ffm-gperson > .ffm-gline + .ffm-gline > * { max-width: 100%; }
-.ffm-card .ffm-sec-app .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
+/* People and Income: every box on its own line under the name, one applicant or more (Sam, 12 Dec): nothing sits beside
+   another just because there's room. A box's own add-ons (+ Super, Calc, FY, Tax Return) stay with it. */
+.ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+.ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > * { max-width: 100%; }
+.ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows) { align-self: stretch; }
+.ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
