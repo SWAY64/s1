@@ -1055,8 +1055,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (!sec || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => sizePeople());
     ro.observe(sec);
+    // Any wording that changes in People (a relationship picked on someone else's box, a name linked later…): measure again.
+    const mo = new MutationObserver(() => sizePeople());
+    mo.observe(sec, { childList: true, characterData: true, subtree: true });
     void document.fonts?.ready.then(sizePeople);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); mo.disconnect(); };
   });
   const pOpenHere = (el: Element) => { pLines.current = el.closest('.ffm-glines'); setPFocus(true); };
   useEffect(() => { citNew.current = -1; });
@@ -1550,9 +1553,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const colField = (q: Input | Q, slot: number) => { const [qq, sc] = q.t === 'chips' ? [q, `app.more.${slot - 2}`] as const : colQ(q as Input, slot); return field(qq, sc, (k) => v[`${sc}.${k}`] ?? ''); };
   const appGrid = () => {
     const most = Math.max(...households.map(Number)) + 1;
+    // "Married to Chris": first name only (Sam, 12 Dec), the full name when two of them share a first name.
+    const firstOf = (x: { slot: number; name: string }) => { const f = x.name.trim().split(/\s+/)[0];
+      return !f ? colName(x.slot) : cols.filter((y) => y.name.trim().split(/\s+/)[0] === f).length > 1 ? x.name.trim() : f; };
     const rsOpts = (slot: number): [string, string][] => [
       ['Single', 'Single'],
-      ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${x.name || colName(x.slot)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
+      ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${firstOf(x)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
