@@ -141,9 +141,6 @@ const EMPLOYMENT: Q[] = [
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Trust distribution'] },   // trust distribution: older ones only
-        // An additional job (Sam, 12 Dec): PAYG or self-employed, and what kind (PAYG, Full-Time when added).
-        { t: 'chips', k: 'jtype', label: 'Job', options: ['PAYG', 'Self-employed'], when: (g) => g('kind') === 'Second job' },
-        { t: 'chips', k: 'jkind', label: 'Kind', options: [], when: (g) => g('kind') === 'Second job' },
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
@@ -1300,25 +1297,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
-            // Income's additional job: one box like Benefits (Sam, 12 Dec): PAYG / Self-Employed in grey, what kind in white,
-            // × inside; set apart from the main job (left edge, a dotted line above). (Other income added before, like dividends, keeps its own layout.)
+            // Income's second job: set apart from the main job (left edge, a dotted line with "Second Job" on it).
             if (q.k === 'src' && sg('kind') === 'Second job') {
-              const jt = sg('jtype') || 'PAYG', jk = sg('jkind');
+              const slot = Number(key.split('.')[1]);
               return (
-                <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead ffm-job2">
+                <div key={i} className="ffm-gline ffm-job2">
                   <b className="ffm-job2h">Second Job</b>
-                  <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
-                    <select className="ffm-lead ffm-leadsel" aria-label="Additional job: how they earn" value={jt} onChange={(e) => setV((o) => ({ ...o, [`${sub}.jtype`]: e.target.value, [`${sub}.jkind`]: JOB_KINDS[e.target.value][0][0] }))}>
-                      {(['PAYG', 'Self-employed'] as const).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
-                    </select>
-                    <select className="ffm-leadkind" aria-label="Additional job: what kind" value={jk} onChange={(e) => set(`${sub}.jkind`, e.target.value)}>
-                      <option value="" hidden />
-                      {JOB_KINDS[jt].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                    </select>
-                    {/* No notes box (Sam, 12 Dec); one typed before still shows. */}
-                    {sg('note') && <span className="ffm-grow wrap" data-v={sg('note')}><textarea rows={1} aria-label="Additional job notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>}
-                    <ConfirmX className="ffm-propx" label="Remove this job" confirm="Remove" onConfirm={() => dropRow(key, i, n, 'Additional job')} />
-                  </span>
+                  {/* Works just like the main job (Sam, 12 Dec): how they earn, its own +, × to take the job off. */}
+                  <div className="ffm-job2top">
+                    {field(empQ(EMPLOYMENT[0]), sub, sg)}
+                    {empPlus({ slot }, sub)}
+                    <ConfirmX className="ffm-notex" label="Remove the second job" confirm="Remove" onConfirm={() => dropRow(key, i, n, 'Second job')} />
+                  </div>
+                  {EMPLOYMENT.slice(1).filter((x) => x.k !== 'src').map((x) => (x.t === 'note' && x.tucked && !sg(x.k) && !sg(x.k + '#open')) ? null : field(empQ(x), sub, sg))}
                 </div>
               );
             }
@@ -1501,7 +1492,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (q.t === 'rows') {
           if (key === 'app.kids') continue;   // under each person instead
           const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
-          for (let i = 0; i < n; i++) { out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`; walk(q.qs, sub, (k) => v[`${sub}.${k}`] ?? '', pad + '  '); }
+          for (let i = 0; i < n; i++) {
+            out.push(`${pad}- ${q.title(g, i)}`); const sub = `${key}.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '';
+            walk(q.k === 'src' && sg('kind') === 'Second job' ? EMPLOYMENT.filter((x) => x.k !== 'src') : q.qs, sub, sg, pad + '  ');   // a second job: as the main one
+          }
           continue;
         }
         if (q.t === 'show' || (scope === 'deal' && q.k === 'obj')) continue;
@@ -1762,14 +1756,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
     const flat: [string, string][] = [
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
-      ['src', 'Additional Job'],
-      ['other', 'Other Income'],
+      ...(sc.includes('.src.') ? [] : [['src', 'Additional Job'], ['other', 'Other Income']] as [string, string][]),   // a second job's own + adds to that job
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
       if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_INC[0] })); return; }
-      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.jtype`]: 'PAYG', [`${sc}.src.${n}.jkind`]: 'Full-time' }));
+      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' }));
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
