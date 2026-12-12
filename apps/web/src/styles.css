@@ -2246,7 +2246,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-gline .ffm-q > .ffm-gtext { font-size: 13px; color: var(--ink); }
 /* Rows (properties, guarantors, dependants): a line each, no card around them. */
 .ffm-card .ffm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0; border: 0; background: none; }
-.ffm-card .ffm-rows { display: grid; gap: 10px; }
+.ffm-card .ffm-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }   /* rows fit the card (wrap), never wider */
 .ffm-card .ffm-row + .ffm-row { padding-top: 10px; border-top: 1px dashed var(--line-soft); }
 .ffm-card .ffm-row > .ffm-rt { flex: 0 0 auto; min-width: 84px; font-size: 13px; }
 .ffm-card .ffm-rows > .ffm-addchip { justify-self: start; }
@@ -2548,3 +2548,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Money and Property, inside the Summary under the call notes: each a full-width part, Money's boxes in a wrapping row. */
 .ffm-card .ffm-sec-deal .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sec-deal .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Add a property: the house sits out in the left column, centred under the People add circle (--ffm-addx, measured);
+   beside the first property, or beside the Money line while there are none. Under the heading on a phone. */
+.ffm-card .ffm-sumpart-prop { position: relative; }
+.ffm .ffm-sumpart-prop .ffm-houseadd { position: absolute; top: 2px; left: calc(var(--ffm-addx, -70px) - 14px); padding: 0; }   /* centred on the first property's 32px line */
+.ffm .ffm-sumpart-prop:not(:has(.ffm-row)) .ffm-houseadd { top: auto; bottom: 11px; }   /* centred on the 34px Money line, 8px above */
+@container (max-width: 520px) { .ffm .ffm-sumpart-prop .ffm-houseadd { position: static; margin-left: calc(var(--ffm-addx, 14px) - 14px); } }

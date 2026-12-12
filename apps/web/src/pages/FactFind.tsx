@@ -989,6 +989,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       return { w, name: beside ? chipW + Math.max(0, Math.min(w - lineEnd, room)) : 0 };
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
+    // --ffm-addx on the card: where the People add circle's centre is, from the left of the answers column, so the
+    // Add a property house (in the Summary) centres under it.
+    const hp = sec.querySelector(':scope > .ffm-hcol > .ffm-hplus'), b = sec.querySelector(':scope > .ffm-b'), card = sec.closest<HTMLElement>('.ffm-card');
+    if (hp && b && card) { const r = hp.getBoundingClientRect(), x = `${Math.round((r.left + r.width / 2 - b.getBoundingClientRect().left) * 10) / 10}px`;
+      if (card.style.getPropertyValue('--ffm-addx') !== x) card.style.setProperty('--ffm-addx', x); }
   };
   // When it measures: after every render (before it's painted), and between renders when People changes size (the
   // window, the menu folding) or its wording changes (a choice made on someone else's box), and once the fonts are in.
@@ -1253,9 +1258,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           {q.noAdd ? null : q.k === 'src'
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus('Income source')}</button>
             : q.k === 'list'
-            // Another property: the dashed section-style button, with a house.
-            ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>{plus('Property')}</button>
+            // Another property: a house in the People add circle's look, out in the left column under it (Sam, 12 Dec).
+            ? <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => set(`${key}#`, String(n + 1))}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg></button>
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
             // + Dependant and the like: the dashed style of + Income Source, at the left.
