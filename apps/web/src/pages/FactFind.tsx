@@ -1007,6 +1007,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const citNew = useRef(-1);
   // People whose mobile and email are shown though folded under their name chip (▾); for this visit only.
   const [unfold, setUnfold] = useState<Set<number>>(() => new Set());
+  // The person whose name chip is being typed in: their mobile and email show too (both editable) until the cursor leaves them.
+  const [focusOpen, setFocusOpen] = useState(-1);
+  const openLine = useRef<Element | null>(null);
+  // Whatever the cursor leaves from (a chip, the ▾, the +), they fold again once it's off that person's name line.
+  useEffect(() => {
+    if (focusOpen < 0) return;
+    const out = () => setTimeout(() => { const l = openLine.current; if (!l || !l.contains(document.activeElement)) setFocusOpen((o) => (o === focusOpen ? -1 : o)); }, 0);
+    document.addEventListener('focusout', out);
+    return () => document.removeEventListener('focusout', out);
+  }, [focusOpen]);
   useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
@@ -1504,6 +1514,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
+    // Shown though folded: opened with ▾, or the cursor is in their name, mobile or email.
+    const shows = (slot: number) => unfold.has(slot) || focusOpen === slot;
     const folds = (slot: number) => { const p = linkedId(slot) && personOf(slot); return !!p && !!p.mobile?.trim() && !!p.email?.trim(); };
     // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
@@ -1514,14 +1526,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // FHB: a tag inside their name chip once added from + (click it to take it off).
       const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
       // Linked, with a mobile and an email on their contact: those fold under the name chip (▾ shows them).
-      const open = unfold.has(x.slot);
+      const open = shows(x.slot);
       const fold = pid && folds(x.slot) && <button type="button" className={'ffm-pchip-fold' + (open ? ' open' : '')} aria-expanded={open}
         onMouseDown={(e) => e.preventDefault()}   /* a click doesn't put the chip in its typing (blue) look */
         title={open ? 'Hide mobile and email' : 'Show mobile and email'} aria-label={`${open ? 'Hide' : 'Show'} ${colName(x.slot)}’s mobile and email`}
         onClick={() => setUnfold((o) => { const n = new Set(o); if (n.has(x.slot)) n.delete(x.slot); else n.add(x.slot); return n; })}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></button>;
       const tags = (fhb || fold) && <span className="ffm-pchip-tags">{fhb}{fold}</span>;
-      if (pid) return <ChipBox name tag={tags} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
+      if (pid) return <ChipBox name tag={tags} onFocusIn={(el) => { if (folds(x.slot)) { openLine.current = el.closest('.ffm-gline'); setFocusOpen(x.slot); } }} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1557,18 +1569,20 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
       }) },
-      // Mobile and email on the line under the name (none when they're folded under the name chip).
-      { k: 'brk0', label: '', cells: cols.map((x) => folds(x.slot) && !unfold.has(x.slot) ? null : <span key="brk0" className="ffm-gbreak" aria-hidden="true" />) },
-      // Mobile and email: a chip each, empty until typed.
-      ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
-        const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
-        const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
-        if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
-        if (folds(x.slot) && !unfold.has(x.slot)) return null;   // folded under their name chip
-        const val = personOf(x.slot)?.[f] ?? '';
-        return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
-          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
-      }) })),
+      // Mobile, then Email under it, on their own lines under the name (Sam, 12 Dec); none while folded under the name chip.
+      { k: 'contact', label: 'Mobile and email', cells: cols.map((x) => {
+        if (folds(x.slot) && !shows(x.slot)) return null;
+        const chip = (f: 'mobile' | 'email') => {
+          const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
+          const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
+          if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
+          const val = personOf(x.slot)?.[f] ?? '';
+          return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
+            onFocusIn={(el) => { if (folds(x.slot)) { openLine.current = el.closest('.ffm-gline'); setFocusOpen(x.slot); } }}
+            onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
+        };
+        return <span key="contact" className="ffm-pcontact">{chip('mobile')}{chip('email')}</span>;
+      }) },
       // Relationship Status (and Related How) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
@@ -1849,12 +1863,13 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 // editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
 // onEmpty: left empty (a chip added from + that's taken off again by clearing it). autoFocus: just added.
 // lead: a grey label at the start of the same box ("Citizen"), the white part after it for typing; end: a × inside, at the right.
-function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead, end }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+// onFocusIn / onFocusOut: the cursor came into / left its box.
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead, end, onFocusIn, onFocusOut }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
   const input = <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
-    onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
+    onFocus={(e) => { setTyping(true); onFocusIn?.(e.currentTarget); }} onBlur={(e) => { setTyping(false); onFocusOut?.(e.currentTarget); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
   // The white part starts as wide as "Australian" and grows with what's typed.
   if (lead) return <span className="ffm-pchip ffm-pchip-lead"><span className="ffm-lead" aria-hidden="true">{lead}</span><span className="ffm-leadfit" data-v={t || hint || 'Australian'}>{input}</span>{end}</span>;
   return (

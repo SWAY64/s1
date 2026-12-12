@@ -2517,3 +2517,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 @media (hover: hover) { .ffm-pchip-fold:hover { background: #C3DAE7; color: var(--ink); } }
 .ffm-pchip-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .ffm-pchip-fold svg { transition: none; } }
+/* People: Mobile, then Email under it, on their own lines under the name (one block, so the gaps stay 8px). */
+.ffm-card .ffm-gline > .ffm-pcontact { flex: 0 0 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.ffm-card .ffm-gline > .ffm-pcontact > .ffm-pchip { max-width: 100%; }
