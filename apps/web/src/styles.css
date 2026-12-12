@@ -2534,16 +2534,19 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows) { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
 /* Relationship Status: as wide as its longest wording (hidden copies stacked under it), so picking doesn't resize it;
-   Email in People matches that width (--ffm-rsw, measured) and only grows for a longer address. */
+   (In People, Relationship Status now ends at the + instead; see --ffm-plusw.) */
 .ffm-selfitbox { display: inline-grid; justify-items: start; }
 .ffm-selfitbox > .ffm-selfit, .ffm-selfitbox > .ffm-seltext { grid-area: 1 / 1; }
 .ffm-selfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
 .ffm-selfit > span { font-size: 13px; line-height: 18px; white-space: nowrap; }
 .ffm-card .ffm-gline .ffm-selbox.ffm-selfitbox { max-width: 100%; }
-.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w] { min-width: min(var(--ffm-rsw, 0px), 100%); }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-plusw, measured), longer text still grows them. */
-.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip:not([data-w]), .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-plusw, 0px), 100%); }
+.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-plusw, 0px), 100%); }
+/* Relationship Status and Related How: exactly that wide (a longer choice wraps inside the box rather than resizing it). */
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: var(--ffm-plusw, auto); min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-pchip-lead > .ffm-leadfit { flex: 1 1 auto; }
 /* A dependant's date box: as wide as what's in it (or "DOB or age"), so the age fits on the same line. */
 .ffm-card .ffm-sec-app .ffm-datebox.bare > input:not(.ffm-calpick) { field-sizing: content; width: auto; min-width: 4ch; max-width: 11ch; }
 .ffm-kid { column-gap: 5px; }
+/* People Email: starts at the + edge like the rest (not the "average email" width), grows only for a longer address. */
+.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }

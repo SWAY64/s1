@@ -1020,13 +1020,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return () => document.removeEventListener('focusout', out);
   }, [pFocus]);
   // People widths, measured (again whenever the section changes size):
-  //   --ffm-rsw on the section: Relationship Status's width, which Email matches (Sam, 12 Dec);
-  //   --ffm-plusw on each person: from the line's start to the right edge of their + (Mobile and Citizen reach that far).
+  //   --ffm-plusw on each person: from the line's start to the right edge of their + (Mobile, Email, Relationship Status,
+  //   Related How and Citizen all reach that far, Sam 12 Dec).
   const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
     if (!sec) return;
     const put = (el: HTMLElement, k: string, w: number) => { const px = w > 0 ? `${Math.round(w * 10) / 10}px` : ''; if (el.style.getPropertyValue(k) !== px) { if (px) el.style.setProperty(k, px); else el.style.removeProperty(k); } };
-    put(sec, '--ffm-rsw', Math.max(0, ...[...sec.querySelectorAll<HTMLElement>('.ffm-selfitbox')].map((e) => e.getBoundingClientRect().width)));
     sec.querySelectorAll<HTMLElement>('.ffm-gperson').forEach((p) => {
       // (When a long name pushes the + under it, to whichever of the name and the + reaches further.)
       const line = p.querySelector('.ffm-gline'), ends = line ? [...line.querySelectorAll(':scope > .ffm-gh, .ffm-plusadd')] : [];
@@ -1540,8 +1539,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
-    // Relationship Status: one width for everyone, the longest wording any of them could show (Email matches it).
-    const rsFit = [...new Set(['Relationship Status', ...cols.flatMap((x) => rsOpts(x.slot).map(([, l]) => l))])];
     // Folded (see pFold): by default once everyone has a mobile and an email; open while the cursor is in those boxes.
     const contactOf = (slot: number, f: 'mobile' | 'email') => {
       if (linkedId(slot)) return personOf(slot)?.[f] ?? '';
@@ -1619,7 +1616,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => !open ? null : <div key="rs" className="ffm-q ffm-q-bare" onFocus={onIn}>
-        <SelBox fit={rsFit} label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
+        <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       // No label: empty, the box reads "Related How" (picking that again clears it).
       { k: 'rel', label: 'Related How', cells: cols.map((x) => open && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare" onFocus={onIn}>
