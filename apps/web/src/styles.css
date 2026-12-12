@@ -1395,7 +1395,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-pinc-ctl .ffm-in { flex: 0 1 auto; }
 .ffm-per { flex: none; margin-right: -4px; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
 .ffm-kind { height: 32px; padding: 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
-.ffm-kind:focus, .ffm-per:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-kind:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-pinc-line .ffm-notex { margin-top: 0; align-self: center; }
 .ffm-pinc-ctl { flex-wrap: wrap; row-gap: 6px; }
 .ffm-pinc-ctl .ffm-in { flex: 0 1 130px; min-width: 110px; max-width: 170px; width: auto; }
@@ -1592,6 +1592,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-calcpop .ffm-calcamt { width: 100%; min-width: 0; gap: 4px; }
 .ffm-calcpop .ffm-calcres { justify-content: space-between; }
 .ffm-calcpop .ffm-calcres b { font-weight: 600; color: var(--ink); }
+/* A dropdown inside a box (/month, Bonus ▾, PAYG ▾): the box shows the focus, so no outline of its own (Sam, 12 Dec). */
+.ffm .ffm-in select:focus { outline: none; }
 .ffm-calcamt .ffm-amt { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-calcamt .ffm-per { padding: 0 16px 0 2px !important; margin-right: -4px; background-position: right 0 center !important; background-size: 12px !important; color: var(--muted); }
 .ffm-calcres { display: inline-flex; align-items: center; gap: 8px; }
