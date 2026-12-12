@@ -1019,13 +1019,28 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     document.addEventListener('focusout', out);
     return () => document.removeEventListener('focusout', out);
   }, [pFocus]);
-  // Email is as wide as Relationship Status (Sam, 12 Dec): its width, measured after each render, goes to --ffm-rsw.
-  useLayoutEffect(() => {
+  // People widths, measured (again whenever the section changes size):
+  //   --ffm-rsw on the section: Relationship Status's width, which Email matches (Sam, 12 Dec);
+  //   --ffm-plusw on each person: from the line's start to the right edge of their + (Mobile and Citizen reach that far).
+  const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
     if (!sec) return;
-    const w = Math.max(0, ...[...sec.querySelectorAll<HTMLElement>('.ffm-selfitbox')].map((e) => e.getBoundingClientRect().width));
-    const px = w ? `${w}px` : '';
-    if (sec.style.getPropertyValue('--ffm-rsw') !== px) { if (px) sec.style.setProperty('--ffm-rsw', px); else sec.style.removeProperty('--ffm-rsw'); }
+    const put = (el: HTMLElement, k: string, w: number) => { const px = w > 0 ? `${Math.round(w * 10) / 10}px` : ''; if (el.style.getPropertyValue(k) !== px) { if (px) el.style.setProperty(k, px); else el.style.removeProperty(k); } };
+    put(sec, '--ffm-rsw', Math.max(0, ...[...sec.querySelectorAll<HTMLElement>('.ffm-selfitbox')].map((e) => e.getBoundingClientRect().width)));
+    sec.querySelectorAll<HTMLElement>('.ffm-gperson').forEach((p) => {
+      // (When a long name pushes the + under it, to whichever of the name and the + reaches further.)
+      const line = p.querySelector('.ffm-gline'), ends = line ? [...line.querySelectorAll(':scope > .ffm-gh, .ffm-plusadd')] : [];
+      put(p, '--ffm-plusw', line && ends.length ? Math.max(...ends.map((e) => e.getBoundingClientRect().right)) - line.getBoundingClientRect().left : 0);
+    });
+  };
+  useLayoutEffect(sizePeople);
+  useEffect(() => {
+    const sec = document.querySelector('.ffm-sec-app');
+    if (!sec || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => sizePeople());
+    ro.observe(sec);
+    void document.fonts?.ready.then(sizePeople);
+    return () => ro.disconnect();
   });
   const pOpenHere = (el: Element) => { pLines.current = el.closest('.ffm-glines'); setPFocus(true); };
   useEffect(() => { citNew.current = -1; });
@@ -1861,12 +1876,13 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
         onBlur={() => { const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(DATE_SHOW(d)); } }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-      <button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
+      {!bare && <><button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
         onClick={() => { const p = pick.current; if (!p) return; p.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''; try { p.showPicker(); } catch { p.focus(); } }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
       </button>
-      <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} />
-      {bare && tag}
+      <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} /></>}
+      {/* A dependant's age: after a line, like the one between their name and date (no calendar there, Sam: not used). */}
+      {bare && tag && <><span className="ffm-boxsep" aria-hidden="true" />{tag}</>}
     </span>
     {!bare && tag}
   </>);
