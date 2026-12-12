@@ -24,7 +24,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean }   // lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
@@ -307,8 +307,8 @@ const SECTIONS: Section[] = [
         // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
         { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
-        // Debt, Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
-        { t: 'text', k: 'loan', label: 'Debt', hint: 'Lender, balance', addable: 'Debt' },
+        // Loan, Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
+        { t: 'text', k: 'lender', label: 'Loan', hint: 'Lender', addable: 'Loan', also: { k: 'owing', label: 'Balance', hint: 'Balance' } },
         { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Rental Income' },
         { t: 'text', k: 'note', label: 'Notes', addable: 'Note' },
       ] },
@@ -1251,7 +1251,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             // OO when added), a line, the address (with its lookup, copy and search), × at the right. The rest under it.
             if (q.k === 'list') {
               const title = q.title(g, i), bits = q.qs.filter((qq): qq is Input => qq.k !== 'use' && qq.k !== 'address' && qq.t === 'text');
-              const more = bits.filter((qq) => qq.addable && !sg(qq.k) && !sg(qq.k + '#open'));
+              const keys = (qq: Input) => [qq.k, ...(qq.also ? [qq.also.k] : [])];
+              const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k)), more = bits.filter((qq) => !shown(qq));
               return (
                 <div key={i} className="ffm-row ffm-row-prop">
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
@@ -1261,14 +1262,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
-                  <div className="ffm-propbits">{bits.filter((qq) => !qq.addable || sg(qq.k) || sg(qq.k + '#open')).map((qq) => (
+                  <div className="ffm-propbits">{bits.filter(shown).map((qq) => (
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} />
+                      {qq.also && <><span className="ffm-boxsep" aria-hidden="true" />
+                        <input value={sg(qq.also.k)} placeholder={qq.also.hint} autoComplete="off" aria-label={`${title}: ${qq.also.label}`} onChange={(e) => set(`${sub}.${qq.also!.k}`, e.target.value)} /></>}
                       {/* One added from the + can be taken off again (asks first; Undo brings its words back). */}
                       {qq.addable && <ConfirmX className="ffm-propx" label={`Remove ${tc(qq.label)} from ${title}`} confirm="Remove" onConfirm={() => {
-                        const was = sg(qq.k);
-                        setV((o) => { const nx = { ...o }; delete nx[`${sub}.${qq.k}`]; delete nx[`${sub}.${qq.k}#open`]; return nx; });
-                        if (was.trim()) toast(`${tc(qq.label)} removed`, () => setV((o) => ({ ...o, [`${sub}.${qq.k}`]: was })));
+                        const was = Object.fromEntries(keys(qq).map((k) => [`${sub}.${k}`, sg(k)]).filter(([, x]) => x.trim()));
+                        setV((o) => { const nx = { ...o }; for (const k of keys(qq)) delete nx[`${sub}.${k}`]; delete nx[`${sub}.${qq.k}#open`]; return nx; });
+                        if (Object.keys(was).length) toast(`${tc(qq.label)} removed`, () => setV((o) => ({ ...o, ...was })));
                       }} />}</label>))}
                     {/* +: the applicants' blue square, listing what's not added yet. */}
                     {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>

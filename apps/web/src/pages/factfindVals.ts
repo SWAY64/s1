@@ -51,7 +51,7 @@ export const withoutRow = (o: Vals, key: string, i: number): Vals => {
 };
 
 // A property's details became free text, each in a box with its label (Sam, 12 Dec). Older answers are written out
-// once ('#proptext'): Debt from has-a-loan / lender / balance, Title from the picked split, Income from its lines,
+// once ('#proptext'): Loan as lender | balance, Title from the picked split, Income from its lines,
 // Notes without their formatting. nameOf(place) gives an applicant's first name for "100% Chris".
 export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => {
   if (o['#proptext']) return o;
@@ -60,8 +60,9 @@ export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => 
   for (let i = 0; i < Number(o['asset.list#'] ?? '0'); i++) {
     const p = `asset.list.${i}.`, gv = (k: string) => (o[p + k] ?? '').trim(), put = (k: string, t: string) => { if (t) next[p + k] = t; else delete next[p + k]; };
     if (gv('value')) put('value', dollars(gv('value')));
-    if (gv('lender') || gv('owing')) put('loan', [gv('loan') === 'Has a loan' ? '' : gv('loan'), gv('lender'), gv('owing') && dollars(gv('owing'))].filter(Boolean).join(', '));
-    delete next[p + 'lender']; delete next[p + 'owing'];
+    // Loan: lender | balance; "Has a loan" / "Unencumbered" were picks, any other words go in as the lender.
+    const was = /^(has a loan|unencumbered)$/i.test(gv('loan')) ? '' : gv('loan');
+    put('lender', gv('lender') || was); put('owing', gv('owing') && dollars(gv('owing'))); delete next[p + 'loan'];
     const t = gv('title'), a = t.match(/^a(\d+)$/);
     put('title', t === 'split' ? '50/50' : a ? `100% ${nameOf(Number(a[1]))}` : t === 'other' ? gv('titlex') : t);
     delete next[p + 'titlex'];
