@@ -2463,6 +2463,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm .ffm-calcsq { cursor: pointer; font: inherit; color: var(--action); }
 .ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
+/* Everything under Base lines up with the Base box, past its calculator (32px + the 8px gap; Sam, 12 Dec). */
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-q:has(.ffm-calcsq) ~ :not(.ffm-pinc),
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-q:has(.ffm-calcsq) ~ .ffm-pinc > * { margin-left: 40px; }   /* Benefits' wrapper takes no space: its lines move */
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
 .ffm-card .ffm-sec-emp .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
