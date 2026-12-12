@@ -2480,6 +2480,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-in.ffm-in-lead.wrap > .ffm-grow { padding: 6px 0; }
 .ffm-in.ffm-in-lead.wrap:focus-within > .ffm-grow { padding: 5px 0; }
 /* Benefits and Deductions in Income: one box each ("Bonus | notes"), the × beside, on the line with the rest. */
+/* Side by side, each Income column sits under that person's Applicants column, so it doesn't repeat their name
+   (Sam, 12 Dec); still read out by screen readers. Stacked (narrow), the name stays: nothing above to follow on from. */
+.ffm-card .ffm-sec-emp .ffm-side .ffm-gh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-pinc { display: contents; }   /* they flow on with the other answers */
 .ffm-card .ffm-sec-emp .ffm-pinc-lead { display: inline-flex; align-items: center; gap: 4px; }
 .ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; }
