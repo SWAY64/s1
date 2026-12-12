@@ -70,8 +70,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 const isSE = (g: Get) => g('type') === 'Self-employed';
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
-// Calc: an amount per hour, week, fortnight or month, and (one or neither) After Tax or Including Super.
-const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
+// Calc: an amount per hour, week, fortnight, month or year, and (one or neither) After Tax or Including Super.
+const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12], ['yr', '/annum', 1]];   // /annum: a year's package incl. super, or after tax (Sam, 12 Dec)
 // Hours worked, per week, fortnight or month (for an hourly rate).
 const HRS_PER: [string, string, number][] = [['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12]];
 const SG = 0.12;   // super guarantee, 12% from 1 July 2025
