@@ -303,10 +303,6 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV' },
-        // What's happening with it; picking one can be undone by clicking it again.
-        { t: 'chips', k: 'plan', label: 'Plan', options: ['Keep', 'Selling', 'REFI', 'REFI + CO'] },
-        { t: 'money', k: 'sale', label: 'Expected sale price', when: (g) => g('plan') === 'Selling' },
-        { t: 'money', k: 'co', label: 'Cash out', when: (g) => g('plan') === 'REFI + CO' },
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
         // Some are unencumbered: lender and balance only when there's a loan.
