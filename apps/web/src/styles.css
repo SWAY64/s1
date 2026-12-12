@@ -2488,8 +2488,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-emp .ffm-side .ffm-gh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-pinc { display: contents; }   /* they flow on with the other answers */
 .ffm-card .ffm-sec-emp .ffm-pinc-lead { display: inline-flex; align-items: center; gap: 4px; }
-.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; }
-.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-notex { margin: 0; align-self: center; }
+.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; padding-right: 3px; }   /* its × 3px in, as in a property's boxes */
+.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead:focus-within { padding-right: 2px; }   /* the 2px focus border: the × stays put */
 /* Benefits / Deductions: what it is, a grey dropdown (sized to the picked word); Other's own name typed beside it. */
 .ffm-in-lead > select.ffm-lead { height: auto; min-height: 30px; margin: 0 4px 0 0; border-top: 0; border-bottom: 0; border-left: 0; outline: none; font-family: inherit; field-sizing: content; width: auto; cursor: pointer; }
 .ffm-card .ffm-in-lead > .ffm-grow.ffm-kindx { flex: 0 1 auto; min-width: 9ch; margin-right: 8px; border-right: 1px solid var(--ffm-box, var(--line-control)); font-weight: 600; }
@@ -2610,7 +2610,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   field-sizing: content; width: auto; min-width: 6ch; max-width: 100%; padding: 0 22px 0 8px; background-position: right 6px center; }
 .ffm-card .ffm-empbox > .ffm-boxlead { flex: 1 0 auto; border-right: 0; padding: 0 22px 0 8px; background-color: var(--mist); }
 .ffm-card .ffm-empbox > .ffm-empkind { background-color: transparent; color: var(--ink); }
-.ffm-card :is(.ffm-leadbox, .ffm-propbit) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
+.ffm-card :is(.ffm-leadbox, .ffm-propbit, .ffm-pinc-lead > .ffm-in-lead) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
 .ffm-card .ffm-row-prop { padding-top: 0; }
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */

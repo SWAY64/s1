@@ -1213,8 +1213,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </select>
                   {gv('kind') === FREE && <span className="ffm-grow ffm-kindx" data-v={gv('kindx') || 'What it is'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="What it is" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
                   <span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label={`${tco(gv('kind') === FREE ? gv('kindx') || 'Other' : gv('kind'))} notes`} placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                  {/* × inside the box, as in a property's boxes (Sam, 12 Dec). */}
+                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))} />
                 </span>
-                <ConfirmX className="ffm-notex" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))} />
               </div>
             );
             return (
