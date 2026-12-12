@@ -2463,6 +2463,11 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm .ffm-calcsq { cursor: pointer; font: inherit; color: var(--action); }
 .ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
+/* Tenure: the yellow warning before it (casual or contract, under 6 months). */
+.ffm-warn { flex: none; display: inline-grid; place-items: center; width: 22px; height: 32px; cursor: help; }
+.ffm-card .ffm-sec-emp .ffm-inrow:has(> .ffm-warn) { position: relative; }
+.ffm-card .ffm-sec-emp .ffm-inrow > .ffm-warn { position: absolute; top: 0; right: calc(100% + 13px); }   /* centred under the calculator, in the space left of the box, so the box doesn't move */
+.ffm-warn svg { width: 20px; height: 20px; }
 /* An additional job starts at the left edge like the main job, below a dotted line (Sam, 12 Dec). */
 .ffm-card .ffm-sec-emp .ffm-job2top { display: flex; align-items: center; gap: 8px; }   /* how they earn, +, × */
 .ffm-card .ffm-sec-emp .ffm-job2h { position: absolute; top: 0; left: 0; transform: translateY(-50%); padding: 0 8px 0 0; background: var(--raised); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }   /* on the dotted line at the left, the dots starting 8px after it (Sam, 12 Dec) */

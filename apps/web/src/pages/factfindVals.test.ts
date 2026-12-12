@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -84,5 +84,23 @@ describe('withoutRow', () => {
     expect(usableEquity('$750,000', '$400,000')).toBe(200000);
     expect(usableEquity('500k', '450k')).toBe(-50000);
     expect(usableEquity('$750,000', '')).toBeNull();
+  });
+});
+
+describe('tenureMonths', () => {
+  const now = new Date(2026, 11, 12);
+  it('reads a length or a start date', () => {
+    expect(tenureMonths('2yrs', now)).toBe(24);
+    expect(tenureMonths('6 months', now)).toBe(6);
+    expect(tenureMonths('1.5 years', now)).toBe(18);
+    expect(tenureMonths('2y 3m', now)).toBe(27);
+    expect(tenureMonths('18m', now)).toBe(18);
+    expect(tenureMonths('3', now)).toBe(36);
+    expect(tenureMonths('15/09/2026', now)).toBe(2);
+    expect(tenureMonths('3/2024', now)).toBe(33);
+    expect(tenureMonths('2025', now)).toBe(23);
+    expect(tenureMonths('1/2027', now)).toBeNull();
+    expect(tenureMonths('ages', now)).toBeNull();
+    expect(isStartDate('3/2024') && isStartDate('15/03/2024') && !isStartDate('2yrs')).toBe(true);
   });
 });

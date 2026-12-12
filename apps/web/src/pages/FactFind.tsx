@@ -9,7 +9,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals } from './factfindVals';
+import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -130,7 +130,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
   // Time in Role last before the extras and Notes (Sam, 12 Dec).
-  { t: 'text', k: 'years', label: 'Time in Role', hint: '2yrs', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
+  { t: 'text', k: 'years', label: 'Tenure', hint: '2yrs or start date', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
   { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // (Business, company and trust names aren't asked: Sam doesn't need them in the Fact Find, 3 Dec 2026.)
@@ -1437,6 +1437,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {f.taxret && !f.lead && fyTag(key)}
         {/* Base pay: always a year + super, so no "/annum + Super" (Sam, 12 Dec); its calculator sits before it. */}
         {f.pay && calcPop(f, key)}
+        {/* Tenure: casual or contract and under 6 months in the role, a yellow warning before it (Sam, 12 Dec). */}
+        {q.k === 'years' && /^(Casual|Contract)$/.test(g('basis')) && (tenureMonths(val) ?? 99) < 6 && (
+          <span className="ffm-warn" role="img" aria-label="Under 6 months casual or contract" title="Casual or contract under 6 months: most lenders want 6 months or more">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          </span>)}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')}>
           {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
           {(f.t === 'money' || f.dollar) && <i>$</i>}
@@ -1447,6 +1452,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
               onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
+          {/* Tenure typed as a start date: how long that is, worked out beside it. */}
+          {q.k === 'years' && isStartDate(val) && tenureMonths(val) !== null && <span className="ffm-kindtag ffm-age" title="Time in the role, from the start date">{tenureText(tenureMonths(val)!)}</span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
@@ -1928,6 +1935,8 @@ function ageOf(dob: string) {
   if (m < 0) return '';
   return yrs(m);
 }
+// Tenure from a start date: months under a year ("4mths"), then years to one decimal ("1.3yrs").
+const tenureText = (m: number) => (m < 12 ? `${m}mth${m === 1 ? '' : 's'}` : yrs(m));
 // Months as years to one decimal: 400 → "33.3yrs", 396 → "33yrs", 12 → "1yr".
 function yrs(months: number) {
   const t = (Math.floor((months / 12) * 10) / 10).toFixed(1).replace(/\.0$/, '');

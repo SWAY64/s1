@@ -88,3 +88,24 @@ export const usableEquity = (value: string, owing: string): number | null => {
   const v = amountOf(value), o = amountOf(owing);
   return v === null || o === null ? null : Math.round(v * 0.8 - o);
 };
+
+// How long in a role, in months, from what was typed in Tenure: a start date ("3/2024", "15/03/2024", "2024") or a
+// length ("2yrs", "6 months", "1.5 years", "18m", "2y 3m"). null when it can't tell. A date in the future is null too.
+export const tenureMonths = (t: string, now = new Date()): number | null => {
+  const s = t.trim().toLowerCase();
+  if (!s) return null;
+  let d: Date | null = null, m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if (m) d = new Date(+m[3], +m[2] - 1, +m[1]);
+  else if ((m = /^(\d{1,2})\/(\d{4})$/.exec(s)) && +m[1] >= 1 && +m[1] <= 12) d = new Date(+m[2], +m[1] - 1, 1);
+  else if ((m = /^(\d{4})$/.exec(s)) && +m[1] > 1900) d = new Date(+m[1], 0, 1);
+  if (d) {
+    let n = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
+    if (now.getDate() < d.getDate()) n--;
+    return n < 0 ? null : n;
+  }
+  const y = /(\d+(?:\.\d+)?)\s*(?:y|yr|yrs|year|years)\b/.exec(s), mo = /(\d+(?:\.\d+)?)\s*(?:m|mo|mos|mth|mths|month|months)\b/.exec(s);
+  if (!y && !mo) return /^\d+(?:\.\d+)?$/.test(s) ? Math.round(+s * 12) : null;   // a bare number: years
+  return Math.round((y ? +y[1] * 12 : 0) + (mo ? +mo[1] : 0));
+};
+// Is that a start date (so the time since is shown beside it)?
+export const isStartDate = (t: string) => /^(\d{1,2}\/)?(\d{1,2}\/)?\d{4}$/.test(t.trim());
