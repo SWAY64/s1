@@ -2550,7 +2550,15 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-kid { column-gap: 5px; }
 /* People Email: starts at the + edge like the rest (not the "average email" width), grows only for a longer address. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
-/* Dependants and Citizen (same look): the box reaches the + edge too; Citizen's answer fills the rest of its line. */
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-plusw, 0px), 100%); }
-.ffm-card .ffm-sec-app .ffm-citbox .ffm-kid { flex-wrap: nowrap; }
-.ffm-card .ffm-sec-app .ffm-citbox .ffm-kid > .ffm-boxsep + .ffm-pchip { flex: 1 1 auto; min-width: 4ch; }
+/* Dependants in the Citizen chip's look (Sam, 12 Dec): the name is a grey part at the start of each line (a line under
+   each but the last, the grey parts one column), then the white part: date, a line, the age. The box reaches the + edge. */
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-plusw, 0px), 100%); padding: 0 3px 0 0; overflow: hidden; }
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { flex-wrap: nowrap; align-items: stretch; padding: 0 24px 0 0; column-gap: 0; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child { height: auto; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child > input { color: var(--muted); font-weight: 600; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child::after { font-size: 13px; font-weight: 600; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > input:not(.ffm-calpick) { margin-left: 8px; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep { align-self: center; margin: 0 5px; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { align-self: center; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child > input::placeholder { color: var(--muted); font-weight: 600; }

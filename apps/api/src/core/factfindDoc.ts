@@ -65,7 +65,7 @@ export function swapPrimary(vals: Record<string, string>, to: Who, from: Who, re
   const swap = (n: number) => (n === 0 ? slot : n === slot ? 0 : n);
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v)) {
-    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citl|citopen)\.(\d+)$/);
+    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/);
     if (m) out[`emp.${swap(Number(m[1]))}.${m[2]}`] = val;
     else if (r) out[`app.${r[1]}.${swap(Number(r[2]))}`] = val;
     else if (/^app\.kids\.\d+\.of$/.test(k)) out[k] = String(swap(Number(val)));   // whose dependant it is
