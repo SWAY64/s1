@@ -73,7 +73,7 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     let m: RegExpMatchArray | null;
     if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
-    if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? 0 : at); continue; }   // theirs go to the primary
+    if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? -1 : at); continue; }   // theirs: marked (-1), taken out below
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
     if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
@@ -87,6 +87,10 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
   }
   if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
+  // Their dependants go with them (Sam, 12 Dec: never moved onto the primary); Undo brings both back.
+  let out: Vals = next;
+  for (let i = Number(next['app.kids#'] ?? '0') - 1; i >= 0; i--) if (out[`app.kids.${i}.of`] === '-1') out = withoutRow(out, 'app.kids', i);
+  Object.keys(next).forEach((k) => delete next[k]); Object.assign(next, out);
   // Dependants of a household nobody's left in go to the primary's.
   const lived = new Set(colSlots(o).filter((n) => n !== slot).map((n) => next[`app.hh.${move(n)}`] || '1'));
   for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
