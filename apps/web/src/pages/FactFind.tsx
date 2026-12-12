@@ -658,6 +658,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // The page around it widens the Fact Find when there are 3 or more applicants; it's told how many there are.
   useEffect(() => { onCols?.(cols.length); }, [cols.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onCols?.(0), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Income starts as PAYG, Full-Time for each applicant with nothing in Income yet (Sam, 12 Dec): the usual answer,
+  // changed in one click. Only once the saved answers are in, so it never covers what was there.
+  const slotKey = cols.map((x) => x.slot).join(',');
+  useEffect(() => {
+    if (!st.current.loaded) return;
+    const bare = cols.filter((x) => !Object.keys(v).some((k) => k.startsWith(`emp.${x.slot}.`)));
+    if (bare.length) setV((o) => { const n = { ...o }; for (const x of bare) { n[`emp.${x.slot}.type`] = 'PAYG'; n[`emp.${x.slot}.basis`] = 'Full-time'; } return n; });
+  }, [slotKey, saveState.s]); // eslint-disable-line react-hooks/exhaustive-deps
   const colName = (slot: number) => { const k = cols.findIndex((x) => x.slot === slot); return cols[k]?.name || `Applicant ${k + 1}`; };
   const applicants = cols.filter((a) => a.name);
   const names = applicants.map((a) => a.name);
