@@ -1005,6 +1005,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // A dependant added from + goes on a new line under that person.
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
+  // People whose mobile and email are shown though folded under their name chip (▾); for this visit only.
+  const [unfold, setUnfold] = useState<Set<number>>(() => new Set());
   useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
@@ -1474,10 +1476,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   type GridRow = { k: string; label: string; cells: React.ReactNode[] };
   const grid = (key: string, heads: React.ReactNode[], rows: GridRow[], tail?: React.ReactNode) => {
     const norm = (n: React.ReactNode) => { const arr = (Array.isArray(n) ? n : [n]).filter((x) => x !== null && x !== false && x !== undefined); return arr.length ? links(arr) : null; };
-    const live = rows.map((r) => ({ ...r, cells: r.cells.map(norm) })).filter((r) => r.cells.some(Boolean));
+    const live = (rs: GridRow[]) => rs.map((r) => ({ ...r, cells: r.cells.map(norm) })).filter((r) => r.cells.some(Boolean));
+    // Each person is a block of two lines: their name line, then the rest (split where the "brk" row was). Side by side
+    // (wide cards, styles.css), the two lines line up across the columns.
+    const cut = rows.findIndex((r) => r.k === 'brk');
+    const top = live(cut < 0 ? rows : rows.slice(0, cut)), rest = live(cut < 0 ? [] : rows.slice(cut + 1));
     return (
       <div key={key} className="ffm-glines">
-        {heads.map((h, j) => <div key={j} className="ffm-gline"><div className="ffm-gh">{h}</div>{live.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>)}
+        {heads.map((h, j) => (
+          <div key={j} className="ffm-gperson">
+            <div className="ffm-gline"><div className="ffm-gh">{h}</div>{top.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>
+            {rest.some((r) => r.cells[j]) && <div className="ffm-gline">{rest.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>}
+          </div>
+        ))}
         {tail}
       </div>
     );
@@ -1493,6 +1504,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
+    const folds = (slot: number) => { const p = linkedId(slot) && personOf(slot); return !!p && !!p.mobile?.trim() && !!p.email?.trim(); };
     // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
     // Each person's line starts with their name as a chip (typed in place). Applicant 1 is this contact, filled in already.
@@ -1501,7 +1513,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
       // FHB: a tag inside their name chip once added from + (click it to take it off).
       const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
-      if (pid) return <ChipBox name tag={fhb} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
+      // Linked, with a mobile and an email on their contact: those fold under the name chip (▾ shows them).
+      const open = unfold.has(x.slot);
+      const fold = pid && folds(x.slot) && <button type="button" className={'ffm-pchip-fold' + (open ? ' open' : '')} aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}   /* a click doesn't put the chip in its typing (blue) look */
+        title={open ? 'Hide mobile and email' : 'Show mobile and email'} aria-label={`${open ? 'Hide' : 'Show'} ${colName(x.slot)}’s mobile and email`}
+        onClick={() => setUnfold((o) => { const n = new Set(o); if (n.has(x.slot)) n.delete(x.slot); else n.add(x.slot); return n; })}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></button>;
+      const tags = (fhb || fold) && <span className="ffm-pchip-tags">{fhb}{fold}</span>;
+      if (pid) return <ChipBox name tag={tags} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1521,6 +1541,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
         const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
         if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
+        if (folds(x.slot) && !unfold.has(x.slot)) return null;   // folded under their name chip
         const val = personOf(x.slot)?.[f] ?? '';
         return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
           onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
