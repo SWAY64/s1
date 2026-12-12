@@ -1301,11 +1301,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // Income's additional job: one box like Benefits (Sam, 12 Dec): PAYG / Self-Employed in grey, what kind in white,
-            // then notes, × inside. (Other income added before, like dividends, keeps its own layout.)
+            // × inside; set apart from the main job (left edge, a dotted line above). (Other income added before, like dividends, keeps its own layout.)
             if (q.k === 'src' && sg('kind') === 'Second job') {
               const jt = sg('jtype') || 'PAYG', jk = sg('jkind');
               return (
-                <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
+                <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead ffm-job2">
                   <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
                     <select className="ffm-lead ffm-leadsel" aria-label="Additional job: how they earn" value={jt} onChange={(e) => setV((o) => ({ ...o, [`${sub}.jtype`]: e.target.value, [`${sub}.jkind`]: JOB_KINDS[e.target.value][0][0] }))}>
                       {(['PAYG', 'Self-employed'] as const).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
@@ -1314,7 +1314,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                       <option value="" hidden />
                       {JOB_KINDS[jt].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                     </select>
-                    <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label="Additional job notes" placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                    {/* No notes box (Sam, 12 Dec); one typed before still shows. */}
+                    {sg('note') && <span className="ffm-grow wrap" data-v={sg('note')}><textarea rows={1} aria-label="Additional job notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>}
                     <ConfirmX className="ffm-propx" label="Remove this job" confirm="Remove" onConfirm={() => dropRow(key, i, n, 'Additional job')} />
                   </span>
                 </div>
