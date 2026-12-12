@@ -306,10 +306,10 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
         { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
-        { t: 'text', k: 'loan', label: 'Debt', hint: 'Lender, balance' },
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
-        // Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
-        { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Income' },
+        // Debt, Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
+        { t: 'text', k: 'loan', label: 'Debt', hint: 'Lender, balance', addable: 'Debt' },
+        { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Rental Income' },
         { t: 'text', k: 'note', label: 'Notes', addable: 'Note' },
       ] },
     ],
@@ -1265,7 +1265,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} /></label>))}
                     {/* +: the applicants' blue square, listing what's not added yet. */}
-                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(' or ')}`}>
+                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                       <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
                         <option value="" hidden />{more.map((qq) => <option key={qq.k} value={qq.k}>{qq.addable}</option>)}</select></span>}</div>
