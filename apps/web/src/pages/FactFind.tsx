@@ -980,6 +980,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // everyone (Sam, 12 Dec: never one open and one folded). null = not toggled this visit (folded once everyone has a
   // mobile and an email); ▾ on any name chip flips it for all.
   const [pFold, setPFold] = useState<boolean | null>(null);
+  const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
   // until the cursor leaves the People lines.
   const [pFocus, setPFocus] = useState(false);
@@ -1439,8 +1440,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {f.pay && calcPop(f, key)}
         {/* Tenure: casual or contract and under 6 months in the role, a yellow warning before it (Sam, 12 Dec). */}
         {q.k === 'years' && /^(Casual|Contract)$/.test(g('basis')) && (tenureMonths(val) ?? 99) < 6 && (
-          <span className="ffm-warn" role="img" aria-label="Under 6 months casual or contract" title="Casual or contract under 6 months: most lenders want 6 months or more">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          // A click on it: what to check (Sam, 12 Dec).
+          <span className="ffm-warn">
+            <Pop open={warnAt === key} onClose={() => setWarnAt('')} label="Casual or contract under 6 months" className="ffm-warnpop"
+              button={<button type="button" className="ffm-warnbtn" aria-expanded={warnAt === key} aria-label="Casual or contract under 6 months: what to check" title="Casual or contract under 6 months"
+                onClick={(e) => { e.preventDefault(); setWarnAt(warnAt === key ? '' : key); }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
+              </button>}>
+              <b>Check:</b>
+              <ul><li>Industry Tenure and;</li><li>Probation</li></ul>
+            </Pop>
           </span>)}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')
           + (q.k === 'years' && !isStartDate(val) && tenureMonths(val) !== null ? (tenureMonths(val)! >= 6 ? ' ffm-ten-ok' : ' ffm-ten-short') : '')}>
