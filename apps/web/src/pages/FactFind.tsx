@@ -8,6 +8,7 @@ import { toast } from '../toast';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
+import { colSlots, isFhb, withoutCol, withoutRow, type Vals } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -18,7 +19,6 @@ import { badgeName } from '../badges';
 // card. Money stays in the Fact Find only. An old Fact Find (one page of notes) is made into these
 // answers the first time it's opened; the old page is kept with it.
 
-type Vals = Record<string, string>;
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
@@ -59,56 +59,6 @@ const tc = (t: string) => t.split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w 
 // Choices (buttons and dropdowns) shown in Title Case, hyphenated words too (Self-Employed). What's stored stays as written.
 // ("De facto" stays as is, the same as in Connections.)
 const tco = (t: string) => (t === 'De facto' ? t : tc(t).replace(/-([a-z])/g, (_, c: string) => '-' + c.toUpperCase()));
-// The applicant places in a Fact Find: 0 is them, 1 their spouse (when shown), 2+ more applicants.
-const colSlots = (o: Vals) => [0, ...((!!o['app.p_name']?.trim() || o['app.p#on'] === '1') && o['app.p#off'] !== '1' ? [1] : []),
-  ...Array.from({ length: Number(o['app.more#'] ?? '0') }, (_, i) => 2 + i)];
-// One applicant place taken out: later places move up with their answers.
-// First home buyers: their full names (older Fact Finds saved first names only, still read).
-const isFhb = (o: Vals, n: string) => { const l = (o['app.fhb'] ?? '').split('|'); return !!n && (l.includes(n) || l.includes(n.split(' ')[0])); };
-const withoutCol = (o: Vals, slot: number): Vals => {
-  // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
-  const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
-  const next: Vals = {};
-  for (const [k, val] of Object.entries(o)) {
-    let m: RegExpMatchArray | null;
-    if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
-    if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
-    if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? -1 : at); continue; }   // theirs: marked (-1), taken out below
-    if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
-      const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
-    next[k] = val;
-  }
-  // Anyone married to them is now married to someone not applying; title ownership by place follows too.
-  for (const [k, val] of Object.entries(next)) {
-    const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
-    if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
-    const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
-    if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
-  }
-  if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
-  // Their dependants go with them (Sam, 12 Dec: never moved onto the primary); Undo brings both back.
-  let out: Vals = next;
-  for (let i = Number(next['app.kids#'] ?? '0') - 1; i >= 0; i--) if (out[`app.kids.${i}.of`] === '-1') out = withoutRow(out, 'app.kids', i);
-  Object.keys(next).forEach((k) => delete next[k]); Object.assign(next, out);
-  // Dependants of a household nobody's left in go to the primary's.
-  const lived = new Set(colSlots(o).filter((n) => n !== slot).map((n) => next[`app.hh.${move(n)}`] || '1'));
-  for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
-  return next;
-};
-// One row of a list (dependant, guarantor…) taken out: the ones after it move up.
-const withoutRow = (o: Vals, key: string, i: number): Vals => {
-  const next: Vals = {};
-  for (const [k, val] of Object.entries(o)) {
-    if (!k.startsWith(key + '.')) { next[k] = val; continue; }
-    const [idx, ...rest] = k.slice(key.length + 1).split('.');
-    const j = Number(idx);
-    if (j === i) continue;
-    next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
-  }
-  next[`${key}#`] = String(Math.max(0, Number(o[`${key}#`] ?? '1') - 1));
-  return next;
-};
 // + buttons: the + says "add", so the word itself is left off ("Add a dependant" → "+ Dependant").
 const plus = (t: string) => '+ ' + tco(t.replace(/^add (an? )?/i, ''));
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' · ');
@@ -757,18 +707,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // A guarantor taken out comes off the opportunity too (Undo puts them back on).
     const gk = `${key}.${i}.name`, gRec = key === 'app.guar' ? v[gk + '#gu'] : '', gId = v[gk + '#id'];
     if (gRec && gId) void guarOn(gRec, gId, false);
-    setV((o) => {
-      const next: Vals = {};
-      for (const [k, val] of Object.entries(o)) {
-        if (!k.startsWith(key + '.')) { next[k] = val; continue; }
-        const [idx, ...rest] = k.slice(key.length + 1).split('.');
-        const j = Number(idx);
-        if (j === i) continue;
-        next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
-      }
-      next[`${key}#`] = String(n - 1);
-      return next;
-    });
+    setV((o) => ({ ...withoutRow(o, key, i), [`${key}#`]: String(n - 1) }));
     toast(`${title} removed`, () => { setV(before); if (gRec && gId) void guarOn(gRec, gId, true); });
   };
   // "+ Add …" links that come one after another sit on one line.
@@ -1049,18 +988,21 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
   };
+  // When it measures: after every render (before it's painted), and between renders when People changes size (the
+  // window, the menu folding) or its wording changes (a choice made on someone else's box), and once the fonts are in.
+  // The watchers are set up once the Fact Find is showing, not again on every render.
   useLayoutEffect(sizePeople);
+  const showing = !!c && saveState.s !== 'loading';
   useEffect(() => {
     const sec = document.querySelector('.ffm-sec-app');
-    if (!sec || typeof ResizeObserver === 'undefined') return;
+    if (!showing || !sec || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => sizePeople());
     ro.observe(sec);
-    // Any wording that changes in People (a relationship picked on someone else's box, a name linked later…): measure again.
     const mo = new MutationObserver(() => sizePeople());
     mo.observe(sec, { childList: true, characterData: true, subtree: true });
     void document.fonts?.ready.then(sizePeople);
     return () => { ro.disconnect(); mo.disconnect(); };
-  });
+  }, [showing]);
   const pOpenHere = (el: Element) => { pLines.current = el.closest('.ffm-glines'); setPFocus(true); };
   useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
@@ -1917,13 +1859,11 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
 
 // A box for a detail kept on the contact record (a linked applicant's mobile or email): saved when you leave it.
 // A chip you type in (a person's name, mobile or email): as wide as what's in it, saved when you leave it.
-// solid: the hint reads as if typed ("Dependant 1"), not faint. fit: other chips' text it's at least as wide as (so a column of
-// them lines up: each is as wide as the widest).
 // editHint: what an empty chip says while it's being typed in ("Name", faint), in place of its resting hint ("Applicant 2").
 // onEmpty: left empty (a chip added from + that's taken off again by clearing it). autoFocus: just added.
 // lead: a grey label at the start of the same box ("Citizen"), the white part after it for typing; end: a × inside, at the right.
 // onFocusIn / onFocusOut: the cursor came into / left its box.
-function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, solid, fit, lead, end, onFocusIn, onFocusOut }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode; solid?: boolean; fit?: string[] }) {
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, lead, end, onFocusIn, onFocusOut }: { label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
@@ -1934,7 +1874,7 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
     // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.
-    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '') + (solid ? ' solid' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : [t || hint, ...(fit ?? [])].join('\n')}>
+    <span className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
       {input}
       {tag}
     </span>
@@ -1945,12 +1885,10 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
 // answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked
 // yet: the box is empty (no "Choose…" line in the list; a hidden blank lets the first choice count as picking).
 // blank: what the box reads when empty (muted), listed first so picking it clears the answer.
-// fit: wordings the box is always as wide as the longest of (so it doesn't change size as answers are picked).
-function SelBox({ label, value, options, onChange, blank, fit }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string; fit?: string[] }) {
+function SelBox({ label, value, options, onChange, blank }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string }) {
   const shown = options.find(([k]) => k === value)?.[1] ?? '';
   return (
-    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty') + (fit ? ' ffm-selfitbox' : '')}>
-      {fit && <span className="ffm-selfit" aria-hidden="true">{fit.map((t) => <span key={t}>{t}</span>)}</span>}
+    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
       <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || blank}</span>
       <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
         {/* The empty wording sits apart from the answers: grey, a line under it, and not pickable while already empty. */}

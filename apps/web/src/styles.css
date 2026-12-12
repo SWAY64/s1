@@ -2390,7 +2390,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 @container (min-width: 600px) { .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson) .ffm-pchip[data-w]::after { content: attr(data-v) ' '; } }
 .ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
 .ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
-.ffm-pchip.solid > input::placeholder { color: var(--ink); }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
 /* Narrow cards: the bar is too wide to sit beside the first line, so notes start under it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
@@ -2434,24 +2433,27 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-pchip-lead:focus-within > .ffm-leadfit:last-child { padding-right: 9px; }
 .ffm-pchip-lead:focus-within > :is(.ffm-citx, .pf-rmconfirm) { margin-right: 2px; }
 /* While typed in, an empty name chip (applicant or dependant) says "Name", faint and not bold. */
-.ffm-card :is(.ffm-pchip-name, .ffm-pchip.solid):focus-within input::placeholder { color: var(--muted); font-weight: 400; }
-/* A person's dependants: one box, each dependant a row of its own on top of the last (a line between); the box grows
-   down as more are added. Row: name | date of birth or age, the age, × at the right (the age drops under when narrow). */
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 1px; }
+.ffm-card .ffm-pchip-name:focus-within input::placeholder { color: var(--muted); font-weight: 400; }
+/* A person's dependants: one box, a row each (a line between), growing down as more are added. Each row in the Citizen
+   chip's look (Sam, 12 Dec): a grey label (plain text, as wide as the widest label in the box), then the white part:
+   date of birth or age, a line, the age; × at the right. The box reaches the + edge (--ffm-boxw, measured); in a narrow
+   column the date and age wrap inside the white part, never cut off. */
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
-.ffm-kid { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-height: 30px; padding: 0 26px 0 10px; }
-.ffm-kid + .ffm-kid { border-top: 1px solid var(--line); }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-pchip, .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-pchip:focus-within { height: 30px; border: 0; border-radius: 0; background: none; padding: 0 2px 0 0; min-width: 0; }
-.ffm-datebox.bare { display: contents; }
-.ffm-card .ffm-sec-app .ffm-datebox.bare > input:not(.ffm-calpick) { flex: none; width: 76px; height: 30px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
-.ffm-datebox.bare.bad > input { color: #B3261E; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-age { height: 30px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; }
-.ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
-.ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { position: relative; display: flex; align-items: stretch; column-gap: 0; min-height: 30px; padding: 0 24px 0 0; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid + .ffm-kid { border-top: 1px solid var(--line); }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidlead > * { grid-area: 1 / 1; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; min-width: 0; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > input { flex: none; field-sizing: content; width: auto; min-width: 4ch; max-width: 11ch; height: 30px; margin-left: 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare.bad > input { color: #B3261E; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep { margin: 0 5px; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { height: 30px; display: inline-flex; align-items: center; padding: 0 2px 0 0; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
 .ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
-/* Dependant names: the width mirror holds every name in the box (one per line), flat so it adds no height. */
-.ffm-kidsbox .ffm-pchip::after { line-height: 0; }
 /* People: the section name with the dotted circle centred under it (adds an applicant or a guarantor). */
 .ffm-card .ffm-sec-app > .ffm-hcol { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; display: grid; justify-items: center; row-gap: 8px; margin-top: -4px; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
@@ -2548,50 +2550,21 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > * { max-width: 100%; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows) { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
-/* Relationship Status: as wide as its longest wording (hidden copies stacked under it), so picking doesn't resize it;
-   (In People, Relationship Status now ends at the + instead; see --ffm-boxw.) */
-.ffm-selfitbox { display: inline-grid; justify-items: start; }
-.ffm-selfitbox > .ffm-selfit, .ffm-selfitbox > .ffm-seltext { grid-area: 1 / 1; }
-.ffm-selfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
-.ffm-selfit > span { font-size: 13px; line-height: 18px; white-space: nowrap; }
-.ffm-card .ffm-gline .ffm-selbox.ffm-selfitbox { max-width: 100%; }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-boxw, 0px), 100%); }
 /* Relationship Status and Related How: exactly that wide (a longer choice wraps inside the box rather than resizing it). */
 .ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: var(--ffm-boxw, auto); min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-pchip-lead > .ffm-leadfit { flex: 1 1 auto; }
-/* A dependant's date box: as wide as what's in it (or "DOB or age"), so the age fits on the same line. */
-.ffm-card .ffm-sec-app .ffm-datebox.bare > input:not(.ffm-calpick) { field-sizing: content; width: auto; min-width: 4ch; max-width: 11ch; }
-.ffm-kid { column-gap: 5px; }
 /* People Email: starts at the + edge like the rest (not the "average email" width), grows only for a longer address. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
-/* Dependants in the Citizen chip's look (Sam, 12 Dec): the name is a grey part at the start of each line (a line under
-   each but the last, the grey parts one column), then the white part: date, a line, the age. The box reaches the + edge. */
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); padding: 0 3px 0 0; overflow: hidden; }
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { flex-wrap: nowrap; align-items: stretch; padding: 0 24px 0 0; column-gap: 0; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child { height: auto; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child > input { color: var(--muted); font-weight: 600; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child::after { font-size: 13px; font-weight: 600; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > input:not(.ffm-calpick) { margin-left: 8px; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep { align-self: center; margin: 0 5px; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { align-self: center; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child > input::placeholder { color: var(--muted); font-weight: 600; }
 /* Each person: every box as wide as their widest (--ffm-boxw); the name chip stretches (--ffm-namew) so the + ends on
    that same edge. The ▾ sits at the chip's right end, as far from it as the name is from the left. */
 .ffm-card .ffm-sec-app .ffm-gperson .ffm-gh > .ffm-pchip { min-width: var(--ffm-namew, 0px); grid-template-columns: 1fr auto; }
 .ffm-card .ffm-sec-app .ffm-pchip-tags { justify-self: end; }
 .ffm-card .ffm-sec-app .ffm-pchip-tags > .ffm-pchip-fold:last-child { margin-right: -3px; }   /* chevron ink ~11px from the edge, like the name from the left */
-/* The dependant's grey label: plain text (not editable), as wide as the widest label in the box. */
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-kidlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
-.ffm-kidlead > * { grid-area: 1 / 1; }
-.ffm-kidfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
 /* The ▾ always at the name chip's right end, linked (grid) or not yet linked (flex). */
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
-/* A narrow column: a dependant's date and age wrap inside the white part (the grey label stays full height), never cut off. */
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare { display: flex; flex-wrap: wrap; align-items: center; flex: 1 1 0; min-width: 0; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { padding-right: 2px; }
 /* The line between People and Income: dashed (Sam, 12 Dec), so the two read as one block; other section lines stay solid. */
 .ffm .ffm-sec-app + .ffm-sec-emp { border-top-style: dashed; }
 /* Money, inside the Summary under the call notes: its boxes laid out as they were in their own section. */

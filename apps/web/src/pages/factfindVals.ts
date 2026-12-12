@@ -1,0 +1,53 @@
+// The Fact Find's answers as plain data (key → value), and the pure changes made to them.
+// Kept apart from the page so they can be tested on their own (factfindVals.test.ts).
+export type Vals = Record<string, string>;
+
+// The applicant places in a Fact Find: 0 is them, 1 their spouse (when shown), 2+ more applicants.
+export const colSlots = (o: Vals) => [0, ...((!!o['app.p_name']?.trim() || o['app.p#on'] === '1') && o['app.p#off'] !== '1' ? [1] : []),
+  ...Array.from({ length: Number(o['app.more#'] ?? '0') }, (_, i) => 2 + i)];
+// First home buyers: their full names (older Fact Finds saved first names only, still read).
+export const isFhb = (o: Vals, n: string) => { const l = (o['app.fhb'] ?? '').split('|'); return !!n && (l.includes(n) || l.includes(n.split(' ')[0])); };
+// One applicant place taken out: later places move up with their answers.
+export const withoutCol = (o: Vals, slot: number): Vals => {
+  // Where each place goes: this one away (-1); place 1 is its own, so only places after a removed 2+ move up.
+  const move = (n: number) => (n === slot ? -1 : slot === 1 || n < slot ? n : n - 1);
+  const next: Vals = {};
+  for (const [k, val] of Object.entries(o)) {
+    let m: RegExpMatchArray | null;
+    if (slot === 1 && /^app\.p[_#]/.test(k)) continue;
+    if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
+    if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? -1 : at); continue; }   // theirs: marked (-1), taken out below
+    if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
+    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
+      const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
+    next[k] = val;
+  }
+  // Anyone married to them is now married to someone not applying; title ownership by place follows too.
+  for (const [k, val] of Object.entries(next)) {
+    const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
+    if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
+    const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
+    if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
+  }
+  if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
+  // Older dependants kept by household only: one nobody's left in goes to the primary's.
+  const lived = new Set(colSlots(o).filter((n) => n !== slot).map((n) => next[`app.hh.${move(n)}`] || '1'));
+  for (let i = 0; i < Number(next['app.kids#'] ?? '0'); i++) if (!lived.has(next[`app.kids.${i}.hh`] || '1')) next[`app.kids.${i}.hh`] = next['app.hh.0'] || '1';
+  // Their own dependants (marked -1 above) go with them, never onto the primary (Sam, 12 Dec); Undo brings both back.
+  let out = next;
+  for (let i = Number(next['app.kids#'] ?? '0') - 1; i >= 0; i--) if (out[`app.kids.${i}.of`] === '-1') out = withoutRow(out, 'app.kids', i);
+  return out;
+};
+// One row of a list (dependant, guarantor…) taken out: the ones after it move up.
+export const withoutRow = (o: Vals, key: string, i: number): Vals => {
+  const next: Vals = {};
+  for (const [k, val] of Object.entries(o)) {
+    if (!k.startsWith(key + '.')) { next[k] = val; continue; }
+    const [idx, ...rest] = k.slice(key.length + 1).split('.');
+    const j = Number(idx);
+    if (j === i) continue;
+    next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
+  }
+  next[`${key}#`] = String(Math.max(0, Number(o[`${key}#`] ?? '1') - 1));
+  return next;
+};
