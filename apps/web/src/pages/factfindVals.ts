@@ -79,3 +79,14 @@ export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => 
   }
   return next;
 };
+
+// An amount typed as free text: "$750,000", "750k", "1.2m" (anything else isn't one: null).
+export const amountOf = (t: string): number | null => {
+  const m = t.replace(/[$,\s]/g, '').match(/^(\d+(?:\.\d+)?)(k|m)?$/i);
+  return m ? Number(m[1]) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1) : null;
+};
+// Usable equity in a property: 80% of its value, less what's owing on it (Sam, 12 Dec). Null until both are amounts.
+export const usableEquity = (value: string, owing: string): number | null => {
+  const v = amountOf(value), o = amountOf(owing);
+  return v === null || o === null ? null : Math.round(v * 0.8 - o);
+};

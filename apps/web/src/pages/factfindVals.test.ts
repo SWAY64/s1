@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -74,5 +74,15 @@ describe('withoutRow', () => {
     expect(out).toEqual({ 'asset.list#': '2', '#proptext': '1', 'asset.list.0.value': '$750,000', 'asset.list.0.lender': 'CBA', 'asset.list.0.owing': '$400,000', 'asset.list.0.title': '100% Chris',
       'asset.list.0.inc': 'Rent $650/week', 'asset.list.0.note': 'Reno 2024', 'asset.list.1.title': '50/50' });
     expect(propsAsText({ ...out, 'asset.list.0.value': '800000' }, () => '')['asset.list.0.value']).toBe('800000');
+  });
+
+  it('works out usable equity from typed amounts', () => {
+    expect(amountOf('$750,000')).toBe(750000);
+    expect(amountOf('750k')).toBe(750000);
+    expect(amountOf('1.2m')).toBe(1200000);
+    expect(amountOf('about 700')).toBeNull();
+    expect(usableEquity('$750,000', '$400,000')).toBe(200000);
+    expect(usableEquity('500k', '450k')).toBe(-50000);
+    expect(usableEquity('$750,000', '')).toBeNull();
   });
 });

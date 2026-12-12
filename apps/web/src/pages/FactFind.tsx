@@ -9,7 +9,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, withoutCol, withoutRow, type Vals } from './factfindVals';
+import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -306,9 +306,10 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
         { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
-        { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
-        // Loan, Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
+        // Loan: there when a property is added, between Value and Title; can be taken off and added again from the +.
         { t: 'text', k: 'lender', label: 'Loan', hint: 'Lender', addable: 'Loan', also: { k: 'owing', label: 'Balance', hint: 'Balance' } },
+        { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
+        // Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
         { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Rental Income' },
         { t: 'text', k: 'note', label: 'Notes', addable: 'Note' },
       ] },
@@ -1252,6 +1253,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             if (q.k === 'list') {
               const title = q.title(g, i), bits = q.qs.filter((qq): qq is Input => qq.k !== 'use' && qq.k !== 'address' && qq.t === 'text');
               const keys = (qq: Input) => [qq.k, ...(qq.also ? [qq.also.k] : [])];
+              const eq = sg('lender#open') || sg('lender') || sg('owing') ? usableEquity(sg('value'), sg('owing')) : null;
               const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k)), more = bits.filter((qq) => !shown(qq));
               return (
                 <div key={i} className="ffm-row ffm-row-prop">
@@ -1262,7 +1264,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
-                  <div className="ffm-propbits">{bits.filter(shown).map((qq) => (
+                  <div className="ffm-propbits">{bits.filter(shown).flatMap((qq) => [
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} />
                       {qq.also && <><span className="ffm-boxsep" aria-hidden="true" />
@@ -1272,7 +1274,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         const was = Object.fromEntries(keys(qq).map((k) => [`${sub}.${k}`, sg(k)]).filter(([, x]) => x.trim()));
                         setV((o) => { const nx = { ...o }; for (const k of keys(qq)) delete nx[`${sub}.${k}`]; delete nx[`${sub}.${qq.k}#open`]; return nx; });
                         if (Object.keys(was).length) toast(`${tc(qq.label)} removed`, () => setV((o) => ({ ...o, ...was })));
-                      }} />}</label>))}
+                      }} />}</label>,
+                    // After the loan, once value and balance are both amounts: usable equity, worked out (Sam, 12 Dec).
+                    qq.k === 'lender' && eq !== null && <span key="eq" className="ffm-in ffm-propbit ffm-propbit-eq" title="Usable equity: 80% of the value, less the loan balance">
+                      <span className="ffm-boxlead">Equity</span><output aria-label={`${title}: usable equity`}>{eq < 0 ? '−' : ''}${Math.abs(eq).toLocaleString('en-AU')}</output></span>])}
                     {/* +: the applicants' blue square, listing what's not added yet. */}
                     {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -1297,7 +1302,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             : q.k === 'list'
             // Another property: PROPERTIES and a house in the People add circle's look, out in the left column (Sam, 12 Dec).
             ? <div className="ffm-propcol"><h4 className="ffm-h">Properties</h4>
-                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO' }))}>
+                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' }))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg></button></div>
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
