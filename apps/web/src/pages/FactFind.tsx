@@ -1062,9 +1062,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const flip = (k: string) => (e: React.MouseEvent) => { e.preventDefault(); set(key + '#adj', adj === k ? '' : k); };
     return (
       <Pop open={open} onClose={close} label={`Work out ${tc(f.label).toLowerCase()} pay`} className="ffm-calcpop"
-        button={<button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} title="Work it out from an hourly rate, a package or take-home pay"
+        button={<button type="button" className={'linkbtn ffm-add ffm-plusadd ffm-calcsq' + (open ? ' on' : '')} aria-expanded={open} aria-label="Work out base pay" title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', open ? '' : '1'); }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>Calc</button>}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg></button>}>
         <b>Work Out Base Pay</b>
         {/* Amount and how often in one box, like Benefits and Deductions. */}
         <span className="ffm-in ffm-calcamt"><i>$</i><input className="ffm-amt" size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} />
@@ -1400,6 +1400,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount.
             With the label inside the box (Income), the year comes after the box instead. */}
         {f.taxret && !f.lead && fyTag(key)}
+        {/* Base pay: always a year + super, so no "/annum + Super" (Sam, 12 Dec); its calculator sits before it. */}
+        {f.pay && calcPop(f, key)}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')}>
           {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
           {(f.t === 'money' || f.dollar) && <i>$</i>}
@@ -1412,7 +1414,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
-            : f.pay ? <i className="sfx">/annum</i>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.taxret && <>
@@ -1425,8 +1426,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         })}
         {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-tally">{t}</span>; })()}
         {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
-        {f.pay && <i className="ffm-plussuper">+ Super</i>}
-        {f.pay && calcPop(f, key)}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
         {f.addable && <ConfirmX className="ffm-notex" label={`Remove ${tc(f.label)}`} confirm="Remove" onConfirm={() => {

@@ -1599,7 +1599,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-inrow:has(.ffm-calcbtn) > .ffm-in { flex: none; }
 .ffm-inrow:has(.ffm-calcbtn) .ffm-grow { min-width: 7ch; }
 .ffm-in i.sfx { white-space: nowrap; }
-.ffm-plussuper { flex: none; font-style: italic; font-size: 13px; color: var(--text); white-space: nowrap; }
 .ffm-calcres b i { font-style: italic; font-weight: 500; }
 .ffm-calcres b { white-space: nowrap; }
 .ffm-calcres { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
@@ -2460,6 +2459,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Income (12 Dec mock): one blue + per person, as in People; each answer's label inside its box, grey, then the
    white part to type in (the Citizen box's look). */
 .ffm .ffm-sec-emp .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
+/* Base pay's calculator: a square like the +, before the Base box (Sam, 12 Dec). */
+.ffm .ffm-calcsq { cursor: pointer; font: inherit; color: var(--action); }
+.ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
+.ffm .ffm-calcsq.on { background: #D3E4EE; }
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
 .ffm-card .ffm-sec-emp .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
