@@ -448,6 +448,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (had.includes('deps')) { if (!rest['app.kids#']) rest['app.kids#'] = '1'; made = true; }
     // Where they're looking used to be its own question (Suburbs); it's the Summary's Property box now, with the address.
     if (!rest['deal.address']?.trim() && rest['deal.suburbs']?.trim()) rest['deal.address'] = rest['deal.suburbs'].trim();
+    // A property's type starts as OO, written in (Sam, 12 Dec); ones saved before that get it too. Empty answers aren't
+    // saved, so one left empty is OO again the next time the Fact Find opens.
+    for (let i = 0; i < Number(rest['asset.list#'] ?? '0'); i++) if (rest[`asset.list.${i}.use`] === undefined) { rest[`asset.list.${i}.use`] = 'OO'; made = true; }
     // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
     // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
     const nc = (rest['snap.cit'] ?? '').trim();
@@ -1253,7 +1256,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
                     <AddressBox value={sg('address')} onChange={(x) => set(`${sub}.address`, x)}
                       lead={<><span className="ffm-boxlead">{title}</span>
-                        <input className="ffm-proptype" size={3} value={sg('use')} placeholder="OO" aria-label={`${title}: type (OO, INV…)`} onChange={(e) => set(`${sub}.use`, e.target.value)} />
+                        <input className="ffm-proptype" size={3} value={sg('use')} placeholder="Type" aria-label={`${title}: type (OO, INV…)`} onChange={(e) => set(`${sub}.use`, e.target.value)} />
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
