@@ -1536,17 +1536,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} />{fhb}</span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
-      // Mobile and email: a chip each, empty until typed.
-      ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
-        const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
-        const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
-        if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
-        if (folds(x.slot) && !unfold.has(x.slot)) return null;   // folded under their name chip
-        const val = personOf(x.slot)?.[f] ?? '';
-        return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
-          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
-      }) })),
-      // +: a blue plus in a box, right of Email, listing what can still go on this person's line.
+      // +: a blue plus in a box, right beside the name (Sam, 12 Dec), listing what can still go on this person's line.
       { k: 'plus', label: '', cells: cols.map((x) => {
         const can: [string, string][] = [
           ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
@@ -1567,7 +1557,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
       }) },
-      // Relationship Status (and Related How) go on the line below, so the + always sits right of Email.
+      // Mobile and email on the line under the name (none when they're folded under the name chip).
+      { k: 'brk0', label: '', cells: cols.map((x) => folds(x.slot) && !unfold.has(x.slot) ? null : <span key="brk0" className="ffm-gbreak" aria-hidden="true" />) },
+      // Mobile and email: a chip each, empty until typed.
+      ...(['mobile', 'email'] as const).map((f): GridRow => ({ k: f, label: f === 'mobile' ? 'Mobile' : 'Email', cells: cols.map((x) => {
+        const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
+        const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
+        if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
+        if (folds(x.slot) && !unfold.has(x.slot)) return null;   // folded under their name chip
+        const val = personOf(x.slot)?.[f] ?? '';
+        return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
+          onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
+      }) })),
+      // Relationship Status (and Related How) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
