@@ -1644,13 +1644,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
             }} />} /> : null) },
       // Their dependants: all in one box, one on top of the other (it grows down as more are added), in the Citizen chip's
-      // look (Sam, 12 Dec): the name in a grey part ("Dependant 1" until named, typed over in place) | date of birth or age |
+      // look (Sam, 12 Dec): the label in a grey part ("Dependant 1", plain text) | date of birth or age |
       // the age | × (two clicks, with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
           <span key={i} className="ffm-kid">
-            <ChipBox solid fit={names} label={`Name of ${colName(x.slot)}’s dependant ${n + 1}`} hint={`Dependant ${n + 1}`} editHint="Name" value={sg('name')} onSave={(t) => set(`${sub}.name`, t)} />
+            {/* Its label: plain text, not typed in (Sam, 12 Dec); as wide as the widest, so the grey parts line up. */}
+            <span className="ffm-kidlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
             <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
           </span>

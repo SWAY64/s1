@@ -2567,3 +2567,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-gperson .ffm-gh > .ffm-pchip { min-width: var(--ffm-namew, 0px); grid-template-columns: 1fr auto; }
 .ffm-card .ffm-sec-app .ffm-pchip-tags { justify-self: end; }
 .ffm-card .ffm-sec-app .ffm-pchip-tags > .ffm-pchip-fold:last-child { margin-right: -3px; }   /* chevron ink ~11px from the edge, like the name from the left */
+/* The dependant's grey label: plain text (not editable), as wide as the widest label in the box. */
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-kidlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
+.ffm-kidlead > * { grid-area: 1 / 1; }
+.ffm-kidfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
