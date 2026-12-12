@@ -9,7 +9,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate } from './factfindVals';
+import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -1718,7 +1718,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
             onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
         };
-        return <span key="contact" className="ffm-pcontact" onFocus={onIn}>{chip('mobile')}{chip('email')}</span>;
+        // Under the email, once it's saved: the address as probably meant (a misspelt provider, or their name a letter
+        // off), one click to use it (Sam, 12 Dec). Nothing is looked up or sent anywhere.
+        const [eq, esc] = colQ(COL_EMAIL, x.slot), ekey = `${esc}.${eq.k}`, pid = linkedId(x.slot);
+        const saved = pid ? personOf(x.slot)?.email ?? '' : v[ekey] ?? '';
+        const fix = emailHint(saved, x.slot === 0 ? name : x.name);
+        const useFix = (t: string) => { const who = x.slot === 0 ? name : x.name; if (!pid) { set(ekey, t); return; } void saveContact(pid, { email: t }, who, { email: saved }); if (x.slot > 0) setV((o) => ({ ...o, [ekey]: t })); };
+        return <span key="contact" className="ffm-pcontact" onFocus={onIn}>{chip('mobile')}{chip('email')}
+          {fix && <button type="button" className="ffm-mailfix" onClick={() => useFix(fix)}>Did you mean <b>{fix}</b>?</button>}</span>;
       }) },
       // Relationship Status (and Related How) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -108,5 +108,26 @@ describe('tenureMonths', () => {
     expect(tenureMonths('15/3/24', now)).toBe(32);
     expect(tenureMonths("sep '24", now)).toBe(27);
     expect(isStartDate('Nov 26') && isStartDate('11/26') && !isStartDate('nov')).toBe(true);
+  });
+});
+
+describe('emailHint', () => {
+  it('fixes a misspelt provider', () => {
+    expect(emailHint('sarahgreen@gmial.com')).toBe('sarahgreen@gmail.com');
+    expect(emailHint('sarah@oitlook.com')).toBe('sarah@outlook.com');
+    expect(emailHint('sarah@gmail.con')).toBe('sarah@gmail.com');
+    expect(emailHint('sarah@bigpond.net.au')).toBe(null);
+    expect(emailHint('sarah@azurafinancial.com.au')).toBe(null);
+  });
+  it('fixes a name one letter off', () => {
+    expect(emailHint('sarahgren@gmail.com', 'Sarah Green')).toBe('sarahgreen@gmail.com');
+    expect(emailHint('sarah.grene@gmail.com', 'Sarah Green')).toBe('sarah.green@gmail.com');
+    expect(emailHint('sarahgreen@gmail.com', 'Sarah Green')).toBe(null);
+    expect(emailHint('sg1988@gmail.com', 'Sarah Green')).toBe(null);
+    expect(emailHint('sarahgren@gmial.com', 'Sarah Green')).toBe('sarahgreen@gmail.com');
+  });
+  it('leaves non-emails alone', () => {
+    expect(emailHint('sarah')).toBe(null);
+    expect(emailHint('')).toBe(null);
   });
 });

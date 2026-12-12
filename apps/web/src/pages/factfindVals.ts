@@ -119,3 +119,36 @@ export const tenureMonths = (t: string, now = new Date()): number | null => {
 };
 // Is that a start date (so the time since is shown beside it)?
 export const isStartDate = (t: string) => !!startOf(t);
+
+// Email spelling hint (Sam, 12 Dec): the address as it was probably meant, or null. Fixes a misspelt common provider
+// ("gmial.com", "oitlook.com") and a name in it that's one letter off the applicant's ("sarah.gren" for Sarah Green).
+// Only a hint: nothing is looked up or sent anywhere.
+const MAIL_DOMAINS = ['gmail.com', 'outlook.com', 'outlook.com.au', 'hotmail.com', 'hotmail.com.au', 'live.com', 'live.com.au',
+  'yahoo.com', 'yahoo.com.au', 'icloud.com', 'me.com', 'bigpond.com', 'bigpond.net.au', 'optusnet.com.au', 'protonmail.com'];
+// Letters added, dropped, changed or swapped ("grene" → "green" is one).
+const editDist = (a: string, b: string) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+};
+export const emailHint = (email: string, name = ''): string | null => {
+  const m = /^([^@\s]+)@([^@\s]+\.[^@\s]+)$/.exec(email.trim().toLowerCase());
+  if (!m) return null;
+  let [, local, domain] = m;
+  if (!MAIL_DOMAINS.includes(domain)) {
+    const near = MAIL_DOMAINS.map((d) => [d, editDist(domain, d)] as const).filter(([, n]) => n <= 2).sort((a, b) => a[1] - b[1])[0];
+    if (near) domain = near[0];
+  }
+  for (const part of name.toLowerCase().split(/[^a-z]+/).filter((p) => p.length >= 4)) {
+    if (local.includes(part)) continue;
+    let done = false;
+    for (const len of [part.length, part.length - 1, part.length + 1])
+      for (let i = 0; i + len <= local.length && !done; i++)
+        if (/^[a-z]+$/.test(local.slice(i, i + len)) && editDist(local.slice(i, i + len), part) === 1) { local = local.slice(0, i) + part + local.slice(i + len); done = true; }
+  }
+  const out = `${local}@${domain}`;
+  return out === email.trim().toLowerCase() ? null : out;
+};
