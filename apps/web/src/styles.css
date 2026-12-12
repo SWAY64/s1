@@ -2549,8 +2549,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-deal .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sec-deal .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* Add a property: the house sits out in the left column, centred under the People add circle (--ffm-addx, measured);
-   beside the first property, or beside the Money line while there are none. Under the heading on a phone. */
+   beside the first property, or beside the Money line under it while there are none. Above the list on a phone. */
 .ffm-card .ffm-sumpart-prop { position: relative; }
 .ffm .ffm-sumpart-prop .ffm-houseadd { position: absolute; top: 2px; left: calc(var(--ffm-addx, -70px) - 14px); padding: 0; }   /* centred on the first property's 32px line */
-.ffm .ffm-sumpart-prop:not(:has(.ffm-row)) .ffm-houseadd { top: auto; bottom: 11px; }   /* centred on the 34px Money line, 8px above */
+.ffm .ffm-sumpart-prop:not(:has(.ffm-row)) .ffm-houseadd { top: 11px; }   /* centred on the 34px Money line, 8px below */
 @container (max-width: 520px) { .ffm .ffm-sumpart-prop .ffm-houseadd { position: static; margin-left: calc(var(--ffm-addx, 14px) - 14px); } }

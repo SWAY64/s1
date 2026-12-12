@@ -35,9 +35,9 @@ type Q =
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 // store: where its answers are kept, when that's another section's (Property keeps Assets' keys, from before it had its own line).
 type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string;
-  // inSummary: shown inside the Summary, under the call notes, in this order (no section of its own on the page; Copy for EFFI
-  // still lists it under its own title).
-  inSummary?: boolean };
+  // inSummary: shown inside the Summary, under the call notes, by this number (1 first); no section of its own on the page
+  // (Copy for EFFI still lists it under its own title, in its usual place).
+  inSummary?: number };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -278,7 +278,7 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'snap', title: 'Money', inSummary: true,
+    k: 'snap', title: 'Money', inSummary: 2,
     summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('bank')),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
@@ -298,7 +298,7 @@ const SECTIONS: Section[] = [
   },
   {
     // Property they own now, one each (+ Property). Kept with Assets' answers (asset.list…), from before it had its own line.
-    k: 'prop', store: 'asset', title: 'Property', inSummary: true,
+    k: 'prop', store: 'asset', title: 'Property', inSummary: 1,
     summary: (g) => { const n = Number(g('list#') || '0'); return n > 0 ? `${n} propert${n === 1 ? 'y' : 'ies'}` : ''; },
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
@@ -1727,8 +1727,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></div>}
             <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} />
-                {/* Money, then Property, under the call notes (Sam, 12 Dec). */}
-                {SECTIONS.filter((x) => x.inSummary).map((x) => { const xp = x.store ?? x.k, xg: Get = (k) => v[`${xp}.${k}`] ?? '';
+                {/* Property, then Money, under the call notes (Sam, 12 Dec). */}
+                {SECTIONS.filter((x) => x.inSummary).sort((a, b) => a.inSummary! - b.inSummary!).map((x) => { const xp = x.store ?? x.k, xg: Get = (k) => v[`${xp}.${k}`] ?? '';
                   return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; })}</>
               : s.each ? empGrid(s)
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
