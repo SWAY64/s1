@@ -2576,7 +2576,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row after the +
    (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes takes the rest. The text 8px in from both sides (5 + the box's 3px). Loan, Income and Notes come from the + (the applicants' square). */
-.ffm-card .ffm-propbits { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px 0 0; }   /* the + first, in line with the property box; 40px: end with the box, not its search button (32 + 8) */
+.ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px; }   /* 40px: end with the box, not its search button (32 + 8) */
+.ffm-card .ffm-propbits > .ffm-plusadd { position: absolute; top: 0; left: 0; }   /* the + in line with the property box; every line of boxes starts 40px in, under Value (Sam, 12 Dec) */
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-in.ffm-propbit-note { flex: 1 1 8rem; }
 .ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
@@ -2596,6 +2597,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; max-width: none; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
   .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
+  .ffm-card .ffm-propbits { padding-left: 0; }   /* the + on a line of its own, the boxes under it */
+  .ffm-card .ffm-propbits > .ffm-plusadd { position: static; }
   .ffm-card .ffm-propbit > input { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }
