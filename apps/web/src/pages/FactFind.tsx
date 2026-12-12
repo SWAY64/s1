@@ -24,7 +24,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
@@ -305,9 +305,9 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. OO, INV' },   // shown in the property's first line, not on its own
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
-        { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
+        { t: 'text', k: 'value', label: 'Value', hint: 'Est.', dollar: true },
         // Loan: there when a property is added, between Value and Title; can be taken off and added again from the +.
-        { t: 'text', k: 'lender', label: 'Loan', hint: 'Lender', addable: 'Loan', also: { k: 'owing', label: 'Balance', hint: 'Balance' } },
+        { t: 'text', k: 'lender', label: 'Loan', hint: 'Lender', addable: 'Loan', also: { k: 'owing', label: 'Balance', hint: 'Balance', dollar: true } },
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
         // Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
         { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Rental Income' },
@@ -1266,9 +1266,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </div>
                   <div className="ffm-propbits">{bits.filter(shown).flatMap((qq) => [
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
-                      <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} />
+                      {/* A $ box (Value, Balance): the $ is there already, numbers get their commas as typed. */}
+                      {qq.dollar && <i>$</i>}
+                      <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, qq.dollar ? commasIn(e.target.value) : e.target.value)} />
                       {qq.also && <><span className="ffm-boxsep" aria-hidden="true" />
-                        <input value={sg(qq.also.k)} placeholder={qq.also.hint} autoComplete="off" aria-label={`${title}: ${qq.also.label}`} onChange={(e) => set(`${sub}.${qq.also!.k}`, e.target.value)} /></>}
+                        {qq.also.dollar && <i>$</i>}
+                        <input value={sg(qq.also.k)} placeholder={qq.also.hint} autoComplete="off" aria-label={`${title}: ${qq.also.label}`} onChange={(e) => set(`${sub}.${qq.also!.k}`, qq.also!.dollar ? commasIn(e.target.value) : e.target.value)} /></>}
                       {/* One added from the + can be taken off again (asks first; Undo brings its words back). */}
                       {qq.addable && <ConfirmX className="ffm-propx" label={`Remove ${tc(qq.label)} from ${title}`} confirm="Remove" onConfirm={() => {
                         const was = Object.fromEntries(keys(qq).map((k) => [`${sub}.${k}`, sg(k)]).filter(([, x]) => x.trim()));

@@ -56,10 +56,10 @@ export const withoutRow = (o: Vals, key: string, i: number): Vals => {
 export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => {
   if (o['#proptext']) return o;
   const next: Vals = { ...o, '#proptext': '1' };
-  const dollars = (t: string) => (/^\d+(\.\d+)?$/.test(t.trim()) ? '$' + Number(t).toLocaleString('en-AU') : t.trim());
+  const dollars = (t: string) => (/^\d+(\.\d+)?$/.test(t.trim()) ? Number(t).toLocaleString('en-AU') : t.trim().replace(/^\$\s*/, ''));   // the box shows the $
   for (let i = 0; i < Number(o['asset.list#'] ?? '0'); i++) {
     const p = `asset.list.${i}.`, gv = (k: string) => (o[p + k] ?? '').trim(), put = (k: string, t: string) => { if (t) next[p + k] = t; else delete next[p + k]; };
-    if (gv('value')) put('value', dollars(gv('value')));
+    if (gv('value')) put('value', dollars(gv('value')));   // 750000 → 750,000
     // Loan: lender | balance; "Has a loan" / "Unencumbered" were picks, any other words go in as the lender.
     const was = /^(has a loan|unencumbered)$/i.test(gv('loan')) ? '' : gv('loan');
     put('lender', gv('lender') || was); put('owing', gv('owing') && dollars(gv('owing'))); delete next[p + 'loan'];
@@ -70,7 +70,7 @@ export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => 
     for (let j = 0; j < n; j++) {
       const r = (k: string) => (o[`${p}inc.${j}.${k}`] ?? '').trim();
       const what = r('kind') === 'Other' ? r('kindx') : r('kind') || 'Rent';
-      if (r('amt') || r('note')) lines.push([what, r('amt') && dollars(r('amt')) + (r('per') || '/week'), r('note') && `(${r('note')})`].filter(Boolean).join(' '));
+      if (r('amt') || r('note')) lines.push([what, r('amt') && '$' + dollars(r('amt')) + (r('per') || '/week'), r('note') && `(${r('note')})`].filter(Boolean).join(' '));
     }
     for (const k of Object.keys(next)) if (k === p + 'inc#' || k.startsWith(p + 'inc.')) delete next[k];
     if (lines.length) put('inc', lines.join('; '));

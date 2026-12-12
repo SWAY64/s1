@@ -2575,16 +2575,17 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within { border-width: 1px; padding: 0 3px 0 0; }
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row set in a
-   little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed; Notes takes the rest. The text 8px in from both sides (5 + the box's 3px). Income and Notes come from the + (the applicants' square). */
+   little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes takes the rest. The text 8px in from both sides (5 + the box's 3px). Income and Notes come from the + (the applicants' square). */
 .ffm-card .ffm-propbits { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px 0 16px; }   /* 40px: end with the property box, not its search button (32 + 8px) */
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-in.ffm-propbit-note { flex: 1 1 8rem; }
-.ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 9ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-card .ffm-propbit-note > input { flex: 1 1 auto; }
 .ffm-card .ffm-propbit > .ffm-boxsep { align-self: center; margin: 0 8px 0 3px; }   /* Loan: lender | balance, 8px each side of the line */
-.ffm-card .ffm-propbit > .ffm-boxsep + input { margin-left: 0; }
+.ffm-card .ffm-propbit > .ffm-boxsep + :is(input, i) { margin-left: 0; }
+.ffm-card .ffm-propbit > i { align-self: center; margin-left: 8px; }   /* a $ box's $, the number right after it */
+.ffm-card .ffm-propbit > i + input { margin-left: 2px; }
 .ffm-card .ffm-propbit > output { display: flex; align-items: center; height: 30px; margin: 0 5px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }   /* Equity: worked out, not typed */
-.ffm-card .ffm-propbit > :is(input:has(+ .ffm-boxsep), .ffm-boxsep + input) { min-width: 3ch; }   /* each half fits its words (or its hint), the line just after the lender */
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; }
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }

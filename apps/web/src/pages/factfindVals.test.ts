@@ -71,7 +71,7 @@ describe('withoutRow', () => {
       'asset.list.0.title': 'a1', 'asset.list.0.inc#': '1', 'asset.list.0.inc.0.amt': '650', 'asset.list.0.inc.0.kind': 'Rent',
       'asset.list.0.note': '<p>Reno <b>2024</b></p>', 'asset.list.0.note#open': '1', 'asset.list.1.loan': 'Unencumbered', 'asset.list.1.title': 'split' };
     const out = propsAsText(o, (n) => ['Gypsy', 'Chris'][n]);
-    expect(out).toEqual({ 'asset.list#': '2', '#proptext': '1', 'asset.list.0.value': '$750,000', 'asset.list.0.lender': 'CBA', 'asset.list.0.owing': '$400,000', 'asset.list.0.title': '100% Chris',
+    expect(out).toEqual({ 'asset.list#': '2', '#proptext': '1', 'asset.list.0.value': '750,000', 'asset.list.0.lender': 'CBA', 'asset.list.0.owing': '400,000', 'asset.list.0.title': '100% Chris',
       'asset.list.0.inc': 'Rent $650/week', 'asset.list.0.note': 'Reno 2024', 'asset.list.1.title': '50/50' });
     expect(propsAsText({ ...out, 'asset.list.0.value': '800000' }, () => '')['asset.list.0.value']).toBe('800000');
   });
