@@ -2541,9 +2541,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
 /* People | Income and Assets | Debts: a dotted line between (Sam, 12 Dec), so each pair reads as one block; other section
-   lines stay solid. Drawn, not a dotted border, for round dots: 2px dots every 6px, centred on the 1px line. */
+   lines stay solid. Drawn, not a dotted border, for spacing: 1px dots every 8px, exactly in the 1px line (none clipped). */
 .ffm :is(.ffm-sec-app + .ffm-sec-emp, .ffm-sec-asset + .ffm-sec-debt) { border-top-color: transparent;
-  background: radial-gradient(circle, #C5CDD6 1px, transparent 1.4px) 0 -1px / 6px 3px repeat-x border-box; }
+  background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat border-box; }
 /* Parts shown inside another section (Property under the call notes, Money under Assets): each full width, Money's
    boxes in a wrapping row. */
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
