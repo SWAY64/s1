@@ -102,5 +102,11 @@ describe('tenureMonths', () => {
     expect(tenureMonths('1/2027', now)).toBeNull();
     expect(tenureMonths('ages', now)).toBeNull();
     expect(isStartDate('3/2024') && isStartDate('15/03/2024') && !isStartDate('2yrs')).toBe(true);
+    expect(tenureMonths('Nov 26', now)).toBe(1);
+    expect(tenureMonths('11/26', now)).toBe(1);
+    expect(tenureMonths('November 2025', now)).toBe(13);
+    expect(tenureMonths('15/3/24', now)).toBe(32);
+    expect(tenureMonths("sep '24", now)).toBe(27);
+    expect(isStartDate('Nov 26') && isStartDate('11/26') && !isStartDate('nov')).toBe(true);
   });
 });

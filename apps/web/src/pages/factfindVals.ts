@@ -89,15 +89,25 @@ export const usableEquity = (value: string, owing: string): number | null => {
   return v === null || o === null ? null : Math.round(v * 0.8 - o);
 };
 
-// How long in a role, in months, from what was typed in Tenure: a start date ("3/2024", "15/03/2024", "2024") or a
-// length ("2yrs", "6 months", "1.5 years", "18m", "2y 3m"). null when it can't tell. A date in the future is null too.
+// When a role started, from what was typed in Tenure (Sam, 12 Dec): "15/03/2024", "15/3/24", "3/2024", "11/26",
+// "Nov 26", "November 2026", "2024". Two-digit years are 2000s. null when it isn't a date.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const yearOf = (y: string) => (y.length === 2 ? 2000 + +y : +y);
+const startOf = (t: string): Date | null => {
+  const s = t.trim().toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ');
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(s);
+  if (m) { const d = new Date(yearOf(m[3]), +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 ? d : null; }
+  if ((m = /^(\d{1,2})\/(\d{2}|\d{4})$/.exec(s)) && +m[1] >= 1 && +m[1] <= 12) return new Date(yearOf(m[2]), +m[1] - 1, 1);
+  if ((m = /^([a-z]{3})[a-z]* '?(\d{2}|\d{4})$/.exec(s)) && MONTHS.includes(m[1])) return new Date(yearOf(m[2]), MONTHS.indexOf(m[1]), 1);
+  if ((m = /^(\d{4})$/.exec(s)) && +m[1] > 1900) return new Date(+m[1], 0, 1);
+  return null;
+};
+// How long in a role, in months, from what was typed in Tenure: a start date (above) or a length ("2yrs", "6 months",
+// "1.5 years", "18m", "2y 3m"). null when it can't tell. A date in the future is null too.
 export const tenureMonths = (t: string, now = new Date()): number | null => {
   const s = t.trim().toLowerCase();
   if (!s) return null;
-  let d: Date | null = null, m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  if (m) d = new Date(+m[3], +m[2] - 1, +m[1]);
-  else if ((m = /^(\d{1,2})\/(\d{4})$/.exec(s)) && +m[1] >= 1 && +m[1] <= 12) d = new Date(+m[2], +m[1] - 1, 1);
-  else if ((m = /^(\d{4})$/.exec(s)) && +m[1] > 1900) d = new Date(+m[1], 0, 1);
+  const d = startOf(s);
   if (d) {
     let n = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
     if (now.getDate() < d.getDate()) n--;
@@ -108,4 +118,4 @@ export const tenureMonths = (t: string, now = new Date()): number | null => {
   return Math.round((y ? +y[1] * 12 : 0) + (mo ? +mo[1] : 0));
 };
 // Is that a start date (so the time since is shown beside it)?
-export const isStartDate = (t: string) => /^(\d{1,2}\/)?(\d{1,2}\/)?\d{4}$/.test(t.trim());
+export const isStartDate = (t: string) => !!startOf(t);
