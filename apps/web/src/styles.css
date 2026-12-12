@@ -2443,7 +2443,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { position: relative; display: flex; align-items: stretch; column-gap: 0; min-height: 30px; padding: 0 24px 0 0; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid + .ffm-kid { border-top: 1px solid var(--line); }
 /* The grey label at the start of a box (a dependant's name, "Property 1"): Citizen chip's look, plain text. */
-.ffm-card :is(.ffm-kidsbox, .ffm-leadbox) .ffm-boxlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
+.ffm-card :is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit) .ffm-boxlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
 .ffm-card .ffm-kidsbox .ffm-boxlead > * { grid-area: 1 / 1; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; min-width: 0; }
@@ -2569,7 +2569,14 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   .ffm-card .ffm-sec-deal .ffm-sumpart-prop, .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 14px; min-height: 0; }
 }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
-.ffm-card .ffm-in.ffm-leadbox { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
+.ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
+/* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row set in a
+   little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed; Notes takes the rest. */
+.ffm-card .ffm-propbits { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px 0 16px; }   /* 40px: end with the property box, not its search button (32 + 8px) */
+.ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
+.ffm-card .ffm-in.ffm-propbit:last-child { flex: 1 1 8rem; }
+.ffm-card .ffm-propbit > input { field-sizing: content; min-width: 9ch; max-width: 100%; height: 30px; margin-left: 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ffm-card .ffm-propbit:last-child > input { flex: 1 1 auto; }
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; }
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card .ffm-leadbox > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
@@ -2579,5 +2586,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
   .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; max-width: none; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
+  .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
+  .ffm-card .ffm-propbit > input { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }

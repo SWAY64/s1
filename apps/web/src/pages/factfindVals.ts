@@ -22,12 +22,10 @@ export const withoutCol = (o: Vals, slot: number): Vals => {
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
   }
-  // Anyone married to them is now married to someone not applying; title ownership by place follows too.
+  // Anyone married to them is now married to someone not applying.
   for (const [k, val] of Object.entries(next)) {
     const m = k.startsWith('app.rs.') ? val.match(/^(Married|De facto):(\d+)$/) : null;
     if (m) { const at = move(Number(m[2])); next[k] = at < 0 ? `${m[1]}:out` : `${m[1]}:${at}`; }
-    const t = /^(prop|asset)\.list\.\d+\.title$/.test(k) ? val.match(/^a(\d+)$/) : null;
-    if (t) { const at = move(Number(t[1])); if (at < 0) delete next[k]; else next[k] = `a${at}`; }
   }
   if (slot >= 2) next['app.more#'] = String(Math.max(0, Number(o['app.more#'] ?? '1') - 1));
   // Older dependants kept by household only: one nobody's left in goes to the primary's.
@@ -49,5 +47,34 @@ export const withoutRow = (o: Vals, key: string, i: number): Vals => {
     next[`${key}.${j > i ? j - 1 : j}.${rest.join('.')}`] = val;
   }
   next[`${key}#`] = String(Math.max(0, Number(o[`${key}#`] ?? '1') - 1));
+  return next;
+};
+
+// A property's details became free text, each in a box with its label (Sam, 12 Dec). Older answers are written out
+// once ('#proptext'): Debt from has-a-loan / lender / balance, Title from the picked split, Income from its lines,
+// Notes without their formatting. nameOf(place) gives an applicant's first name for "100% Chris".
+export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => {
+  if (o['#proptext']) return o;
+  const next: Vals = { ...o, '#proptext': '1' };
+  const dollars = (t: string) => (/^\d+(\.\d+)?$/.test(t.trim()) ? '$' + Number(t).toLocaleString('en-AU') : t.trim());
+  for (let i = 0; i < Number(o['asset.list#'] ?? '0'); i++) {
+    const p = `asset.list.${i}.`, gv = (k: string) => (o[p + k] ?? '').trim(), put = (k: string, t: string) => { if (t) next[p + k] = t; else delete next[p + k]; };
+    if (gv('value')) put('value', dollars(gv('value')));
+    if (gv('lender') || gv('owing')) put('loan', [gv('loan') === 'Has a loan' ? '' : gv('loan'), gv('lender'), gv('owing') && dollars(gv('owing'))].filter(Boolean).join(', '));
+    delete next[p + 'lender']; delete next[p + 'owing'];
+    const t = gv('title'), a = t.match(/^a(\d+)$/);
+    put('title', t === 'split' ? '50/50' : a ? `100% ${nameOf(Number(a[1]))}` : t === 'other' ? gv('titlex') : t);
+    delete next[p + 'titlex'];
+    const n = Number(o[p + 'inc#'] ?? '0'), lines: string[] = [];
+    for (let j = 0; j < n; j++) {
+      const r = (k: string) => (o[`${p}inc.${j}.${k}`] ?? '').trim();
+      const what = r('kind') === 'Other' ? r('kindx') : r('kind') || 'Rent';
+      if (r('amt') || r('note')) lines.push([what, r('amt') && dollars(r('amt')) + (r('per') || '/week'), r('note') && `(${r('note')})`].filter(Boolean).join(' '));
+    }
+    for (const k of Object.keys(next)) if (k === p + 'inc#' || k.startsWith(p + 'inc.')) delete next[k];
+    if (lines.length) put('inc', lines.join('; '));
+    put('note', gv('note').replace(/<\/(p|li|div)>|<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim());
+    delete next[p + 'note#open'];
+  }
   return next;
 };

@@ -9,7 +9,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, withoutCol, withoutRow, type Vals } from './factfindVals';
+import { colSlots, isFhb, propsAsText, withoutCol, withoutRow, type Vals } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -28,7 +28,6 @@ type Q =
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
-  | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string; lead?: boolean }   // lead (Income): what it is sits inside its notes box, grey. noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
@@ -305,16 +304,12 @@ const SECTIONS: Section[] = [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
         { t: 'text', k: 'use', label: 'Type', hint: 'e.g. OO, INV' },   // shown in the property's first line, not on its own
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
-        { t: 'money', k: 'value', label: 'Value (est.)' },
-        // Some are unencumbered: lender and balance only when there's a loan.
-        { t: 'chips', k: 'loan', label: 'Debt', options: ['Has a loan', 'Unencumbered'] },
-        { t: 'text', k: 'lender', label: 'Lender', when: (g) => g('loan') === 'Has a loan' },
-        { t: 'money', k: 'owing', label: 'Loan balance', when: (g) => g('loan') === 'Has a loan' },
-        // Usually 50/50 for a couple and 100% for one person; pre-picked, change it if not.
-        { t: 'title', k: 'title', label: 'Title ownership' },
-        // What the property earns, one line each: amount, how often, and what it is.
-        { t: 'pinc', k: 'inc', label: 'Income' },
-        { t: 'note', k: 'note', label: 'Notes', tucked: true },
+        // The rest: free text, each in a box with its label, under the property's line (Sam, 12 Dec).
+        { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
+        { t: 'text', k: 'loan', label: 'Debt', hint: 'Lender, balance' },
+        { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
+        { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent' },
+        { t: 'text', k: 'note', label: 'Notes' },
       ] },
     ],
   },
@@ -487,6 +482,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (Object.keys(rest).some((k) => k.startsWith('prop.')) || had.includes('prop')) {
       for (const [k, val] of Object.entries(rest)) if (k.startsWith('prop.')) { rest['asset.' + k.slice(5)] = val; delete rest[k]; }
       if (had.includes('prop') && !rest['asset.list#']) rest['asset.list#'] = '1';
+      made = true;
+    }
+    // A property's details are free text now (Sam, 12 Dec): older answers written out once.
+    if (!rest['#proptext'] && rest['asset.list#']) {
+      const first = (t?: string) => (t ?? '').trim().split(/\s+/)[0] || 'Applicant';
+      const pt = propsAsText(rest, (n) => first(n === 0 ? contact.data?.first_name : n === 1 ? rest['app.p_name'] : rest[`app.more.${n - 2}.name`]));
+      for (const k of Object.keys(rest)) if (!(k in pt)) delete rest[k];
+      Object.assign(rest, pt);
       made = true;
     }
     // Applicants became columns (Dec 2026): Status, "Spouse applying?" and the spouse's name became each applicant's
@@ -663,18 +666,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const households = [...new Set(cols.map((x) => hhOf(x.slot)))].sort((a, b) => Number(a) - Number(b));
   const rsOf = (slot: number) => v[`app.rs.${slot}`] ?? '';
   const rsText = (slot: number) => { const r = rsOf(slot), m = r.match(/^(Married|De facto):(\w+)$/); return !m ? r : m[2] === 'out' ? `${m[1]} to non-applicant` : `${m[1]} to ${colName(Number(m[2]))}`; };
-  // Title ownership choices from who's applying; the usual split is picked until changed.
-  const owners = cols.map((a, k) => ({ first: a.name ? a.name.split(' ')[0] : `Applicant ${k + 1}`, slot: a.slot }));
-  const firsts = owners.map((o) => o.first);
-  // The choice is saved by role (split, first applicant, partner, other), not by its wording,
-  // so naming the partner later changes the words but keeps what was picked.
-  const titleOpts: [string, string][] = [
-    ...(owners.length === 2 ? [['split', `50/50 ${firsts[0]} & ${firsts[1]}`] as [string, string]] : owners.length > 2 ? [['split', `Equal (${firsts.join(', ')})`] as [string, string]] : []),
-    ...owners.map((o) => [`a${o.slot}`, `100% ${o.first}`] as [string, string]),
-    ['other', 'Other split'],
-  ];
-  const titleOf = (val: string) => (titleOpts.some(([k]) => k === val) ? val : titleOpts[0][0]);
-  const titleText = (val: string) => titleOpts.find(([k]) => k === titleOf(val))![1];
   const people = everyone.data ?? [];
   const companies = useMemo(() => new Set(people.map((p) => p.business?.trim().toLowerCase()).filter(Boolean) as string[]), [people]);
   const findPerson = (n: string) => people.find((p) => `${p.first_name} ${p.last_name}`.trim().toLowerCase() === n.trim().toLowerCase());
@@ -1214,16 +1205,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           </select></span>,
       ];
     }
-    if (q.t === 'title') {
-      const cur = titleOf(val);
-      return (
-        <div key={key} className="ffm-q">
-          <span className="ffm-l">{tc(q.label)}</span>
-          <span className="ffm-chips">{titleOpts.map(([k, o]) => <button key={k} type="button" className={'ffm-chip' + (cur === k ? ' on' : '')} aria-pressed={cur === k} onClick={() => set(key, k)}>{o}</button>)}</span>
-          {cur === 'other' && <span className="ffm-in w-m ffm-split wrap"><span className="ffm-grow wrap" data-v={v[key + 'x'] || 'e.g. 70/30, or 1% Mum as guarantor'}><textarea rows={1} value={v[key + 'x'] ?? ''} placeholder="e.g. 70/30, or 1% Mum as guarantor" onChange={(e) => set(key + 'x', e.target.value)} /></span></span>}
-        </div>
-      );
-    }
     if (q.t === 'show') {
       const shown = q.show(g);
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
@@ -1277,7 +1258,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
-                  {links(q.qs.filter((qq) => qq.k !== 'use' && qq.k !== 'address').flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
+                  <div className="ffm-propbits">{q.qs.filter((qq) => qq.k !== 'use' && qq.k !== 'address').map((qq) => (
+                    <label key={qq.k} className="ffm-in ffm-propbit"><span className="ffm-boxlead">{tc(qq.label)}</span>
+                      <input value={sg(qq.k)} placeholder={(qq as Input).hint} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} /></label>))}</div>
                 </div>
               );
             }
@@ -1440,7 +1423,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           if (yearly && worth) out.push(`${pad}- Gross yield: ${((yearly / worth) * 100).toFixed(1)}%`);
           continue;
         }
-        if (q.t === 'title') { const cur = titleOf(v[key] ?? ''); out.push(`${pad}- ${tc(q.label)}: ${cur === 'other' ? v[key + 'x'] || 'Other split' : titleText(cur)}`); continue; }
         const val = v[key];
         if (!val) continue;
         if (q.t === 'note') {
