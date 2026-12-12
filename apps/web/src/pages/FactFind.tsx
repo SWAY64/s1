@@ -294,7 +294,6 @@ const SECTIONS: Section[] = [
         return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
       }, label: 'Cash', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
       { t: 'text', k: 'bank', label: 'Bank' },
-      { t: 'text', k: 'ids', label: 'ID', hint: 'e.g. DL + passport' },
     ],
   },
   {

@@ -36,7 +36,6 @@ const blank = (value: string) => EMPTY.has(norm(value).toLowerCase());
 const PROFILE: [RegExp, string][] = [
   [/^current bank/i, 'snap.bank'],
   [/^(australian )?citizen/i, 'app.cit.0'],   // the primary's Citizenship
-  [/^(hold a )?dl\b|passport/i, 'snap.ids'],
   [/^net cash/i, 'snap.cash'],
   [/^deposit/i, 'snap.dep'],
   [/^(desired )?purchase price|^desired purchase/i, 'snap.price'],
