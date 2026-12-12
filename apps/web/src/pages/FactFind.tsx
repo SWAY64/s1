@@ -1005,18 +1005,21 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // A dependant added from + goes on a new line under that person.
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
-  // People whose mobile and email are shown though folded under their name chip (▾); for this visit only.
-  const [unfold, setUnfold] = useState<Set<number>>(() => new Set());
-  // The person whose name chip is being typed in: their mobile and email show too (both editable) until the cursor leaves them.
-  const [focusOpen, setFocusOpen] = useState(-1);
-  const openLine = useRef<Element | null>(null);
-  // Whatever the cursor leaves from (a chip, the ▾, the +), they fold again once it's off that person's name line.
+  // People: mobile, email, Relationship Status (and Related How) and citizenship fold under each name chip. One state for
+  // everyone (Sam, 12 Dec: never one open and one folded). null = not toggled this visit (folded once everyone has a
+  // mobile and an email); ▾ on any name chip flips it for all.
+  const [pFold, setPFold] = useState<boolean | null>(null);
+  // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
+  // until the cursor leaves the People lines.
+  const [pFocus, setPFocus] = useState(false);
+  const pLines = useRef<Element | null>(null);
   useEffect(() => {
-    if (focusOpen < 0) return;
-    const out = () => setTimeout(() => { const l = openLine.current; if (!l || !l.contains(document.activeElement)) setFocusOpen((o) => (o === focusOpen ? -1 : o)); }, 0);
+    if (!pFocus) return;
+    const out = () => setTimeout(() => { const l = pLines.current; if (!l || !l.contains(document.activeElement)) setPFocus(false); }, 0);
     document.addEventListener('focusout', out);
     return () => document.removeEventListener('focusout', out);
-  }, [focusOpen]);
+  }, [pFocus]);
+  const pOpenHere = (el: Element) => { pLines.current = el.closest('.ffm-glines'); setPFocus(true); };
   useEffect(() => { citNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
@@ -1514,9 +1517,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
-    // Shown though folded: opened with ▾, or the cursor is in their name, mobile or email.
-    const shows = (slot: number) => unfold.has(slot) || focusOpen === slot;
-    const folds = (slot: number) => { const p = linkedId(slot) && personOf(slot); return !!p && !!p.mobile?.trim() && !!p.email?.trim(); };
+    // Folded (see pFold): by default once everyone has a mobile and an email; open while the cursor is in those boxes.
+    const contactOf = (slot: number, f: 'mobile' | 'email') => {
+      if (linkedId(slot)) return personOf(slot)?.[f] ?? '';
+      const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, slot); return v[`${sc}.${q.k}`] ?? '';
+    };
+    const folded = pFold ?? cols.every((x) => !!contactOf(x.slot, 'mobile').trim() && !!contactOf(x.slot, 'email').trim());
+    const open = !folded || pFocus;
+    const onIn = (e: React.FocusEvent) => pOpenHere(e.currentTarget);
     // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
     // Each person's line starts with their name as a chip (typed in place). Applicant 1 is this contact, filled in already.
@@ -1525,15 +1533,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
       // FHB: a tag inside their name chip once added from + (click it to take it off).
       const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
-      // Linked, with a mobile and an email on their contact: those fold under the name chip (▾ shows them).
-      const open = shows(x.slot);
-      const fold = pid && folds(x.slot) && <button type="button" className={'ffm-pchip-fold' + (open ? ' open' : '')} aria-expanded={open}
+      // ▾ in every name chip: folds or shows everyone's details at once.
+      const fold = <button type="button" className={'ffm-pchip-fold' + (open ? ' open' : '')} aria-expanded={open}
         onMouseDown={(e) => e.preventDefault()}   /* a click doesn't put the chip in its typing (blue) look */
-        title={open ? 'Hide mobile and email' : 'Show mobile and email'} aria-label={`${open ? 'Hide' : 'Show'} ${colName(x.slot)}’s mobile and email`}
-        onClick={() => setUnfold((o) => { const n = new Set(o); if (n.has(x.slot)) n.delete(x.slot); else n.add(x.slot); return n; })}>
+        title={open ? 'Hide details' : 'Show details'} aria-label={open ? 'Hide everyone’s mobile, email, relationship and citizenship' : 'Show everyone’s mobile, email, relationship and citizenship'}
+        onClick={() => { setPFold(open); setPFocus(false); if (open) (document.activeElement as HTMLElement | null)?.blur(); }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></button>;
-      const tags = (fhb || fold) && <span className="ffm-pchip-tags">{fhb}{fold}</span>;
-      if (pid) return <ChipBox name tag={tags} onFocusIn={(el) => { if (folds(x.slot)) { openLine.current = el.closest('.ffm-gline'); setFocusOpen(x.slot); } }} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
+      const tags = <span className="ffm-pchip-tags">{fhb}{fold}</span>;
+      if (pid) return <ChipBox name tag={tags} onFocusIn={pOpenHere} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -1544,8 +1551,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       }} />;
       // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
       const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
-      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} editHint="Name" done={v[key + '#ok'] === val.trim()} people={people} self={id}
-        onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} />{fhb}</span>{effect(q, val, key)}</>;
+      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name" onFocus={(e) => { if (!(e.target as Element).closest('.ffm-pchip-fold')) onIn(e); }}><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} editHint="Name" done={v[key + '#ok'] === val.trim()} people={people} self={id}
+        onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} /><span className="ffm-pchip-tags">{fhb}{fold}</span></span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
       // +: a blue plus in a box, right beside the name (Sam, 12 Dec), listing what can still go on this person's line.
@@ -1564,40 +1571,39 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <select aria-label={`Add to ${colName(x.slot)}’s line`} value="" onChange={(e) => {
             const k = e.target.value;
             if (k === 'fhb') flipFhb(x.name);
-            else if (k === 'cit') { citNew.current = x.slot; set(`app.citopen.${x.slot}`, '1'); }
+            else if (k === 'cit') { citNew.current = x.slot; setPFold(false); set(`app.citopen.${x.slot}`, '1'); }   // shown, to type in
             else if (k === 'kid') addKid(x.slot);
             else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
           }}><option value="" hidden />{can.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>{rm}</span>;
       }) },
       // Mobile, then Email under it, on their own lines under the name (Sam, 12 Dec); none while folded under the name chip.
       { k: 'contact', label: 'Mobile and email', cells: cols.map((x) => {
-        if (folds(x.slot) && !shows(x.slot)) return null;
+        if (!open) return null;
         const chip = (f: 'mobile' | 'email') => {
           const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
           const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
           if (!pid) return <ChipBox key={f} label={`${colName(x.slot)}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={v[key] ?? ''} onSave={(t) => set(key, t)} />;
           const val = personOf(x.slot)?.[f] ?? '';
           return <ChipBox key={f} label={`${who}’s ${f}`} hint={label} kind={f === 'mobile' ? 'tel' : 'email'} value={val}
-            onFocusIn={(el) => { if (folds(x.slot)) { openLine.current = el.closest('.ffm-gline'); setFocusOpen(x.slot); } }}
             onSave={(t) => { void saveContact(pid, { [f]: t }, who, val ? { [f]: val } : undefined); if (x.slot > 0) setV((o) => ({ ...o, [key]: t })); }} />;
         };
-        return <span key="contact" className="ffm-pcontact">{chip('mobile')}{chip('email')}</span>;
+        return <span key="contact" className="ffm-pcontact" onFocus={onIn}>{chip('mobile')}{chip('email')}</span>;
       }) },
       // Relationship Status (and Related How) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
-      { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
+      { k: 'rs', label: 'Relationship', cells: cols.map((x) => !open ? null : <div key="rs" className="ffm-q ffm-q-bare" onFocus={onIn}>
         <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       // No label: empty, the box reads "Related How" (picking that again clears it).
-      { k: 'rel', label: 'Related How', cells: cols.map((x) => x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
+      { k: 'rel', label: 'Related How', cells: cols.map((x) => open && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare" onFocus={onIn}>
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
       // Citizenship, added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
       // It stays once added (empty too) until its × (two clicks, with Undo).
-      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`]
-        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
+      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => open && (v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`])
+        ? <ChipBox key="cit" onFocusIn={pOpenHere} lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
             onSave={(t) => set(`app.cit.${x.slot}`, t)}
             end={<ConfirmX className="ffm-citx" label={`Remove ${colName(x.slot)}’s citizenship`} confirm="Remove" onConfirm={() => {
               const was = v[`app.cit.${x.slot}`] ?? '';
