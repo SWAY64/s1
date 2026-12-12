@@ -2452,8 +2452,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
 /* Optical centre: PEOPLE's weight sits ~1px left of its edges (heavy P stem, open E), so the circle moves with it. */
 .ffm-card .ffm-hcol > .ffm-hplus { position: relative; left: -1px; }
-.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px dashed var(--action); border-radius: 50%; color: var(--action); background: none; cursor: pointer; transition: border-color .12s ease, background-color .12s ease; }   /* the old hover look, now its resting look (Sam, 12 Dec) */
-.ffm-hplus > svg { width: 14px; height: 14px; }
+.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px dashed var(--action); border-radius: 50%; color: var(--action); background: none; cursor: pointer; transition: border-color .12s ease, background-color .12s ease; }   /* the old hover look, now its resting look (Sam, 12 Dec) */
+.ffm-hplus > svg { width: 21px; height: 21px; }   /* circle and icon 50% up from 28 / 14 (Sam, 12 Dec) */
 @media (hover: hover) { .ffm .ffm-hplus:hover { border-style: solid; background: #D3E4EE; } }   /* hover: solid ring, filled like the People + boxes */
 .ffm-hplus.ffm-addpick:focus-within { outline: none; border: 2px solid var(--focus); }
 .ffm-hplus select { padding: 0; min-width: 0; border: 0; border-radius: 50%; }
@@ -2548,14 +2548,14 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-deal .ffm-rich.free { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 17px; }   /* a blank line's room, less 30% (Sam, 12 Dec): 27 → 19px under the last bullet */
 .ffm-card .ffm-sec-deal .ffm-rich.free:focus-within { box-shadow: inset 0 -1px 0 var(--focus); }   /* typing in it: its bottom edge blue too, no shift */
 .ffm-card .ffm-sec-deal .ffm-sumpart-prop { position: relative; align-self: flex-start; margin-top: -8px; padding-top: 14px; }   /* -8px: no gap under the box; flex-start: not nudged by centring */
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 0; min-height: 62px; }   /* none yet: room for PROPERTIES and the house (10 + 16 + 8 + 28px), the section's 14px padding under them */
+.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 0; min-height: 76px; }   /* none yet: room for PROPERTIES and the house (10 + 16 + 8 + 42px), the section's 14px padding under them */
 .ffm-card .ffm-sec-deal .ffm-sumpart-prop::before { content: ''; position: absolute; top: 0; left: calc(var(--ffm-headx, -92px) - 16px); right: -16px; border-top: 1px solid var(--ffm-sep); }
 /* PROPERTIES and its Add a property house, out in the left column like APPLICANTS and its circle: the heading in line
    with APPLICANTS (--ffm-headx) and level with the top of the first property (or the top of the part, with none), 4px up as the section
    headings are; the house under it, centred under the Applicants add circle (--ffm-addx), both measured. */
 .ffm-card .ffm-propcol { position: absolute; top: 10px; left: var(--ffm-headx, -92px); display: grid; justify-items: start; row-gap: 8px; }
 .ffm-card .ffm-propcol > .ffm-h { padding: 0; }
-.ffm .ffm-propcol > .ffm-houseadd { margin-left: calc(var(--ffm-addx, -78px) - var(--ffm-headx, -92px) - 14px); padding: 0; }
+.ffm .ffm-propcol > .ffm-houseadd { margin-left: calc(var(--ffm-addx, -78px) - var(--ffm-headx, -92px) - 21px); padding: 0; }   /* 21: half the house's 42px */
 @container (max-width: 520px) {   /* a phone: PROPERTIES and the house first, above the properties, 14px under the line */
   .ffm-card .ffm-propcol { position: static; order: -1; }
   .ffm-card .ffm-sec-deal .ffm-sumpart-prop, .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 14px; min-height: 0; }
