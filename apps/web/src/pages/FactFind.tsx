@@ -1264,7 +1264,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
-                  <div className="ffm-propbits">{bits.filter(shown).flatMap((qq) => [
+                  <div className="ffm-propbits">
+                    {/* +: the applicants' blue square, first, in line with the property box (Sam, 12 Dec), listing what's not added yet. */}
+                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                      <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
+                        <option value="" hidden />{more.map((qq) => <option key={qq.k} value={qq.k}>{qq.addable}</option>)}</select></span>}
+                    {bits.filter(shown).flatMap((qq) => [
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       {/* A $ box (Value, Balance): the $ is there already, numbers get their commas as typed. */}
                       {qq.dollar && <i>$</i>}
@@ -1281,11 +1287,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     // After the loan, once value and balance are both amounts: usable equity, worked out (Sam, 12 Dec).
                     qq.k === 'lender' && eq !== null && <span key="eq" className="ffm-in ffm-propbit ffm-propbit-eq" title="Usable equity: 80% of the value, less the loan balance">
                       <span className="ffm-boxlead">Equity</span><output aria-label={`${title}: usable equity`}>{eq < 0 ? '−' : ''}${Math.abs(eq).toLocaleString('en-AU')}</output></span>])}
-                    {/* +: the applicants' blue square, listing what's not added yet. */}
-                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                      <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
-                        <option value="" hidden />{more.map((qq) => <option key={qq.k} value={qq.k}>{qq.addable}</option>)}</select></span>}</div>
+</div>
                 </div>
               );
             }
