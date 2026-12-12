@@ -1787,7 +1787,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
-    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job, other income or a note">
+    // Self-employed: their name on ABN Lookup in a new tab, before the + (Sam, 12 Dec), as a sole trader's ABN is in their
+    // own name. A search link only, like the address's; nothing is fetched or kept.
+    const nm = (cols.find((c) => c.slot === x.slot)?.name ?? '').trim();
+    const abn = isSE(g) && (
+      <a className={'ffm-web' + (nm ? '' : ' off')} href={nm ? 'https://abr.business.gov.au/Search/ResultsActive?SearchText=' + encodeURIComponent(nm) : undefined}
+        target="_blank" rel="noopener noreferrer" aria-label={`Search ${nm || 'their name'} on ABN Lookup (new tab)`} title="ABN Lookup (new tab)" aria-disabled={!nm}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+      </a>);
+    return <span key="plus" className="ffm-plusx">{abn}<span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job, other income or a note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
         <option value="" hidden />
