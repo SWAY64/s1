@@ -2387,7 +2387,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
    that they start at "Email" and grow as typed). The widest line of the hidden text sets the width. */
 @container (min-width: 640px) { .ffm-card .ffm-pchip[data-w]::after { content: attr(data-v) '\A' attr(data-w) ' '; } }
 /* Side by side (600px+ with two or more people), a column has no room for it: Email stays its usual size there. */
-@container (min-width: 600px) { .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson) .ffm-pchip[data-w]::after { content: attr(data-v) ' '; } }
 .ffm-card .ffm-sec-app .ffm-age { border-color: var(--ffm-box); }
 .ffm-card .ffm-sec-app .ffm-datebox input::placeholder { text-transform: none; }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
@@ -2501,38 +2500,17 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-note { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-note .ffm-ask { white-space: normal; }
 
-/* People and Income side by side (12 Dec mock): everyone in one row of columns (Sam: never kick a third to another
-   row), a thin line between them, name lines and the rest lined up across (subgrid). Two people from a 600px card, three
-   from 800px (narrower, "Married to non-applicant" would wrap); a card too narrow for all of them stacks them instead. */
-@container (min-width: 600px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson > .ffm-gline { align-self: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson + .ffm-gperson):not(:has(> .ffm-gperson:nth-child(3))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
-}
-@container (min-width: 800px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson > .ffm-gline { align-self: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
-}
-/* Four people from a 1000px card, five or more from 1250px (the Fact Find spreads across the page with 4+). */
-@container (min-width: 1000px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson > .ffm-gline { align-self: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
-}
-@container (min-width: 1250px) {
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson > .ffm-gline { align-self: start; }
-  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
-}
+/* People and Income side by side (ffm-side, set where the card has room for everyone in one row): a thin line between
+   the columns, name lines and the rest lined up across (subgrid). The line runs on through the dashed line between
+   People and Income (Sam, 12 Dec): down to People's bottom edge, and up from Income's top edge, when nothing
+   full-width (a guarantor) sits under People's columns. */
+.ffm-card .ffm-glines.ffm-side { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
+.ffm-card .ffm-side > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
+.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
+.ffm-card .ffm-side > .ffm-gperson > .ffm-gline { align-self: start; }
+.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
+.ffm-card .ffm-sec-app:has(+ .ffm-sec-emp .ffm-side) .ffm-b > .ffm-side:last-child > .ffm-gperson + .ffm-gperson::before { bottom: -14px; }   /* People's bottom padding */
+.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side:last-child) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson::before { top: -15px; }   /* Income's top padding and its dashed line */
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
 .ffm-pchip-fold { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
@@ -2565,7 +2543,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* The ▾ always at the name chip's right end, linked (grid) or not yet linked (flex). */
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
-/* The line between People and Income: dashed (Sam, 12 Dec), so the two read as one block; other section lines stay solid. */
-.ffm .ffm-sec-app + .ffm-sec-emp { border-top-style: dashed; }
-/* Money, inside the Summary under the call notes: its boxes laid out as they were in their own section. */
-.ffm-card .ffm-sec-deal .ffm-money { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+/* People | Income and Assets | Debts: a dashed line between (Sam, 12 Dec), so each pair reads as one block; other section lines stay solid. */
+.ffm :is(.ffm-sec-app + .ffm-sec-emp, .ffm-sec-asset + .ffm-sec-debt) { border-top-style: dashed; }
+/* Money and Property, inside the Summary under the call notes: each a full-width part, Money's boxes in a wrapping row. */
+.ffm-card .ffm-sec-deal .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
+.ffm-card .ffm-sec-deal .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

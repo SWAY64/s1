@@ -34,7 +34,10 @@ type Q =
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 // store: where its answers are kept, when that's another section's (Property keeps Assets' keys, from before it had its own line).
-type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string };
+type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string;
+  // inSummary: shown inside the Summary, under the call notes, in this order (no section of its own on the page; Copy for EFFI
+  // still lists it under its own title).
+  inSummary?: boolean };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -275,7 +278,7 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'snap', title: 'Money',
+    k: 'snap', title: 'Money', inSummary: true,
     summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('bank')),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
@@ -296,7 +299,7 @@ const SECTIONS: Section[] = [
   },
   {
     // Property they own now, one each (+ Property). Kept with Assets' answers (asset.list…), from before it had its own line.
-    k: 'prop', store: 'asset', title: 'Property',
+    k: 'prop', store: 'asset', title: 'Property', inSummary: true,
     summary: (g) => { const n = Number(g('list#') || '0'); return n > 0 ? `${n} propert${n === 1 ? 'y' : 'ies'}` : ''; },
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
@@ -384,7 +387,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [open, setOpen] = useState<Set<string>>(new Set(['deal']));
   // Sections that only matter for some people (property, other income, debts) show once added.
   const [added, setAdded] = useState<Set<string>>(new Set());
-  // How wide the card is: Applicants and Income are a grid when there's room for every column, a card per person when not.
+  // How wide the card is: People and Income go side by side when there's room for everyone (see ffm-side).
   const [cardW, setCardW] = useState(0);
   const cardRO = useRef<ResizeObserver | null>(null);
   const cardRef = (el: HTMLDivElement | null) => {
@@ -1478,8 +1481,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // (wide cards, styles.css), the two lines line up across the columns.
     const cut = rows.findIndex((r) => r.k === 'brk');
     const top = live(cut < 0 ? rows : rows.slice(0, cut)), rest = live(cut < 0 ? [] : rows.slice(cut + 1));
+    // Side by side when the card has room for everyone in one row (Sam: never a person on a row of their own): two from
+    // 600px, three from 800px (narrower, "Married to non-applicant" would wrap), four from 1000px, five or more from 1250px.
+    const side = heads.length >= 2 && cardW >= [0, 0, 600, 800, 1000, 1250][Math.min(heads.length, 5)];
     return (
-      <div key={key} className="ffm-glines">
+      <div key={key} className={'ffm-glines' + (side ? ' ffm-side' : '')}>
         {heads.map((h, j) => (
           <div key={j} className="ffm-gperson">
             <div className="ffm-gline"><div className="ffm-gh">{h}</div>{top.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>
@@ -1701,7 +1707,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
         <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
       </div>
-      {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && s.k !== 'snap').map((s) => {
+      {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && !s.inSummary).map((s) => {
         // One flowing form: every section open, its name on the left (above, on a phone), its lines beside it.
         const pre = s.store ?? s.k;
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
@@ -1717,8 +1723,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></div>}
             <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} />
-                {/* Money sits in the Summary, under the call notes (Sam, 12 Dec): no section of its own on the page (Copy for EFFI still lists it as Money). */}
-                {(() => { const ms = SECTIONS.find((x) => x.k === 'snap')!, mg: Get = (k) => v[`snap.${k}`] ?? ''; return <div className="ffm-money" role="group" aria-label="Money">{ms.qs.map((q) => field(q, 'snap', mg))}</div>; })()}</>
+                {/* Money, then Property, under the call notes (Sam, 12 Dec). */}
+                {SECTIONS.filter((x) => x.inSummary).map((x) => { const xp = x.store ?? x.k, xg: Get = (k) => v[`${xp}.${k}`] ?? '';
+                  return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; })}</>
               : s.each ? empGrid(s)
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
