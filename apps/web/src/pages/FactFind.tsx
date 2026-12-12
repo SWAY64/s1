@@ -1813,7 +1813,7 @@ function NameBadge({ value, label, onChange }: { value: string; label: string; o
   );
 }
 
-// Age from a date of birth, short: "2yrs", "16yrs 9months", "1yr 1month", "5months". With just a month and year it
+// Age from a date of birth, short, in years to one decimal (Sam, 12 Dec): "2yrs", "16.8yrs", "1.1yrs", "0.4yrs". With just a month and year it
 // counts from the 1st; with just the year it's about right ("~5yrs", taking them as born mid-year).
 // An age typed instead of a date ("12yrs", "12", "18 months"): kept with the month it was given (12y@2026-12),
 // so it grows with time.
@@ -1844,7 +1844,7 @@ function dobCalc(v: string) {
 const dobBits = (v: string) => !v ? [] : AGE.test(v) ? [ageOf(v), dobCalc(v).toLowerCase()] : [`DOB ${DATE_SHOW(v)}`, ageOf(v)].filter(Boolean);
 function ageOf(dob: string) {
   const now = new Date();
-  if (AGE.test(dob)) { const t = ageMonths(dob), y = Math.floor(t / 12); return dob.includes('m@') && t < 24 ? `${t}month${t === 1 ? '' : 's'}` : `${y}yr${y === 1 ? '' : 's'}`; }
+  if (AGE.test(dob)) { const t = ageMonths(dob); return dob.includes('m@') && t < 24 ? yrs(t) : yrs(Math.floor(t / 12) * 12); }
   if (/^\d{4}$/.test(dob)) { const y = now.getFullYear() - +dob - (now.getMonth() < 6 ? 1 : 0); return y < 0 ? '' : y < 1 ? 'Under 1yr' : `~${y}yr${y === 1 ? '' : 's'}`; }
   if (/^\d{4}-\d{2}$/.test(dob)) dob += '-01';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return '';
@@ -1852,8 +1852,12 @@ function ageOf(dob: string) {
   let m = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
   if (now.getDate() < b.getDate()) m--;
   if (m < 0) return '';
-  const y = Math.floor(m / 12), mo = m % 12;
-  return [y && `${y}yr${y === 1 ? '' : 's'}`, (mo || !y) && `${mo}month${mo === 1 ? '' : 's'}`].filter(Boolean).join(' ');
+  return yrs(m);
+}
+// Months as years to one decimal: 400 → "33.3yrs", 396 → "33yrs", 12 → "1yr".
+function yrs(months: number) {
+  const t = (Math.floor((months / 12) * 10) / 10).toFixed(1).replace(/\.0$/, '');
+  return `${t}yr${t === '1' ? '' : 's'}`;
 }
 
 // A date that can be just a year (2021) or a month and year (03/2021), as well as a full date. Typed as DD/MM/YYYY
