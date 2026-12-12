@@ -1037,9 +1037,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const lineEnd = Math.max(plus.getBoundingClientRect().right, chip.getBoundingClientRect().right) - left;
       const boxes = [...p.querySelectorAll<HTMLElement>('.ffm-pcontact > .ffm-pchip, .ffm-q-bare .ffm-selbox, .ffm-pchip-lead, .ffm-kidsbox')].map((b) => b.getBoundingClientRect().right - left);
       const w = Math.max(lineEnd, ...boxes);
-      // The + only lines up when it's beside the name (not pushed under it).
+      // The + only lines up when it's beside the name (not pushed under it), and the name only stretches as far as still
+      // leaves room on the line for the + and the × after it (else they'd drop to a line of their own).
       const beside = plus.getBoundingClientRect().top < chip.getBoundingClientRect().bottom;
-      return { w, name: beside ? chipW + (w - lineEnd) : 0 };
+      const room = line.getBoundingClientRect().right - (plus.closest('.ffm-plusx') ?? plus).getBoundingClientRect().right - 1;
+      return { w, name: beside ? chipW + Math.max(0, Math.min(w - lineEnd, room)) : 0 };
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
   };

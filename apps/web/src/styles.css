@@ -2571,3 +2571,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-kidlead { flex: none; display: inline-grid; align-items: center; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: default; user-select: none; }
 .ffm-kidlead > * { grid-area: 1 / 1; }
 .ffm-kidfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
+/* The ▾ always at the name chip's right end, linked (grid) or not yet linked (flex). */
+.ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
+.ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
+/* A narrow column: a dependant's date and age wrap inside the white part (the grey label stays full height), never cut off. */
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare { display: flex; flex-wrap: wrap; align-items: center; flex: 1 1 0; min-width: 0; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { padding-right: 2px; }
