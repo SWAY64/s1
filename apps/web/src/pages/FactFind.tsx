@@ -1306,6 +1306,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const jt = sg('jtype') || 'PAYG', jk = sg('jkind');
               return (
                 <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead ffm-job2">
+                  <b className="ffm-job2h">Second Job</b>
                   <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
                     <select className="ffm-lead ffm-leadsel" aria-label="Additional job: how they earn" value={jt} onChange={(e) => setV((o) => ({ ...o, [`${sub}.jtype`]: e.target.value, [`${sub}.jkind`]: JOB_KINDS[e.target.value][0][0] }))}>
                       {(['PAYG', 'Self-employed'] as const).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
