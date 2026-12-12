@@ -2547,27 +2547,26 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
 /* People | Income and Assets | Debts: a dashed line between (Sam, 12 Dec), so each pair reads as one block; other section lines stay solid. */
 .ffm :is(.ffm-sec-app + .ffm-sec-emp, .ffm-sec-asset + .ffm-sec-debt) { border-top-style: dashed; }
-/* Money and Property, inside the Summary under the call notes: each a full-width part, Money's boxes in a wrapping row. */
-.ffm-card .ffm-sec-deal .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
-.ffm-card .ffm-sec-deal .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Parts shown inside another section (Property under the call notes, Money under Assets): each full width, Money's
+   boxes in a wrapping row. */
+.ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
+.ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* Properties start under a line across the whole Summary (Sam, 12 Dec), which is also the call notes box's bottom edge:
    the box sits on it (square base, no border of its own there), with a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 25px; }   /* 6px + a 19px line */
 .ffm-card .ffm-sec-deal .ffm-rich.free:focus-within { box-shadow: inset 0 -1px 0 var(--focus); }   /* typing in it: its bottom edge blue too, no shift */
 .ffm-card .ffm-sec-deal .ffm-sumpart-prop { position: relative; align-self: flex-start; margin-top: -8px; padding-top: 14px; }   /* -8px: no gap under the box; flex-start: not nudged by centring */
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 0; }
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) + .ffm-sumpart-snap { margin-top: -2px; }   /* none yet: Money's boxes 14px under the line (8px gap + 8px line - 2) */
+.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 0; min-height: 62px; }   /* none yet: room for PROPERTIES and the house (10 + 16 + 8 + 28px), the section's 14px padding under them */
 .ffm-card .ffm-sec-deal .ffm-sumpart-prop::before { content: ''; position: absolute; top: 0; left: calc(var(--ffm-headx, -92px) - 16px); right: -16px; border-top: 1px solid var(--ffm-sep); }
 /* PROPERTIES and its Add a property house, out in the left column like APPLICANTS and its circle: the heading in line
-   with APPLICANTS (--ffm-headx) and level with the top of the first property (or the Money line), 4px up as the section
+   with APPLICANTS (--ffm-headx) and level with the top of the first property (or the top of the part, with none), 4px up as the section
    headings are; the house under it, centred under the Applicants add circle (--ffm-addx), both measured. */
 .ffm-card .ffm-propcol { position: absolute; top: 10px; left: var(--ffm-headx, -92px); display: grid; justify-items: start; row-gap: 8px; }
 .ffm-card .ffm-propcol > .ffm-h { padding: 0; }
 .ffm .ffm-propcol > .ffm-houseadd { margin-left: calc(var(--ffm-addx, -78px) - var(--ffm-headx, -92px) - 14px); padding: 0; }
 @container (max-width: 520px) {   /* a phone: PROPERTIES and the house first, above the properties, 14px under the line */
   .ffm-card .ffm-propcol { position: static; order: -1; }
-  .ffm-card .ffm-sec-deal .ffm-sumpart-prop, .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 14px; }
-  .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) + .ffm-sumpart-snap { margin-top: 0; }
+  .ffm-card .ffm-sec-deal .ffm-sumpart-prop, .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 14px; min-height: 0; }
 }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in.ffm-leadbox { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
