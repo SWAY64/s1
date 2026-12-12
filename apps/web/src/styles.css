@@ -2504,6 +2504,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-side > .ffm-gperson > .ffm-gline { align-self: start; }
 .ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
 .ffm-card .ffm-sec-app:has(+ .ffm-sec-emp .ffm-side) .ffm-b > .ffm-side:last-child > .ffm-gperson + .ffm-gperson::before { bottom: -14px; }   /* People's bottom padding */
+.ffm-card .ffm-sec-app .ffm-b > .ffm-side:last-child { align-self: stretch; }   /* as tall as the section (the add circle can be taller than the names): the line meets Income's, the names at the top */
 .ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side:last-child) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson::before { top: -15px; }   /* Income's top padding and its dashed line */
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
@@ -2537,8 +2538,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* The ▾ always at the name chip's right end, linked (grid) or not yet linked (flex). */
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
-/* People | Income and Assets | Debts: a dashed line between (Sam, 12 Dec), so each pair reads as one block; other section lines stay solid. */
-.ffm :is(.ffm-sec-app + .ffm-sec-emp, .ffm-sec-asset + .ffm-sec-debt) { border-top-style: dashed; }
+/* People | Income and Assets | Debts: a dashed line between (Sam, 12 Dec), so each pair reads as one block; other section
+   lines stay solid. Drawn, not a dashed border, for longer dashes: 10px dashes, 5px gaps. */
+.ffm :is(.ffm-sec-app + .ffm-sec-emp, .ffm-sec-asset + .ffm-sec-debt) { border-top-color: transparent;
+  background: repeating-linear-gradient(to right, var(--ffm-sep) 0 10px, transparent 10px 15px) top left / 100% 1px no-repeat border-box; }
 /* Parts shown inside another section (Property under the call notes, Money under Assets): each full width, Money's
    boxes in a wrapping row. */
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
