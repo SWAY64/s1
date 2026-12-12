@@ -2378,7 +2378,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-pchip-tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* People lines: every chip and box the same — 32px tall, 8px corners, the Fact Find box border, 13px text. */
 .ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-in, .ffm-age) { height: 32px; border-radius: 8px; }
-.ffm .ffm-sec-app .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
+.ffm :is(.ffm-sec-app, .ffm-propbits) .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
 .ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name) { border-color: var(--ffm-box); }
 @media (hover: hover) { .ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name):hover { border-color: var(--muted); } }
 .ffm-card .ffm-sec-app .ffm-pchip:focus-within { border-color: var(--focus); }
@@ -2571,12 +2571,12 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row set in a
-   little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed; Notes takes the rest. */
+   little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed; Notes takes the rest. Income and Notes come from the + (the applicants' square). */
 .ffm-card .ffm-propbits { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px 0 16px; }   /* 40px: end with the property box, not its search button (32 + 8px) */
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
-.ffm-card .ffm-in.ffm-propbit:last-child { flex: 1 1 8rem; }
+.ffm-card .ffm-in.ffm-propbit-note { flex: 1 1 8rem; }
 .ffm-card .ffm-propbit > input { field-sizing: content; min-width: 9ch; max-width: 100%; height: 30px; margin-left: 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
-.ffm-card .ffm-propbit:last-child > input { flex: 1 1 auto; }
+.ffm-card .ffm-propbit-note > input { flex: 1 1 auto; }
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; }
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card .ffm-leadbox > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }

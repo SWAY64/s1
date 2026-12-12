@@ -308,8 +308,9 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'value', label: 'Value', hint: 'Est.' },
         { t: 'text', k: 'loan', label: 'Debt', hint: 'Lender, balance' },
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
-        { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent' },
-        { t: 'text', k: 'note', label: 'Notes' },
+        // Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
+        { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Income' },
+        { t: 'text', k: 'note', label: 'Notes', addable: 'Note' },
       ] },
     ],
   },
@@ -957,6 +958,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // A dependant added from + goes on a new line under that person.
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
+  const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   // People: mobile, email, Relationship Status (and Related How) and citizenship fold under each name chip. One state for
   // everyone (Sam, 12 Dec: never one open and one folded). null = not toggled this visit (folded once everyone has a
   // mobile and an email); ▾ on any name chip flips it for all.
@@ -1248,7 +1250,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
             // OO when added), a line, the address (with its lookup, copy and search), × at the right. The rest under it.
             if (q.k === 'list') {
-              const title = q.title(g, i);
+              const title = q.title(g, i), bits = q.qs.filter((qq): qq is Input => qq.k !== 'use' && qq.k !== 'address' && qq.t === 'text');
+              const more = bits.filter((qq) => qq.addable && !sg(qq.k) && !sg(qq.k + '#open'));
               return (
                 <div key={i} className="ffm-row ffm-row-prop">
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
@@ -1258,9 +1261,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         <span className="ffm-boxsep" aria-hidden="true" /></>}
                       end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
                   </div>
-                  <div className="ffm-propbits">{q.qs.filter((qq) => qq.k !== 'use' && qq.k !== 'address').map((qq) => (
-                    <label key={qq.k} className="ffm-in ffm-propbit"><span className="ffm-boxlead">{tc(qq.label)}</span>
-                      <input value={sg(qq.k)} placeholder={(qq as Input).hint} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} /></label>))}</div>
+                  <div className="ffm-propbits">{bits.filter((qq) => !qq.addable || sg(qq.k) || sg(qq.k + '#open')).map((qq) => (
+                    <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
+                      <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} /></label>))}
+                    {/* +: the applicants' blue square, listing what's not added yet. */}
+                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(' or ')}`}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                      <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
+                        <option value="" hidden />{more.map((qq) => <option key={qq.k} value={qq.k}>{qq.addable}</option>)}</select></span>}</div>
                 </div>
               );
             }
