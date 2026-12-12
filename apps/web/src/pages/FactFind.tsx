@@ -302,7 +302,7 @@ const SECTIONS: Section[] = [
     summary: (g) => { const n = Number(g('list#') || '0'); return n > 0 ? `${n} propert${n === 1 ? 'y' : 'ies'}` : ''; },
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
-        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. PPR, INV' },
+        { t: 'text', k: 'use', label: 'Type', hint: 'e.g. OO, INV' },   // shown in the property's first line, not on its own
         { t: 'text', k: 'address', label: 'Address', wide: true, addr: true },
         { t: 'money', k: 'value', label: 'Value (est.)' },
         // Some are unencumbered: lender and balance only when there's a loan.
@@ -1244,6 +1244,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
+            // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
+            // OO when added), a line, the address (with its lookup, copy and search), × at the right. The rest under it.
+            if (q.k === 'list') {
+              const title = q.title(g, i);
+              return (
+                <div key={i} className="ffm-row ffm-row-prop">
+                  <div className="ffm-q wide ffm-q-addr">
+                    <AddressBox value={sg('address')} onChange={(x) => set(`${sub}.address`, x)}
+                      lead={<><span className="ffm-boxlead">{title}</span>
+                        <input className="ffm-proptype" size={3} value={sg('use')} placeholder="OO" aria-label={`${title}: type (OO, INV…)`} onChange={(e) => set(`${sub}.use`, e.target.value)} />
+                        <span className="ffm-boxsep" aria-hidden="true" /></>}
+                      end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
+                  </div>
+                  {links(q.qs.filter((qq) => qq.k !== 'use' && qq.k !== 'address').flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
+                </div>
+              );
+            }
             return (
               <div key={i} className="ffm-row">
                 {q.named
@@ -1260,7 +1277,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             : q.k === 'list'
             // Another property: PROPERTIES and a house in the People add circle's look, out in the left column (Sam, 12 Dec).
             ? <div className="ffm-propcol"><h4 className="ffm-h">Properties</h4>
-                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => set(`${key}#`, String(n + 1))}>
+                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO' }))}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg></button></div>
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
@@ -1616,7 +1633,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         return (
           <span key={i} className="ffm-kid">
             {/* Its label: plain text, not typed in (Sam, 12 Dec); as wide as the widest, so the grey parts line up. */}
-            <span className="ffm-kidlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
+            <span className="ffm-boxlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
             <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
           </span>
@@ -1916,7 +1933,8 @@ function SelBox({ label, value, options, onChange, blank }: { label: string; val
 type AddressOption = { label: string; main: string; sub: string; place?: string; key?: string };
 // areas: also suburbs and postcodes. What's typed is an address when it starts with a house number ("12 Smith…");
 // otherwise each part between commas is a suburb or postcode, looked up as it's typed ("Marrickville NSW, Dulwich…").
-function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: string) => void; areas?: boolean }) {
+// lead: a grey label (and anything else) at the start of the same box; end: a × inside, at the right (a property's line).
+function AddressBox({ value, onChange, areas, lead, end }: { value: string; onChange: (v: string) => void; areas?: boolean; lead?: React.ReactNode; end?: React.ReactNode }) {
   const areaMode = !!areas && !/^\s*(?:(?:unit|u|apt|apartment|flat|shop|suite|lot)\s*)?\d+[a-z]?(?:\s*\/\s*\d+[a-z]?)?[\s,]+[a-z]/i.test(value);
   const cut = areaMode ? value.lastIndexOf(',') + 1 : 0;
   const before = value.slice(0, cut), part = value.slice(cut).trim();
@@ -1950,7 +1968,8 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
   const list = opts ?? [];
   return (
     <div className="ffm-addr">
-      <span className={'ffm-in w-full' + (picked ? ' ok' : '')}>
+      <span className={'ffm-in w-full' + (picked ? ' ok' : '') + (lead ? ' ffm-leadbox' : '')}>
+        {lead}
         <input value={value} placeholder={areas ? 'Address, suburb, postcode' : 'Type the address'} autoComplete="off" aria-label={areas ? 'Property: address, or suburbs or postcodes' : 'Address'} role="combobox" aria-expanded={open && !!opts}
           onChange={(e) => { onChange(e.target.value); setPicked(false); setOpen(true); }}
           onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
@@ -1966,6 +1985,7 @@ function AddressBox({ value, onChange, areas }: { value: string; onChange: (v: s
           onClick={async () => { try { await navigator.clipboard.writeText(value.trim()); toast('Address copied'); } catch { toast('Couldn’t copy. Try again.'); } }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
         </button>
+        {end}
       </span>
       {/* Search what's typed on Google in a new tab: listings, sales history, street view. */}
       <a className={'ffm-web' + (value.trim() ? '' : ' off')} href={value.trim() ? 'https://www.google.com/search?q=' + encodeURIComponent(value.trim()) : undefined}
