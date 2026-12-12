@@ -1442,7 +1442,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <span className="ffm-warn" role="img" aria-label="Under 6 months casual or contract" title="Casual or contract under 6 months: most lenders want 6 months or more">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
           </span>)}
-        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')}>
+        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')
+          + (q.k === 'years' && !isStartDate(val) && tenureMonths(val) !== null ? (tenureMonths(val)! >= 6 ? ' ffm-ten-ok' : ' ffm-ten-short') : '')}>
           {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
           {(f.t === 'money' || f.dollar) && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
