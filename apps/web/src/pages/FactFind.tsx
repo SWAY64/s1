@@ -1203,13 +1203,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         n > 0 && <div key={key} className="ffm-pinc">
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
-            // Income's Benefits and Deductions: one box, what it is in grey ("Bonus", or typed for Other), then its notes.
+            // Income's Benefits and Deductions: one box, what it is in a grey dropdown (Sam, 12 Dec; Other: typed beside it),
+            // then its notes.
             if (q.lead && q.noAmt) return (
               <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
                 <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
-                  {gv('kind') === FREE
-                    ? <span className="ffm-lead ffm-leadedit"><span className="ffm-grow" data-v={gv('kindx') || 'Other'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="Other" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>
-                    : <span className="ffm-lead">{tco(gv('kind') || KIND[0])}</span>}
+                  <select className="ffm-lead ffm-leadsel" aria-label={`Which ${q.label.toLowerCase()}`} value={gv('kind') || KIND[0]} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+                    {KIND.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+                  </select>
+                  {gv('kind') === FREE && <span className="ffm-grow ffm-kindx" data-v={gv('kindx') || 'What it is'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="What it is" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
                   <span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label={`${tco(gv('kind') === FREE ? gv('kindx') || 'Other' : gv('kind'))} notes`} placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
                 </span>
                 <ConfirmX className="ffm-notex" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))} />

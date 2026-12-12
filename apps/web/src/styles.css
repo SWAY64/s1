@@ -2484,9 +2484,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-emp .ffm-pinc-lead { display: inline-flex; align-items: center; gap: 4px; }
 .ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; }
 .ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-notex { margin: 0; align-self: center; }
-.ffm-in-lead > .ffm-lead.ffm-leadedit { cursor: text; }
-.ffm-in-lead > .ffm-leadedit input { width: 100%; min-width: 4ch; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
-.ffm-in-lead > .ffm-leadedit .ffm-grow::after { font: inherit; }
+/* Benefits / Deductions: what it is, a grey dropdown (sized to the picked word); Other's own name typed beside it. */
+.ffm-in-lead > select.ffm-lead { height: auto; min-height: 30px; margin: 0 4px 0 0; border-top: 0; border-bottom: 0; border-left: 0; outline: none; font-family: inherit; field-sizing: content; width: auto; cursor: pointer; }
+.ffm-card .ffm-in-lead > .ffm-grow.ffm-kindx { flex: 0 1 auto; min-width: 9ch; margin-right: 8px; border-right: 1px solid var(--ffm-box, var(--line-control)); font-weight: 600; }
 /* Narrow cards: an answer's extras (+ Super, Calc, FY, Tax Return) wrap under it instead of running off the card;
    a note takes the full width (its prompts wrap). */
 .ffm-card .ffm-sec-emp .ffm-gline .ffm-inrow { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
