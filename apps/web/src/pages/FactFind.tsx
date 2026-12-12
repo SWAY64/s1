@@ -69,7 +69,7 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
-const OTHER_INC = ['Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'];
+const OTHER_INC = ['Government', 'Child support', 'Dividends', 'Other'];   // Other: its name typed beside (Sam, 12 Dec)
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
 const JOB_KINDS: Record<string, [string, string][]> = {
   PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
@@ -139,8 +139,8 @@ const EMPLOYMENT: Q[] = [
   { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
   { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
-      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC] },
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Trust distribution'] },   // trust distribution: older ones only
         // An additional job (Sam, 12 Dec): PAYG or self-employed, and what kind (PAYG, Full-Time when added).
         { t: 'chips', k: 'jtype', label: 'Job', options: ['PAYG', 'Self-employed'], when: (g) => g('kind') === 'Second job' },
         { t: 'chips', k: 'jkind', label: 'Kind', options: [], when: (g) => g('kind') === 'Second job' },
@@ -1328,8 +1328,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <select className="ffm-lead ffm-leadsel" aria-label="Other income: what it is" value={sg('kind')} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
                     {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
                   </select>
-                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${tco(sg('kind'))} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
-                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, tco(sg('kind')))} />
+                  {sg('kind') === FREE && <span className="ffm-grow ffm-kindx" data-v={sg('kindx') || 'What it is'}><input size={1} autoFocus={!sg('kindx')} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
+                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind'))} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind')))} />
                 </span>
               </div>
             );
