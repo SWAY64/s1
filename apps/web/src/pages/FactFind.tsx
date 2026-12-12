@@ -316,17 +316,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    // Anything else they own (shares, crypto, super, cars…): only what they have shows, each with its value (+ Asset adds one).
-    k: 'asset', title: 'Assets',
-    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
-    qs: [
-      { t: 'multi', k: 'kinds', label: 'Assets', add: 'Asset', options: [...ASSETS, 'None'] },
-      { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
-      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: a, when: (g) => has(g('kinds'), a) })),
-      { t: 'note', k: 'note', label: 'Notes', tucked: true },
-    ],
-  },
-  {
     k: 'debt', title: 'Debts',
     summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
@@ -335,6 +324,17 @@ const SECTIONS: Section[] = [
         { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
         ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
       ]),
+      { t: 'note', k: 'note', label: 'Notes', tucked: true },
+    ],
+  },
+  {
+    // Anything else they own (shares, crypto, super, cars…): only what they have shows, each with its value (+ Asset adds one).
+    k: 'asset', title: 'Assets',
+    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
+    qs: [
+      { t: 'multi', k: 'kinds', label: 'Assets', add: 'Asset', options: [...ASSETS, 'None'] },
+      { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
+      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: a, when: (g) => has(g('kinds'), a) })),
       { t: 'note', k: 'note', label: 'Notes', tucked: true },
     ],
   },
