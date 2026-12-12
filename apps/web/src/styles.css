@@ -2579,3 +2579,5 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { padding-right: 2px; }
 /* The line between People and Income: dashed (Sam, 12 Dec), so the two read as one block; other section lines stay solid. */
 .ffm .ffm-sec-app + .ffm-sec-emp { border-top-style: dashed; }
+/* Money, inside the Summary under the call notes: its boxes laid out as they were in their own section. */
+.ffm-card .ffm-sec-deal .ffm-money { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }

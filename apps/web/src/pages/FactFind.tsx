@@ -1749,7 +1749,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
         <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
       </div>
-      {SECTIONS.filter((s) => !s.optional || added.has(s.k)).map((s) => {
+      {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && s.k !== 'snap').map((s) => {
         // One flowing form: every section open, its name on the left (above, on a phone), its lines beside it.
         const pre = s.store ?? s.k;
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
@@ -1764,7 +1764,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></div>}
             <div className="ffm-b">
-              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} />
+                {/* Money sits in the Summary, under the call notes (Sam, 12 Dec): no section of its own on the page (Copy for EFFI still lists it as Money). */}
+                {(() => { const ms = SECTIONS.find((x) => x.k === 'snap')!, mg: Get = (k) => v[`snap.${k}`] ?? ''; return <div className="ffm-money" role="group" aria-label="Money">{ms.qs.map((q) => field(q, 'snap', mg))}</div>; })()}</>
               : s.each ? empGrid(s)
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
