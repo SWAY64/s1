@@ -127,7 +127,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   // The Workshop board can spread across the whole contact page (the side columns step aside); back to normal on leaving it.
   const [boardWide, setBoardWide] = useState(false);
   useEffect(() => { if (open !== 'workshop') setBoardWide(false); }, [open, id]);
-  const spread = boardWide && open === 'workshop';
+  // A Fact Find with 4 or more applicants spreads the same way (Sam, 12 Dec): the contact's own panel steps aside so
+  // every applicant gets a column; back as it was once there are 3 or fewer, or the Fact Find closes.
+  const spread = (boardWide && open === 'workshop') || (open === 'call' && ffCols >= 4);
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   // Browser tab: the person's name, plus the tool that's open (Fact Find is short: "Chris Burling · FF").
   useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + (open === 'call' ? 'FF' : TOOL_NAMES[open]) : '') : null);

@@ -2516,6 +2516,21 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson > .ffm-gline { align-self: start; }
   .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(3)):not(:has(> .ffm-gperson:nth-child(4))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
 }
+/* Four people from a 1000px card, five or more from 1250px (the Fact Find spreads across the page with 4+). */
+@container (min-width: 1000px) {
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson > .ffm-gline { align-self: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(4)):not(:has(> .ffm-gperson:nth-child(5))) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
+}
+@container (min-width: 1250px) {
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson > .ffm-gline { align-self: start; }
+  .ffm-card .ffm-glines:has(> .ffm-gperson:nth-child(5)) > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
+}
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
 .ffm-pchip-fold { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
