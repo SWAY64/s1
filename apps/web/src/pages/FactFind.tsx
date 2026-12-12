@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
 import { cleanHtml, toPlainText } from '../notes';
 import { toast } from '../toast';
+import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
@@ -600,7 +601,22 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     toast(`${title} removed`, () => setAdded((s) => new Set(s).add(k)));
   };
   const [preview, setPreview] = useState(false);
+  // Ctrl+Z (⌘Z) outside a box: answers changed here join S1's one undo list (undo.ts), one entry per box per run of
+  // changes (backspacing an address is one), newest first, so it never skips past them to something older (Sam,
+  // 12 Dec: it brought back an applicant removed earlier). In a box, the browser undoes the typing itself. A linked
+  // person's name isn't listed (renaming unlinks them; Undo on that toast puts the link back).
+  const setRef = useRef<(k: string, val: string) => void>(() => {});
+  const undoRun = useRef<{ k: string; id: number } | null>(null);
+  const undoIds = useRef<number[]>([]);
+  useEffect(() => () => { undoIds.current.forEach(forget); }, []);
   const set = (k: string, val: string) => {
+    const run = undoRun.current;
+    if (run?.id === -1) undoRun.current = null;   // this change is an undo itself: not listed
+    else if (!(run?.k === k && isLatest(run.id)) && !v[k + '#ok'] && (v[k] ?? '') !== val) {
+      const was = v[k] ?? '';
+      const uid = remember('your last change', () => { undoRun.current = { k, id: -1 }; setRef.current(k, was); });
+      undoRun.current = { k, id: uid }; undoIds.current.push(uid);
+    }
     toRecord(k, val);
     // Renaming someone already linked: the link comes off (the tick clears too).
     const was = v[k + '#ok'];
@@ -622,6 +638,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       })();
     }
   };
+  setRef.current = set;
   const c = contact.data;
   const name = c ? `${c.first_name} ${c.last_name}`.trim() : '';
   // Everyone applying, each a column with a fixed place: 0 is the primary (this opportunity's contact), 1 the spouse

@@ -14,6 +14,8 @@ export function remember(label: string, undo: () => unknown): number {
   return id;
 }
 export const forget = (id: number) => { const i = list.findIndex((e) => e.id === id); if (i >= 0) list.splice(i, 1); };
+// Whether this entry is still the newest (nothing joined the list after it, and it hasn't been undone).
+export const isLatest = (id: number) => list.length > 0 && list[list.length - 1].id === id;
 
 export async function undoLast() {
   const e = list.pop();
