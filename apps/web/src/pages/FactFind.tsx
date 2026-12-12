@@ -252,7 +252,7 @@ const SECTIONS: Section[] = [
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
-    k: 'app', title: 'People',
+    k: 'app', title: 'Applicants',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
       const gs = Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean);
       return join(names.join(' & '), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
