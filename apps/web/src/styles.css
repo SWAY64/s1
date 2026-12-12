@@ -2439,7 +2439,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
    date of birth or age, a line, the age; × at the right. The box reaches the + edge (--ffm-boxw, measured); in a narrow
    column the date and age wrap inside the white part, never cut off. */
 .ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { flex: 0 1 auto; width: auto; --w: auto; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; height: auto; min-height: 32px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { position: relative; display: flex; align-items: stretch; column-gap: 0; min-height: 30px; padding: 0 24px 0 0; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid + .ffm-kid { border-top: 1px solid var(--line); }
 /* The grey label at the start of a box (a dependant's name, "Property 1"): Citizen chip's look, plain text. */
@@ -2570,6 +2569,11 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
+/* Boxes with a grey label (dependants, a property's line and details): focused, the 2px blue edge is drawn over the
+   box (its own 1px plus 1px inside), so nothing in it moves (Sam, 12 Dec). */
+.ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit) { position: relative; }
+.ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within { border-width: 1px; padding: 0 3px 0 0; }
+.ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row set in a
    little from the property's line, as belonging to it (Sam, 12 Dec). Each box fits what's typed; Notes takes the rest. The text 8px in from both sides (5 + the box's 3px). Income and Notes come from the + (the applicants' square). */
 .ffm-card .ffm-propbits { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 40px 0 16px; }   /* 40px: end with the property box, not its search button (32 + 8px) */
