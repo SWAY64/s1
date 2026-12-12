@@ -1453,7 +1453,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {/* Tenure typed as a start date: how long that is, worked out beside it. */}
-          {q.k === 'years' && isStartDate(val) && tenureMonths(val) !== null && <span className="ffm-kindtag ffm-age" title="Time in the role, from the start date">{tenureText(tenureMonths(val)!)}</span>}
+          {/* Separated by a line, as a dependant's age is (Sam, 12 Dec); green at 6 months or more, red under. */}
+          {q.k === 'years' && isStartDate(val) && tenureMonths(val) !== null && <><span className="ffm-boxsep" aria-hidden="true" />
+            <span className={'ffm-tenure ' + (tenureMonths(val)! >= 6 ? 'ok' : 'short')} title="Time in the role, from the start date">{tenureText(tenureMonths(val)!)}</span></>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
