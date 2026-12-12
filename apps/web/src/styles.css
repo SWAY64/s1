@@ -2467,7 +2467,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
 /* Tenure from a start date: after a line, like a dependant's age; green at 6 months or more, red under. */
 .ffm-in-lead > .ffm-boxsep { align-self: center; margin: 0 2px; }   /* + the box's 6px gap: 8px each side */
-.ffm-tenure { flex: none; align-self: center; padding-right: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ffm-tenure { flex: none; align-self: center; padding-right: 6px; font-size: 13px; white-space: nowrap; }   /* not bold: the colour says it (Sam, 12 Dec) */
 .ffm-tenure.ok { color: #1E7B3A; }
 .ffm-tenure.short { color: #B3261E; }
 /* Tenure: the yellow warning before it (casual or contract, under 6 months). */
