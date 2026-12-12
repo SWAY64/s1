@@ -122,7 +122,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
   // Time in Role last before the extras and Notes (Sam, 12 Dec).
-  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
+  { t: 'text', k: 'years', label: 'Time in Role', hint: '2yrs', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
   { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // (Business, company and trust names aren't asked: Sam doesn't need them in the Fact Find, 3 Dec 2026.)
