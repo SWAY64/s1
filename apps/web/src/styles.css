@@ -2583,7 +2583,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-propbit-note > input { flex: 1 1 auto; }
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; }
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
-.ffm-card .ffm-leadbox > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
+.ffm-card :is(.ffm-leadbox, .ffm-propbit) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
 .ffm-card .ffm-row-prop { padding-top: 0; }
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */

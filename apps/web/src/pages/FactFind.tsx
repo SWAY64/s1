@@ -1263,7 +1263,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </div>
                   <div className="ffm-propbits">{bits.filter((qq) => !qq.addable || sg(qq.k) || sg(qq.k + '#open')).map((qq) => (
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
-                      <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} /></label>))}
+                      <input value={sg(qq.k)} placeholder={qq.hint} autoFocus={propNew.current === `${sub}.${qq.k}`} autoComplete="off" aria-label={`${title}: ${tc(qq.label)}`} onChange={(e) => set(`${sub}.${qq.k}`, e.target.value)} />
+                      {/* One added from the + can be taken off again (asks first; Undo brings its words back). */}
+                      {qq.addable && <ConfirmX className="ffm-propx" label={`Remove ${tc(qq.label)} from ${title}`} confirm="Remove" onConfirm={() => {
+                        const was = sg(qq.k);
+                        setV((o) => { const nx = { ...o }; delete nx[`${sub}.${qq.k}`]; delete nx[`${sub}.${qq.k}#open`]; return nx; });
+                        if (was.trim()) toast(`${tc(qq.label)} removed`, () => setV((o) => ({ ...o, [`${sub}.${qq.k}`]: was })));
+                      }} />}</label>))}
                     {/* +: the applicants' blue square, listing what's not added yet. */}
                     {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
