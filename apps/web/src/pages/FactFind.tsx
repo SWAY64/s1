@@ -68,6 +68,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
+// Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
+const OTHER_INC = ['Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'];
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
 const JOB_KINDS: Record<string, [string, string][]> = {
   PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
@@ -138,7 +140,7 @@ const EMPLOYMENT: Q[] = [
   { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC] },
         // An additional job (Sam, 12 Dec): PAYG or self-employed, and what kind (PAYG, Full-Time when added).
         { t: 'chips', k: 'jtype', label: 'Job', options: ['PAYG', 'Self-employed'], when: (g) => g('kind') === 'Second job' },
         { t: 'chips', k: 'jkind', label: 'Kind', options: [], when: (g) => g('kind') === 'Second job' },
@@ -1318,6 +1320,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
+            // Other income: one box like Benefits (Sam, 12 Dec): what it is in grey, then notes, × inside. One added before,
+            // with its amount or details filled in, keeps its own layout so nothing in it is hidden.
+            if (q.k === 'src' && OTHER_INC.includes(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) return (
+              <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
+                <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
+                  <select className="ffm-lead ffm-leadsel" aria-label="Other income: what it is" value={sg('kind')} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+                    {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+                  </select>
+                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${tco(sg('kind'))} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, tco(sg('kind')))} />
+                </span>
+              </div>
+            );
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
             // OO when added), a line, the address (with its lookup, copy and search), × at the right. The rest under it.
             if (q.k === 'list') {
@@ -1738,23 +1753,24 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     return grid('app', heads, rows);   // applicants are added from the dotted circle under PEOPLE
   };
-  // Income: one line per person, with one blue + for what can be added, kept short (Sam, 12 Dec): Additional Job (an
-  // income line set to Second Job, its type changeable there), Benefits and Deductions (which kind is picked in the line),
-  // and Previous Year for the self-employed. The answers' labels sit inside their boxes, grey ("Occupation | …").
+  // Income: one line per person, with one blue + for what can be added, kept short (Sam, 12 Dec): Benefits and
+  // Deductions (which kind is picked in the line), Additional Job, Other Income, and Previous Year for the self-employed. The answers' labels sit inside their boxes, grey ("Occupation | …").
   const empPlus = (x: { slot: number }, sc: string) => {
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
     const flat: [string, string][] = [
-      ['src', 'Additional Job'],
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
+      ['src', 'Additional Job'],
+      ['other', 'Other Income'],
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
+      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_INC[0] })); return; }
       if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.jtype`]: 'PAYG', [`${sc}.src.${n}.jkind`]: 'Full-time' }));
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
-    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add another job, benefits or deductions">
+    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job or other income">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
         <option value="" hidden />
