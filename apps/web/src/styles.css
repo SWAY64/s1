@@ -2502,7 +2502,11 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-side > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
 .ffm-card .ffm-side > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
 .ffm-card .ffm-side > .ffm-gperson > .ffm-gline { align-self: start; }
-.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; border-left: 1px solid var(--ffm-box); }
+/* Column lines: dotted like the Applicants | Income line (1px dots every 8px, Sam 12 Dec). Applicants' runs up from the
+   section's foot, so where it meets Income's (which runs down from there) the dots keep the same 8px step. */
+.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; width: 1px;
+  background: repeating-linear-gradient(to bottom, #CDD4DC 0 1px, transparent 1px 8px); }
+.ffm-card .ffm-sec-app .ffm-side > .ffm-gperson + .ffm-gperson::before { background: repeating-linear-gradient(to top, #CDD4DC 0 1px, transparent 1px 8px); }
 /* With nothing under the names (no guarantor: its list is there but empty), the line runs on through Income's. */
 .ffm-card .ffm-sec-app .ffm-b > .ffm-rows:empty { display: none; }   /* no guarantor: no line of its own */
 .ffm-card .ffm-sec-app:has(+ .ffm-sec-emp .ffm-side) .ffm-b > .ffm-side:not(:has(~ :not(:empty))) > .ffm-gperson + .ffm-gperson::before { bottom: -14px; }   /* People's bottom padding */
