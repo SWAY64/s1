@@ -1020,17 +1020,28 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return () => document.removeEventListener('focusout', out);
   }, [pFocus]);
   // People widths, measured (again whenever the section changes size):
-  //   --ffm-plusw on each person: from the line's start to the right edge of their + (Mobile, Email, Relationship Status,
-  //   Related How and Citizen all reach that far, Sam 12 Dec).
+  //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Related How, Citizen, dependants)
+  //   or their name line out to the +, whichever is wider. Every box takes that width, and the name chip
+  //   (--ffm-namew) stretches so the + ends on the same edge (Sam, 12 Dec).
   const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
     if (!sec) return;
     const put = (el: HTMLElement, k: string, w: number) => { const px = w > 0 ? `${Math.round(w * 10) / 10}px` : ''; if (el.style.getPropertyValue(k) !== px) { if (px) el.style.setProperty(k, px); else el.style.removeProperty(k); } };
-    sec.querySelectorAll<HTMLElement>('.ffm-gperson').forEach((p) => {
-      // (When a long name pushes the + under it, to whichever of the name and the + reaches further.)
-      const line = p.querySelector('.ffm-gline'), ends = line ? [...line.querySelectorAll(':scope > .ffm-gh, .ffm-plusadd')] : [];
-      put(p, '--ffm-plusw', line && ends.length ? Math.max(...ends.map((e) => e.getBoundingClientRect().right)) - line.getBoundingClientRect().left : 0);
+    const people = [...sec.querySelectorAll<HTMLElement>('.ffm-gperson')];
+    // Natural sizes first (without the widths set last time), all read before any is set again.
+    people.forEach((p) => { p.style.removeProperty('--ffm-boxw'); p.style.removeProperty('--ffm-namew'); });
+    const sizes = people.map((p) => {
+      const line = p.querySelector('.ffm-gline'), chip = line?.querySelector<HTMLElement>(':scope > .ffm-gh .ffm-pchip'), plus = line?.querySelector('.ffm-plusadd');
+      if (!line || !chip || !plus) return null;
+      const left = line.getBoundingClientRect().left, chipW = chip.getBoundingClientRect().width;
+      const lineEnd = Math.max(plus.getBoundingClientRect().right, chip.getBoundingClientRect().right) - left;
+      const boxes = [...p.querySelectorAll<HTMLElement>('.ffm-pcontact > .ffm-pchip, .ffm-q-bare .ffm-selbox, .ffm-pchip-lead, .ffm-kidsbox')].map((b) => b.getBoundingClientRect().right - left);
+      const w = Math.max(lineEnd, ...boxes);
+      // The + only lines up when it's beside the name (not pushed under it).
+      const beside = plus.getBoundingClientRect().top < chip.getBoundingClientRect().bottom;
+      return { w, name: beside ? chipW + (w - lineEnd) : 0 };
     });
+    people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
   };
   useLayoutEffect(sizePeople);
   useEffect(() => {

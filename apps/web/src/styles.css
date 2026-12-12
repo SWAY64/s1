@@ -2534,16 +2534,16 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows) { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
 /* Relationship Status: as wide as its longest wording (hidden copies stacked under it), so picking doesn't resize it;
-   (In People, Relationship Status now ends at the + instead; see --ffm-plusw.) */
+   (In People, Relationship Status now ends at the + instead; see --ffm-boxw.) */
 .ffm-selfitbox { display: inline-grid; justify-items: start; }
 .ffm-selfitbox > .ffm-selfit, .ffm-selfitbox > .ffm-seltext { grid-area: 1 / 1; }
 .ffm-selfit { display: grid; height: 0; overflow: hidden; visibility: hidden; }
 .ffm-selfit > span { font-size: 13px; line-height: 18px; white-space: nowrap; }
 .ffm-card .ffm-gline .ffm-selbox.ffm-selfitbox { max-width: 100%; }
-/* People: Mobile and Citizen reach the right edge of the person's + (--ffm-plusw, measured), longer text still grows them. */
-.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-plusw, 0px), 100%); }
+/* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
+.ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-boxw, 0px), 100%); }
 /* Relationship Status and Related How: exactly that wide (a longer choice wraps inside the box rather than resizing it). */
-.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: var(--ffm-plusw, auto); min-width: 0; max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: var(--ffm-boxw, auto); min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-pchip-lead > .ffm-leadfit { flex: 1 1 auto; }
 /* A dependant's date box: as wide as what's in it (or "DOB or age"), so the age fits on the same line. */
 .ffm-card .ffm-sec-app .ffm-datebox.bare > input:not(.ffm-calpick) { field-sizing: content; width: auto; min-width: 4ch; max-width: 11ch; }
@@ -2552,7 +2552,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
 /* Dependants in the Citizen chip's look (Sam, 12 Dec): the name is a grey part at the start of each line (a line under
    each but the last, the grey parts one column), then the white part: date, a line, the age. The box reaches the + edge. */
-.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-plusw, 0px), 100%); padding: 0 3px 0 0; overflow: hidden; }
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox:focus-within { padding: 0 2px 0 0; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid { flex-wrap: nowrap; align-items: stretch; padding: 0 24px 0 0; column-gap: 0; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child { height: auto; min-height: 30px; padding: 0 8px 0 10px; background: var(--mist); border-right: 1px solid var(--ffm-box, var(--line-control)); }
@@ -2562,3 +2562,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep { align-self: center; margin: 0 5px; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-age { align-self: center; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .ffm-pchip:first-child > input::placeholder { color: var(--muted); font-weight: 600; }
+/* Each person: every box as wide as their widest (--ffm-boxw); the name chip stretches (--ffm-namew) so the + ends on
+   that same edge. The ▾ sits at the chip's right end, as far from it as the name is from the left. */
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-gh > .ffm-pchip { min-width: var(--ffm-namew, 0px); grid-template-columns: 1fr auto; }
+.ffm-card .ffm-sec-app .ffm-pchip-tags { justify-self: end; }
+.ffm-card .ffm-sec-app .ffm-pchip-tags > .ffm-pchip-fold:last-child { margin-right: -3px; }   /* chevron ink ~11px from the edge, like the name from the left */
