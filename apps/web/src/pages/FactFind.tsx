@@ -1216,10 +1216,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>{plus('Note')}</button>
     );
     // A div, not a label: a click in the note box would otherwise be passed to the × inside (and remove the note).
+    // An added note (tucked) has no heading and says "Note", like a person's (Sam, 12 Dec).
     if (q.t === 'note') return (
-      <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}><span className="ffm-l">{tc(q.label)}</span>
+      <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}>{!q.tucked && <span className="ffm-l">{tc(q.label)}</span>}
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : 'Anything else…'} onChange={(x) => set(key, x)} />
+        <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : q.tucked ? 'Note' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <ConfirmX className="ffm-notex" label="Remove this note" confirm="Remove" onConfirm={() => {
           const was = val;

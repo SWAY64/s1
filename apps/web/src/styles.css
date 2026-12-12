@@ -1386,8 +1386,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-web.off { color: var(--muted); opacity: .45; pointer-events: none; }
 .ffm-addr-list { right: 40px; }
 .ffm-split { grid-column: 2; }
-/* A property's note, once added: the box with a small × beside it. */
-.ffm-note.tucked { grid-template-columns: 128px minmax(0, 1fr) auto; }
 .ffm-notex { width: 26px; height: 26px; align-self: start; margin-top: 3px; }
 /* A property's income rows sit inside the property: white, so they stand apart from it. */
 .ffm-row .ffm-row { background: var(--raised); }
@@ -2340,8 +2338,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 @media (hover: hover) { .ffm-pchip-name:hover { background: #D3E4EE; border-color: #A9C8DA; } }
 .ffm-pchip-name:focus-within { background: var(--raised); }
 /* A person's note (and a property's): on its own line under theirs, as wide as the line. */
-.ffm-card :is(.ffm-gline, .ffm-propbits) > .ffm-pnote { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 6px; }
-.ffm-card .ffm-gline > .ffm-pnote > .ffm-in { flex: 1; min-width: 0; }
 /* Address box: the Google search icon inside the box at its right end (where the tick was); copy beside it. */
 .ffm-websm { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-right: -4px; border-radius: 6px; color: var(--action); }
 .ffm-websm svg { width: 14px; height: 14px; }
@@ -2368,7 +2364,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:not(:empty)::before { content: ''; float: right; width: 130px; height: 16px; margin-right: -4px; }
 .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty { padding-right: 140px; }
 /* A person's note fills its line, × beside it. */
-.ffm-card .ffm-pnote > .rb-wrap { flex: 1; min-width: 0; }
 /* A tag inside a name chip (FHB), after the name; click takes it off. */
 .ffm-pchip.tagged { grid-template-columns: auto auto; column-gap: 6px; padding-right: 6px; }
 .ffm-pchip.tagged:focus-within { padding-right: 5px; }
@@ -2401,15 +2396,13 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* + and the remove × side by side: the × ink a little further off than the other gaps (18 vs 12; its button has 10px round the icon). */
 .ffm-plusx { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .ffm-plusx > .ffm-rmperson { margin-left: 0; }
-/* Fact Find notes added by choice (+ Note, a person's note): the box is half the section wide (never under 260px
-   unless the section is), × beside it; two lines deep while typing, then fits what's in it (never cut off). */
-.ffm-card .ffm-b .ffm-note.tucked { grid-template-columns: minmax(0, max(50%, min(100% - 32px, 260px))) auto; justify-content: start; align-items: start; column-gap: 6px; }
-.ffm-card .ffm-b .ffm-note.tucked > :is(.ffm-l, .ffm-ask) { grid-column: 1 / -1; }
-.ffm-card .ffm-b .ffm-note.tucked > .ffm-rich { grid-column: 1; }
-.ffm-card .ffm-b .ffm-note.tucked > .ffm-notex { grid-column: 2; margin-top: 4px; }
-.ffm-card :is(.ffm-gline, .ffm-propbits) > .ffm-pnote { flex: 0 0 100%; }
-.ffm-card :is(.ffm-gline, .ffm-propbits) > .ffm-pnote > .ffm-rich { flex: 0 1 max(50%, min(100% - 32px, 260px)); min-width: 0; }
-.ffm-card :is(.ffm-gline, .ffm-propbits) > .ffm-pnote > .ffm-notex { margin-top: 4px; }
+/* Every Fact Find note added by choice (+ Note in Income, Assets and Debts; a person's or a property's note) looks the
+   same (Sam, 12 Dec): no heading, the box half the line wide (never under 260px unless the line is), growing with what's
+   typed or pasted out to the line's width, × just after it; two lines deep while typing, then fits what's in it. */
+.ffm-card :is(.ffm-b .ffm-note.tucked, :is(.ffm-gline, .ffm-propbits) > .ffm-pnote) { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; }
+.ffm-card .ffm-b .ffm-note.tucked > .ffm-ask { flex: 1 1 100%; }
+.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-rich { flex: 0 1 auto; width: max-content; min-width: max(50%, min(100% - 32px, 260px)); max-width: calc(100% - 32px); }
+.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-notex { margin-top: 4px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich:focus { min-height: 52px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich { height: auto; max-height: none; overflow: visible; }
 /* Fact Find rows: the two-step "Remove" takes the ×'s place at the row's top right (not the start of the row). */
@@ -2576,7 +2569,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row after the +
    (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes is the applicants' note box, on its own line. The text 8px in from both sides (5 + the box's 3px). Loan, Income and Notes come from the + (the applicants' square). */
-.ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 0 40px; }   /* out to the search button's edge too: more fits on a line (Sam, 12 Dec) */
+.ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 0 40px; }   /* out to the search button's edge too: more fits on a line (Sam, 12 Dec) */
 .ffm-card .ffm-propbits > .ffm-plusadd { position: absolute; top: 0; left: 0; }   /* the + in line with the property box; every line of boxes starts 40px in, under Value (Sam, 12 Dec) */
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
