@@ -75,7 +75,7 @@ const withoutCol = (o: Vals, slot: number): Vals => {
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
     if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? 0 : at); continue; }   // theirs go to the primary
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
-    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
+    if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citl|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship (citl: its label); pnopen / citopen / dp: added from +
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
   }
@@ -1472,7 +1472,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const lp = personOf(x.slot);
           const [mob, em] = lp ? [lp.mobile, lp.email] : x.slot === 1 ? [v['app.p_mobile'], v['app.p_email']] : [v[`app.more.${x.slot - 2}.mobile`], v[`app.more.${x.slot - 2}.email`]];
           out.push(`- ${x.name}`, ...[rsText(x.slot), rel && `Related: ${tco(rel)}`, households.length > 1 && `Household ${hhOf(x.slot)}`,
-            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.cit.${x.slot}`]?.trim() && `Citizenship: ${v[`app.cit.${x.slot}`]!.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
+            isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.cit.${x.slot}`]?.trim() && `${(v[`app.citl.${x.slot}`] ?? '').trim() || 'Citizenship'}: ${v[`app.cit.${x.slot}`]!.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
               return `Dependant: ${[nm || `Dependant ${n + 1}`, ...dobBits(dob)].join(', ')}`; })].filter(Boolean).map((l) => `  - ${l}`));
           // Their note, with its formatting (bold, bullets) kept, like the section notes.
           const pn = v[`app.pn.${x.slot}`] ?? '';
@@ -1622,16 +1622,22 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => open && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare" onFocus={onIn}>
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
-      // Citizenship, added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
-      // It stays once added (empty too) until its × (two clicks, with Undo).
-      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => open && (v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`])
-        ? <ChipBox key="cit" onFocusIn={pOpenHere} lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
-            onSave={(t) => set(`app.cit.${x.slot}`, t)}
-            end={<ConfirmX className="ffm-citx" label={`Remove ${colName(x.slot)}’s citizenship`} confirm="Remove" onConfirm={() => {
-              const was = v[`app.cit.${x.slot}`] ?? '';
-              setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
-              if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
-            }} />} /> : null) },
+      // Citizenship, added from + : styled as a dependant (Sam, 12 Dec): "Citizen" (its label, renamable: "Visa", "PR"…) | free
+      // text ("Australian", "NZ", "482 visa"…) | ×. It stays once added (empty too) until its × (two clicks, with Undo).
+      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => {
+        if (!open || !(v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`])) return null;
+        const kc = `app.cit.${x.slot}`, kl = `app.citl.${x.slot}`, lab = (v[kl] ?? '').trim() || 'Citizen';
+        return <span key="cit" className="ffm-in ffm-kidsbox ffm-citbox" onFocus={onIn}><span className="ffm-kid">
+          <ChipBox solid label={`Label of ${colName(x.slot)}’s citizenship`} hint="Citizen" editHint="Label" value={v[kl] ?? ''} onSave={(t) => set(kl, t === 'Citizen' ? '' : t)} />
+          <span className="ffm-boxsep" aria-hidden="true" />
+          <ChipBox label={`${colName(x.slot)}’s ${lab.toLowerCase()}`} hint="" autoFocus={citNew.current === x.slot} value={v[kc] ?? ''} onSave={(t) => set(kc, t)} />
+          <ConfirmX className="ffm-kidx" label={`Remove ${colName(x.slot)}’s ${lab.toLowerCase()}`} confirm="Remove" onConfirm={() => {
+            const was = v[kc] ?? '', wasL = v[kl] ?? '';
+            setV((o) => { const n = { ...o }; delete n[kc]; delete n[kl]; delete n[`app.citopen.${x.slot}`]; return n; });
+            if (was.trim()) toast(`${lab} removed`, () => setV((o) => ({ ...o, [kc]: was, ...(wasL ? { [kl]: wasL } : {}), [`app.citopen.${x.slot}`]: '1' })));
+          }} />
+        </span></span>;
+      }) },
       // Their dependants, right of Relationship Status: all in one box, one on top of the other (it grows down as more are
       // added). Each: name ("Dependant 1" until named) | date of birth or age, the age, × (two clicks, with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {

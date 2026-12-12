@@ -2550,3 +2550,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-kid { column-gap: 5px; }
 /* People Email: starts at the + edge like the rest (not the "average email" width), grows only for a longer address. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
+/* Dependants and Citizen (same look): the box reaches the + edge too; Citizen's answer fills the rest of its line. */
+.ffm-card .ffm-sec-app .ffm-in.ffm-kidsbox { min-width: min(var(--ffm-plusw, 0px), 100%); }
+.ffm-card .ffm-sec-app .ffm-citbox .ffm-kid { flex-wrap: nowrap; }
+.ffm-card .ffm-sec-app .ffm-citbox .ffm-kid > .ffm-boxsep + .ffm-pchip { flex: 1 1 auto; min-width: 4ch; }
