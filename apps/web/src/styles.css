@@ -2464,8 +2464,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
 /* An additional job starts at the left edge like the main job, below a dotted line (Sam, 12 Dec). */
-.ffm-card .ffm-sec-emp .ffm-job2h { flex: none; align-self: center; margin-right: 8px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }   /* like the person's name before their first box */
-.ffm-card .ffm-sec-emp .ffm-rows > .ffm-job2 { margin: 8px 0 0 -40px; padding-top: 14px;   /* back out of the 40px under Base */
+.ffm-card .ffm-sec-emp .ffm-job2h { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); padding: 0 8px; background: var(--raised); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }   /* centred on the dotted line, the dots stopping 8px either side (Sam, 12 Dec) */
+.ffm-card .ffm-sec-emp .ffm-rows > .ffm-job2 { position: relative; margin: 18px 0 0 -40px; padding-top: 20px;   /* back out of the 40px under Base */
   background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }
 /* Everything under Base lines up with the Base box, past its calculator (32px + the 8px gap; Sam, 12 Dec). */
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-q:has(.ffm-calcsq) ~ :not(.ffm-pinc),
