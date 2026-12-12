@@ -2514,6 +2514,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson::before { top: -15px; }   /* Income's top padding and its dashed line */
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
+/* Drawer shut: a click on a name only opens the drawer (two-click edit), so no text cursor over it (Sam, 12 Dec). */
+.ffm-card .ffm-sec-app:has(.ffm-pchip-fold:not(.open)) .ffm-gh .ffm-pchip :not(button, button *) { cursor: default; }
 .ffm-pchip-fold { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
 .ffm-pchip-fold svg { width: 14px; height: 14px; transition: transform .15s ease; }
 .ffm-pchip-fold.open svg { transform: rotate(180deg); }
