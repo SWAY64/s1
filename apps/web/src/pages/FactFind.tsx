@@ -118,19 +118,29 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
   // Base pay is always a year + super. Calc (beside it) works it out from an hourly rate, a package incl. super, or take-home pay.
   { t: 'money', k: 'base', label: 'Base', pay: true, when: isPAYG },
-  // Beside it, an "Industry Tenure" button (styled like Calc) that adds the question below.
-  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
-  // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
-  { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // On top of base pay, and taken out of it: one line each, added as needed.
   { t: 'pinc', k: 'ben', label: 'Benefits', add: 'Add benefits', kinds: ['Bonus', 'Commission', 'Overtime', 'Allowances', 'Shift penalties'], noAmt: true, when: isPAYG },
   { t: 'pinc', k: 'ded', label: 'Deductions', add: 'Add deductions', kinds: ['Salary sacrifice', 'Novated lease', 'Extra super'], noAmt: true, when: isPAYG },
+  // Time in Role last before the extras and Notes (Sam, 12 Dec).
+  { t: 'text', k: 'years', label: 'Time in Role', hint: 'e.g. 2 years', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
+  // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
+  { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
   // (Business, company and trust names aren't asked: Sam doesn't need them in the Fact Find, 3 Dec 2026.)
   { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
   // Net profit, then which year (typed, starts "FY") and a Tax Return toggle (done or not); "+ Previous Year" adds the year before.
   { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
   { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
-  // What to ask on the call, depending on how they earn (Sam's own prompts).
+  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
+        { t: 'money', k: 'amt', label: 'Amount' },
+        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
+        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
+        // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
+        { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },
+      ] },
+  // Last, always (Sam, 12 Dec): what to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
     if (t === 'PAYG') return ['Anything interesting about the payslip? Deductions or allowances?', ...(g('basis') === 'Casual' ? ['How long casual? Regular hours?'] : [])];
@@ -149,16 +159,6 @@ const EMPLOYMENT: Q[] = [
     }
     return [];
   } },
-  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
-      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', 'Dividends', 'Trust distribution', 'Government', 'Child support', 'Other'] },
-        { t: 'money', k: 'amt', label: 'Amount' },
-        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
-        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
-        // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
-        { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
-        { t: 'note', k: 'note', label: 'Notes', tucked: true },
-      ] },
 ];
 
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
