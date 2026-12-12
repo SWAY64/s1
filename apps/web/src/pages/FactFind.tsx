@@ -1082,34 +1082,37 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const val = v[key] ?? '';
     if ((q.t === 'chips' || q.t === 'multi') && q.inChain) return null;   // shown inside the line above (Employment)
     if ((q.t === 'chips' || q.t === 'multi') && q.chain) {
-      // Employment in one line: each choice made becomes a label (click it to change); the next choices sit beside it.
-      const scope = key.slice(0, key.lastIndexOf('.'));
-      const steps = [q, ...q.chain.map((k) => EMPLOYMENT.find((x) => x.k === k)!)].filter((x) => (x.t === 'chips' || x.t === 'multi') && (!x.when || x.when(g))) as Extract<Q, { t: 'chips' | 'multi' }>[];
-      const out: React.ReactNode[] = [];
-      for (const st of steps) {
-        const sk = `${scope}.${st.k}`, sv = v[sk] ?? '';
-        const later = steps.slice(steps.indexOf(st) + 1).map((x) => `${scope}.${x.k}`);
-        const clear = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => { const n = { ...o }; for (const k2 of [sk, ...later]) delete n[k2]; return n; }); };
-        if (st.t === 'chips') {
-          if (sv) { out.push(<button key={st.k} type="button" className="ffm-kindtag ffm-chaintag" title="Change" onClick={clear}>{tco(sv)}</button>); continue; }
-          out.push(...st.options.map((o) => <button key={st.k + o} type="button" className="ffm-chip" onClick={(e) => { e.preventDefault(); set(sk, o); }}>{tco(o)}</button>));
-          break;
-        }
-        // Several can go together (company + trust): each picked is a label; what can still be added shows as "+ …".
-        const picked = sv ? sv.split('|') : [];
-        const solo = st.alone ?? [];
-        for (const o of picked) out.push(<button key={st.k + o} type="button" className="ffm-kindtag ffm-chaintag" title="Take off" onClick={(e) => { e.preventDefault(); set(sk, picked.filter((x) => x !== o).join('|')); }}>{tco(o)}</button>);
-        const left = picked.length === 0 ? st.options : picked.some((x) => solo.includes(x)) ? [] : st.options.filter((o) => !picked.includes(o) && !solo.includes(o));
-        out.push(...left.map((o) => {
-          const add = picked.length > 0 || !!st.extra?.includes(o);
-          return <button key={st.k + '+' + o} type="button" className={'ffm-chip' + (add ? ' ffm-addchip ffm-chipadd' : '')} onClick={(e) => { e.preventDefault(); set(sk, solo.includes(o) ? o : [...picked, o].join('|')); }}>{add ? plus(o) : tco(o)}</button>;
-        }));
-        if (!picked.length) break;
-      }
+      // How they earn in one box, styled like a property's Value (Sam, 12 Dec): the grey part picks PAYG / Self-Employed /
+      // Not Working, the white part what kind (Full-Time…, Sole Trader / Company / Trust, Retired / Age Pension / Self-Funded /
+      // Unemployed). Age Pension and Company + Trust are one choice each, kept in the same keys as before (nw + retire, structure "Company|Trust").
+      const scope = key.slice(0, key.lastIndexOf('.')), k2 = (x: string) => `${scope}.${x}`;
+      const kinds: Record<string, [string, string][]> = {
+        PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
+        'Self-employed': [['Sole trader', 'Sole Trader'], ['Company', 'Company'], ['Trust', 'Trust'], ['Company|Trust', 'Company + Trust']],
+        'Not working': [['Retired|', 'Retired'], ['Retired|Age Pension', 'Age Pension'], ['Retired|Self-funded', 'Self-Funded'], ['Unemployed|', 'Unemployed']],   // Age Pension and Self-Funded are retired too
+      };
+      const sub = val === 'PAYG' ? v[k2('basis')] ?? '' : val === 'Self-employed' ? (/Company/.test(v[k2('structure')] ?? '') && /Trust/.test(v[k2('structure')] ?? '') ? 'Company|Trust' : v[k2('structure')] ?? '') : val === 'Not working' ? (v[k2('nw')] ? `${v[k2('nw')]}|${v[k2('retire')] ?? ''}` : '') : '';
+      const pickType = (t: string) => setV((o) => { const n = { ...o }; for (const x of ['basis', 'structure', 'nw', 'retire']) delete n[k2(x)]; if (t) n[key] = t; else delete n[key]; return n; });
+      const pickSub = (x: string) => setV((o) => {
+        const n = { ...o }; for (const y of ['basis', 'structure', 'nw', 'retire']) delete n[k2(y)];
+        if (x && val === 'PAYG') n[k2('basis')] = x;
+        if (x && val === 'Self-employed') n[k2('structure')] = x;
+        if (x && val === 'Not working') { const [a, b] = x.split('|'); n[k2('nw')] = a; if (b) n[k2('retire')] = b; }
+        return n;
+      });
       return (
-        // No "Employment" word: the person's name, then PAYG / Self-Employed / Not Working, says it (Sam, 12 Dec).
         <div key={key} className="ffm-q">
-          <span className="ffm-chips ffm-chain" aria-label={tc(q.label)}>{out}</span>
+          <span className="ffm-in ffm-leadbox ffm-empbox">
+            <select className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => pickType(e.target.value)}>
+              <option value="" hidden />
+              {q.options.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+            </select>
+            {/* Before the grey part is picked, the white part is there but empty and off, so it reads as the box it'll be. */}
+            <select className="ffm-empkind" disabled={!val} aria-label={val === 'PAYG' ? 'Basis' : val === 'Self-employed' ? 'Structure' : 'Situation'} value={sub} onChange={(e) => pickSub(e.target.value)}>
+              <option value="" hidden />
+              {kinds[val]?.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </span>
         </div>
       );
     }
