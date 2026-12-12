@@ -2461,3 +2461,37 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-hplus select { padding: 0; min-width: 0; border: 0; border-radius: 50%; }
 @container (max-width: 520px) { .ffm-card .ffm-sec-app > .ffm-hcol { margin-top: 0; } }
 @container (min-width: 521px) { .ffm-card .ffm-sec-app > .ffm-b { grid-row: 1; } }
+
+/* Income (12 Dec mock): one blue + per person, as in People; each answer's label inside its box, grey, then the
+   white part to type in (the Citizen box's look). */
+.ffm .ffm-sec-emp .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
+.ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
+/* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
+.ffm-card .ffm-sec-emp .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.ffm-in-lead > .ffm-grow { flex: 0 1 auto; min-width: 72px; }
+.ffm-in-lead > .ffm-grow:not(.wrap) { min-width: 7ch; }   /* amounts: "$ 95,000 /annum" without a gap */
+/* A words box's own textarea would make it ~20 characters wide: its width comes from the text instead. */
+.ffm-in-lead > .ffm-grow.wrap > textarea { width: 0; min-width: 100%; }
+.ffm-in-lead > .ffm-lead { flex: none; align-self: stretch; display: inline-flex; align-items: center; margin-right: 4px; padding: 0 9px 0 10px;
+  border-right: 1px solid var(--ffm-box, var(--line-control)); border-radius: 7px 0 0 7px; background: var(--mist);
+  font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: default; user-select: none; }
+/* Focused, the border's 2px: the label steps in by 1px so nothing moves. */
+.ffm-in-lead:focus-within > .ffm-lead { padding-left: 9px; border-radius: 6px 0 0 6px; }
+/* Words boxes grow taller as they wrap: the grey label stays full height, the words keep their own padding. */
+.ffm-in.ffm-in-lead.wrap { padding-top: 0; padding-bottom: 0; align-items: stretch; }
+.ffm-in.ffm-in-lead.wrap > .ffm-grow { padding: 6px 0; }
+.ffm-in.ffm-in-lead.wrap:focus-within > .ffm-grow { padding: 5px 0; }
+/* Benefits and Deductions in Income: one box each ("Bonus | notes"), the × beside, on the line with the rest. */
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-pinc { display: contents; }   /* they flow on with the other answers */
+.ffm-card .ffm-sec-emp .ffm-pinc-lead { display: inline-flex; align-items: center; gap: 4px; }
+.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; }
+.ffm-card .ffm-sec-emp .ffm-pinc-lead > .ffm-notex { margin: 0; align-self: center; }
+.ffm-in-lead > .ffm-lead.ffm-leadedit { cursor: text; }
+.ffm-in-lead > .ffm-leadedit input { width: 100%; min-width: 4ch; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
+.ffm-in-lead > .ffm-leadedit .ffm-grow::after { font: inherit; }
+/* Narrow cards: an answer's extras (+ Super, Calc, FY, Tax Return) wrap under it instead of running off the card;
+   a note takes the full width (its prompts wrap). */
+.ffm-card .ffm-sec-emp .ffm-gline .ffm-inrow { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-q { max-width: 100%; }
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-note { flex: 1 1 100%; min-width: 0; }
+.ffm-card .ffm-sec-emp .ffm-gline > .ffm-note .ffm-ask { white-space: normal; }

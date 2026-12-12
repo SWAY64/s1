@@ -23,12 +23,12 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean }
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean }   // lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
   | { t: 'title'; k: string; label: string; when?: (g: Get) => boolean }
-  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string }   // noAmt: just what it is and a note (Benefits, Deductions)
+  | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string; lead?: boolean }   // lead (Income): what it is sits inside its notes box, grey. noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
   | { t: 'show'; k: string; label: string; show: (g: Get) => string; fx?: string; when?: (g: Get) => boolean };
@@ -1024,6 +1024,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   };
 
   const field = (q: Q, scope: string, g: Get): React.ReactNode => fieldInner(q, scope, g);
+  // Net profit's financial year, typed in the label style (starts "FY").
+  const fyTag = (key: string) => <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>;
   const fieldInner = (q: Q, scope: string, g: Get): React.ReactNode => {
     if (q.when && !q.when(g)) return null;
     const key = `${scope}.${q.k}`;
@@ -1055,9 +1057,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (!picked.length) break;
       }
       return (
+        // No "Employment" word: the person's name, then PAYG / Self-Employed / Not Working, says it (Sam, 12 Dec).
         <div key={key} className="ffm-q">
-          <span className="ffm-l">{tc(q.label)}</span>
-          <span className="ffm-chips ffm-chain">{out}</span>
+          <span className="ffm-chips ffm-chain" aria-label={tc(q.label)}>{out}</span>
         </div>
       );
     }
@@ -1140,6 +1142,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         n > 0 && <div key={key} className="ffm-pinc">
           {Array.from({ length: n }, (_, i) => {
             const sub = `${key}.${i}`, gv = (k: string) => v[`${sub}.${k}`] ?? '';
+            // Income's Benefits and Deductions: one box, what it is in grey ("Bonus", or typed for Other), then its notes.
+            if (q.lead && q.noAmt) return (
+              <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
+                <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
+                  {gv('kind') === FREE
+                    ? <span className="ffm-lead ffm-leadedit"><span className="ffm-grow" data-v={gv('kindx') || 'Other'}><input size={1} autoFocus={!gv('kindx')} aria-label="What it is" placeholder="Other" value={gv('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span></span>
+                    : <span className="ffm-lead">{tco(gv('kind') || KIND[0])}</span>}
+                  <span className="ffm-grow wrap" data-v={gv('note') || 'Notes'}><textarea rows={1} aria-label={`${tco(gv('kind') === FREE ? gv('kindx') || 'Other' : gv('kind'))} notes`} placeholder="Notes" value={gv('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                </span>
+                <ConfirmX className="ffm-notex" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, kindName(gv('kind'), gv('kindx'), q.label, KIND[0]))} />
+              </div>
+            );
             return (
               <div key={i} className="ffm-q ffm-pinc-line">
                 <span className="ffm-l">{i === 0 && <>{tc(q.label)}{yieldPct > 0 && <b className="ffm-yield" title={`$${Math.round(yearly).toLocaleString('en-AU')} a year on a $${worth.toLocaleString('en-AU')} value`}>{yieldPct.toFixed(1)}% yield</b>}</>}</span>
@@ -1273,11 +1287,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     );
     return (
       <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
-        <span className="ffm-l">{tc(q.label)}</span>
+        {!f.lead && <span className="ffm-l">{tc(q.label)}</span>}
         <span className="ffm-inrow">
-        {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount. */}
-        {f.taxret && <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>}
-        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '')}>
+        {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount.
+            With the label inside the box (Income), the year comes after the box instead. */}
+        {f.taxret && !f.lead && fyTag(key)}
+        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')}>
+          {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
           {(f.t === 'money' || f.dollar) && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
@@ -1292,6 +1308,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
         {f.taxret && <>
+          {f.lead && fyTag(key)}
           <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
         </>}
         {f.opens?.map(([k, l, when]) => {
@@ -1577,9 +1594,51 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     return grid('app', heads, rows);   // applicants are added from the dotted circle under PEOPLE
   };
+  // Income: one line per person (name, then how they earn), with one blue + listing everything that can be added
+  // (Employer, Industry Tenure, Benefits, Deductions, Previous Year, Income Source, Note), as in People; the
+  // answers' labels sit inside their boxes, grey ("Occupation | …").
+  const empPlus = (x: { slot: number }, sc: string) => {
+    const g: Get = (k) => v[`${sc}.${k}`] ?? '';
+    const open = (k: string) => !!(g(k) || g(k + '#open'));
+    const flat: [string, string][] = [
+      ...(isPAYG(g) && !open('employer') ? [['employer', 'Employer'] as [string, string]] : []),
+      ...(isPAYG(g) && !open('itenure') ? [['itenure', 'Industry Tenure'] as [string, string]] : []),
+      ...(isSE(g) && !open('taxable2') ? [['taxable2', 'Previous Year'] as [string, string]] : []),
+      ['src', 'Income Source'],
+      ...(g('type') && !open('note') ? [['note', 'Note'] as [string, string]] : []),
+    ];
+    // Benefits and Deductions: pick which straight from the list (its line is added with that set).
+    const groups = isPAYG(g) ? EMPLOYMENT.flatMap((q) => (q.t === 'pinc' && q.kinds ? [[q.k, tc(q.label), [...q.kinds, FREE]] as [string, string, string[]]] : [])) : [];
+    const pick = (val: string) => {
+      const [k, kind] = val.split(':');
+      if (kind !== undefined) { const n = Number(g(`${k}#`) || '0'); setV((o) => ({ ...o, [`${sc}.${k}#`]: String(n + 1), [`${sc}.${k}.${n}.kind`]: kind })); return; }
+      if (k === 'src') set(`${sc}.src#`, String(Number(g('src#') || '0') + 1));
+      else set(`${sc}.${k}#open`, '1');
+    };
+    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add employer, tenure, benefits, deductions, income or a note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
+        <option value="" hidden />
+        {flat.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        {groups.map(([k, l, kinds]) => <optgroup key={k} label={l}>{kinds.map((o) => <option key={o} value={`${k}:${o}`}>{tco(o)}</option>)}</optgroup>)}
+      </select></span></span>;
+  };
+  // In Income, the + above does the adding: no buttons of their own beside the answers.
+  const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
+    : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   const empGrid = (s: Section) => grid('emp',
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
-    s.qs.map((q) => ({ k: q.k, label: tc(q.label), cells: cols.map((x) => { const sc = `${s.k}.${x.slot}`; return field(q, sc, (k) => v[`${sc}.${k}`] ?? ''); }) })));
+    s.qs.flatMap((q): GridRow[] => {
+      const row: GridRow = { k: q.k, label: tc(q.label), cells: cols.map((x) => {
+        const sc = `${s.k}.${x.slot}`, key = `${sc}.${q.k}`;
+        if (q.t === 'note' && q.tucked && !v[key] && !v[key + '#open']) return null;   // added from +
+        return field(empQ(q), sc, (k) => v[`${sc}.${k}`] ?? '');
+      }) };
+      // The + right after how they earn; their answers start on the line below.
+      return q.k !== 'type' ? [row] : [row,
+        { k: 'plus', label: '', cells: cols.map((x) => empPlus(x, `${s.k}.${x.slot}`)) },
+        { k: 'brk', label: '', cells: cols.map((x) => v[`${s.k}.${x.slot}.type`] ? <span key="brk" className="ffm-gbreak" aria-hidden="true" /> : null) }];
+    }));
 
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
