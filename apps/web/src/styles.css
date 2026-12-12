@@ -2585,7 +2585,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-propbit > .ffm-boxsep + :is(input, i) { margin-left: 0; }
 .ffm-card .ffm-propbit > i { align-self: center; margin-left: 8px; }   /* a $ box's $, the number right after it */
 .ffm-card .ffm-propbit > i + input { margin-left: 2px; }
-.ffm-card .ffm-propbit > output { display: flex; align-items: center; height: 30px; margin: 0 5px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }   /* Equity: worked out, not typed */
+.ffm-card .ffm-propbit > output { display: flex; align-items: center; height: 30px; margin: 0 5px 0 8px; font-size: 13px; color: var(--ink); white-space: nowrap; }   /* Equity: worked out, not typed; plain like the typed amounts */
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; }
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
