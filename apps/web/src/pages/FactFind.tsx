@@ -138,17 +138,7 @@ const EMPLOYMENT: Q[] = [
   // Net profit, then which year (typed, starts "FY") and a Tax Return toggle (done or not); "+ Previous Year" adds the year before.
   { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
   { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
-  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
-      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Trust distribution'] },   // trust distribution: older ones only
-        { t: 'money', k: 'amt', label: 'Amount' },
-        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
-        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
-        // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
-        { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
-        { t: 'note', k: 'note', label: 'Notes', tucked: true },
-      ] },
-  // Last, always (Sam, 12 Dec): what to ask on the call, depending on how they earn (Sam's own prompts).
+  // Last in each job (Sam, 12 Dec): what to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
     if (t === 'PAYG') return ['Anything interesting about the payslip? Deductions or allowances?', ...(g('basis') === 'Casual' ? ['How long casual? Regular hours?'] : [])];
@@ -167,6 +157,16 @@ const EMPLOYMENT: Q[] = [
     }
     return [];
   } },
+  // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
+      { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Trust distribution'] },   // trust distribution: older ones only
+        { t: 'money', k: 'amt', label: 'Amount' },
+        { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
+        { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
+        // A shareholder or beneficiary who doesn't run it: which company or trust it comes from.
+        { t: 'text', k: 'from', label: 'From', link: 'company', when: (g) => g('kind') === 'Dividends' || g('kind') === 'Trust distribution' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },
+      ] },
 ];
 
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
@@ -1297,12 +1297,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
-            // Income's second job: set apart from the main job (left edge, a dotted line with "Second Job" on it).
+            // Income's 2nd (3rd…) job: set apart from the main job (left edge, a dotted line with "2nd Job" on it).
             if (q.k === 'src' && sg('kind') === 'Second job') {
               const slot = Number(key.split('.')[1]);
               return (
                 <div key={i} className="ffm-gline ffm-job2">
-                  <b className="ffm-job2h">Second Job</b>
+                  <b className="ffm-job2h">{['2nd', '3rd', '4th', '5th'][Array.from({ length: i }, (_, j) => v[`${key}.${j}.kind`]).filter((x) => x === 'Second job').length] ?? 'Another'} Job</b>
                   {/* Works just like the main job (Sam, 12 Dec): how they earn, its own +, × to take the job off. */}
                   <div className="ffm-job2top">
                     {field(empQ(EMPLOYMENT[0]), sub, sg)}
@@ -1760,13 +1760,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return grid('app', heads, rows);   // applicants are added from the dotted circle under PEOPLE
   };
   // Income: one line per person, with one blue + for what can be added, kept short (Sam, 12 Dec): Benefits and
-  // Deductions (which kind is picked in the line), Additional Job, Other Income, and Previous Year for the self-employed. The answers' labels sit inside their boxes, grey ("Occupation | …").
+  // Deductions (which kind is picked in the line), Additional Job (2nd, 3rd…), Other Income, Previous Year for the
+  // self-employed, and a Note for that job. The answers' labels sit inside their boxes, grey ("Occupation | …").
   const empPlus = (x: { slot: number }, sc: string) => {
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
     const flat: [string, string][] = [
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
       ...(sc.includes('.src.') ? [] : [['src', 'Additional Job'], ['other', 'Other Income']] as [string, string][]),   // a second job's own + adds to that job
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
+      ...(g('note') || g('note#open') ? [] : [['note', 'Note'] as [string, string]]),   // a note for this job only (Sam, 12 Dec)
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
@@ -1775,7 +1777,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
-    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job or other income">
+    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job, other income or a note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
         <option value="" hidden />
