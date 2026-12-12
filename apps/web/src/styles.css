@@ -2548,9 +2548,12 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Money and Property, inside the Summary under the call notes: each a full-width part, Money's boxes in a wrapping row. */
 .ffm-card .ffm-sec-deal .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sec-deal .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-/* Add a property: the house sits out in the left column, centred under the People add circle (--ffm-addx, measured);
-   beside the first property, or beside the Money line under it while there are none. Above the list on a phone. */
+/* PROPERTIES and its Add a property house, out in the left column: the heading in line with PEOPLE (--ffm-headx), the
+   house under it centred under the People add circle (--ffm-addx), both measured. The house sits level with the first
+   property, or with the Money line under it while there are none; the heading just above it. Above the list on a phone. */
 .ffm-card .ffm-sumpart-prop { position: relative; }
-.ffm .ffm-sumpart-prop .ffm-houseadd { position: absolute; top: 2px; left: calc(var(--ffm-addx, -70px) - 14px); padding: 0; }   /* centred on the first property's 32px line */
-.ffm .ffm-sumpart-prop:not(:has(.ffm-row)) .ffm-houseadd { top: 11px; }   /* centred on the 34px Money line, 8px below */
-@container (max-width: 520px) { .ffm .ffm-sumpart-prop .ffm-houseadd { position: static; margin-left: calc(var(--ffm-addx, 14px) - 14px); } }
+.ffm-card .ffm-propcol { position: absolute; top: -22px; left: var(--ffm-headx, -92px); display: grid; justify-items: start; row-gap: 8px; }   /* house (16px heading + 8px above it) centred on the first property's 32px line */
+.ffm-card .ffm-sumpart-prop:not(:has(.ffm-row)) .ffm-propcol { top: -13px; }   /* house centred on the 34px Money line, 8px below */
+.ffm-card .ffm-propcol > .ffm-h { padding: 0; }
+.ffm .ffm-propcol > .ffm-houseadd { margin-left: calc(var(--ffm-addx, -78px) - var(--ffm-headx, -92px) - 14px); padding: 0; }
+@container (max-width: 520px) { .ffm-card .ffm-propcol { position: static; order: -1; } }   /* first, above the properties */
