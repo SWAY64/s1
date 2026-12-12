@@ -311,7 +311,7 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'title', label: 'Title', hint: 'e.g. 50/50' },
         // Income and Notes: added from the + after Title (Sam, 12 Dec); shown once added or answered.
         { t: 'text', k: 'inc', label: 'Income', hint: 'e.g. $650/wk rent', addable: 'Rental Income' },
-        { t: 'text', k: 'note', label: 'Notes', addable: 'Note' },
+        { t: 'note', k: 'note', label: 'Notes', tucked: true },   // the applicants' note box (bullets, bold…), on its own line
       ] },
     ],
   },
@@ -1254,7 +1254,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const title = q.title(g, i), bits = q.qs.filter((qq): qq is Input => qq.k !== 'use' && qq.k !== 'address' && qq.t === 'text');
               const keys = (qq: Input) => [qq.k, ...(qq.also ? [qq.also.k] : [])];
               const eq = sg('lender#open') || sg('lender') || sg('owing') ? usableEquity(sg('value'), sg('owing')) : null;
-              const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k)), more = bits.filter((qq) => !shown(qq));
+              const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k));
+              const noteOn = !!(sg('note') || sg('note#open'));
+              const more: [string, string][] = [...bits.filter((qq) => !shown(qq)).map((qq): [string, string] => [qq.k, qq.addable!]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
               return (
                 <div key={i} className="ffm-row ffm-row-prop">
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
@@ -1266,10 +1268,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </div>
                   <div className="ffm-propbits">
                     {/* +: the applicants' blue square, first, in line with the property box (Sam, 12 Dec), listing what's not added yet. */}
-                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map((qq) => qq.addable!.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
+                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map(([, l]) => l.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                       <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
-                        <option value="" hidden />{more.map((qq) => <option key={qq.k} value={qq.k}>{qq.addable}</option>)}</select></span>}
+                        <option value="" hidden />{more.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>}
                     {bits.filter(shown).flatMap((qq) => [
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       {/* A $ box (Value, Balance): the $ is there already, numbers get their commas as typed. */}
@@ -1287,6 +1289,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     // After the loan, once value and balance are both amounts: usable equity, worked out (Sam, 12 Dec).
                     qq.k === 'lender' && eq !== null && <span key="eq" className="ffm-in ffm-propbit ffm-propbit-eq" title="Usable equity: 80% of the value, less the loan balance">
                       <span className="ffm-boxlead">Equity</span><output aria-label={`${title}: usable equity`}>{eq < 0 ? '−' : ''}${Math.abs(eq).toLocaleString('en-AU')}</output></span>])}
+                    {/* Notes: the applicants' note box on a line of its own (Sam, 12 Dec); × takes it off, with Undo. */}
+                    {noteOn && <div className="ffm-pnote">
+                      <RichBox autoFocus={propNew.current === `${sub}.note`} value={sg('note')} label={`${title}: notes`} placeholder="Note" onChange={(h) => set(`${sub}.note`, h)} />
+                      <ConfirmX className="ffm-notex" label={`Remove the note on ${title}`} confirm="Remove" onConfirm={() => {
+                        const was = sg('note');
+                        setV((o) => { const nx = { ...o }; delete nx[`${sub}.note`]; delete nx[`${sub}.note#open`]; return nx; });
+                        if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`${sub}.note`]: was, [`${sub}.note#open`]: '1' })));
+                      }} /></div>}
 </div>
                 </div>
               );

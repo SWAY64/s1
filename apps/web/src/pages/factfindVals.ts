@@ -51,8 +51,8 @@ export const withoutRow = (o: Vals, key: string, i: number): Vals => {
 };
 
 // A property's details became free text, each in a box with its label (Sam, 12 Dec). Older answers are written out
-// once ('#proptext'): Loan as lender | balance, Title from the picked split, Income from its lines,
-// Notes without their formatting. nameOf(place) gives an applicant's first name for "100% Chris".
+// once ('#proptext'): Loan as lender | balance, Title from the picked split, Income from its lines
+// (Notes stay as they are: a note box, as before). nameOf(place) gives an applicant's first name for "100% Chris".
 export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => {
   if (o['#proptext']) return o;
   const next: Vals = { ...o, '#proptext': '1' };
@@ -74,8 +74,6 @@ export const propsAsText = (o: Vals, nameOf: (slot: number) => string): Vals => 
     }
     for (const k of Object.keys(next)) if (k === p + 'inc#' || k.startsWith(p + 'inc.')) delete next[k];
     if (lines.length) put('inc', lines.join('; '));
-    put('note', gv('note').replace(/<\/(p|li|div)>|<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim());
-    delete next[p + 'note#open'];
   }
   return next;
 };
