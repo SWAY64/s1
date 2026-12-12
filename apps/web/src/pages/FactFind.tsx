@@ -1711,33 +1711,27 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     return grid('app', heads, rows);   // applicants are added from the dotted circle under PEOPLE
   };
-  // Income: one line per person (name, then how they earn), with one blue + listing everything that can be added
-  // (Employer, Industry Tenure, Benefits, Deductions, Previous Year, Income Source, Note), as in People; the
-  // answers' labels sit inside their boxes, grey ("Occupation | …").
+  // Income: one line per person, with one blue + for what can be added, kept short (Sam, 12 Dec): Additional Job (an
+  // income line set to Second Job, its type changeable there), Benefits and Deductions (which kind is picked in the line),
+  // and Previous Year for the self-employed. The answers' labels sit inside their boxes, grey ("Occupation | …").
   const empPlus = (x: { slot: number }, sc: string) => {
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
-    const open = (k: string) => !!(g(k) || g(k + '#open'));
     const flat: [string, string][] = [
-      ...(isPAYG(g) && !open('employer') ? [['employer', 'Employer'] as [string, string]] : []),
-      ...(isPAYG(g) && !open('itenure') ? [['itenure', 'Industry Tenure'] as [string, string]] : []),
-      ...(isSE(g) && !open('taxable2') ? [['taxable2', 'Previous Year'] as [string, string]] : []),
-      ['src', 'Income Source'],
-      ...(g('type') && !open('note') ? [['note', 'Note'] as [string, string]] : []),
+      ['src', 'Additional Job'],
+      ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
+      ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
     ];
-    // Benefits and Deductions: pick which straight from the list (its line is added with that set).
-    const groups = isPAYG(g) ? EMPLOYMENT.flatMap((q) => (q.t === 'pinc' && q.kinds ? [[q.k, tc(q.label), [...q.kinds, FREE]] as [string, string, string[]]] : [])) : [];
-    const pick = (val: string) => {
-      const [k, kind] = val.split(':');
-      if (kind !== undefined) { const n = Number(g(`${k}#`) || '0'); setV((o) => ({ ...o, [`${sc}.${k}#`]: String(n + 1), [`${sc}.${k}.${n}.kind`]: kind })); return; }
-      if (k === 'src') set(`${sc}.src#`, String(Number(g('src#') || '0') + 1));
+    const pick = (k: string) => {
+      const n = Number(g(`${k}#`) || '0');
+      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job' }));
+      else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
     };
-    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add employer, tenure, benefits, deductions, income or a note">
+    return <span key="plus" className="ffm-plusx"><span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add another job, benefits or deductions">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
         <option value="" hidden />
         {flat.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        {groups.map(([k, l, kinds]) => <optgroup key={k} label={l}>{kinds.map((o) => <option key={o} value={`${k}:${o}`}>{tco(o)}</option>)}</optgroup>)}
       </select></span></span>;
   };
   // In Income, the + above does the adding: no buttons of their own beside the answers.
