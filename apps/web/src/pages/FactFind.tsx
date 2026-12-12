@@ -1250,7 +1250,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const title = q.title(g, i);
               return (
                 <div key={i} className="ffm-row ffm-row-prop">
-                  <div className="ffm-q wide ffm-q-addr">
+                  <div className="ffm-q wide ffm-q-addr ffm-q-propline">
                     <AddressBox value={sg('address')} onChange={(x) => set(`${sub}.address`, x)}
                       lead={<><span className="ffm-boxlead">{title}</span>
                         <input className="ffm-proptype" size={3} value={sg('use')} placeholder="OO" aria-label={`${title}: type (OO, INV…)`} onChange={(e) => set(`${sub}.use`, e.target.value)} />
