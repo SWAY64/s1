@@ -11,6 +11,9 @@ export function RichNotes({ value, placeholder, onSave }: { value: string | null
   const cur = useRef(start), base = useRef(start), inside = useRef(false);
   // Saved elsewhere (or undone) while not being typed in: show that.
   useEffect(() => { if (!inside.current) { const h = asRichNotes(value ?? ''); setHtml(h); cur.current = h; base.current = h; } }, [value]);
+  // Taken off the page while being typed in: saved, as on click-away.
+  const saveRef = useRef<() => void>(() => {});
+  useEffect(() => () => { if (inside.current) saveRef.current(); }, []);
   const save = () => {
     inside.current = false;
     const h = cur.current, next = notesText(h).trim() ? h : '';
@@ -18,6 +21,7 @@ export function RichNotes({ value, placeholder, onSave }: { value: string | null
     base.current = next;
     onSave(next);
   };
+  saveRef.current = save;
   return (
     <div className="pf-richnotes" onFocus={() => { inside.current = true; }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { const away = leftWindow(e); save(); if (away) inside.current = true; } }}>
       <RichBox value={html} label="Notes" placeholder={placeholder} noImages="Pictures go in a note (Note button), not the Notes box."

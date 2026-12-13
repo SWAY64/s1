@@ -23,6 +23,14 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
 
   useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
   useEffect(() => { if (editing) { sent.current = null; input.current?.focus(); input.current?.select(); } }, [editing]);
+  // Taken off the page while being typed in (a panel closing, another page): what's typed is saved, as on click-away.
+  const live = useRef({ editing, draft, value, onSave });
+  live.current = { editing, draft, value, onSave };
+  useEffect(() => () => {
+    const l = live.current; if (!l.editing || cancelled.current) return;
+    const next = kind === 'money' ? l.draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(l.draft.trim()) : l.draft.trim();
+    if (next !== (l.value ?? '') && next !== sent.current) void l.onSave(next);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = () => {
     setEditing(false);
@@ -68,6 +76,13 @@ export function EditableArea({ value, onSave, label, placeholder = 'Add' }: { va
   const fit = (a: HTMLTextAreaElement) => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
   useLayoutEffect(() => { if (editing && area.current) fit(area.current); }, [editing]);
   useEffect(() => { if (editing) { sent.current = null; const a = area.current; a?.focus(); a?.setSelectionRange(a.value.length, a.value.length); } }, [editing]);
+  // Taken off the page while being typed in: what's typed is saved, as on click-away.
+  const live = useRef({ editing, draft, value, onSave });
+  live.current = { editing, draft, value, onSave };
+  useEffect(() => () => {
+    const l = live.current; if (!l.editing || cancelled.current) return;
+    if (l.draft.trim() !== (l.value ?? '') && l.draft.trim() !== sent.current) void l.onSave(l.draft.trim());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const commit = () => {
     setEditing(false);
     if (cancelled.current) { cancelled.current = false; return; }

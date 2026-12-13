@@ -2168,6 +2168,10 @@ function DateBox({ value, onChange, label, bare, readOnly }: { value: string; on
   // An age typed in: once the cursor leaves, the box says roughly when they were born ("~2023") and the age goes on the
   // right, where a date's age goes (Sam, 13 Dec). Back in the box, it's the age again, to change.
   const [focus, setFocus] = useState(false);
+  // Taken away while being typed in (its person folding): an age or date typed is saved, as on click-away.
+  const live = useRef({ t, value, onChange });
+  live.current = { t, value, onChange };
+  useEffect(() => () => { const l = live.current, d = dobOf(l.t); if (d && d !== l.value) l.onChange(d); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const aged = !focus && AGE.test(value);
   const bad = !!t.trim() && !dobOf(t), calc = aged ? ageOf(value) : dobCalc(dobOf(t));
   const tag = calc && <span className="ffm-kindtag ffm-age" title={aged ? 'Age, as given' : AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>;
