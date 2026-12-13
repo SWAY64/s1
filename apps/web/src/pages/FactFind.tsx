@@ -1622,7 +1622,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
-            // A guarantor: a block like a property (Sam, 13 Dec): one box, grey "Guarantor 1", then their name (looked up in
+            // A guarantor: a block like a property (Sam, 13 Dec): "Guarantor 1" as its heading, black; one box with their name (looked up in
             // S1, Linked with its link icon after the box), a line, mobile, a line, email. Selected: + Relation, + Note and the bin.
             if (q.k === 'guar') {
               const title = `Guarantor ${i + 1}`, on = blkOn === sub, nameQ = q.qs[0] as Input, nk = `${sub}.name`;
@@ -1633,9 +1633,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 if (was.trim()) toast(`${what} removed`, () => setV((o) => ({ ...o, [`${sub}.${k}`]: was, [`${sub}.${k}#open`]: '1' }))); };
               return (
                 <div key={i} className={'ffm-row ffm-row-blk ffm-row-guar ffm-blk' + (on ? ' on' : '')} {...blk(sub)}>
+                  <b className="ffm-guarh">{title}</b>
                   <div className="ffm-guarline">
                     <span className="ffm-in ffm-leadbox ffm-guarbox">
-                      <span className="ffm-boxlead">{title}</span>
                       <LinkSearch kind="person" value={sg('name')} hint="Name" done={v[nk + '#ok'] === sg('name').trim()} people={people} self={id}
                         onChange={(x) => set(nk, x)} onPick={(nm, there, who) => linkIt(nameQ, nk, nm, there, who)} />
                       <span className="ffm-boxsep" aria-hidden="true" />

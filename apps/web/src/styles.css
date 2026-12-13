@@ -2613,11 +2613,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
-/* A guarantor's box (Sam, 13 Dec): "Guarantor 1" | name | mobile | email. Not clipped, so the name's look-up list can drop
-   out of it; the grey name gets the box's left corners itself. */
+/* A guarantor's box (Sam, 13 Dec): name | mobile | email, under its heading. Not clipped, so the name's look-up list can
+   drop out of it. */
 .ffm-card .ffm-guarline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-in.ffm-guarbox, .ffm-card .ffm-sec-app .ffm-in.ffm-guarbox { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; overflow: visible; }   /* as wide as what's in it, so ✓ Linked fits beside */
-.ffm-card .ffm-guarbox > .ffm-boxlead { border-radius: 7px 0 0 7px; }
+.ffm-card .ffm-guarh { flex: 0 0 100%; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); }   /* its heading, as a 2nd job's or a debt's */
 .ffm-card .ffm-guarbox > .ffm-look { margin-left: 10px; font-weight: 600; }
 .ffm-card .ffm-guarbox > .ffm-look > input { font-weight: 600; }
 .ffm-card .ffm-guarbox > :is(.ffm-grow, .ffm-gmob) { align-self: center; min-width: 0; }
