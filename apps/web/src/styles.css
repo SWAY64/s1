@@ -2712,11 +2712,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sec-emp .ffm-job2h { z-index: 1; }
 .ffm-card .ffm-sec-emp .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card .ffm-sec-emp .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
-/* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 21px under the answers, so the
-   buttons' top half (13px) is 8px clear of them; the line's middle is 20.5px below. */
-.ffm-card .ffm-sec-emp .ffm-blk.on::after { bottom: -21px; }
-.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
+/* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 29px under the answers, so the
+   buttons' top half (13px) is 16px clear of them; the line's middle is 28.5px below. */
+.ffm-card .ffm-sec-emp .ffm-blk.on::after { bottom: -29px; }
+.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 42px; }   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
