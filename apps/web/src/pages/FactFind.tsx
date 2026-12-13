@@ -1491,7 +1491,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             // Another property: PROPERTIES and a house in the People add circle's look, out in the left column (Sam, 12 Dec).
             ? <div className="ffm-propcol"><h4 className="ffm-h">Properties</h4>
                 <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' }))}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg></button></div>
+                  <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M19 2v6M16 5h6" /></svg></button></div>
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
             // + Dependant and the like: the dashed style of + Income Source, at the left.
@@ -2014,7 +2014,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             {s.k !== 'app' && <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>}
             {/* People: a dotted circle centred under the name adds another applicant or a guarantor. */}
             {s.k === 'app' && <div className="ffm-hcol"><h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3><span className="ffm-addpick ffm-hplus" title="Add an applicant or a guarantor">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+              <svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 8v6M16 11h6" /></svg>
               <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));

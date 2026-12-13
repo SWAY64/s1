@@ -2451,10 +2451,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
 /* Optical centre: PEOPLE's weight sits ~1px left of its edges (heavy P stem, open E), so the circle moves with it. */
 .ffm-card .ffm-hcol > .ffm-hplus { position: relative; left: -1px; }
-.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px dashed var(--action); border-radius: 50%; color: var(--action); background: none; cursor: pointer; transition: border-color .12s ease, background-color .12s ease; }   /* the old hover look, now its resting look (Sam, 12 Dec) */
-.ffm-hplus > svg { width: 21px; height: 21px; }   /* circle and icon 50% up from 28 / 14 (Sam, 12 Dec) */
-@media (hover: hover) { .ffm .ffm-hplus:hover { border-style: solid; background: #D3E4EE; } }   /* hover: solid ring, filled like the People + boxes */
-.ffm-hplus.ffm-addpick:focus-within { outline: none; border: 2px solid var(--focus); }
+.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; color: #fff; background: var(--action); cursor: pointer; transition: background-color .12s ease; }   /* solid, the main adds, with their icons: house + plus, person + plus (Sam, 13 Dec) */
+.ffm-hplus > svg { width: 22px; height: 22px; }
+@media (hover: hover) { .ffm .ffm-hplus:hover { background: #0A4CB6; } }
+.ffm-hplus.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-hplus select { padding: 0; min-width: 0; border: 0; border-radius: 50%; }
 @container (max-width: 520px) { .ffm-card .ffm-sec-app > .ffm-hcol { margin-top: 0; } }
 @container (min-width: 521px) { .ffm-card .ffm-sec-app > .ffm-b { grid-row: 1; } }
