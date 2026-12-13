@@ -1234,7 +1234,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ws.embedded .ws-tools .saved { white-space: nowrap; }
 
 /* ---- Fact Find mock (preview only) ---- */
-.ffm { display: grid; gap: 8px; }
+.ffm { display: grid; gap: 8px; padding-bottom: 160px; }   /* room under the last section, so it isn't squeezed against the screen's foot (Sam, 13 Dec) */
 .ffm-card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); }
 .ffm-call { padding: 12px 16px 14px; }
 .ffm-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
