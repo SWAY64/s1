@@ -2686,22 +2686,17 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { margin-bottom: 58px; }
 /* No buttons or bin along its bottom: no extra room. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar, > .ffm-blkx)) { margin-bottom: 8px; }   /* the bin alone keeps its line */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 8px; }
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--action); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
-.ffm-blkbar > button:hover { background: #EEF4FB; }   /* outlined in their colour at rest too (Sam, 13 Dec) */
+.ffm-blkbar > button:hover { background: #EEF4FB; }   /* all blue (Sam, 13 Dec) */
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 4px; }
-.ffm-blkbar > .ffm-bb-ben { border-color: #1E7B3A; color: #1E7B3A; }
-.ffm-blkbar > .ffm-bb-ben:hover { background: #EDF7F0; }
-.ffm-blkbar > .ffm-bb-ded { border-color: #B45309; color: #B45309; }
-.ffm-blkbar > .ffm-bb-ded:hover { background: #FDF3E7; }
-.ffm-blkx { position: absolute; right: -8px; bottom: -28.5px; z-index: 2; transform: translateY(50%); }   /* on the buttons' line, 8px in from the box's right edge (Sam, 13 Dec); px, not %, so "Remove" (wider) doesn't move it */
-.ffm-card .ffm-blk:has(> .ffm-blkx) > .ffm-blkbar { padding: 0 30px; }   /* the buttons stay centred, clear of the bin */
+.ffm-blkx { position: relative; flex: none; width: 22px; height: 22px; margin-left: 8px; }   /* last on the buttons' line, 8px more gap than between them (Sam, 13 Dec) */
 .ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #D93025; border-radius: 50%; background: #FDECEA; color: #D93025; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .ffm-blkx > .ffm-blkxb svg { width: 14px; height: 14px; stroke-width: 2.1; }   /* 14 in the 20px inside: 3px each side, on whole pixels (13 sat on half pixels and drew lopsided) */
 .ffm-blkx > .ffm-blkxb:hover { background: #FAD4D0; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ffm-blkx > .pf-rmconfirm { display: block; height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap; }   /* the bin becomes a pill in its place: same top and right edge, growing left (Sam, 13 Dec: no jump) */
+.ffm-blkx > .pf-rmconfirm { position: absolute; top: 0; left: 0; display: block; height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap; }   /* the bin becomes a pill in its place, growing right: nothing moves */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
 /* Side by side, each person's block fills their whole column, as tall as the tallest (Sam, 13 Dec): its outline and
    hover cover the blank space too. */

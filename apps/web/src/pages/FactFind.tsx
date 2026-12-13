@@ -1466,8 +1466,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     {abnLink({ slot }, sub)}
                   </div>
                   {EMPLOYMENT.slice(1).filter((x) => x.k !== 'src').map((x) => (x.t === 'note' && x.tucked && !sg(x.k) && !sg(x.k + '#open')) ? null : field(empQ(x), sub, sg))}
-                  {blkOn === sub && blkBar({ slot }, sub)}
-                  {blkOn === sub && blkX('Remove this job', () => dropRow(key, i, n, 'Second job'))}
+                  {blkOn === sub && blkBar({ slot }, sub, blkX('Remove this job', () => dropRow(key, i, n, 'Second job')))}
                 </div>
               );
             }
@@ -1520,12 +1519,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 {[...OTHER_INC, ...(kind === 'Dividends' ? [kind] : [])].map((o) => <option key={o} value={o}>{oiName(o)}</option>)}   {/* an older Dividends keeps its name */}
               </select></span>}
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
-              {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {kind === 'Other' ? 'Income' : oiName(kind)}</button></div>}
-              {blkOn === gid && blkX(`Remove ${kind === OTHER_NEW ? 'this income' : oiName(kind)}`, () => {
-                const before = v;
-                setV((o) => { let m = o; for (const j of [...group].reverse()) m = withoutRow(m, key, j); return { ...m, [`${key}#`]: String(n - group.length) }; });
-                toast(`${kind === OTHER_NEW ? 'Income' : oiName(kind)} removed`, () => setV(before));
-              })}
+              {blkOn === gid && <div className="ffm-blkbar">{kind !== OTHER_NEW && <button type="button" onClick={another}>+ Another {kind === 'Other' ? 'Income' : oiName(kind)}</button>}
+                {blkX(`Remove ${kind === OTHER_NEW ? 'this income' : oiName(kind)}`, () => {
+                  const before = v;
+                  setV((o) => { let m = o; for (const j of [...group].reverse()) m = withoutRow(m, key, j); return { ...m, [`${key}#`]: String(n - group.length) }; });
+                  toast(`${kind === OTHER_NEW ? 'Income' : oiName(kind)} removed`, () => setV(before));
+                })}</div>}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
@@ -1575,9 +1574,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`${sub}.note`]: was, [`${sub}.note#open`]: '1' })));
                       }} /></div>}
                   </div>
-                  {on && !!more.length && <div className="ffm-blkbar" aria-label={`Add to ${title}`}>
-                    {more.map(([k, l]) => <button key={k} type="button" onClick={() => { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); }}>+ {l}</button>)}</div>}
-                  {on && blkX(`Remove ${title}`, () => dropRow(key, i, n, title))}
+                  {on && <div className="ffm-blkbar" aria-label={`Add to ${title}`}>
+                    {more.map(([k, l]) => <button key={k} type="button" onClick={() => { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); }}>+ {l}</button>)}
+                    {blkX(`Remove ${title}`, () => dropRow(key, i, n, title))}</div>}
                 </div>
               );
             }
@@ -2013,8 +2012,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           {on && <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}`}>
             {adds(x).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} aria-label={k === 'note' ? `Add a note for ${colName(x.slot)}` : undefined} onClick={() => add(x, k)}>
               {k === 'note' ? <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg><span className="ffm-bbt">{l}</span></> : `+ ${l}`}</button>)}
+            {x.slot > 0 && blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}
           </div>}
-          {on && x.slot > 0 && blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}
         </div>); },
     });
   };
@@ -2048,7 +2047,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // (self-employed) or a Note. Another job and Other Income are added from the name's block (empHead).
   const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
     <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
-      {/* Benefits green, Deductions orange with a minus, Note blue with a note icon (Sam, 13 Dec). */}
+      {/* All blue; Deductions with a minus, Note with a note icon (Sam, 13 Dec). */}
       {empAdds(sc).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} onClick={() => empAdd(sc, k)}>
         {k === 'note' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg> : k === 'ded' ? '− ' : '+ '}{l}</button>)}
       {end}
@@ -2108,13 +2107,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       after: 'src',
       wrap: (j, main, after) => { const x = cols[j], sc = `${s.k}.${x.slot}`; return <>
         {empHead(x, sc)}
-        <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}{blkOn === sc && blkBar(x, sc)}
-          {/* Their job's answers cleared (2nd jobs and Other Income stay). */}
-          {blkOn === sc && blkX(`Remove ${colName(x.slot)}’s job`, () => {
+        <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}
+          {/* Bin: their job's answers cleared (2nd jobs and Other Income stay). */}
+          {blkOn === sc && blkBar(x, sc, blkX(`Remove ${colName(x.slot)}’s job`, () => {
             const before = v;
             setV((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(sc + '.') || k.startsWith(sc + '.src'))));
             toast(`${colName(x.slot)}’s job removed`, () => setV(before));
-          })}</div>
+          }))}</div>
         {after}
       </>; },
     });
@@ -2155,7 +2154,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               {b && field({ t: 'money', k: 'b', label: b, lead: true, suffix: b === 'Repayment' ? 'p.m.' : undefined }, sb, gj)}
             </div>
             {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
-            {on && blkX(`Remove ${tco(kind)}`, () => { setBlkOn(''); dropRow(key, j, n, tco(kind)); })}
+            {on && <div className="ffm-blkbar">{blkX(`Remove ${tco(kind)}`, () => { setBlkOn(''); dropRow(key, j, n, tco(kind)); })}</div>}
           </div>);
       })}</div>;
     }) },
