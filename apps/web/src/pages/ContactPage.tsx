@@ -116,20 +116,20 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const [editName, setEditName] = useState(false);
-  // How many applicant columns the open Fact Find has. With 4 or more it takes the right panel's room too (Sam, 13 Dec:
-  // 3 fit beside both panels now): the right panel's cards move under the header, all closed (as when an Add form is
-  // open), until the Fact Find closes or drops back to 3 applicants, and then everything goes back as it was.
+  // How many applicant columns the open Fact Find has. With 3 or more it takes the right panel's room too:
+  // the right panel's cards move under the header, all closed (as when an Add form is open), until the
+  // Fact Find closes or drops back to 2 applicants, and then everything goes back as it was.
   const [ffCols, setFfCols] = useState(0);
-  const ffWide = (open === 'call' && ffCols >= 4) || open === 'loans';   // Loans always wants the room (its split table is wide)
+  const ffWide = (open === 'call' && ffCols >= 3) || open === 'loans';   // Loans always wants the room (its split table is wide)
   const fit = useCols();
   const cols = ffWide && fit === 3 ? 2 : fit;
   const wide = cols === 3;
   // The Workshop board can spread across the whole contact page (the side columns step aside); back to normal on leaving it.
   const [boardWide, setBoardWide] = useState(false);
   useEffect(() => { if (open !== 'workshop') setBoardWide(false); }, [open, id]);
-  // A Fact Find with 5 or more applicants spreads the same way (Sam, 12 Dec; 4 from 13 Dec keep the contact's panel):
-  // the contact's own panel steps aside so every applicant gets a column; back as it was once there are 4 or fewer.
-  const spread = (boardWide && open === 'workshop') || (open === 'call' && ffCols >= 5);
+  // A Fact Find with 4 or more applicants spreads the same way (Sam, 12 Dec): the contact's own panel steps aside so
+  // every applicant gets a column; back as it was once there are 3 or fewer, or the Fact Find closes.
+  const spread = (boardWide && open === 'workshop') || (open === 'call' && ffCols >= 4);
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   // Browser tab: the person's name, plus the tool that's open (Fact Find is short: "Chris Burling · FF").
   useTitle(contact.data ? `${contact.data.first_name} ${contact.data.last_name}`.trim() + (open ? ' · ' + (open === 'call' ? 'FF' : TOOL_NAMES[open]) : '') : null);
