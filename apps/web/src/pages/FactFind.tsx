@@ -1517,7 +1517,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       </div>
     );
     return (
-      <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '')}>
+      <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '') + (q.k === 'years' ? ' ffm-q-ten' : '')}>
         {!f.lead && <span className="ffm-l">{tc(q.label)}</span>}
         <span className="ffm-inrow">
         {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount.
