@@ -2448,7 +2448,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare.bad > input { color: #B3261E; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep { margin: 0 5px; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-boxsep + input { margin-left: 0; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-agein { min-width: 3ch; max-width: 9ch; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-datebox.bare > .ffm-agein { min-width: 3ch; max-width: 10ch; font-weight: 600; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
 /* A partner's dependant (read only): greyed, like a disabled box; only its unlink works. */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { background: #F6F8FA; color: var(--muted); }
