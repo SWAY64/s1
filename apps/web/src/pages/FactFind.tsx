@@ -677,6 +677,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (bare.length) setV((o) => { const n = { ...o }; for (const x of bare) { n[`emp.${x.slot}.type`] = 'PAYG'; n[`emp.${x.slot}.basis`] = 'Full-time'; } return n; });
   }, [slotKey, saveState.s]); // eslint-disable-line react-hooks/exhaustive-deps
   const colName = (slot: number) => { const k = cols.findIndex((x) => x.slot === slot); return cols[k]?.name || `Applicant ${k + 1}`; };
+  // First name only ("Married to Chris", Income's headings; Sam 12 Dec), the full name when two share a first name.
+  const firstOf = (x: { slot: number; name: string }) => { const f = x.name.trim().split(/\s+/)[0];
+    return !f ? colName(x.slot) : cols.filter((y) => y.name.trim().split(/\s+/)[0] === f).length > 1 ? x.name.trim() : f; };
   const applicants = cols.filter((a) => a.name);
   const names = applicants.map((a) => a.name);
   const slots = applicants.map((a) => a.slot);
@@ -1705,7 +1708,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {heads.map((h, j) => {
           const inMain = rest.filter((r) => r.k !== split?.after), below = rest.filter((r) => r.k === split?.after);
           const main = <>
-            <div className="ffm-gline"><div className="ffm-gh">{h}</div>{top.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>
+            <div className="ffm-gline">{h != null && <div className="ffm-gh">{h}</div>}{top.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>
             {inMain.some((r) => r.cells[j]) && <div className="ffm-gline">{inMain.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>}
           </>;
           const after = below.some((r) => r.cells[j]) ? <div className="ffm-gline ffm-gafter">{below.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div> : null;
@@ -1720,9 +1723,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const colField = (q: Input | Q, slot: number) => { const [qq, sc] = q.t === 'chips' ? [q, `app.more.${slot - 2}`] as const : colQ(q as Input, slot); return field(qq, sc, (k) => v[`${sc}.${k}`] ?? ''); };
   const appGrid = () => {
     const most = Math.max(...households.map(Number)) + 1;
-    // "Married to Chris": first name only (Sam, 12 Dec), the full name when two of them share a first name.
-    const firstOf = (x: { slot: number; name: string }) => { const f = x.name.trim().split(/\s+/)[0];
-      return !f ? colName(x.slot) : cols.filter((y) => y.name.trim().split(/\s+/)[0] === f).length > 1 ? x.name.trim() : f; };
     const rsOpts = (slot: number): [string, string][] => [
       ['Single', 'Single'],
       ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${firstOf(x)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
@@ -1866,7 +1866,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return [
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
       // a 2nd job adds only to itself; Not Working has no Additional Job (Sam, 13 Dec)
-      ...(sc.includes('.src.') ? [] : [...(g('type') === 'Not working' ? [] : [['src', 'Additional Job']]), ['other', 'Other Income']] as [string, string][]),
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
       ...(g('note') || g('note#open') || g('type') === 'Not working' ? [] : [['note', 'Note'] as [string, string]]),   // Not working's note is in its card   // a note for this job only (Sam, 12 Dec)
     ];
@@ -1879,8 +1878,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
     else set(`${sc}.${k}#open`, '1');
   };
-  // A selected job's buttons, along its bottom (Sam, 13 Dec): one click each to add Benefits, Deductions, a 2nd job,
-  // Other Income, Previous Year (self-employed) or a Note; end: Remove job for a 2nd job.
+  // A selected job's buttons, along its bottom (Sam, 13 Dec): one click each to add Benefits, Deductions, Previous Year
+  // (self-employed) or a Note. Another job and Other Income are added from the + Add beside the name (empHead).
   const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
     <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
       {empAdds(sc).map(([k, l]) => <button key={k} type="button" onClick={() => empAdd(sc, k)}>+ {l}</button>)}
@@ -1901,8 +1900,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // In Income, the block's buttons do the adding: no buttons of their own beside the answers.
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
+  // Each person's first name heads their Income, with + Add beside it for another job or Other Income (Sam, 13 Dec).
+  const empHead = (x: { slot: number; name: string }, sc: string) => (
+    <div className="ffm-emphead">
+      <b>{firstOf(x)}</b>
+      <select className="ffm-incpill ffm-addpill" value="" aria-label={`Add a job or income for ${colName(x.slot)}`} onChange={(e) => empAdd(sc, e.target.value)}>
+        <option value="" hidden>+ Add</option>
+        {(v[`${sc}.type`] ?? '') !== 'Not working' && <option value="src">Additional Job</option>}   {/* Not working: no 2nd job */}
+        <option value="other">Other Income</option>
+      </select>
+    </div>);
   const empGrid = (s: Section) => grid('emp',
-    cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
+    cols.map(() => null),   // the names are in empHead, above each person's blocks
     s.qs.flatMap((q): GridRow[] => {
       const row: GridRow = { k: q.k, label: tc(q.label), cells: cols.map((x) => {
         const sc = `${s.k}.${x.slot}`, key = `${sc}.${q.k}`, g: Get = (k) => v[`${sc}.${k}`] ?? '';
@@ -1925,6 +1934,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // Each person's job is a block (selected: its buttons along the bottom); their 2nd jobs and Other Income go below it.
       after: 'src',
       wrap: (j, main, after) => { const x = cols[j], sc = `${s.k}.${x.slot}`; return <>
+        {empHead(x, sc)}
         <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}{blkOn === sc && blkBar(x, sc)}
           {/* Their job's answers cleared (2nd jobs and Other Income stay). */}
           {blkOn === sc && blkX(`Remove ${colName(x.slot)}’s job`, () => {
