@@ -2181,10 +2181,14 @@ function dateOf(text: string) {
   m = /^(?:\/*)(\d{4})$/.exec(t);
   return m && okY(m[1]) ? m[1] : '';
 }
-// bare: no box of its own (it sits inside a bigger one, as a dependant's does), the calc inside beside it.
+// bare: no box of its own (it sits inside a bigger one, as a dependant's does), as two parts: the age on the left, the
+// date of birth on the right (Sam, 13 Dec). Either can be typed in and the other works itself out: an age gives "~2023",
+// a date gives the age. Still one value saved (the date, or the age as given).
 function DateBox({ value, onChange, label, bare, readOnly }: { value: string; onChange: (v: string) => void; label: string; bare?: boolean; readOnly?: boolean }) {
-  const [t, setT] = useState(() => DATE_SHOW(value));
-  useEffect(() => { if (dobOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (v: string) => (bare && AGE.test(v) ? '' : DATE_SHOW(v));
+  const [t, setT] = useState(() => show(value));
+  useEffect(() => { if (dobOf(t) !== value) setT(show(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ta, setTa] = useState<string | null>(null);   // the age being typed (null: not in the age part)
   const pick = useRef<HTMLInputElement>(null);
   // An age typed in: once the cursor leaves, the box says roughly when they were born ("~2023") and the age goes on the
   // right, where a date's age goes (Sam, 13 Dec). Back in the box, it's the age again, to change.
@@ -2196,22 +2200,38 @@ function DateBox({ value, onChange, label, bare, readOnly }: { value: string; on
   const aged = !focus && AGE.test(value);
   const bad = !!t.trim() && !dobOf(t), calc = aged ? ageOf(value) : dobCalc(dobOf(t));
   const tag = calc && <span className="ffm-kindtag ffm-age" title={aged ? 'Age, as given' : AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>;
+  if (bare) {
+    const dobBad = !!t.trim() && !dobOf(t);
+    return (
+      <span className={'ffm-datebox bare' + (dobBad ? ' bad' : '')}>
+        {/* The age saves as it's typed ("3", "3yrs", "18 months"); away, it reads as worked out ("3yrs"). */}
+        <input className="ffm-agein" value={ta ?? (value ? ageOf(value) : '')} readOnly={readOnly} placeholder={readOnly ? '' : 'Age'} aria-label={`${label}: age`} autoComplete="s1-no-autofill"
+          onFocus={() => setTa(value ? ageOf(value) : '')} onBlur={() => setTa(null)}
+          onChange={(e) => { const v = e.target.value.slice(0, 12); setTa(v); const a = ageIn(v); if (a) { onChange(a); setT(''); } else if (!v.trim() && AGE.test(value)) onChange(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+        <span className="ffm-boxsep" aria-hidden="true" />
+        <input value={!focus && AGE.test(value) ? `~${bornYear(value)}` : t} readOnly={readOnly} onFocus={() => setFocus(true)} placeholder={readOnly ? '' : 'DOB'} aria-label={`${label}: date`} aria-invalid={dobBad || undefined} autoComplete="s1-no-autofill"
+          title={AGE.test(value) ? 'Roughly when they were born, from the age' : undefined}
+          onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || (!v.trim() && !AGE.test(value))) onChange(d); }}
+          onBlur={() => { setFocus(false); const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(show(d)); } }}
+          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+      </span>
+    );
+  }
   return (<>
-    <span className={(bare ? 'ffm-datebox bare' : 'ffm-in w-s ffm-datebox') + (bad ? ' bad' : '')}>
+    <span className={'ffm-in w-s ffm-datebox' + (bad ? ' bad' : '')}>
       {/* A date saves as it's typed; an age ("12yrs", "12") when you leave the box (so "12/04/…" isn't taken for 12 on the way). */}
       <input value={aged ? `~${bornYear(value)}` : t} readOnly={readOnly} onFocus={() => setFocus(true)} placeholder={readOnly ? '' : 'DOB or age'} aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
         onBlur={() => { setFocus(false); const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(DATE_SHOW(d)); } }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-      {!bare && <><button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
+      <><button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
         onClick={() => { const p = pick.current; if (!p) return; p.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''; try { p.showPicker(); } catch { p.focus(); } }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
       </button>
-      <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} /></>}
-      {/* A dependant's age: after a line, like the one between their name and date (no calendar there, Sam: not used). */}
-      {bare && tag && <><span className="ffm-boxsep" aria-hidden="true" />{tag}</>}
+      <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) { onChange(e.target.value); setT(DATE_SHOW(e.target.value)); } }} /></>
     </span>
-    {!bare && tag}
+    {tag}
   </>);
 }
 
