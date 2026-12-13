@@ -1727,6 +1727,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // in it); only the selected one has the buttons and the bin.
     const pid0 = (slot: number) => `app.${slot}`;
     const isOpen = (_slot: number) => blkOn.startsWith('app.');
+    // A person's note: folded, only once something's written in it (Sam, 13 Dec).
+    const pnOn = (slot: number) => !!(v[`app.pn.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.pnopen.${slot}`] || v[`app.pn.${slot}`]));
     // Editing a name is two clicks (Sam, 12 Dec): shut, a click on a name chip opens that person (no typing yet); the next
     // click goes in to edit. Its FHB tag works as usual.
     const peek = (slot: number) => (e: React.MouseEvent) => { if (isOpen(slot) || (e.target as Element).closest('button')) return; e.preventDefault(); setBlkOn(pid0(slot)); };
@@ -1833,10 +1835,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         );
       })}</span>{links}</span> : null; }) },
       // A note goes on a line of its own.
-      { k: 'brk2', label: '', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
+      { k: 'brk2', label: '', cells: cols.map((x) => pnOn(x.slot)
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
       // A note about this person, added from + (× takes it off, with Undo).
-      { k: 'note', label: 'Note', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`] ? <div key="note" className="ffm-q wide ffm-pnote">
+      { k: 'note', label: 'Note', cells: cols.map((x) => pnOn(x.slot) ? <div key="note" className="ffm-q wide ffm-pnote">
         <RichBox autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
         <ConfirmX className="ffm-notex" label={`Remove the note about ${colName(x.slot)}`} confirm="Remove" onConfirm={() => {
           const was = v[`app.pn.${x.slot}`] ?? '';
