@@ -25,7 +25,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
@@ -36,7 +36,7 @@ type Q =
 type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 // store: where its answers are kept, when that's another section's (Property keeps Assets' keys, from before it had its own line).
 type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string;
-  // inside: shown at the end of that section (Property under the Summary's call notes, Money under Assets), with no
+  // inside: shown in that section (Money in the Summary, after the Objective and Property lines), with no
   // section of its own on the page (Copy for EFFI still lists it under its own title, in its usual place).
   inside?: string;
   // next: its own section on the page, straight after that one (Properties after the Summary), wherever it is in the list.
@@ -201,8 +201,6 @@ const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace
 // A $ goes in front of a figure only: "Not too sure" stays words.
 const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim());
 const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
-// Where a deposit can come from (ticked in the + Source pop-up).
-const SOURCES = ['Savings', 'Gift', 'Equity', 'Sale of Property', 'Inheritance', 'Shares', 'First Home Super Saver', 'Grant'];
 // [kind, first amount's label, second's]. Rent isn't offered any more (Sam, 13 Dec); one already there keeps its labels.
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
@@ -297,21 +295,21 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    k: 'snap', title: 'Money', inside: 'asset',
-    summary: (g) => join(g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('dep#src') && `from ${g('dep#src').split('|').join(', ')}`, g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} cash` : `cash: ${g('cash').trim()}`), g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('bank')),
+    // In the Summary (Sam, 13 Dec): Price, Net Position, then Deposit with what they keep worked out beside it.
+    k: 'snap', title: 'Money', inside: 'deal',
+    summary: (g) => join(g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} net` : `net position: ${g('cash').trim()}`), g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('bank')),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
       { t: 'text', k: 'price', label: 'Price', dollar: true, hint: 'e.g. 700–750k' },
-      // Where the deposit's coming from: "+ Source" under it opens a pop-up to tick every source; they show as labels.
-      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', sources: true },
-      // Beside it, a running tally: what's left of their cash once the deposit's taken out.
-      { t: 'text', k: 'cash', tally: (g) => {
+      { t: 'text', k: 'cash', label: 'Net Position', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
+      // Beside the deposit, worked out: what they keep of their net position once it's paid (Retained, green), or what's
+      // missing (Shortfall, red).
+      { t: 'text', k: 'dep', label: 'Deposit', dollar: true, hint: 'e.g. 100k (20%)', tally: (g) => {
         const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
         if (!cash || !dep) return null;
         const left = cash - dep;
-        // Surplus (green) once the deposit's covered; Shortfall (red) when it isn't.
-        return left >= 0 ? <span className="ffm-tallytag ok">Surplus <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
-      }, label: 'Cash', dollar: true, hint: 'e.g. 80k savings + 20k gift' },
+        return left >= 0 ? <span className="ffm-tallytag ok">Retained <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
+      } },
       { t: 'text', k: 'bank', label: 'Bank' },
     ],
   },
@@ -1693,7 +1691,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
         })}
         {f.tally && (() => { const t = f.tally(g); return t && <span className="ffm-tally">{t}</span>; })()}
-        {f.sources && <SourcePick value={v[key + '#src'] ?? ''} onChange={(x) => set(key + '#src', x)} />}
         {f.t === 'text' && effect(f, val, key)}
         {/* An added one (industry tenure) can be taken off again, with undo. */}
         {f.addable && <ConfirmX className="ffm-notex" label={`Remove ${tc(f.label)}`} confirm="Remove" onConfirm={() => {
@@ -1704,7 +1701,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         }} />}
         </span>
         {f.fx && val.trim() && <span className="ffm-fx">{f.fx}</span>}
-        {f.sources && v[key + '#src'] && <span className="ffm-fx ffm-srcs">{v[key + '#src'].split('|').map((o) => <span key={o} className="ffm-kindtag ffm-chaintag ffm-srctag">{o}</span>)}</span>}
 
       </label>
     );
@@ -1760,7 +1756,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         }
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
-        if ((q as Input).dollar) { const src = (q as Input).sources && g(q.k + '#src'); out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}${src ? ` (from ${src.split('|').join(', ')})` : ''}`); continue; }
+        if ((q as Input).dollar) { out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}`); continue; }
         const fy = (q as Input).taxret ? join(g(q.k + '#fy').trim() !== 'FY' && g(q.k + '#fy').trim(), g(q.k + '#tr') ? 'tax return done' : 'no tax return yet') : '';
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
       }
@@ -2190,6 +2186,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     {kind === 'Other' && field({ t: 'text', k: 'what', label: 'What', lead: true }, sb, gj)}
     {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind));
 
+  // A section shown inside another (Money in the Summary, before its notes box).
+  const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
+    return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; });
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
@@ -2252,15 +2251,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
                 {s.qs.filter((q) => q.k === 'when').map((q) => field(q, pre, g))}
               </div>}
-              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'asset' ? <>{assetGrid()}{plain(v['asset.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
-              {/* Money, shown at the end of Assets. */}
-              {SECTIONS.filter((x) => x.inside === s.k).map((x) => { const xp = x.store ?? x.k, xg: Get = (k) => v[`${xp}.${k}`] ?? '';
-                return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; })}
+              {!s.free && inside(s.k)}
             </div>}
           </section>
         );
@@ -2643,20 +2640,3 @@ function Pop({ open, onClose, button, label, className = '', children }: { open:
   );
 }
 
-// Deposit sources: "+ Source" beside the box opens a small pop-up list to tick every source that applies (they show as
-// labels under the box). Escape, Done or a click outside closes it.
-function SourcePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const picked = value ? value.split('|') : [];
-  const flip = (o: string) => onChange((picked.includes(o) ? picked.filter((x) => x !== o) : SOURCES.filter((x) => x === o || picked.includes(x))).join('|'));
-  return (
-    <Pop open={open} onClose={() => setOpen(false)} label="Where the deposit's coming from"
-      button={<button type="button" className={'ffm-calcbtn' + (open ? ' on' : '')} aria-expanded={open} onClick={() => setOpen((x) => !x)}>{picked.length ? 'Edit Sources' : '+ Source'}</button>}>
-      <b>Where's the deposit from?</b>
-      {SOURCES.map((o, i) => (
-        <label key={o} className="ffm-srcopt"><input type="checkbox" autoFocus={i === 0} checked={picked.includes(o)} onChange={() => flip(o)} />{o}</label>
-      ))}
-      <button type="button" className="btn sm primary" onClick={() => setOpen(false)}>Done</button>
-    </Pop>
-  );
-}

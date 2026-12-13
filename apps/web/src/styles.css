@@ -1655,15 +1655,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tallytag.short { background: #FDECEC; border-color: #F3C2BE; color: #B42318; }
 .ffm-tallytag.short b { color: #8F1C13; }
 .ffm .ffm-pinc-ctl .ffm-in.ffm-amtonly { width: 130px; }
-/* Deposit sources: labels under the box, and a small pop-up to tick them. */
-.ffm-srcs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ffm-srcs::before { content: none !important; }
-.ffm .ffm-srctag { cursor: default; }
+/* Pop-ups beside a box (Calc, warnings). */
 .ffm-srcpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 2px; min-width: 220px; padding: 10px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
 .ffm-srcpop > b { font-size: 12px; font-weight: 600; color: var(--text); margin: 0 4px 4px; }
-.ffm-srcopt { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-radius: 6px; font-size: 13px; color: var(--ink); cursor: pointer; }
-.ffm-srcopt:hover { background: var(--mist); }
-.ffm-srcopt input { width: 15px; height: 15px; accent-color: var(--action); }
 .ffm-srcpop .btn { justify-self: end; margin-top: 6px; }
 .ffm-sec:has(.ffm-srcpop) { z-index: 5; }
 /* + Source beside Deposit: the box keeps the rest of the row. */
@@ -1788,7 +1782,7 @@ input[list]::-webkit-list-button { display: none !important; }
 /* In a grid cell the + links start at the cell's edge (not under a label), and keep to one line. */
 .ffm .ffm-gcell .ffm-add, .ffm .ffm-gcell .ffm-links { margin-left: 0 !important; white-space: nowrap; }
 .ffm-gcard .ffm-gcell .ffm-add, .ffm-gcard .ffm-gcell .ffm-links { margin-left: 0 !important; }
-/* In a grid cell an answer is one column, so what goes under it (Calc, sources, "Saves to contact") stays under it. */
+/* In a grid cell an answer is one column, so what goes under it (Calc, "Saves to contact") stays under it. */
 .ffm-gcell .ffm-q > .ffm-fx { grid-column: 1; }
 
 /* Connections tile: picture top left; name, mobile and email (with copy), then the link label, beside it. */
