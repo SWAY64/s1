@@ -2011,7 +2011,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <div className={'ffm-blk ffm-blkmain' + (on ? ' on' : '')} {...blk(id)}>{main}
           {on && <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}`}>
             {adds(x).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} aria-label={k === 'note' ? `Add a note for ${colName(x.slot)}` : undefined} onClick={() => add(x, k)}>
-              {k === 'note' ? <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg><span className="ffm-bbt">{l}</span></> : `+ ${l}`}</button>)}
+              {`+ ${l}`}</button>)}
             {x.slot > 0 && blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}
           </div>}
         </div>); },
@@ -2047,9 +2047,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // (self-employed) or a Note. Another job and Other Income are added from the name's block (empHead).
   const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
     <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
-      {/* All blue; Note with a note icon (Sam, 13 Dec). */}
+      {/* All blue, each with a plus (Sam, 13 Dec). */}
       {empAdds(sc).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} onClick={() => empAdd(sc, k)}>
-        {k === 'note' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg> : '+ '}{l}</button>)}
+        + {l}</button>)}
       {end}
     </div>
   );
