@@ -2721,6 +2721,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A phone's person: four buttons don't fit with room between them, so Note is just its icon (Sam, 13 Dec: spaced out). */
 
 /* Debts (Sam, 13 Dec): laid out like Income (.ffm-ppl: a person's name line, then their blocks). A debt's amounts sit side by side. */
-.ffm-card .ffm-bankrow { flex: 1 1 100%; margin-bottom: 4px; }   /* Financial Assets' Bank, always there, on its own line above the applicants */
+.ffm-card .ffm-bankrow { display: flex; }   /* each applicant's Bank, under their name, always there */
 .ffm-card .ffm-debtboxes { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .ffm-card .ffm-debt > .ffm-note.tucked { align-self: stretch; }

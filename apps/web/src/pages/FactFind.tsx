@@ -346,11 +346,11 @@ const SECTIONS: Section[] = [
     // with + Asset, then a block per asset (its kind as the heading, its value; Other's name typed in; selected, its note
     // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
     k: 'asset', title: 'Financial Assets',
-    // Bank first, always there (Sam, 13 Dec; was Money's snap.bank, moved over on open).
-    summary: (g, names, slots) => [g('bank').trim(), ...names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
-      const ks = Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`))).filter(Boolean);
-      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; })].filter(Boolean).join('  ·  '),
-    qs: [{ t: 'text', k: 'bank', label: 'Bank', lead: true }, { t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the note: the old shared one, shown only if it has words
+    // Each applicant's Bank under their name, always there (Sam, 13 Dec; asset.<slot>.bank; the one shared Bank goes to the primary).
+    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
+      const ks = [g(`${slots[j]}.bank`).trim(), ...Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`)))].filter(Boolean);
+      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
+    qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
 ];
 
@@ -507,7 +507,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const k of Object.keys(rest)) if (k === 'asset.kinds' || k === 'asset.what' || /^asset\.a\d+$/.test(k)) delete rest[k];
       made = true;
     }
-    if (rest['snap.bank'] !== undefined) { if (!rest['asset.bank']) rest['asset.bank'] = rest['snap.bank']; delete rest['snap.bank']; made = true; }
+    for (const old of ['snap.bank', 'asset.bank']) if (rest[old] !== undefined) { if (!rest['asset.0.bank']) rest['asset.0.bank'] = rest[old]; delete rest[old]; made = true; }
     // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
     // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
     const nc = (rest['snap.cit'] ?? '').trim();
@@ -1800,9 +1800,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           }
         });
         if (s.k === 'asset') applicants.forEach(({ name: n, slot: i }) => {
-          const key = `asset.${i}.own`, m = Number(v[`${key}#`] ?? '0');
-          if (!m) return;
+          const key = `asset.${i}.own`, m = Number(v[`${key}#`] ?? '0'), bank = (v[`asset.${i}.bank`] ?? '').trim();
+          if (!m && !bank) return;
           out.push(`- ${n}`);
+          if (bank) out.push(`  - Bank: ${bank}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '';
             out.push(`  - ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a') && money(g('a'))].filter(Boolean).join(': ')}`);
@@ -2143,7 +2144,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // Assets the same way (Sam, 13 Dec): + Asset, a block per asset with its value (Other's name typed in beside it).
   // One builder for both: where they're kept, the word on +, what + offers, and each block's boxes.
   const DEBT_PICK = DEBTS.map((d) => d[0]).filter((d) => d !== 'Rent');
-  const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string, sb: string, gj: Get) => React.ReactNode, name: (kind: string, gj: Get) => string) => {
+  const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string, sb: string, gj: Get) => React.ReactNode, name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
     const add = (slot: number, kind: string) => {
       const key = keyOf(slot), n = Number(v[`${key}#`] ?? '0');
@@ -2164,8 +2165,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'brk', label: '', cells: cols.map(() => null) },
       { k: 'list', label: '', cells: cols.map((x) => {
         const key = keyOf(x.slot), n = Number(v[`${key}#`] ?? '0');
-        if (!n) return null;
-        return <div key="list" className="ffm-rows">{Array.from({ length: n }, (_, j) => {
+        if (!n && !first) return null;
+        return <div key="list" className="ffm-rows">{first?.(x.slot)}{Array.from({ length: n }, (_, j) => {
           const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '', kind = gj('kind'), on = blkOn === sb;
           // its note shows when written in, or while the block is selected (as Other Income's)
           const noteOn = on || !!plain(gj('note'));
@@ -2185,7 +2186,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       {b && field({ t: 'money', k: 'b', label: b, lead: true, suffix: b === 'Repayment' ? 'p.m.' : undefined }, sb, gj)}</>; }, (kind) => tco(kind));
   const assetGrid = () => perPerson('asset', 'own', 'Asset', ASSETS, (kind, sb, gj) => <>
     {kind === 'Other' && field({ t: 'text', k: 'what', label: 'What', lead: true }, sb, gj)}
-    {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind));
+    {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
+    (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Bank', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
 
   // A section shown inside another (Money in the Summary, before its notes box).
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
@@ -2255,7 +2257,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
-              : s.k === 'asset' ? <><div className="ffm-bankrow">{field(s.qs[0], pre, g)}</div>{assetGrid()}{plain(v['asset.note'] ?? '') && field(s.qs[1], pre, g)}</>
+              : s.k === 'asset' ? <>{assetGrid()}{plain(v['asset.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
               {!s.free && inside(s.k)}
