@@ -285,7 +285,7 @@ const SECTIONS: Section[] = [
         { t: 'text', k: 'name', label: 'Name', link: 'person' },
         { t: 'text', k: 'mobile', label: 'Mobile' },
         { t: 'text', k: 'email', label: 'Email' },
-        { t: 'text', k: 'rel', label: 'Relationship' },
+        { t: 'text', k: 'rel', label: 'Relation' },
         { t: 'note', k: 'note', label: 'Notes' },
       ] },
     ],
@@ -1623,11 +1623,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // A guarantor: a block like a property (Sam, 13 Dec): one box, grey "Guarantor 1", then their name (looked up in
-            // S1, Linked with its link icon after the box), a line, mobile, a line, email. Selected: + Relationship, + Note and the bin.
+            // S1, Linked with its link icon after the box), a line, mobile, a line, email. Selected: + Relation, + Note and the bin.
             if (q.k === 'guar') {
               const title = `Guarantor ${i + 1}`, on = blkOn === sub, nameQ = q.qs[0] as Input, nk = `${sub}.name`;
               const relOn = !!(sg('rel') || sg('rel#open')), noteOn = !!(sg('note') || sg('note#open'));
-              const more: [string, string][] = [...(relOn ? [] : [['rel', 'Relationship'] as [string, string]]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
+              const more: [string, string][] = [...(relOn ? [] : [['rel', 'Relation'] as [string, string]]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
               const drop = (k: string, what: string) => { const was = sg(k);
                 setV((o) => { const nx = { ...o }; delete nx[`${sub}.${k}`]; delete nx[`${sub}.${k}#open`]; return nx; });
                 if (was.trim()) toast(`${what} removed`, () => setV((o) => ({ ...o, [`${sub}.${k}`]: was, [`${sub}.${k}#open`]: '1' }))); };
@@ -1648,9 +1648,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     {effect(nameQ, sg('name'), nk)}
                   </div>
                   {(relOn || noteOn) && <div className="ffm-propbits">
-                    {relOn && <label className="ffm-in ffm-propbit"><span className="ffm-boxlead">Relationship</span>
-                      <input value={sg('rel')} placeholder="e.g. Parent" autoFocus={propNew.current === `${sub}.rel`} autoComplete="off" aria-label={`${title}: relationship`} onChange={(e) => set(`${sub}.rel`, e.target.value)} />
-                      <ConfirmX className="ffm-propx" label={`Remove Relationship from ${title}`} confirm="Remove" onConfirm={() => drop('rel', 'Relationship')} /></label>}
+                    {/* The applicants' Relation box (Sam, 13 Dec); "None" takes it off again. */}
+                    {relOn && <div className="ffm-q ffm-q-bare">
+                      <SelBox label={`How ${sg('name').trim() || title} is related`} lead="Relation" blank="None" value={sg('rel')}
+                        options={(COL_REL.t === 'chips' ? (!sg('rel') || COL_REL.options.includes(sg('rel')) ? COL_REL.options : [sg('rel'), ...COL_REL.options]) : []).map((o): [string, string] => [o, tco(o)])}
+                        onChange={(o) => (o ? set(`${sub}.rel`, o) : drop('rel', 'Relation'))} /></div>}
                     {noteOn && <div className="ffm-pnote">
                       <RichBox autoFocus={propNew.current === `${sub}.note`} value={sg('note')} label={`${title}: notes`} placeholder="Note" onChange={(h) => set(`${sub}.note`, h)} />
                       <ConfirmX className="ffm-notex" label={`Remove the note on ${title}`} confirm="Remove" onConfirm={() => drop('note', 'Note')} /></div>}
