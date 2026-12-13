@@ -2449,6 +2449,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-boxlead { color: #9AA5B1; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared input { color: #9AA5B1; cursor: default; pointer-events: none; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-age { color: #9AA5B1; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-kidx { color: #D93025; }   /* unlink: red, like the bin */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
 .ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
