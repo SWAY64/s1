@@ -1357,7 +1357,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <span className="ffm-grow ffm-othtype" data-v={sg('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
                   <span className="ffm-boxsep" aria-hidden="true" />
                   <i>$</i>
-                  <span className="ffm-grow" data-v={sg('amt')}><input size={1} inputMode="decimal" aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} /></span>
+                  {/* Anything can be typed ("200 /fn", "approx 150"), numbers get their commas (Sam, 13 Dec). */}
+                  <span className="ffm-grow" data-v={sg('amt')}><input size={1} aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commasIn(e.target.value))} /></span>
                   <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
                 </span>
               </div>
