@@ -979,6 +979,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return cols.find((x) => hhOf(x.slot) === h)?.slot ?? 0;
   };
   const kidsOf = (slot: number) => Array.from({ length: kidsN }, (_, i) => i).filter((i) => kidOf(i) === slot);
+  // Married or de facto to another applicant: their dependants show under this person too, greyed (edited on the one they
+  // were added to; Sam, 13 Dec), unless unlinked here (not their child: `solo`).
+  const partnerOf = (slot: number) => { const p = pairOf(rsOf(slot)); return p && pairOf(rsOf(Number(p))) === String(slot) && cols.some((x) => String(x.slot) === p) ? Number(p) : null; };
+  const sharedKidsOf = (slot: number) => { const p = partnerOf(slot); return p === null ? [] : kidsOf(p).filter((i) => !v[`app.kids.${i}.solo`]); };
   // A dependant added from + goes on a new line under that person.
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
@@ -1015,7 +1019,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
-  const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" trash label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
+  const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" icon="trash" label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
   const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // People widths, measured (again whenever the section changes size):
   //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Related How, Citizen, dependants)
@@ -1793,7 +1797,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // Their dependants: all in one box, one on top of the other (it grows down as more are added), in the Citizen chip's
       // look (Sam, 12 Dec): the label in a grey part ("Dependant 1", plain text) | date of birth or age |
       // the age | × (two clicks, with Undo).
-      { k: 'kids', label: 'Dependants', cells: cols.map((x) => { const ks = kidsOf(x.slot), names = ks.map((i, n) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`); return ks.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
+      { k: 'kids', label: 'Dependants', cells: cols.map((x) => {
+        const ks = kidsOf(x.slot), p = partnerOf(x.slot), sh = sharedKidsOf(x.slot);
+        const nameOf = (i: number, n: number) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`;
+        const shNames = p === null ? [] : kidsOf(p).map((i, n) => [i, nameOf(i, n)] as const).filter(([i]) => sh.includes(i)).map(([, t]) => t);
+        const names = [...ks.map((i, n) => nameOf(i, n)), ...shNames];
+        return ks.length || sh.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
           <span key={i} className="ffm-kid">
@@ -1801,6 +1810,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             <span className="ffm-boxlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
             <DateBox bare label={`Date of birth of ${sg('name').trim() || `dependant ${n + 1}`}`} value={sg('dob')} onChange={(d) => set(`${sub}.dob`, d)} />
             <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
+          </span>
+        );
+      })}{sh.map((i, n) => {
+        const title = shNames[n], who = colName(p!);
+        // Their partner's: read only, greyed; the broken link takes it off this person only (Undo brings it back).
+        return (
+          <span key={'sh' + i} className="ffm-kid ffm-kid-shared" title={`Added on ${who}: change it there`}>
+            <span className="ffm-boxlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
+            <DateBox bare readOnly label={`Date of birth of ${title} (from ${who})`} value={v[`app.kids.${i}.dob`] ?? ''} onChange={() => {}} />
+            <ConfirmX className="ffm-kidx" icon="unlink" label={`Unlink ${title} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
+              set(`app.kids.${i}.solo`, '1');
+              toast(`${title} unlinked from ${colName(x.slot)}`, () => setV((o) => { const m = { ...o }; delete m[`app.kids.${i}.solo`]; return m; }));
+            }} />
           </span>
         );
       })}</span> : null; }) },
@@ -2108,7 +2130,7 @@ function dateOf(text: string) {
   return m && okY(m[1]) ? m[1] : '';
 }
 // bare: no box of its own (it sits inside a bigger one, as a dependant's does), the calc inside beside it.
-function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v: string) => void; label: string; bare?: boolean }) {
+function DateBox({ value, onChange, label, bare, readOnly }: { value: string; onChange: (v: string) => void; label: string; bare?: boolean; readOnly?: boolean }) {
   const [t, setT] = useState(() => DATE_SHOW(value));
   useEffect(() => { if (dobOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useRef<HTMLInputElement>(null);
@@ -2117,7 +2139,7 @@ function DateBox({ value, onChange, label, bare }: { value: string; onChange: (v
   return (<>
     <span className={(bare ? 'ffm-datebox bare' : 'ffm-in w-s ffm-datebox') + (bad ? ' bad' : '')}>
       {/* A date saves as it's typed; an age ("12yrs", "12") when you leave the box (so "12/04/…" isn't taken for 12 on the way). */}
-      <input value={t} placeholder="DOB or age" aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
+      <input value={t} readOnly={readOnly} placeholder={readOnly ? '' : 'DOB or age'} aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
         onBlur={() => { const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(DATE_SHOW(d)); } }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
