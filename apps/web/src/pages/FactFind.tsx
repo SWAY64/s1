@@ -1617,9 +1617,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       </Fragment>
     );
     if (f.addr) return (
+      // Its name inside the box, grey, like Occupation's (Sam, 13 Dec).
       <div key={key} className="ffm-q wide ffm-q-addr">
-        <span className="ffm-l">{tc(q.label)}</span>
-        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} />
+        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} lead={<span className="ffm-boxlead">{tc(q.label)}</span>} />
       </div>
     );
     return (
