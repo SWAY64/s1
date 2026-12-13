@@ -2719,7 +2719,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx { position: absolute; top: -8px; right: -8px; z-index: 2; transform: translate(35%, -35%); }   /* on the selected edge's top-right corner */
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk > .ffm-blkx { top: -18px; }
 .ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #D93025; color: #fff; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-.ffm-blkx > .ffm-blkxb svg { width: 12px; height: 12px; stroke-width: 2.6; }
+.ffm-blkx > .ffm-blkxb svg { width: 13px; height: 13px; stroke-width: 2.2; }
 .ffm-blkx > .ffm-blkxb:hover { background: #B3261E; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
