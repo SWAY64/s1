@@ -1802,7 +1802,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const nameOf = (i: number, n: number) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`;
         const shNames = p === null ? [] : kidsOf(p).map((i, n) => [i, nameOf(i, n)] as const).filter(([i]) => sh.includes(i)).map(([, t]) => t);
         const names = [...ks.map((i, n) => nameOf(i, n)), ...shNames];
-        return ks.length || sh.length ? <span key="kids" className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
+        // A partner's dependants: their unlinks sit just outside the box, each level with its line (Sam, 13 Dec).
+        const links = sh.length > 0 && <span className="ffm-kidlinks">{ks.map((i) => <span key={i} className="ffm-kidlink" />)}{sh.map((i, n) => (
+          <span key={'sh' + i} className="ffm-kidlink">
+            <ConfirmX className="ffm-kidunlink" icon="unlink" label={`Unlink ${shNames[n]} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
+              set(`app.kids.${i}.solo`, '1');
+              toast(`${shNames[n]} unlinked from ${colName(x.slot)}`, () => setV((o) => { const m = { ...o }; delete m[`app.kids.${i}.solo`]; return m; }));
+            }} />
+          </span>))}</span>;
+        return ks.length || sh.length ? <span key="kids" className="ffm-kidswrap"><span className="ffm-in ffm-kidsbox">{ks.map((i, n) => {
         const sub = `app.kids.${i}`, sg: Get = (k) => v[`${sub}.${k}`] ?? '', title = sg('name').trim() || `Dependant ${n + 1}`;
         return (
           <span key={i} className="ffm-kid">
@@ -1814,18 +1822,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         );
       })}{sh.map((i, n) => {
         const title = shNames[n], who = colName(p!);
-        // Their partner's: read only, greyed; the broken link takes it off this person only (Undo brings it back).
+        // Their partner's: read only, greyed; its unlink (outside the box) takes it off this person only, with Undo.
         return (
           <span key={'sh' + i} className="ffm-kid ffm-kid-shared" title={`Added on ${who}: change it there`}>
             <span className="ffm-boxlead"><span className="ffm-kidfit" aria-hidden="true">{names.map((t, m) => <span key={m}>{t}</span>)}</span><span>{title}</span></span>
             <DateBox bare readOnly label={`Date of birth of ${title} (from ${who})`} value={v[`app.kids.${i}.dob`] ?? ''} onChange={() => {}} />
-            <ConfirmX className="ffm-kidx" icon="unlink" label={`Unlink ${title} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
-              set(`app.kids.${i}.solo`, '1');
-              toast(`${title} unlinked from ${colName(x.slot)}`, () => setV((o) => { const m = { ...o }; delete m[`app.kids.${i}.solo`]; return m; }));
-            }} />
           </span>
         );
-      })}</span> : null; }) },
+      })}</span>{links}</span> : null; }) },
       // A note goes on a line of its own.
       { k: 'brk2', label: '', cells: cols.map((x) => v[`app.pnopen.${x.slot}`] || v[`app.pn.${x.slot}`]
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },

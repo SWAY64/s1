@@ -2446,13 +2446,23 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
 /* A partner's dependant (read only): greyed, like a disabled box; only its unlink works. */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { background: #F6F8FA; color: var(--muted); }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { padding-right: 8px; }   /* no × inside */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-boxlead { color: #9AA5B1; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared input { color: #9AA5B1; cursor: default; pointer-events: none; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-age { color: #9AA5B1; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-kidx { color: #D93025; }   /* unlink: red, like the bin */
+/* its date and age fainter still: plainly not for typing in */
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared input { color: #C4CCD4; cursor: default; pointer-events: none; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared :is(.ffm-age, .ffm-boxsep) { color: #C4CCD4; opacity: .6; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-age { opacity: 1; }
+/* The box and, beside it, a column of unlinks: one slot per line (30px, 1px line between, 1px box edge above). */
+.ffm-card .ffm-sec-app .ffm-kidswrap { flex: 0 1 auto; display: flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-kidswrap > .ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); }
+.ffm-card .ffm-sec-app .ffm-kidlinks { flex: none; display: flex; flex-direction: column; gap: 1px; padding-top: 1px; }
+.ffm-card .ffm-sec-app .ffm-kidlink { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
+.ffm-card .ffm-sec-app .ffm-kidunlink { width: 30px; height: 30px; color: #D93025; }   /* red, like the bin */
+.ffm-card .ffm-sec-app .ffm-kidunlink svg { width: 20px; height: 20px; }
+.ffm-card .ffm-sec-app .ffm-kidlink > .pf-rmconfirm { position: absolute; top: 1px; left: 0; z-index: 1; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
-.ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsbox { align-self: flex-start; }
+.ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidswrap { align-self: flex-start; }
 /* People: the section name with the dotted circle centred under it (adds an applicant or a guarantor). */
 .ffm-card .ffm-sec-app > .ffm-hcol { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; display: grid; justify-items: center; row-gap: 8px; margin-top: -4px; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
