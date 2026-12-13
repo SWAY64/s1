@@ -1479,7 +1479,8 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-inrow .ffm-fx::before { content: none; }
 .ffm-linkbtn { flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: #E3EEF4; color: var(--action); font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ffm-linkbtn:hover { background: #D3E4EE; }
-.ffm-linked { flex: none; font-size: 12px; font-weight: 600; color: #1E7B4F; white-space: nowrap; }
+.ffm-linked { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #1E7B4F; white-space: nowrap; }
+.ffm-linked > svg { flex: none; width: 14px; height: 14px; }
 .ffm-inrow .ffm-in { flex: 0 1 var(--w, 100%); min-width: 0; width: auto; max-width: var(--w, 100%); }
 .ffm-inrow .ffm-in.w-full { flex: 1 1 auto; max-width: none; }
 /* "Link" (already in S1) is green; "+ Create" stays blue. */

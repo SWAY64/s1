@@ -1214,7 +1214,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const done = v[key + '#ok'] === val.trim();
     const there = q.link === 'company' ? companies.has(val.trim().toLowerCase()) : !!findPerson(val);
     const what = q.link === 'company' ? 'company' : 'contact';
-    if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'In their Connections' : 'On the Company card'}>✓ {there ? 'Linked' : 'Created'}</span>;
+    // The dependants' link icon, green, before the word (Sam, 13 Dec).
+    if (done) return <span className="ffm-linked" title={q.link === 'person' ? 'In their Connections' : 'On the Company card'}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M14 8h2a4 4 0 0 1 0 8h-2M10 16H8a4 4 0 0 1 0-8h2M9.5 12h5" /></svg>{there ? 'Linked' : 'Created'}</span>;
     return (
       <button type="button" className={'ffm-linkbtn' + (there ? ' found' : '')} title={there ? `Link ${val.trim()} (already in S1)` : `Create “${val.trim()}” as a new ${what}`}
         onClick={(e) => { e.preventDefault(); linkIt(q, key, val.trim(), there); }}>
@@ -1621,7 +1623,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // A guarantor: a block like a property (Sam, 13 Dec): one box, grey "Guarantor 1", then their name (looked up in
-            // S1, ✓ Linked after the box), a line, mobile, a line, email. Selected: + Relationship, + Note and the bin.
+            // S1, Linked with its link icon after the box), a line, mobile, a line, email. Selected: + Relationship, + Note and the bin.
             if (q.k === 'guar') {
               const title = `Guarantor ${i + 1}`, on = blkOn === sub, nameQ = q.qs[0] as Input, nk = `${sub}.name`;
               const relOn = !!(sg('rel') || sg('rel#open')), noteOn = !!(sg('note') || sg('note#open'));
