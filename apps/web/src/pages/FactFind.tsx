@@ -1728,9 +1728,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const colField = (q: Input | Q, slot: number) => { const [qq, sc] = q.t === 'chips' ? [q, `app.more.${slot - 2}`] as const : colQ(q as Input, slot); return field(qq, sc, (k) => v[`${sc}.${k}`] ?? ''); };
   const appGrid = () => {
     const most = Math.max(...households.map(Number)) + 1;
+    // Someone already married or de facto (to another applicant or to a non-applicant) isn't offered to anyone else
+    // (Sam, 13 Dec); their own partner still sees them.
+    const taken = (x: { slot: number }, slot: number) => /^(Married|De facto):/.test(rsOf(x.slot)) && pairOf(rsOf(x.slot)) !== String(slot);
     const rsOpts = (slot: number): [string, string][] => [
       ['Single', 'Single'],
-      ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${firstOf(x)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
+      ...(['Married', 'De facto'] as const).flatMap((r) => [...cols.filter((x) => x.slot !== slot && !taken(x, slot)).map((x): [string, string] => [`${r}:${x.slot}`, `${r} to ${firstOf(x)}`]), [`${r}:out`, `${r} to non-applicant`] as [string, string]]),
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
