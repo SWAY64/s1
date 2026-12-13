@@ -1587,6 +1587,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-calcpop .ffm-calcamt { width: 100%; min-width: 0; gap: 4px; }
 .ffm-calcpop .ffm-calcres { justify-content: space-between; }
 .ffm-calcpop .ffm-calcres b { font-weight: 600; color: var(--ink); }
+.ffm-sumopt { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-size: 13px; color: var(--ink); cursor: pointer; }   /* Net Position's calculator: one line per asset */
+.ffm-sumopt input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--action); }
+.ffm-sumopt > span:first-of-type { flex: 1 1 auto; min-width: 0; }
+.ffm-sumopt .ffm-sumamt { flex: none; font-variant-numeric: tabular-nums; }
 /* A dropdown inside a box (/month, Bonus ▾, PAYG ▾): the box shows the focus, so no outline of its own (Sam, 12 Dec). */
 .ffm .ffm-in select:focus { outline: none; }
 .ffm-calcamt .ffm-amt { flex: 1; min-width: 0; width: 100%; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }

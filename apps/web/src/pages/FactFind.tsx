@@ -25,7 +25,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
@@ -107,6 +107,7 @@ const yearly = (amt: number, per: string, hours: number, adj: string) => {
   for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (takeHome(mid) < year) lo = mid; else hi = mid; }
   return hi;
 };
+const CALC_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg>;
 const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-AU');
 // The last choice in each "what it is" list (benefits, deductions, rental income): "Other", whose label is typed.
 const FREE = 'Other';
@@ -301,7 +302,7 @@ const SECTIONS: Section[] = [
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
       { t: 'text', k: 'price', label: 'Desired Purchase', lead: true, dollar: true, hint: 'Price' },
-      { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'Available Funds' },
+      { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'Available Funds', sum: true },
       // Beside the deposit, worked out: what they keep of their net position once it's paid (Retained, green), or what's
       // missing (Shortfall, red).
       { t: 'text', k: 'dep', label: 'Deposit', lead: true, dollar: true, hint: 'Contribution', tally: (g) => {
@@ -1219,6 +1220,31 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     );
   };
 
+  // Net Position's calculator (Sam, 13 Dec): every Financial Asset with a value, each applicant's, ticked to count
+  // (all to start); "Use" puts the total in the box. Which are left out is kept with the answer (key#out).
+  const sumPop = (key: string) => {
+    const open = !!v[key + '#calc'], close = () => set(key + '#calc', '');
+    const items = cols.flatMap((x) => Array.from({ length: Number(v[`asset.${x.slot}.own#`] ?? '0') }, (_, j) => {
+      const sb = `asset.${x.slot}.own.${j}`, kind = v[`${sb}.kind`] ?? '', amt = Number((v[`${sb}.a`] ?? '').replace(/[^\d.]/g, '')) || 0;
+      return { id: `${x.slot}.${j}`, who: firstOf(x), what: (kind === 'Other' && (v[`${sb}.what`] ?? '').trim()) || tco(kind), amt };
+    })).filter((it) => it.amt > 0);
+    const out = (v[key + '#out'] ?? '').split('|').filter(Boolean);
+    const total = items.filter((it) => !out.includes(it.id)).reduce((a, it) => a + it.amt, 0);
+    const flip = (id: string) => set(key + '#out', (out.includes(id) ? out.filter((x) => x !== id) : [...out, id]).join('|'));
+    const use = (e: React.MouseEvent) => { e.preventDefault(); setV((o) => ({ ...o, [key]: commas(String(Math.round(total))), [key + '#calc']: '' })); };
+    return (
+      <Pop open={open} onClose={close} label="Add up Financial Assets" className="ffm-calcpop ffm-sumpop"
+        button={<button type="button" className={'linkbtn ffm-add ffm-plusadd ffm-calcsq' + (open ? ' on' : '')} aria-expanded={open} aria-label="Add up Financial Assets" title="Add up Financial Assets"
+          onClick={(e) => { e.preventDefault(); set(key + '#calc', open ? '' : '1'); }}>{CALC_ICON}</button>}>
+        <b>Add Up Financial Assets</b>
+        {items.length ? items.map((it, i) => (
+          <label key={it.id} className="ffm-sumopt"><input type="checkbox" autoFocus={i === 0} checked={!out.includes(it.id)} onChange={() => flip(it.id)} />
+            <span>{cols.length > 1 && <i>{it.who} · </i>}{it.what}</span><span className="ffm-sumamt">{dollars(it.amt)}</span></label>))
+          : <i>No Financial Assets with a value yet.</i>}
+        {total > 0 && <span className="ffm-calcres"><b>= {dollars(total)}</b><button type="button" className="btn sm primary" onClick={use}>Use</button></span>}
+      </Pop>
+    );
+  };
   // Base pay Calc: a square pop-up under its button (Sam, 12 Dec): the amount as they said it, how, (hours for an hourly
   // rate), then "Use" puts the year + super figure in Base and closes it. Escape or a click outside closes it too.
   const calcPop = (f: Input, key: string) => {
@@ -1232,7 +1258,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       <Pop open={open} onClose={close} label={`Work out ${tc(f.label).toLowerCase()} pay`} className="ffm-calcpop"
         button={<button type="button" className={'linkbtn ffm-add ffm-plusadd ffm-calcsq' + (open ? ' on' : '')} aria-expanded={open} aria-label="Work out base pay" title="Work it out from an hourly rate, a package or take-home pay"
           onClick={(e) => { e.preventDefault(); set(key + '#calc', open ? '' : '1'); }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4" /></svg></button>}>
+          {CALC_ICON}</button>}>
         <b>Work Out Base Pay</b>
         {/* Amount and how often in one box, like Benefits and Deductions. */}
         <span className="ffm-in ffm-calcamt"><i>$</i><input className="ffm-amt" size={1} autoFocus inputMode="decimal" aria-label="Amount they gave" value={v[key + '#ca'] ?? ''} onChange={(e) => set(key + '#ca', commas(e.target.value))} />
@@ -1670,6 +1696,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {/* Base pay: always a year + super, so no "/annum + Super" (Sam, 12 Dec); its calculator sits after it, so every box starts
             on the left (Sam, 13 Dec). */}
         {f.pay && calcPop(f, key)}
+        {f.sum && sumPop(key)}
         {/* Tenure: casual or contract and under 6 months in the role, a yellow warning after it (Sam, 12 Dec; after since 13 Dec). */}
         {q.k === 'years' && /^(Casual|Contract)$/.test(g('basis')) && (tenureMonths(val) ?? 99) < 6 && (
           // A click on it: what to check (Sam, 12 Dec).
