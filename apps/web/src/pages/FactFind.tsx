@@ -1,6 +1,5 @@
 import { ConfirmX } from '../components/ConfirmX';
 import { Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
@@ -1042,9 +1041,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [shut, setShut] = useState<Set<string>>(() => new Set(SECTIONS.map((x) => x.k)));
   // One at a time (Sam, 13 Dec): switched on by the icon beside Copy for EFFI (remembered on this device), opening a
   // section folds every other one; switching it on keeps only the top open section open.
-  // The page's tool row (Fact Find, Doc Request…) has a slot at its left; the Created date goes there.
-  const [workSlot, setWorkSlot] = useState<Element | null>(null);
-  useEffect(() => { setWorkSlot(document.getElementById('pf-work-slot')); }, []);
   const [oneOpen, setOneOpen] = useState(() => { try { return localStorage.getItem('s1.ff.oneopen') === '1'; } catch { return false; } });
   const unfold = (k: string) => setShut((o) => (oneOpen ? new Set(SECTIONS.map((x) => x.k).filter((x) => x !== k)) : (() => { const n = new Set(o); n.delete(k); return n; })()));
   const flipOne = () => {
@@ -2295,8 +2291,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {/* At the very top: when it was made (Sam, 13 Dec). */}
-      {workSlot && createPortal(<span className="ffm-made"><span className="ffm-datelab">Created</span>{made}</span>, workSlot)}
+      {/* When it was made, just above the card's top edge at the left (Sam, 13 Dec); part of the page, so it scrolls
+          away under the sticky tool row (Sam, 14 Dec). */}
+      <span className="ffm-made"><span className="ffm-datelab">Created</span>{made}</span>
       {/* Top right of the card: how saving is going, One at a time, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>

@@ -1469,7 +1469,6 @@ function WorkTools({ id, open, name = '', recs, label }: { id: string; open?: To
   const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   return (
     <div className="pf-work">
-      <span id="pf-work-slot" className="pf-work-slot" />
       {/* The buttons stay together: when the slot's content (a Fact Find's dates) leaves no room, they all go under it. */}
       <span className="pf-work-btns">
       {tool('call', svg(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></>))}
