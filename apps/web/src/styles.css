@@ -2737,13 +2737,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar > .ffm-bb-ben:hover { border-color: #1E7B3A; background: #EDF7F0; }
 .ffm-blkbar > .ffm-bb-ded { color: #B45309; }
 .ffm-blkbar > .ffm-bb-ded:hover { border-color: #B45309; background: #FDF3E7; }
-.ffm-blkx { position: absolute; top: -8px; right: -8px; z-index: 2; transform: translate(35%, -35%); }   /* on the selected edge's top-right corner */
+.ffm-blkx { position: absolute; top: -8px; right: -8px; z-index: 2; transform: translate(8px, -8px); }   /* on the selected edge's top-right corner; px, not %, so "Remove" (wider) doesn't move it */
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk > .ffm-blkx { top: -18px; }
 .ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #D93025; border-radius: 50%; background: #FDECEA; color: #D93025; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .ffm-blkx > .ffm-blkxb svg { width: 13px; height: 13px; stroke-width: 2.2; }
 .ffm-blkx > .ffm-blkxb:hover { background: #FAD4D0; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
+.ffm-blkx > .pf-rmconfirm { display: block; height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap; }   /* the bin becomes a pill in its place: same top and right edge, growing left (Sam, 13 Dec: no jump) */
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
 /* Side by side, each person's block fills their whole column, as tall as the tallest (Sam, 13 Dec): its outline and
    hover cover the blank space too. */
