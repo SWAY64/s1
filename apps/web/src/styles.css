@@ -2463,7 +2463,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Income (12 Dec mock): one blue + per person, as in People; each answer's label inside its box, grey, then the
    white part to type in (the Citizen box's look). */
 /* Base pay's calculator: a square like the +, before the Base box (Sam, 12 Dec). */
-.ffm .ffm-calcsq { cursor: pointer; font: inherit; color: var(--action); }
+.ffm .ffm-calcsq { width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--action); }   /* 32 + 8px gap: the 40px that lines up the boxes under Base */
 .ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
 /* Tenure from a start date: after a line, like a dependant's age; green at 6 months or more, red under. */
