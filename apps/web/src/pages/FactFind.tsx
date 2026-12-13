@@ -982,10 +982,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // everyone (Sam, 12 Dec: never one open and one folded). null = not toggled this visit (folded once everyone has a
   // mobile and an email); ▾ on any name chip flips it for all.
   const [pFold, setPFold] = useState<boolean | null>(null);
-  const [warnAt, setWarnAt] = useState('');
-  const [selOpen, setSelOpen] = useState('');
+  const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
+  const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
   const [selGen, setSelGen] = useState(0);
-  const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh   // the How they earn dropdown that's open (its list says Self-Employed in full)   // which Tenure warning has its pop-up open
+  const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
   // until the cursor leaves the People lines.
   const [pFocus, setPFocus] = useState(false);
@@ -996,6 +996,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     document.addEventListener('focusout', out);
     return () => document.removeEventListener('focusout', out);
   }, [pFocus]);
+  // Opened (a name chip or ▾): a click anywhere outside the People lines folds them again (Sam, 13 Dec).
+  useEffect(() => {
+    if (pFold !== false) return;
+    const down = (e: MouseEvent) => { const l = document.querySelector('.ffm-sec-app .ffm-glines'); if (l && !l.contains(e.target as Node)) { setPFold(true); setPFocus(false); } };
+    document.addEventListener('mousedown', down);
+    return () => document.removeEventListener('mousedown', down);
+  }, [pFold]);
   // People widths, measured (again whenever the section changes size):
   //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Related How, Citizen, dependants)
   //   or their name line out to the +, whichever is wider. Every box takes that width, and the name chip
