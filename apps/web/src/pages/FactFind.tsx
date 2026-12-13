@@ -1921,12 +1921,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   // Each person's first name heads their Income as a block of its own (Sam, 13 Dec): on hover (or selected) its buttons
-  // show inside it, centred: Add Job, and Other Income, whose kind is picked before it's added.
+  // show inside it, after the name: Add Job, and Other Income, whose kind is picked before it's added.
   const empHead = (x: { slot: number; name: string }, sc: string) => {
     const id = `${sc}#head`;
     return (
       <div className={'ffm-blk ffm-blkhead' + (blkOn === id ? ' on' : '')} {...blk(id)}>
-       <div className="ffm-blkin">   {/* a box inside for the container query's layout */}
+       <div className="ffm-blkin">
         <b>{firstOf(x)}</b>
         <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
           {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={() => empAdd(sc, 'src')}>   {/* Not working: no 2nd job */}
