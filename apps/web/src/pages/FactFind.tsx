@@ -1328,11 +1328,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
-            // what it is (Centrelink, Child Support, Dividends, Other). Under it one box: what it is in grey (Other's typed
-            // there), then $, × inside. A note under that, there while you're in the block (and from the start), gone again once you leave it empty.
+            // what it is (Centrelink, Child Support, Dividends, Other). Under it one box: its type typed in,
+            // a line, $, ×. A note under that, there while you're in the block (and from the start), gone once left empty.
             // One added before with its period or details filled in keeps its own layout, so nothing in it is hidden.
             if (q.k === 'src' && isOtherInc(sg('kind')) && !['per', 'what', 'from'].some((k) => sg(k))) {
-              const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : kind === OTHER_NEW ? 'Other income' : tco(kind);
+              const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = sg('kindx') || (kind === OTHER_NEW ? 'Other income' : tco(kind));
               const noteOn = !!(sg('note').trim() || sg('note#open'));
               return (
               <div key={i} className="ffm-gline ffm-job2 ffm-othinc"
@@ -1346,9 +1346,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               </select></span>
               <div className="ffm-q">
                 <span className="ffm-in w-s ffm-in-lead ffm-othbox">
-                  {kind === FREE
-                    ? <span className="ffm-lead ffm-grow ffm-leadx" data-v={sg('kindx') || 'What it is'}><input size={1} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
-                    : <span className="ffm-lead" aria-hidden="true">{kind === OTHER_NEW ? 'Type' : tco(kind)}</span>}
+                  {/* Its type typed in (e.g. Family Tax Benefit A), white so it reads as a box to type in, a line, then $ (Sam, 13 Dec). */}
+                  <span className="ffm-grow ffm-othtype" data-v={sg('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
+                  <span className="ffm-boxsep" aria-hidden="true" />
                   <i>$</i>
                   <span className="ffm-grow" data-v={sg('amt')}><input size={1} inputMode="decimal" aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} /></span>
                   <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
