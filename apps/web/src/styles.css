@@ -2674,9 +2674,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
 .ffm-card .ffm-ppl .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on its line) inside it too */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
-/* Selected: white (Sam, 13 Dec: the blue fill read worse), a 3px blue accent bar down its left, its faint edge kept
-   for the buttons to sit on. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: #9DC3D9; border-left: 3px solid var(--action); background: var(--raised); }
+/* Selected: white, just its outline in the accent blue (Sam, 13 Dec: the blue fill read worse). */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: var(--action); background: var(--raised); }
 .ffm-card .ffm-ppl .ffm-job2h { z-index: 1; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
