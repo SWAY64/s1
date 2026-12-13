@@ -1802,8 +1802,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const nameOf = (i: number, n: number) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`;
         const shNames = p === null ? [] : kidsOf(p).map((i, n) => [i, nameOf(i, n)] as const).filter(([i]) => sh.includes(i)).map(([, t]) => t);
         const names = [...ks.map((i, n) => nameOf(i, n)), ...shNames];
-        // A partner's dependants: their unlinks sit just outside the box, each level with its line (Sam, 13 Dec).
-        const links = sh.length > 0 && <span className="ffm-kidlinks">{ks.map((i) => <span key={i} className="ffm-kidlink" />)}{sh.map((i, n) => (
+        // A partner's dependants: their unlinks sit just outside the box, each level with its line, only while People is
+        // open (Sam, 13 Dec).
+        const links = sh.length > 0 && isOpen(x.slot) && <span className="ffm-kidlinks">{ks.map((i) => <span key={i} className="ffm-kidlink" />)}{sh.map((i, n) => (
           <span key={'sh' + i} className="ffm-kidlink">
             <ConfirmX className="ffm-kidunlink" icon="unlink" label={`Unlink ${shNames[n]} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
               set(`app.kids.${i}.solo`, '1');
