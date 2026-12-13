@@ -2269,6 +2269,10 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec-deal .ffm-objrow > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* At the very top, left of the page's tool buttons (Sam, 13 Dec): "CREATED 12.12.26" on one line. */
 .ffm-made { display: inline-flex; align-items: baseline; gap: 6px; padding-left: 16px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* Just above the card's top edge (Sam, 13 Dec): on the row's bottom line (wrap-reverse puts the buttons above it when
+   they don't fit beside it), at the line's foot, then 10px down into the 16px gap: 6px above the outline. */
+.pf-work:has(.ffm-made) { flex-wrap: wrap-reverse; }
+.pf-work-slot:has(.ffm-made) { align-self: flex-start; position: relative; top: 10px; }   /* flex-start is the line's foot under wrap-reverse */
 .ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
