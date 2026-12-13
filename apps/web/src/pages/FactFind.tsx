@@ -1335,38 +1335,51 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
-            // what it is (Centrelink, Child Support, Dividends, Other). Under it one box: its type typed in,
-            // a line, $, ×. A note under that, there while you're in the block (and from the start), gone once left empty.
-            // One added before with its period or details filled in keeps its own layout, so nothing in it is hidden.
-            if (q.k === 'src' && isOtherInc(sg('kind')) && !['per', 'what', 'from'].some((k) => sg(k))) {
-              const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = sg('kindx') || (kind === OTHER_NEW ? 'Other income' : tco(kind));
-              const noteOn = !!(sg('note').trim() || sg('note#open'));
+            // what it is (Centrelink, Child Support, Dividends, Other). Under it a box per payment: its type typed in, a line,
+            // $, × (a note joined under it while you're in it, gone once left empty). More of the same kind (two Centrelink
+            // payments) sit together under one heading, where the first one is. One added before with its period or
+            // details filled in keeps its own layout, so nothing in it is hidden.
+            const oiKind = (j: number) => { const k = v[`${key}.${j}.kind`] ?? ''; return k === 'Government' ? 'Centrelink' : k; };
+            const oiNew = (j: number) => q.k === 'src' && isOtherInc(v[`${key}.${j}.kind`] ?? '') && !['per', 'what', 'from'].some((k) => v[`${key}.${j}.${k}`]);
+            if (oiNew(i)) {
+              const kind = oiKind(i);
+              const group = kind === OTHER_NEW ? [i] : Array.from({ length: n }, (_, j) => j).filter((j) => oiNew(j) && oiKind(j) === kind);
+              if (group[0] !== i) return null;   // shown with the first of its kind
+              const card = (j: number) => {
+                const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '';
+                const what = gj('kindx') || (kind === OTHER_NEW ? 'Other income' : tco(kind));
+                const noteOn = !!(gj('note').trim() || gj('note#open'));
+                const openNote = () => { if (!v[`${sb}.note#open`]) set(`${sb}.note#open`, '1'); };
+                return (
+                  // In the box at all, its note shows (Sam, 13 Dec); left empty, it goes when you leave. Box and note are one
+                  // block: the note joined under the box, the same width.
+                  <div key={j} className={'ffm-othcard' + (noteOn ? ' noted' : '')} onFocus={openNote} onMouseDown={openNote}
+                    onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sb}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sb}.note#open`]) setV((o) => { const m = { ...o }; delete m[`${sb}.note`]; delete m[`${sb}.note#open`]; return m; }); }}>
+                    <div className="ffm-q">
+                      <span className="ffm-in w-s ffm-in-lead ffm-othbox">
+                        {/* Its type typed in (e.g. Family Tax Benefit A): white while empty to show it's to type in, then grey like the
+                            Occupation label (Sam, 13 Dec); a line, then $. Anything can go in the $ ("200 /fn"), numbers get commas. */}
+                        <span className={'ffm-grow ffm-othtype' + (gj('kindx').trim() ? ' set' : '')} data-v={gj('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={gj('kindx')} onChange={(e) => set(`${sb}.kindx`, e.target.value)} /></span>
+                        {!gj('kindx').trim() && <span className="ffm-boxsep" aria-hidden="true" />}
+                        <i>$</i>
+                        <span className="ffm-grow" data-v={gj('amt')}><input size={1} aria-label={`${what}: amount`} value={gj('amt')} onChange={(e) => set(`${sb}.amt`, commasIn(e.target.value))} /></span>
+                        <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, j, n, what)} />
+                      </span>
+                    </div>
+                    {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
+                  </div>
+                );
+              };
               return (
-              <div key={i} className="ffm-gline ffm-job2 ffm-othinc"
-                // In the block at all (pill, box or note), the note shows (Sam, 13 Dec); left empty, it goes when you leave.
-                onFocus={() => { if (!v[`${sub}.note#open`]) set(`${sub}.note#open`, '1'); }} onMouseDown={() => { if (!v[`${sub}.note#open`]) set(`${sub}.note#open`, '1'); }}
-                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sub}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sub}.note#open`]) setV((o) => { const n = { ...o }; delete n[`${sub}.note`]; delete n[`${sub}.note#open`]; return n; }); }}>
-              {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec). */}
-              <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+              <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
+              {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec).
+                  Changing it moves the whole group. */}
+              <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
+                onChange={(e) => { const k = e.target.value; setV((o) => { const m = { ...o }; for (const j of group) m[`${key}.${j}.kind`] = k; return m; }); }}>
                 <option value={OTHER_NEW} hidden>Select</option>
                 {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
               </select></span>
-              {/* The box and its note are one block (Sam, 13 Dec): the note joined under the box, the same width. */}
-              <div className={'ffm-othcard' + (noteOn ? ' noted' : '')}>
-              <div className="ffm-q">
-                <span className="ffm-in w-s ffm-in-lead ffm-othbox">
-                  {/* Its type typed in (e.g. Family Tax Benefit A), white so it reads as a box to type in, a line, then $ (Sam, 13 Dec). */}
-                  {/* Typed in, it turns grey like the Occupation label (Sam, 13 Dec); empty, white to show it's to type in. */}
-                  <span className={'ffm-grow ffm-othtype' + (sg('kindx').trim() ? ' set' : '')} data-v={sg('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
-                  {!sg('kindx').trim() && <span className="ffm-boxsep" aria-hidden="true" />}
-                  <i>$</i>
-                  {/* Anything can be typed ("200 /fn", "approx 150"), numbers get their commas (Sam, 13 Dec). */}
-                  <span className="ffm-grow" data-v={sg('amt')}><input size={1} aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commasIn(e.target.value))} /></span>
-                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
-                </span>
-              </div>
-              {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sub, sg)}
-              </div>
+              <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;

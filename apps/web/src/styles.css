@@ -2501,7 +2501,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-othbox > .ffm-boxsep { align-self: center; margin: 0 2px; }   /* + the box's gap: 8px each side */
 /* Other Income's box and note as one block: a column as wide as the wider of the two, the note joined under the box
    (shared edge, square corners where they meet). Its own × isn't needed: an empty note goes when you leave. */
-.ffm-card .ffm-othcard { display: grid; grid-template-columns: minmax(0, max-content); max-width: 100%; }
+.ffm-card .ffm-othgroup { display: grid; grid-template-columns: minmax(0, max-content); gap: 8px; max-width: 100%; }
+.ffm-card .ffm-othcard { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; }
 .ffm-card .ffm-othcard > .ffm-q { width: 100%; }
 .ffm-card .ffm-sec-emp .ffm-othcard .ffm-in.ffm-othbox { flex: 1 1 auto; width: 100%; max-width: none; }
 .ffm-card .ffm-othcard .ffm-othbox > .ffm-grow:not(.ffm-othtype) { flex: 1 1 auto; }   /* the amount takes the room, × at the right end */
