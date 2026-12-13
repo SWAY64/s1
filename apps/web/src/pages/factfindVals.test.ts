@@ -24,6 +24,15 @@ describe('withoutCol (removing an applicant)', () => {
     expect(r['deal.text']).toBe('<p>note</p>');
   });
 
+  it('their own debts and assets go with them; the next one\'s move up; properties stay', () => {
+    const r = withoutCol({ ...three, 'debt.2.list#': '1', 'debt.2.list.0.kind': 'HECS', 'debt.3.list#': '1', 'debt.3.list.0.kind': 'Car loan',
+      'asset.3.own#': '1', 'asset.3.own.0.kind': 'Shares', 'asset.list#': '1', 'asset.list.0.address': '1 A St' }, 2);
+    expect(r['debt.2.list.0.kind']).toBe('Car loan');
+    expect(r['debt.3.list#']).toBeUndefined();
+    expect(r['asset.2.own.0.kind']).toBe('Shares');
+    expect(r['asset.list.0.address']).toBe('1 A St');
+  });
+
   it('removing Applicant 3 keeps Applicant 2 as is', () => {
     const r = withoutCol(three, 3);
     expect(colSlots(r)).toEqual([0, 2]);

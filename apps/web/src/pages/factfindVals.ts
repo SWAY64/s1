@@ -18,6 +18,7 @@ export const withoutCol = (o: Vals, slot: number): Vals => {
     if ((m = k.match(/^app\.more\.(\d+)\.(.*)$/)) && slot >= 2) { const j = Number(m[1]); if (j !== slot - 2) next[`app.more.${j > slot - 2 ? j - 1 : j}.${m[2]}`] = val; continue; }
     if (/^app\.kids\.\d+\.of$/.test(k)) { const at = move(Number(val)); next[k] = String(at < 0 ? -1 : at); continue; }   // theirs: marked (-1), taken out below
     if ((m = k.match(/^emp\.(\d+)\.(.*)$/))) { const at = move(Number(m[1])); if (at >= 0) next[`emp.${at}.${m[2]}`] = val; continue; }
+    if ((m = k.match(/^(debt|asset)\.(\d+)\.(.*)$/))) { const at = move(Number(m[2])); if (at >= 0) next[`${m[1]}.${at}.${m[3]}`] = val; continue; }   // their own debts and assets
     if ((m = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/))) {   // pn: their note; cit: citizenship; pnopen / citopen / dp: added from +
       const at = move(Number(m[2])); if (at >= 0) next[`app.${m[1]}.${at}`] = val; continue; }
     next[k] = val;
