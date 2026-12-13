@@ -1797,16 +1797,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rel', label: 'Related How', cells: cols.map((x) => isOpen(x.slot) && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
         <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
-      // Citizenship, added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
-      // It stays once added (empty too) until its × (two clicks, with Undo).
-      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => isOpen(x.slot) && (v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`])
-        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
-            onSave={(t) => set(`app.cit.${x.slot}`, t)}
-            end={<ConfirmX className="ffm-citx" label={`Remove ${colName(x.slot)}’s citizenship`} confirm="Remove" onConfirm={() => {
-              const was = v[`app.cit.${x.slot}`] ?? '';
-              setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
-              if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
-            }} />} /> : null) },
       // Their dependants: all in one box, one on top of the other (it grows down as more are added), in the Citizen chip's
       // look (Sam, 12 Dec): the label in a grey part ("Dependant 1", plain text) | date of birth or age |
       // the age | × (two clicks, with Undo).
@@ -1849,6 +1839,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           })}</span>{links}</span>;
         };
         return <span key="kids" className="ffm-kidsets">{sets.map((l, si) => box(l, si === 0 && together.length > 0))}</span>; }) },
+      // Citizenship (under any dependants, Sam 13 Dec), added from + : one box, a grey "Citizen" label then free text ("Australian", "NZ", "482 visa"…).
+      // It stays once added (empty too) until its × (two clicks, with Undo).
+      { k: 'cit', label: 'Citizenship', cells: cols.map((x) => isOpen(x.slot) && (v[`app.citopen.${x.slot}`] || v[`app.cit.${x.slot}`])
+        ? <ChipBox key="cit" lead="Citizen" label={`${colName(x.slot)}’s citizenship`} hint="" autoFocus={citNew.current === x.slot} value={v[`app.cit.${x.slot}`] ?? ''}
+            onSave={(t) => set(`app.cit.${x.slot}`, t)}
+            end={<ConfirmX className="ffm-citx" label={`Remove ${colName(x.slot)}’s citizenship`} confirm="Remove" onConfirm={() => {
+              const was = v[`app.cit.${x.slot}`] ?? '';
+              setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
+              if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
+            }} />} /> : null) },
       // A note goes on a line of its own.
       { k: 'brk2', label: '', cells: cols.map((x) => pnOn(x.slot)
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
