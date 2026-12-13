@@ -3,6 +3,7 @@ import pg from 'pg';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
 import { closeAll } from '../src/core/db.js';
+import { addNotes, notesOf } from '../src/core/factfindDoc.js';
 
 // The Fact Find belongs to the opportunity: one per Lead or Deal, shared by its applicants. Made from the
 // people's own Fact Finds the first time it's opened, copied for a later loan.
@@ -93,3 +94,17 @@ describe('Fact Find per opportunity', () => {
   });
 });
 
+describe('notes added from elsewhere', () => {
+  const stored = (vals: Record<string, string>) => JSON.stringify({ ff: 2, vals });
+  it('go to the Call Notes until the Summary box is written in, then to the Summary box', () => {
+    const before = JSON.parse(addNotes(stored({ 'call.text': '<p>a</p>' }), [{ html: '<p>b</p>', from: 'X' }])).vals;
+    expect(before['call.text']).toContain('<p>b</p>');
+    const after = JSON.parse(addNotes(stored({ 'call.text': '<p>a</p>', 'deal.text': '<p><b>Deal Summary</b></p>' }), [{ html: '<p>b</p>', from: 'X' }])).vals;
+    expect(after['deal.text']).toContain('<p>b</p>');
+    expect(after['call.text']).toBe('<p>a</p>');
+  });
+  it('are read from the box shown', () => {
+    expect(notesOf(stored({ 'call.text': '<p>old</p>', 'deal.text': '<p>new</p>' }))).toBe('<p>new</p>');
+    expect(notesOf(stored({ 'call.text': '<p>old</p>' }))).toBe('<p>old</p>');
+  });
+});

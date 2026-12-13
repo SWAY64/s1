@@ -33,16 +33,19 @@ export const parseStored = (text: string): { doc: FfDoc | null; html: string } =
 export const storeDoc = (d: FfDoc) => JSON.stringify(cleanDoc(d));
 // Anything stored again from elsewhere (a backup being restored): a document stays one, a page is cleaned as notes.
 export const cleanStored = (text: string) => { const p = parseStored(text); return p.doc ? storeDoc(p.doc) : sanitizeNotes(p.html); };
-// Adds a page of notes to what's stored: under the Call Notes of a new Fact Find, or after an old page.
+// The notes box of a Fact Find: the Summary box ('deal.text') once it has been written in; it starts from the Call
+// Notes ('call.text'), which is the box until then (Dec 2026).
+const notesKey = (vals: Record<string, string>) => (vals['deal.text'] ? 'deal.text' : 'call.text');
+// Adds a page of notes to what's stored: at the end of a Fact Find's notes box, or after an old page.
 export const addNotes = (stored: string, more: { html: string; from: string }[]) => {
   const p = parseStored(stored);
   if (!p.doc) return sanitizeNotes(join(p.html, more));
-  const call = p.doc.vals['call.text'] ?? '';
-  return storeDoc({ ...p.doc, vals: { ...p.doc.vals, 'call.text': sanitizeNotes(join(call, more)) } });
+  const k = notesKey(p.doc.vals);
+  return storeDoc({ ...p.doc, vals: { ...p.doc.vals, [k]: sanitizeNotes(join(p.doc.vals[k] ?? '', more)) } });
 };
-// What a Fact Find holds as notes only: its Call Notes and the old page it came from (used when another
+// What a Fact Find holds as notes only: its notes box and the old page it came from (used when another
 // person's copy is added to an opportunity's Fact Find, where their answers can't simply be laid over).
 export const notesOf = (stored: string) => {
   const p = parseStored(stored);
-  return p.doc ? [p.doc.vals['call.text'] ?? '', p.doc.legacy ?? ''].filter((x) => x.trim()).join('') : p.html;
+  return p.doc ? [p.doc.vals[notesKey(p.doc.vals)] ?? '', p.doc.legacy ?? ''].filter((x) => x.trim()).join('') : p.html;
 };

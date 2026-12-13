@@ -531,6 +531,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (nc && !/^(no|nil|none|n\/a)\.?$/i.test(nc) && !Object.keys(rest).some((k) => /^app\.cit\.\d+$/.test(k) && rest[k].trim())) {
       rest['app.cit.0'] = nc; rest['app.citopen.0'] = '1'; delete rest['snap.cit']; made = true;
     }
+    // Two answers from the old Profile with no box now (Sam, Dec 2026): DL & passport, and where the deposit's coming from
+    // (+ Source). Written into the notes so nothing typed is lost: the Summary box when there is one, else the Call Notes
+    // (which the Summary box starts from).
+    const lost = [rest['snap.ids']?.trim() && `DL & passport: ${rest['snap.ids'].trim()}`,
+      rest['snap.dep#src']?.trim() && `Deposit from: ${rest['snap.dep#src'].split('|').filter(Boolean).join(', ')}`].filter(Boolean) as string[];
+    if (lost.length || rest['snap.ids'] !== undefined || rest['snap.dep#src'] !== undefined) {
+      const add = lost.map((l) => `<p>${escHtml(l)}</p>`).join('');
+      if (add) { const to = rest['deal.text'] ? 'deal.text' : 'call.text'; rest[to] = (rest[to] ?? '') + add; }
+      delete rest['snap.ids']; delete rest['snap.dep#src']; made = true;
+    }
     // The guarantor used to be asked in Profile; they're added under Applicants now (a scheme like the
     // First Home Guarantee, not a person, goes to the Call Notes).
     if (Object.keys(rest).some((k) => k.startsWith('snap.guar'))) {
