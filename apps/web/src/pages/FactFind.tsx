@@ -2220,8 +2220,14 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
+  // Saved when the cursor leaves, and also if the box goes before that: a click outside a person folds them, which
+  // takes their Mobile and Email away before they'd lose the cursor (Sam, 13 Dec: typed in, clicked away, not saved).
+  const tidy = (x: string) => (kind === 'tel' ? spaceMobile(x.trim()) : x.trim());
+  const last = useRef({ t, value, onSave, saved: value });
+  last.current = { ...last.current, t, value, onSave };
+  useEffect(() => () => { const l = last.current, n = tidy(l.t); if (n !== l.value && n !== l.saved) l.onSave(n); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const input = <input size={1} autoFocus={autoFocus} type={kind ?? 'text'} autoComplete="s1-no-autofill" aria-label={label} placeholder={typing && editHint ? editHint : hint} value={t} onChange={(e) => setT(e.target.value)}
-    onFocus={(e) => { setTyping(true); onFocusIn?.(e.currentTarget); }} onBlur={(e) => { setTyping(false); onFocusOut?.(e.currentTarget); const n = kind === 'tel' ? spaceMobile(t.trim()) : t.trim(); if (n !== t) setT(n); if (n !== value) onSave(n); if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
+    onFocus={(e) => { setTyping(true); onFocusIn?.(e.currentTarget); }} onBlur={(e) => { setTyping(false); onFocusOut?.(e.currentTarget); const n = tidy(t); if (n !== t) setT(n); if (n !== value) { last.current.saved = n; onSave(n); } if (!n) onEmpty?.(); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setT(value); }} />;
   // The white part starts as wide as "Australian" and grows with what's typed.
   if (lead) return <span className="ffm-pchip ffm-pchip-lead"><span className="ffm-lead" aria-hidden="true">{lead}</span><span className="ffm-leadfit" data-v={t || hint || 'Australian'}>{input}</span>{end}</span>;
   return (
