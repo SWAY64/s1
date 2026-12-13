@@ -1331,7 +1331,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
       return (
         <div key={key} className="ffm-rows">
-          {Array.from({ length: n }, (_, i) => {
+          {/* Income: 2nd (3rd…) jobs always above Other Income (Sam, 13 Dec), each kind in the order added. */}
+          {Array.from({ length: n }, (_, j) => j).sort((x, y) => q.k !== 'src' ? 0 : Number(v[`${key}.${y}.kind`] === 'Second job') - Number(v[`${key}.${x}.kind`] === 'Second job')).map((i) => {
             const sub = `${key}.${i}`;
             const sg: Get = (k) => v[`${sub}.${k}`] ?? '';
             // A dependant: one thin line with their name, date of birth (no label) and, once it's in, their age.
