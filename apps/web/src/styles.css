@@ -2448,10 +2448,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { background: #F6F8FA; color: var(--muted); }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { padding-right: 8px; }   /* no × inside */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-boxlead { color: #9AA5B1; }
-/* its date and age fainter still: plainly not for typing in */
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared input { color: #C4CCD4; cursor: default; pointer-events: none; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared :is(.ffm-age, .ffm-boxsep) { color: #C4CCD4; opacity: .6; }
-.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-age { opacity: 1; }
+/* its date and age one light grey: plainly not for typing in */
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-datebox.bare > input { color: #B4BDC7; -webkit-text-fill-color: #B4BDC7; cursor: default; pointer-events: none; }
+.ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-datebox.bare > .ffm-age { color: #B4BDC7; }
 /* The box and, beside it, a column of unlinks: one slot per line (30px, 1px line between, 1px box edge above). */
 .ffm-card .ffm-sec-app .ffm-kidswrap { flex: 0 1 auto; display: flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-kidswrap > .ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); }
