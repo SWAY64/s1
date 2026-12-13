@@ -1125,7 +1125,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => { selRefocus.current = key; setSelOpen(''); setSelGen((n) => n + 1); pickType(e.target.value); }}
               onMouseDown={() => setSelOpen(key)} onKeyDown={(e) => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) setSelOpen(key); }} onBlur={() => setSelOpen('')}>
               <option value="" hidden />
-              {q.options.map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'S/E' : tco(o)}</option>)}
+              {/* A 2nd (3rd…) job can't be Not Working: that's only ever the main one (Sam, 13 Dec). */}
+              {q.options.filter((o) => o !== 'Not working' || !key.includes('.src.') || val === o).map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'S/E' : tco(o)}</option>)}
             </select>
             {/* Before the grey part is picked, the white part is there but empty and off, so it reads as the box it'll be. */}
             <select className="ffm-empkind" disabled={!val} aria-label={val === 'PAYG' ? 'Basis' : val === 'Self-employed' ? 'Structure' : 'Situation'} value={sub} onChange={(e) => pickSub(e.target.value)}>
@@ -1789,7 +1790,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
     const flat: [string, string][] = [
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
-      ...(sc.includes('.src.') ? [] : [['src', 'Additional Job'], ['other', 'Other Income']] as [string, string][]),   // a second job's own + adds to that job
+      // a second job's own + adds to that job; Not Working has no Additional Job (Sam, 13 Dec)
+      ...(sc.includes('.src.') ? [] : [...(g('type') === 'Not working' ? [] : [['src', 'Additional Job']]), ['other', 'Other Income']] as [string, string][]),
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
       ...(g('note') || g('note#open') ? [] : [['note', 'Note'] as [string, string]]),   // a note for this job only (Sam, 12 Dec)
     ];
