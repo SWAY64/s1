@@ -2377,7 +2377,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-pchip-tag:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* People lines: every chip and box the same — 32px tall, 8px corners, the Fact Find box border, 13px text. */
 .ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-in, .ffm-age) { height: 32px; border-radius: 8px; }
-.ffm .ffm-propbits .ffm-plusadd { width: 32px; height: 32px; border-radius: 8px; }
 .ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name) { border-color: var(--ffm-box); }
 @media (hover: hover) { .ffm-card .ffm-sec-app .ffm-pchip:not(.ffm-pchip-name):hover { border-color: var(--muted); } }
 .ffm-card .ffm-sec-app .ffm-pchip:focus-within { border-color: var(--focus); }
@@ -2674,8 +2673,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit):focus-within::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row after the +
    (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes is the applicants' note box, on its own line. The text 8px in from both sides (5 + the box's 3px). Loan, Income and Notes come from the + (the applicants' square). */
-.ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 0 40px; }   /* out to the search button's edge too: more fits on a line (Sam, 12 Dec) */
-.ffm-card .ffm-propbits > .ffm-plusadd { position: absolute; top: 0; left: 0; }   /* the + in line with the property box; every line of boxes starts 40px in, under Value (Sam, 12 Dec) */
+.ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }   /* left-aligned with the property box, out to the search button's edge (Sam, 13 Dec) */
+/* ×s on a property (Income, Notes…) only while it's the selected one, as on applicants (Sam, 13 Dec). */
+.ffm-card .ffm-row-prop.ffm-blk:not(.on) :is(.ffm-propx, .ffm-notex) { display: none; }
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-card .ffm-propbit > .ffm-boxsep { align-self: center; margin: 0 8px 0 3px; }   /* Loan: lender | balance, 8px each side of the line */
@@ -2701,34 +2701,34 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit, .ffm-pinc-lead > .ffm-in-lead) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
 .ffm-card .ffm-row-prop { padding-top: 0; }
+.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 14px; }   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
   .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; max-width: none; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
   .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
-  .ffm-card .ffm-propbits { padding: 0 40px 0 0; }   /* the + on a line of its own, the boxes under it, as wide as the property box (not its search button, 32 + 8) */
-  .ffm-card .ffm-propbits > .ffm-plusadd { position: static; }
+  .ffm-card .ffm-propbits { padding: 0 40px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8) */
   .ffm-card .ffm-propbit > input { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }
 
 /* Income's blocks (Sam, 13 Dec): a job, a 2nd job, an Other Income group. Hover: a faint tint and edge around it; clicked
    (selected): a blue edge, and its buttons along the bottom. The edge sits 8px outside the content, so nothing moves. */
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk { position: relative; isolation: isolate; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk { position: relative; isolation: isolate; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on the dotted line) inside it too */
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
 .ffm-card .ffm-sec-emp .ffm-job2h { z-index: 1; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 29px under the answers, so the
    buttons' top half (13px) is 16px clear of them; the line's middle is 28.5px below. */
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk.on::after { bottom: -29px; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk.on { margin-bottom: 42px; }   /* room for the buttons' lower half: 8px clear below */
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { bottom: -29px; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on { margin-bottom: 42px; }   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

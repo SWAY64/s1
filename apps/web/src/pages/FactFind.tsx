@@ -1446,21 +1446,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k));
               const noteOn = !!(sg('note') || sg('note#open'));
               const more: [string, string][] = [...bits.filter((qq) => !shown(qq)).map((qq): [string, string] => [qq.k, qq.addable!]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
+              // A block, as applicants' and income's are (Sam, 13 Dec): hover shows it, a click selects it; selected, its
+              // add buttons sit on its lower edge and a bin on its corner (no + square, no × in the address).
+              const on = blkOn === sub;
               return (
-                <div key={i} className="ffm-row ffm-row-prop">
+                <div key={i} className={'ffm-row ffm-row-prop ffm-blk' + (on ? ' on' : '')} {...blk(sub)}>
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
                     <AddressBox value={sg('address')} onChange={(x) => set(`${sub}.address`, x)}
                       lead={<><span className="ffm-boxlead">{title}</span>
                         <input className="ffm-proptype" size={3} value={sg('use')} placeholder="Type" aria-label={`${title}: type (OO, INV…)`} onChange={(e) => set(`${sub}.use`, e.target.value)} />
-                        <span className="ffm-boxsep" aria-hidden="true" /></>}
-                      end={<ConfirmX className="ffm-propx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, title)} />} />
+                        <span className="ffm-boxsep" aria-hidden="true" /></>} />
                   </div>
                   <div className="ffm-propbits">
-                    {/* +: the applicants' blue square, first, in line with the property box (Sam, 12 Dec), listing what's not added yet. */}
-                    {!!more.length && <span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title={`Add ${more.map(([, l]) => l.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                      <select aria-label={`Add to ${title}`} value="" onChange={(e) => { const k = e.target.value; if (k) { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); } }}>
-                        <option value="" hidden />{more.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></span>}
                     {bits.filter(shown).flatMap((qq) => [
                     <label key={qq.k} className={`ffm-in ffm-propbit ffm-propbit-${qq.k}`}><span className="ffm-boxlead">{tc(qq.label)}</span>
                       {/* A $ box (Value, Balance): the $ is there already, numbers get their commas as typed. */}
@@ -1486,7 +1483,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         setV((o) => { const nx = { ...o }; delete nx[`${sub}.note`]; delete nx[`${sub}.note#open`]; return nx; });
                         if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`${sub}.note`]: was, [`${sub}.note#open`]: '1' })));
                       }} /></div>}
-</div>
+                  </div>
+                  {on && !!more.length && <div className="ffm-blkbar" aria-label={`Add to ${title}`}>
+                    {more.map(([k, l]) => <button key={k} type="button" onClick={() => { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); }}>+ {l}</button>)}</div>}
+                  {on && blkX(`Remove ${title}`, () => dropRow(key, i, n, title))}
                 </div>
               );
             }
@@ -1506,7 +1506,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             : q.k === 'list'
             // Another property: PROPERTIES and a house in the People add circle's look, out in the left column (Sam, 12 Dec).
             ? <div className="ffm-propcol"><h4 className="ffm-h">Properties</h4>
-                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' }))}>
+                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => { setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
                   <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M19 2v6M16 5h6" /></svg></button></div>
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
