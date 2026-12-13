@@ -2258,22 +2258,22 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
 /* Deal box: a gap between one heading's bullets and the next heading. */
 .ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
-/* Summary's bar is the card's top (Sam, 13 Dec): fold arrow, the Objective box, then "Created" and the date; the
-   save state and tools sit at its right. Narrow: the date on the tools' line, the box the full width under it. */
+/* Summary's bar is the card's top (Sam, 13 Dec): fold arrow and the Objective box; the save state and tools sit at its
+   right. Narrow: the box the full width under the arrow's line (beside the tools it would be cut off). */
 .ffm-card .ffm-h-deal { gap: 12px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 16px; border-radius: 11px 11px 0 0; }   /* the card's corners */
 .ffm-h-deal > .ffm-fold { display: grid; place-items: center; flex: none; width: 16px; height: 36px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .ffm-h-deal > .ffm-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.ffm-h-deal > .ffm-date { flex: none; color: var(--muted); }
 .ffm-h-deal > .ffm-title { cursor: text; }
 @container (max-width: 520px) {
   .ffm-card .ffm-h-deal { flex-wrap: wrap; row-gap: 8px; padding-right: 12px; }
-  .ffm-h-deal > .ffm-title { order: 1; flex-basis: 100%; max-width: none; }
-  .ffm-h-deal > .ffm-sum { order: 2; flex-basis: 100%; margin-left: 0; }   /* folded: its summary under the box, clear of the tools */
+  .ffm-card .ffm-h-deal > .ffm-title { order: 1; flex-basis: 100%; max-width: none; }
+  .ffm-h-deal > .ffm-sum { order: 2; flex-basis: 100%; margin-left: 0; }   /* folded: its summary under the box */
 }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-b > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* "Created" above the date, in the section-name style. */
-.ffm-card .ffm-h-deal > .ffm-date { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: auto; line-height: 16px; }
+/* At the very top, left of the page's tool buttons (Sam, 13 Dec): "CREATED 12.12.26" on one line. */
+.ffm-made { display: inline-flex; align-items: baseline; gap: 6px; padding-left: 16px; color: var(--muted); white-space: nowrap; }
 .ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
