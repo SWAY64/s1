@@ -1322,10 +1322,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
-            // Other income: one box like Benefits (Sam, 12 Dec): what it is in grey, then notes, × inside. One added before,
-            // with its amount or details filled in, keeps its own layout so nothing in it is hidden.
+            // Other income: its own block like a 2nd job, "Other Income" on the dotted line (Sam, 13 Dec), not part of a job.
+            // One box like Benefits (Sam, 12 Dec): what it is in grey, then notes, × inside. One added before, with its
+            // amount or details filled in, keeps its own layout so nothing in it is hidden.
             if (q.k === 'src' && OTHER_INC.includes(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) return (
-              <div key={i} className="ffm-q ffm-pinc-line ffm-pinc-lead">
+              <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
+              <b className="ffm-job2h">Other Income</b>
+              <div className="ffm-q ffm-pinc-line ffm-pinc-lead">
                 <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
                   <select className="ffm-lead ffm-leadsel" aria-label="Other income: what it is" value={sg('kind')} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
                     {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
@@ -1334,6 +1337,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind'))} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
                   <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind')))} />
                 </span>
+              </div>
               </div>
             );
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
