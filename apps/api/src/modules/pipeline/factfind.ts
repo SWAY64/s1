@@ -28,7 +28,7 @@ export const bindRecordFactFind = (recordId: string) => `factfind:record:${recor
 
 type Sealed = { ciphertext: Buffer; iv: Buffer; tag: Buffer; wrappedKey: Buffer | null; rev: number };
 const read = async (tx: Tx, id: string) =>
-  (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from pipeline.fact_find where record_id = ${id}`)).rows[0] as Sealed | undefined;
+  (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev, updated_at as "updatedAt" from pipeline.fact_find where record_id = ${id}`)).rows[0] as (Sealed & { updatedAt?: Date }) | undefined;
 export async function writeRecordFactFind(tx: Tx, id: string, text: string) {
   const s = await seal(text, bindRecordFactFind(id));
   const r = await tx.execute(sql`
@@ -110,8 +110,9 @@ export async function registerRecordFactFind(app: FastifyInstance) {
       await audit(tx, { userId: uid, module: 'pipeline', action: 'read_fact_find', entity: 'record', entityId: id, ip: req.ip });
       // rev: which save this is. The page sends it back when saving, so two devices can't overwrite each other unnoticed.
       // doc: the Fact Find's answers; html: an old page (not yet made into answers), or '' when there's nothing yet.
+      // savedAt: when it was last saved (shown under its Created date).
       const p = parseStored(n ? await open(n, bindRecordFactFind(id)) : '');
-      return { html: p.html, doc: p.doc, rev: n ? n.rev : 0 };
+      return { html: p.html, doc: p.doc, rev: n ? n.rev : 0, savedAt: n?.updatedAt ? new Date(n.updatedAt).toISOString() : null };
     });
   });
 

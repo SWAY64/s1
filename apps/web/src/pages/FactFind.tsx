@@ -370,8 +370,9 @@ const SHORT_TEXT = new Set(['p_mobile', 'mobile', 'visa']);
 const LONG_TEXT = new Set(['p_email']);
 const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
-type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number };
+type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number; savedAt?: string | null };
 type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
+const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
 // The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
@@ -411,6 +412,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const url = `/api/pipeline/${recId}/fact-find`;
   const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, conflict: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
   const [saveState, setSaveState] = useState<SaveState>({ s: 'loading' });
+  // The last save's time (shown at the top), kept while the next one is on its way.
+  const lastRef = useRef<Date | undefined>(undefined);
+  if (saveState.s === 'saved' && saveState.at) lastRef.current = saveState.at;
+  const lastAt = lastRef.current;
   const now = useRef({ v, added });
   now.current = { v, added };
   const payload = () => ({
@@ -569,7 +574,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     setV(rest);
     if (first) setTimeout(() => void syncPartners({}, rest), 0);   // older ones: Connections catches up with Relationship
     x.rev = n.rev; x.loaded = true; x.dirty = false; x.conflict = false;
-    setSaveState({ s: n.rev ? 'saved' : 'idle' });
+    setSaveState(n.rev ? { s: 'saved', at: n.savedAt ? new Date(n.savedAt) : undefined } : { s: 'idle' });
     if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
   };
   // Open once (after their links and the opportunity's applicants are known, so it can pick up co-applicants).
@@ -2148,7 +2153,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {workSlot && createPortal(<span className="ffm-date ffm-made"><span className="ffm-datelab">Created</span>{made}</span>, workSlot)}
+      {/* At the very top: when it was made, and under it in green when it was last saved (Sam, 13 Dec). */}
+      {workSlot && createPortal(<span className="ffm-made">
+        <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
+        {lastAt && <span className="ffm-lastsave">Last saved<i aria-hidden="true">|</i>{ddmmyy(lastAt)}<i aria-hidden="true">|</i>{clock(lastAt)}</span>}
+      </span>, workSlot)}
       {/* Top right of the card: how saving is going, One at a time, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
