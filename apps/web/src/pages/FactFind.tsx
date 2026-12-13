@@ -2157,11 +2157,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0.45 -0.05 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
         </button>
       </div>
-      {/* The Objective is the Fact Find's title (and the opportunity's purpose), with the date it was made. */}
-      <div className="ffm-top">
-        <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
-        <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
-      </div>
       {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && !s.inside && !s.next).flatMap((s) => [s, ...SECTIONS.filter((x) => x.next === s.k)]).map((s) => {
         // Each section under its heading bar (Sam, 13 Dec: the tabs back); a click on the bar folds it, its summary then
         // beside the name. Applicants' + Person and Properties' + Property sit at the bar's right.
@@ -2169,12 +2164,26 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
         const open = !shut.has(s.k);
         const sum = open ? '' : s.summary(g, cols.map((x) => x.name), cols.map((x) => x.slot));
+        const flip = () => (open ? setShut((o) => new Set(o).add(s.k)) : unfold(s.k));
         return (
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''}${open ? ' open' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
-            <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={() => (open ? setShut((o) => new Set(o).add(s.k)) : unfold(s.k))}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
-            </button>
+            {s.k === 'deal' ? (
+              // Summary's bar is the Fact Find's top (Sam, 13 Dec): the Objective (its title, and the opportunity's purpose) in
+              // place of the word, the date it was made beside it. A click on the bar (not in the box) folds it.
+              <div className="ffm-h ffm-h-deal" onClick={(e) => { if (!(e.target as Element).closest('input')) flip(); }}>
+                <button type="button" className="ffm-fold" id={`ffm-h-${s.k}`} aria-expanded={open} aria-label={s.title}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
+                <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
+                {sum && <span className="ffm-sum">{sum}</span>}
+              </div>
+            ) : (
+              <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={flip}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
+              </button>
+            )}
             {/* At the bar's right, a solid button with its icon (the + in the drawing) and word (Sam, 13 Dec). */}
             {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); unfold('prop');
                 setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>

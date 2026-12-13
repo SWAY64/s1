@@ -1443,20 +1443,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big .ffm-l { font-weight: 700; color: var(--ink); }
 /* Close-all eye and Copy for EFFI, top right of the Fact Find card, level with the first section title. */
 .ffm-card { position: relative; }
-.ffm-tools { position: absolute; top: 16px; right: 10px; z-index: 2; display: flex; gap: 2px; }
-.ffm-top { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 12px; border-bottom: 1px solid var(--line-soft); }
+.ffm-tools { position: absolute; top: 16px; right: 10px; z-index: 2; display: flex; gap: 2px; }   /* centred on Summary's bar's first line */
 /* The Objective: its own text box, half the row. */
 .ffm-title { flex: 0 1 50%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-title::placeholder { color: var(--muted); font-weight: 500; }
 .ffm-title:focus { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
-.ffm-top .ffm-date { flex: none; color: var(--muted); }
 .ffm-card { container-type: inline-size; }
-/* Narrow: the date sits on the tools' line (left), and the Objective gets the full width below, never cut off. */
-@container (max-width: 520px) {
-  .ffm-top { flex-wrap: wrap; row-gap: 2px; padding-right: 12px; }
-  .ffm-top .ffm-date { order: -1; display: flex; align-items: center; height: 36px; padding-left: 8px; }
-  .ffm-title { flex-basis: 100%; }
-}
 .ffm-after { display: grid; gap: 8px; margin-bottom: 4px; }
 
 /* Rich-text notes (bold, italic, underline, highlight, lists): look like the boxes they replace. */
@@ -2266,18 +2258,22 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
 /* Deal box: a gap between one heading's bullets and the next heading. */
 .ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
-/* The date sits far top left, in the section-name column (92 wide); the Objective box lines up with the answers below
-   it (16 + 92 + 12). When names sit above their lines, the date is on the first line at the left and the box below. */
-.ffm-card .ffm-top { padding-left: 16px; gap: 12px; }
-.ffm-card .ffm-top .ffm-date { order: -1; flex: 0 0 92px; }
+/* Summary's bar is the card's top (Sam, 13 Dec): fold arrow, the Objective box, then "Created" and the date; the
+   save state and tools sit at its right. Narrow: the date on the tools' line, the box the full width under it. */
+.ffm-card .ffm-h-deal { gap: 12px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 16px; border-radius: 11px 11px 0 0; }   /* the card's corners */
+.ffm-h-deal > .ffm-fold { display: grid; place-items: center; flex: none; width: 16px; height: 36px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.ffm-h-deal > .ffm-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.ffm-h-deal > .ffm-date { flex: none; color: var(--muted); }
+.ffm-h-deal > .ffm-title { cursor: text; }
 @container (max-width: 520px) {
-  .ffm-card .ffm-top { padding-left: 16px; }
-  .ffm-card .ffm-top .ffm-date { padding-left: 0; flex-basis: auto; }
+  .ffm-card .ffm-h-deal { flex-wrap: wrap; row-gap: 8px; padding-right: 12px; }
+  .ffm-h-deal > .ffm-title { order: 1; flex-basis: 100%; max-width: none; }
+  .ffm-h-deal > .ffm-sum { order: 2; flex-basis: 100%; margin-left: 0; }   /* folded: its summary under the box, clear of the tools */
 }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-b > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* "Created" above the date, in the section-name style. */
-.ffm-card .ffm-top .ffm-date { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: auto; line-height: 16px; }
+.ffm-card .ffm-h-deal > .ffm-date { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: auto; line-height: 16px; }
 .ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
@@ -2388,9 +2384,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
 /* Narrow cards: the bar is too wide to sit beside the first line, so notes start under it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
-@container (min-width: 521px) {
-  .ffm-card .ffm-top .ffm-date { flex-basis: 80px; }
-}
 /* + and the remove × side by side: the × ink a little further off than the other gaps (18 vs 12; its button has 10px round the icon). */
 /* Every Fact Find note added by choice (+ Note in Income, Assets and Debts; a person's or a property's note) looks the
    same (Sam, 12 Dec): no heading, the box half the line wide (never under 260px unless the line is), growing with what's
