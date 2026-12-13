@@ -1984,7 +1984,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   // Each person's first name heads their Income (Sam, 13 Dec), with "+ Job" and "+ Payment" (Other Income,
-  // its kind picked before it's added) at the right (Sam, 13 Dec: shortened). They show for everyone while Income is in use: hovered, or something in it focused or selected.
+  // its kind picked before it's added) at the right (Sam, 13 Dec: shortened). They always show (Sam, 13 Dec).
   const empHead = (x: { slot: number; name: string }, sc: string) => (
     <div className="ffm-emphead">
       <b>{firstOf(x)}</b>
