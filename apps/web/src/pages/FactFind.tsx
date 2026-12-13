@@ -69,11 +69,11 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
-const OTHER_INC = ['Centrelink', 'Child support', 'Dividends', 'Other'];   // Other: its name typed in its box (Sam, 12–13 Dec)
+const OTHER_INC = ['Centrelink', 'Child support', 'Other'];   // Other: its name typed in its box (Sam, 12–13 Dec); Dividends off the list (13 Dec)
 // Other Income's names: 'Other' says "Other Income" (Sam, 13 Dec).
 const oiName = (k: string) => (k === 'Other' ? 'Other Income' : tco(k));
 const OTHER_NEW = 'Other income';   // added, what it is not picked yet (its pill says Select)
-const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === OTHER_NEW || k === 'Government';   // Government: older ones, shown as Centrelink
+const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === OTHER_NEW || k === 'Government' || k === 'Dividends';   // older ones: Government (shown as Centrelink), Dividends
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
 const JOB_KINDS: Record<string, [string, string][]> = {
   PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
@@ -1368,7 +1368,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
-            // what it is (Centrelink, Child Support, Dividends, Other). Under it a box per payment: its type typed in, a line,
+            // what it is (Centrelink, Child Support, Other Income). Under it a box per payment: its type typed in, a line,
             // $, × (a note joined under it while you're in it, gone once left empty). More of the same kind (two Centrelink
             // payments) sit together under one heading, where the first one is. One added before with its period or
             // details filled in keeps its own layout, so nothing in it is hidden.
@@ -1412,7 +1412,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
                 onChange={(e) => { const k = e.target.value; setV((o) => { const m = { ...o }; for (const j of group) m[`${key}.${j}.kind`] = k; return m; }); }}>
                 <option value={OTHER_NEW} hidden>Select</option>
-                {OTHER_INC.map((o) => <option key={o} value={o}>{oiName(o)}</option>)}
+                {[...OTHER_INC, ...(kind === 'Dividends' ? [kind] : [])].map((o) => <option key={o} value={o}>{oiName(o)}</option>)}   {/* an older Dividends keeps its name */}
               </select></span>
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
               {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {kind === 'Other' ? 'Income' : oiName(kind)}</button></div>}
@@ -1930,8 +1930,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
         {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={(e) => { e.currentTarget.blur(); empAdd(sc, 'src'); }}>   {/* Not working: no 2nd job */}
           <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>Add Job</button>}
-        <select className="ffm-bb-oi" value="" aria-label={`Add Other Income for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: nothing held once it's added (Sam, 13 Dec) */}
-          <option value="" hidden>Other Income</option>
+        <select className="ffm-bb-oi" value="" aria-label={`Add other payments for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: nothing held once it's added (Sam, 13 Dec) */}
+          <option value="" hidden>Other Payments</option>
           {OTHER_INC.map((k) => <option key={k} value={k}>{oiName(k)}</option>)}
         </select>
       </div>
