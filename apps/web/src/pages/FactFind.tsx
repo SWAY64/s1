@@ -1123,7 +1123,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             {/* Made afresh after a pick (key), as a browser can keep showing the full words after a pick; the cursor stays on it. */}
             <select key={selGen} ref={(el) => { if (el && selRefocus.current === key) { selRefocus.current = ''; el.focus(); } }}
               className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => { selRefocus.current = key; setSelOpen(''); setSelGen((n) => n + 1); pickType(e.target.value); }}
-              onMouseDown={() => setSelOpen(key)} onKeyDown={(e) => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) setSelOpen(key); }} onBlur={() => setSelOpen('')}>
+              // While its list is open it keeps its shut width, so the full words don't push the box onto two lines (Sam, 13 Dec).
+              onMouseDown={(e) => { const el = e.currentTarget; el.style.width = `${el.offsetWidth}px`; setSelOpen(key); }}
+              onKeyDown={(e) => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) { const el = e.currentTarget; el.style.width = `${el.offsetWidth}px`; setSelOpen(key); } }}
+              onBlur={(e) => { e.currentTarget.style.width = ''; setSelOpen(''); }}>
               <option value="" hidden />
               {/* A 2nd (3rd…) job can't be Not Working: that's only ever the main one (Sam, 13 Dec). */}
               {q.options.filter((o) => o !== 'Not working' || !key.includes('.src.') || val === o).map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'S/E' : tco(o)}</option>)}
