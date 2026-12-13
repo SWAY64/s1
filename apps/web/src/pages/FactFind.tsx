@@ -2298,7 +2298,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         </div>
       )}
       </div>
-      <p className="enc">Income, debts and property stay in the Fact Find, encrypted. Partners, guarantors and employers become linked records.</p>
 
       {preview && (
         <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>

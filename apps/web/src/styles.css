@@ -1274,7 +1274,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-row { display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--mist); }
 .ffm-rt { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--ink); }
 .ffm-add { justify-self: start; margin: 0 !important; }
-.ffm .enc { font-size: 12px; line-height: 17px; color: var(--muted); margin: 4px 2px 0; }
 .ffm-preview { max-width: 560px; }
 .ffm-preview pre { max-height: 50vh; overflow: auto; margin: 0 0 12px; padding: 12px; background: var(--mist); border-radius: 8px; font: 13px/19px Arial, sans-serif; white-space: pre-wrap; }
 /* Mock, condensed: one card, sections divided by lines, labels on the left, answers on the right. */
