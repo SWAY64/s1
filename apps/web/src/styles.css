@@ -2269,9 +2269,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec-deal > .ffm-h { padding-right: calc(var(--ffm-tools-w, 84px) + 22px); }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-objrow > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* "CREATED 12.12.26": 6px above the card's top edge, at its left (Sam, 13 Dec). */
-.ffm-card > .ffm-made { position: absolute; left: 0; bottom: calc(100% + 6px); display: inline-flex; align-items: baseline; gap: 6px; padding-left: 16px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
 .ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }

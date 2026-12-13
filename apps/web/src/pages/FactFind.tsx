@@ -2291,9 +2291,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {/* When it was made, just above the card's top edge at the left (Sam, 13 Dec); part of the page, so it scrolls
-          away under the sticky tool row (Sam, 14 Dec). */}
-      <span className="ffm-made"><span className="ffm-datelab">Created</span>{made}</span>
       {/* Top right of the card: how saving is going, One at a time, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
