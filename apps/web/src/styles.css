@@ -2714,9 +2714,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 21px under the answers, so the
    buttons' top half (13px) is 8px clear of them; the line's middle is 20.5px below. */
-.ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead)::after { bottom: -21px; }
-.ffm-card .ffm-sec-emp .ffm-blk:not(.ffm-blkhead) > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead) { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
+.ffm-card .ffm-sec-emp .ffm-blk.on::after { bottom: -21px; }
+.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -2733,20 +2733,19 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
-/* The name's block (Sam, 13 Dec): its two buttons inside it, on the name's line (middles level), at its right end
-   (at least 16px after the name), 8px apart. Add Job solid (the main add), Other Income outlined. They show on hover / focus / selected; their room
-   is always kept, so nothing moves. Too narrow for both after the name: they wrap under it, still at the right. */
-.ffm-card .ffm-sec-emp .ffm-blkhead { margin-bottom: 0; }   /* just the column's 8px gap under the name (Sam, 13 Dec) */
-.ffm-blkhead > .ffm-blkin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.ffm-blkhead .ffm-blkin > b { font-size: 15px; font-weight: 600; color: var(--ink); }
-.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on)::after { border-color: transparent; background: none; }
-.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) .ffm-blkbar { opacity: 0; pointer-events: none; }
-.ffm-blkhead .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
-.ffm-blkhead .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.ffm-blkhead .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
-.ffm-blkhead .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
-.ffm-blkhead .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
-.ffm-blkhead .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
+/* Each person's name line in Income (Sam, 13 Dec): the name, and at the right (16px clear at least) Add Job (solid) and
+   Other Income (outlined), 8px apart, middles level with the name. No box of its own. The buttons show for everyone
+   while Income is in use (hovered, focused, or a block selected); their room is always kept, so nothing moves. Too
+   narrow for both after the name: they wrap under it, still at the right. */
+.ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ffm-card .ffm-sec-emp:not(:hover, :focus-within, :has(.ffm-blk.on)) .ffm-emphead > .ffm-blkbar { opacity: 0; pointer-events: none; }
+.ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+.ffm-emphead > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ffm-emphead > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
+.ffm-emphead > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
+.ffm-emphead > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
+.ffm-emphead > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B57D0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
-.ffm-blkhead .ffm-blkbar > select:hover { background-color: #EEF4FB; }
-.ffm-blkhead .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ffm-emphead > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
+.ffm-emphead > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -1922,25 +1922,20 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // In Income, the block's buttons do the adding: no buttons of their own beside the answers.
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
-  // Each person's first name heads their Income as a block of its own (Sam, 13 Dec): on hover (or selected) its buttons
-  // show inside it, after the name: Add Job, and Other Income, whose kind is picked before it's added.
-  const empHead = (x: { slot: number; name: string }, sc: string) => {
-    const id = `${sc}#head`;
-    return (
-      <div className={'ffm-blk ffm-blkhead' + (blkOn === id ? ' on' : '')} {...blk(id)}>
-       <div className="ffm-blkin">
-        <b>{firstOf(x)}</b>
-        <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
-          {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={(e) => { e.currentTarget.blur(); empAdd(sc, 'src'); }}>   {/* Not working: no 2nd job */}
-            <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>Add Job</button>}
-          <select className="ffm-bb-oi" value="" aria-label={`Add Other Income for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: the name's block lets go once it's added (Sam, 13 Dec) */}
-            <option value="" hidden>Other Income</option>
-            {OTHER_INC.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
-          </select>
-        </div>
-       </div>
-      </div>);
-  };
+  // Each person's first name heads their Income (Sam, 13 Dec), with Add Job and Other Income (its kind picked before
+  // it's added) at the right. They show for everyone while Income is in use: hovered, or something in it focused or selected.
+  const empHead = (x: { slot: number; name: string }, sc: string) => (
+    <div className="ffm-emphead">
+      <b>{firstOf(x)}</b>
+      <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
+        {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={(e) => { e.currentTarget.blur(); empAdd(sc, 'src'); }}>   {/* Not working: no 2nd job */}
+          <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>Add Job</button>}
+        <select className="ffm-bb-oi" value="" aria-label={`Add Other Income for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: nothing held once it's added (Sam, 13 Dec) */}
+          <option value="" hidden>Other Income</option>
+          {OTHER_INC.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
+        </select>
+      </div>
+    </div>);
   const empGrid = (s: Section) => grid('emp',
     cols.map(() => null),   // the names are in empHead, above each person's blocks
     s.qs.flatMap((q): GridRow[] => {
