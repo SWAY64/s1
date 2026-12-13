@@ -1160,8 +1160,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
     // A couple's shared dependants: both boxes start level (side by side only), the higher one moved down to the other.
+    // Cleared on every box first, side by side or not (a partner removed leaves one column: its push must go too).
+    sec.querySelectorAll<HTMLElement>('[data-kidset]').forEach((b) => { (b.parentElement as HTMLElement).style.removeProperty('margin-top'); });
     const sets = [...sec.querySelectorAll<HTMLElement>('.ffm-side [data-kidset]')];
-    sets.forEach((b) => { (b.parentElement as HTMLElement).style.removeProperty('margin-top'); });
     const byPair = new Map<string, HTMLElement[]>();
     sets.forEach((b) => byPair.set(b.dataset.kidset!, [...(byPair.get(b.dataset.kidset!) ?? []), b]));
     byPair.forEach((bs) => {
