@@ -1017,6 +1017,27 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     (sc ?? document.scrollingElement)?.scrollBy({ top: dy, behavior: 'smooth' });
   }, [blkOn]);
   const showAdded = (id: string) => setBlkOn(id);
+  // A dropdown low on the screen (+ Debt near the bottom): pressed, the page first scrolls up just enough for its whole
+  // list to open below it, so none of it is cut off (Sam, 13 Dec). Instant, before the list opens. At the very end of the
+  // page there's nothing left to scroll: room is made with blank space under the Fact Find first.
+  useEffect(() => {
+    const down = (e: MouseEvent) => {
+      const sel = (e.target as Element).closest?.('.ffm select');
+      if (!(sel instanceof HTMLSelectElement)) return;
+      const r = sel.getBoundingClientRect(), list = sel.options.length * 22 + 16;
+      const need = Math.min(r.bottom + list + 12 - innerHeight, r.top - 80);
+      if (need <= 0) return;
+      let sc: Element | null = sel.parentElement;
+      while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+      const box = sc ?? document.scrollingElement;
+      if (!box) return;
+      const short = need - (box.scrollHeight - box.clientHeight - box.scrollTop), page = sel.closest<HTMLElement>('.ffm');
+      if (short > 0 && page) page.style.paddingBottom = `${(parseFloat(getComputedStyle(page).paddingBottom) || 0) + short}px`;
+      box.scrollBy({ top: need, behavior: 'instant' as ScrollBehavior });
+    };
+    document.addEventListener('mousedown', down, true);
+    return () => document.removeEventListener('mousedown', down, true);
+  }, []);
   const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
