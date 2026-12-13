@@ -2108,10 +2108,12 @@ function ageMonths(v: string) {
 const dobOf = (t: string) => ageIn(t) || dateOf(t);
 // The other half of a DOB box, shown beside it: the age for a date, roughly when they were born for an age.
 function dobCalc(v: string) {
+  return AGE.test(v) ? `Born ~${bornYear(v)}` : ageOf(v);
+}
+// Roughly the year born, from an age typed in.
+function bornYear(v: string) {
   const m = AGE.exec(v);
-  if (!m) return ageOf(v);
-  const born = new Date(+m[3], +m[4] - 1 - (+m[1] * (m[2] === 'y' ? 12 : 1)));
-  return `Born ~${born.getFullYear()}`;
+  return m ? new Date(+m[3], +m[4] - 1 - (+m[1] * (m[2] === 'y' ? 12 : 1))).getFullYear() : 0;
 }
 // For Copy for EFFI: "DOB 02/04/2019, 7yrs 8months", "DOB 2014, ~12yrs" or "12yrs, born ~2014".
 const dobBits = (v: string) => !v ? [] : AGE.test(v) ? [ageOf(v), dobCalc(v).toLowerCase()] : [`DOB ${DATE_SHOW(v)}`, ageOf(v)].filter(Boolean);
@@ -2157,14 +2159,18 @@ function DateBox({ value, onChange, label, bare, readOnly }: { value: string; on
   const [t, setT] = useState(() => DATE_SHOW(value));
   useEffect(() => { if (dobOf(t) !== value) setT(DATE_SHOW(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useRef<HTMLInputElement>(null);
-  const bad = !!t.trim() && !dobOf(t), calc = dobCalc(dobOf(t));
-  const tag = calc && <span className="ffm-kindtag ffm-age" title={AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>;
+  // An age typed in: once the cursor leaves, the box says roughly when they were born ("~2023") and the age goes on the
+  // right, where a date's age goes (Sam, 13 Dec). Back in the box, it's the age again, to change.
+  const [focus, setFocus] = useState(false);
+  const aged = !focus && AGE.test(value);
+  const bad = !!t.trim() && !dobOf(t), calc = aged ? ageOf(value) : dobCalc(dobOf(t));
+  const tag = calc && <span className="ffm-kindtag ffm-age" title={aged ? 'Age, as given' : AGE.test(dobOf(t)) ? 'Roughly when they were born' : /^\d{4}$/.test(dobOf(t)) ? 'Age today, from the year only' : 'Age today'}>{calc}</span>;
   return (<>
     <span className={(bare ? 'ffm-datebox bare' : 'ffm-in w-s ffm-datebox') + (bad ? ' bad' : '')}>
       {/* A date saves as it's typed; an age ("12yrs", "12") when you leave the box (so "12/04/…" isn't taken for 12 on the way). */}
-      <input value={t} readOnly={readOnly} placeholder={readOnly ? '' : 'DOB or age'} aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
+      <input value={aged ? `~${bornYear(value)}` : t} readOnly={readOnly} onFocus={() => setFocus(true)} placeholder={readOnly ? '' : 'DOB or age'} aria-label={label} aria-invalid={bad || undefined} autoComplete="s1-no-autofill"
         onChange={(e) => { const v = e.target.value.slice(0, 16); setT(v); const d = dateOf(v); if (d || !v.trim()) onChange(d); }}
-        onBlur={() => { const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(DATE_SHOW(d)); } }}
+        onBlur={() => { setFocus(false); const d = dobOf(t); if (d) { if (d !== value) onChange(d); setT(DATE_SHOW(d)); } }}
         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
       {!bare && <><button type="button" className="ffm-cal" aria-label={`${label}: pick from a calendar`} title="Pick from a calendar"
         onClick={() => { const p = pick.current; if (!p) return; p.value = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''; try { p.showPicker(); } catch { p.focus(); } }}>
