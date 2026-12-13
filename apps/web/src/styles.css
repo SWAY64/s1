@@ -1346,7 +1346,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-in.w-l { --w: 300px; }
 /* Grows with its text: an invisible copy of the text sets the width; the input fills it. */
 .ffm-grow { display: inline-grid; flex: 1; min-width: 0; }
-.ffm-grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; overflow: hidden; height: 0; font: inherit; font-size: 13px; }
+.ffm-grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; overflow: hidden; height: 0; padding: 0 2px; font: inherit; font-size: 13px; }   /* 2px: the input's own side padding, so bold words aren't a pixel short (Sam, 13 Dec: "Dividends" lost its s) */
 .ffm-grow > input, .ffm-grow::after { grid-area: 1 / 1; }
 .ffm-grow > input { width: 100%; min-width: 0; }
 /* Prompts for the call (what to ask), above the notes box; they change with the answers. */
