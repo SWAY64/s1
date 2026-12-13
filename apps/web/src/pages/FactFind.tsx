@@ -1296,7 +1296,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const shown = q.show(g);
       return shown ? <div key={key} className="ffm-q"><span className="ffm-l">{tc(q.label)}</span><b className="ffm-code">{shown}</b>{q.fx && <span className="ffm-fx">{q.fx}</span>}</div> : null;
     }
-    if (q.t === 'note' && q.tucked && !val && !v[key + '#open']) return (
+    if (q.t === 'note' && q.tucked && !q.still && !val && !v[key + '#open']) return (   // still: shown by its card, not a + Note
       <button key={key + '#link'} type="button" className="linkbtn dark ffm-add ffm-addnote" onClick={() => set(key + '#open', '1')}>{plus('Note')}</button>
     );
     // A div, not a label: a click in the note box would otherwise be passed to the × inside (and remove the note).
@@ -1868,7 +1868,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // a 2nd job adds only to itself; Not Working has no Additional Job (Sam, 13 Dec)
       ...(sc.includes('.src.') ? [] : [...(g('type') === 'Not working' ? [] : [['src', 'Additional Job']]), ['other', 'Other Income']] as [string, string][]),
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
-      ...(g('note') || g('note#open') ? [] : [['note', 'Note'] as [string, string]]),   // a note for this job only (Sam, 12 Dec)
+      ...(g('note') || g('note#open') || g('type') === 'Not working' ? [] : [['note', 'Note'] as [string, string]]),   // Not working's note is in its card   // a note for this job only (Sam, 12 Dec)
     ];
   };
   const empAdd = (sc: string, k: string) => {
@@ -1905,9 +1905,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     cols.map((x) => <span className="ffm-whoname"><i aria-hidden="true">{(x.name || 'A ' + (cols.indexOf(x) + 1)).split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</i>{colName(x.slot)}</span>),
     s.qs.flatMap((q): GridRow[] => {
       const row: GridRow = { k: q.k, label: tc(q.label), cells: cols.map((x) => {
-        const sc = `${s.k}.${x.slot}`, key = `${sc}.${q.k}`;
+        const sc = `${s.k}.${x.slot}`, key = `${sc}.${q.k}`, g: Get = (k) => v[`${sc}.${k}`] ?? '';
+        // Not working: the note joins its box as one card (as Other Income's, Sam 13 Dec), there while the block is
+        // selected or the note has words.
+        if (g('type') === 'Not working') {
+          const nq = s.qs.find((y) => y.k === 'note')!, noteOn = blkOn === sc || !!g('note');
+          const nn = nq as Extract<Q, { t: 'note' }>, ask = nn.ask?.(g) ?? [];
+          if (q.k === 'note') return ask.length ? <span key="ask" className="ffm-ask">{ask.map((l) => <i key={l}>{l}</i>)}</span> : null;   // its reminders, under the card
+          if (q.k === 'type') return <div key="type" className={'ffm-othcard ffm-nwcard' + (noteOn ? ' noted' : '')}>{field(empQ(q), sc, g)}{noteOn && field({ ...nn, ask: undefined, still: true }, sc, g)}</div>;
+        }
         if (q.t === 'note' && q.tucked && !v[key] && !v[key + '#open']) return null;   // added from +
-        return field(empQ(q), sc, (k) => v[`${sc}.${k}`] ?? '');
+        return field(empQ(q), sc, g);
       }) };
       // Self-employed's ABN lookup right after how they earn; their answers start on the line below.
       return q.k !== 'type' ? [row] : [row,

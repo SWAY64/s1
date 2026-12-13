@@ -2510,6 +2510,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-othcard > .ffm-note.tucked { display: block; margin-top: -1px; }
 .ffm-card .ffm-othcard > .ffm-note.tucked > .ffm-rich { width: 100%; min-width: min(260px, 100%); max-width: none; border-top-left-radius: 0; border-top-right-radius: 0; }
 .ffm-card .ffm-othcard > .ffm-note.tucked > .ffm-notex { display: none; }
+.ffm-card .ffm-nwcard { width: max-content; }   /* as wide as the box, or the note's least */
+.ffm-card .ffm-sec-emp .ffm-gline:has(> .ffm-nwcard) { align-items: flex-start; }   /* the name stays level with the box, not the card */
+.ffm-card .ffm-nwcard.noted .ffm-empbox { width: 100%; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .ffm-card .ffm-othbox > .ffm-othtype.set { align-self: stretch; margin: 0 4px 0 0; padding: 0 9px 0 10px; border-right: 1px solid var(--ffm-box, var(--line-control)); border-radius: 7px 0 0 7px; background: var(--mist); }   /* as .ffm-lead */
 .ffm-card .ffm-othbox > .ffm-othtype.set > input { color: var(--muted); }
 .ffm-card .ffm-othbox:focus-within > .ffm-othtype.set { padding-left: 9px; border-radius: 6px 0 0 6px; }
@@ -2555,6 +2558,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-q { max-width: 100%; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-note { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sec-emp .ffm-gline > .ffm-note .ffm-ask { white-space: normal; }
+.ffm-card .ffm-sec-emp .ffm-blk:not(.on) .ffm-ask { display: none; }   /* the reminders only while its block is selected (Sam, 13 Dec) */
 
 /* People and Income side by side (ffm-side, set where the card has room for everyone in one row): a thin line between
    the columns, name lines and the rest lined up across (subgrid). The line runs on through the dashed line between
@@ -2571,9 +2575,15 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-side > .ffm-gperson + .ffm-gperson::before { background: repeating-linear-gradient(to top, #CDD4DC 0 1px, transparent 1px 8px); }
 /* With nothing under the names (no guarantor: its list is there but empty), the line runs on through Income's. */
 .ffm-card .ffm-sec-app .ffm-b > .ffm-rows:empty { display: none; }   /* no guarantor: no line of its own */
-.ffm-card .ffm-sec-app:has(+ .ffm-sec-emp .ffm-side) .ffm-b > .ffm-side:not(:has(~ :not(:empty))) > .ffm-gperson + .ffm-gperson::before { bottom: -14px; }   /* People's bottom padding */
+.ffm-card .ffm-sec-app:has(+ .ffm-sec-emp .ffm-side) .ffm-b > .ffm-side:not(:has(~ :not(:empty))) > .ffm-gperson + .ffm-gperson::before { bottom: -15px; }   /* People's bottom padding, and the dashed line's pixel: its last dot is the crossing's */
 .ffm-card .ffm-sec-app .ffm-b > .ffm-side:not(:has(~ :not(:empty))) { align-self: stretch; }   /* as tall as the section (the add circle can be taller than the names): the line meets Income's, the names at the top */
 .ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson::before { top: -15px; }   /* Income's top padding and its dashed line */
+/* Where a column line crosses the Applicants | Income line, the two meet on one dot (Sam, 13 Dec): from each column line
+   rightwards the across line's dots start again at the crossing (drawn over the section's own dots, on white, from 6px
+   before it, so no dot sits closer than 6px either side). */
+.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson::after { content: ''; position: absolute; top: -15px; left: -20px; right: -8px; height: 1px;
+  background: linear-gradient(to right, #CDD4DC 0 1px, transparent 1px) 6px 0 / 8px 1px repeat-x, var(--raised); }
+.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-sec-emp .ffm-side > .ffm-gperson + .ffm-gperson:last-child::after { right: -16px; }   /* on to the section's edge */
 /* Name chip extras: FHB and the ▾ that shows / hides a linked person's mobile and email (folded when both are on file). */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
 /* Drawer shut: a click on a name only opens the drawer (two-click edit), so no text cursor over it (Sam, 12 Dec). */
