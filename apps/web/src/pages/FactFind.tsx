@@ -281,10 +281,12 @@ const SECTIONS: Section[] = [
       ] },
       // Guarantors: none until added (+ Guarantor), each linked as a contact. Not applicants, so not columns.
       { t: 'rows', k: 'guar', label: 'Guarantors', add: 'Add guarantor', zero: true, title: (g, i) => g(`guar.${i}.name`).trim() || 'Guarantor', qs: [
-        // Name, mobile and email as chips, as on the applicants' lines.
-        { t: 'text', k: 'name', label: 'Name', link: 'person', chip: true },
-        { t: 'text', k: 'mobile', label: 'Mobile', chip: true, when: (g) => !!g('name') },
-        { t: 'text', k: 'email', label: 'Email', chip: true, when: (g) => !!g('name') },
+        // Drawn as one box (name | mobile | email), with Relationship and a note added from the block's buttons.
+        { t: 'text', k: 'name', label: 'Name', link: 'person' },
+        { t: 'text', k: 'mobile', label: 'Mobile' },
+        { t: 'text', k: 'email', label: 'Email' },
+        { t: 'text', k: 'rel', label: 'Relationship' },
+        { t: 'note', k: 'note', label: 'Notes' },
       ] },
     ],
   },
@@ -1171,7 +1173,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const el of sec.querySelectorAll<HTMLElement>('.ffm-gperson, .ffm-rows, .ffm-row')) {
         if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }
       }
-      for (const el of sec.querySelectorAll<HTMLElement>('.ffm-job2, .ffm-row-prop + .ffm-row-prop')) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }   // a 2nd job's (Other Income's, a debt's, a property's) dotted line: its box starts there
+      for (const el of sec.querySelectorAll<HTMLElement>('.ffm-job2, .ffm-row-blk + .ffm-row-blk')) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }   // a 2nd job's (Other Income's, a debt's, a property's, a guarantor's) dotted line: its box starts there
       const rs = blks.map((b) => { const r = b.getBoundingClientRect(); return { b, r, top: r.top }; });
       for (const x of rs) {
         const over = (o: { l: number; r: number }) => o.l < x.r.right - 1 && o.r > x.r.left + 1;
@@ -1578,7 +1580,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               // add buttons sit on its lower edge and a bin on its corner (no + square, no × in the address).
               const on = blkOn === sub;
               return (
-                <div key={i} className={'ffm-row ffm-row-prop ffm-blk' + (on ? ' on' : '')} {...blk(sub)}>
+                <div key={i} className={'ffm-row ffm-row-blk ffm-row-prop ffm-blk' + (on ? ' on' : '')} {...blk(sub)}>
                   <div className="ffm-q wide ffm-q-addr ffm-q-propline">
                     <AddressBox value={sg('address')} onChange={(x) => set(`${sub}.address`, x)}
                       lead={<><span className="ffm-boxlead">{title}</span>
@@ -1618,12 +1620,50 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
+            // A guarantor: a block like a property (Sam, 13 Dec): one box, grey "Guarantor 1", then their name (looked up in
+            // S1, ✓ Linked after the box), a line, mobile, a line, email. Selected: + Relationship, + Note and the bin.
+            if (q.k === 'guar') {
+              const title = `Guarantor ${i + 1}`, on = blkOn === sub, nameQ = q.qs[0] as Input, nk = `${sub}.name`;
+              const relOn = !!(sg('rel') || sg('rel#open')), noteOn = !!(sg('note') || sg('note#open'));
+              const more: [string, string][] = [...(relOn ? [] : [['rel', 'Relationship'] as [string, string]]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
+              const drop = (k: string, what: string) => { const was = sg(k);
+                setV((o) => { const nx = { ...o }; delete nx[`${sub}.${k}`]; delete nx[`${sub}.${k}#open`]; return nx; });
+                if (was.trim()) toast(`${what} removed`, () => setV((o) => ({ ...o, [`${sub}.${k}`]: was, [`${sub}.${k}#open`]: '1' }))); };
+              return (
+                <div key={i} className={'ffm-row ffm-row-blk ffm-row-guar ffm-blk' + (on ? ' on' : '')} {...blk(sub)}>
+                  <div className="ffm-guarline">
+                    <span className="ffm-in ffm-leadbox ffm-guarbox">
+                      <span className="ffm-boxlead">{title}</span>
+                      <LinkSearch kind="person" value={sg('name')} hint="Name" done={v[nk + '#ok'] === sg('name').trim()} people={people} self={id}
+                        onChange={(x) => set(nk, x)} onPick={(nm, there, who) => linkIt(nameQ, nk, nm, there, who)} />
+                      <span className="ffm-boxsep" aria-hidden="true" />
+                      <span className="ffm-grow" data-v={sg('mobile') || '0400 000 000'}><input size={1} type="tel" autoComplete="off" placeholder="Mobile" aria-label={`${title}: mobile`} value={sg('mobile')}
+                        onChange={(e) => set(`${sub}.mobile`, e.target.value)} onBlur={() => { const m = sg('mobile').trim(); if (spaceMobile(m) !== sg('mobile')) set(`${sub}.mobile`, spaceMobile(m)); }} /></span>
+                      <span className="ffm-boxsep" aria-hidden="true" />
+                      <span className="ffm-grow" data-v={sg('email') || 'jane.smith@gmail.com'}><input size={1} type="email" autoComplete="off" placeholder="Email" aria-label={`${title}: email`} value={sg('email')}
+                        onChange={(e) => set(`${sub}.email`, e.target.value)} /></span>
+                    </span>
+                    {effect(nameQ, sg('name'), nk)}
+                  </div>
+                  {(relOn || noteOn) && <div className="ffm-propbits">
+                    {relOn && <label className="ffm-in ffm-propbit"><span className="ffm-boxlead">Relationship</span>
+                      <input value={sg('rel')} placeholder="e.g. Parent" autoFocus={propNew.current === `${sub}.rel`} autoComplete="off" aria-label={`${title}: relationship`} onChange={(e) => set(`${sub}.rel`, e.target.value)} />
+                      <ConfirmX className="ffm-propx" label={`Remove Relationship from ${title}`} confirm="Remove" onConfirm={() => drop('rel', 'Relationship')} /></label>}
+                    {noteOn && <div className="ffm-pnote">
+                      <RichBox autoFocus={propNew.current === `${sub}.note`} value={sg('note')} label={`${title}: notes`} placeholder="Note" onChange={(h) => set(`${sub}.note`, h)} />
+                      <ConfirmX className="ffm-notex" label={`Remove the note on ${title}`} confirm="Remove" onConfirm={() => drop('note', 'Note')} /></div>}
+                  </div>}
+                  {on && <div className="ffm-blkbar" aria-label={`Add to ${title}`}>
+                    {more.map(([k, l]) => <button key={k} type="button" onClick={() => { propNew.current = `${sub}.${k}`; set(`${sub}.${k}#open`, '1'); }}>+ {l}</button>)}
+                    {blkX(`Remove ${title}`, () => dropRow(key, i, n, sg('name').trim() || title))}</div>}
+                </div>
+              );
+            }
             return (
               <div key={i} className="ffm-row">
                 {q.named
                   ? <input className="ffm-rt ffm-name" value={sg('name')} placeholder={`Dependant ${i + 1}`} aria-label={`Name of dependant ${i + 1}`} onChange={(e) => set(`${sub}.name`, e.target.value)} />
-                  // A guarantor's name is in its own box beside, so the line just says what they are.
-                  : <span className="ffm-rt">{q.k === 'guar' ? 'Guarantor' : q.title(g, i)}</span>}
+                  : <span className="ffm-rt">{q.title(g, i)}</span>}
                 {(n > 1 || q.zero) && <ConfirmX className="ffm-rowx" label={`Remove ${q.title(g, i)}`} confirm="Remove" onConfirm={() => dropRow(key, i, n, q.title(g, i))} />}
                 {links(q.qs.flatMap((qq) => { const r = field(qq, sub, sg); return Array.isArray(r) ? r : [r]; }))}
               </div>

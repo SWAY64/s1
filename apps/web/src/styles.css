@@ -2614,6 +2614,15 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
+/* A guarantor's box (Sam, 13 Dec): "Guarantor 1" | name | mobile | email. Not clipped, so the name's look-up list can drop
+   out of it; the grey name gets the box's left corners itself. */
+.ffm-card .ffm-guarline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; min-width: 0; }
+.ffm-card .ffm-in.ffm-guarbox { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 32px; overflow: visible; }
+.ffm-card .ffm-guarbox > .ffm-boxlead { border-radius: 7px 0 0 7px; }
+.ffm-card .ffm-guarbox > .ffm-look { margin-left: 10px; font-weight: 600; }
+.ffm-card .ffm-guarbox > .ffm-look > input { font-weight: 600; }
+.ffm-card .ffm-guarbox > .ffm-grow { align-self: center; min-width: 0; }
+.ffm-card .ffm-guarbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card .ffm-boxlead.ffm-leadflip { border-top: 0; border-bottom: 0; border-left: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* Interested in ⇄ Purchasing */
 .ffm-card .ffm-boxlead.ffm-leadflip:hover { background: #EDF0F3; color: var(--ink); }
 .ffm-card .ffm-boxlead.ffm-leadflip[aria-pressed='true'] { color: #1E7B4F; }   /* contract signed: the "✓ Linked" green */   /* the answer 10px clear of its name, as in Occupation */
@@ -2626,7 +2635,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes is the applicants' note box, on its own line. The text 8px in from both sides (5 + the box's 3px). Loan, Income and Notes come from the + (the applicants' square). */
 .ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }   /* left-aligned with the property box, out to the search button's edge (Sam, 13 Dec) */
 /* ×s on a property (Income, Notes…) only while it's the selected one, as on applicants (Sam, 13 Dec). */
-.ffm-card .ffm-row-prop.ffm-blk:not(.on) :is(.ffm-propx, .ffm-notex) { display: none; }
+.ffm-card .ffm-row-blk.ffm-blk:not(.on) :is(.ffm-propx, .ffm-notex) { display: none; }
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-card .ffm-propbit > .ffm-boxsep { align-self: center; margin: 0 8px 0 3px; }   /* Loan: lender | balance, 8px each side of the line */
@@ -2651,8 +2660,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-empbox > .ffm-empkind { background-color: transparent; color: var(--ink); }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit, .ffm-pinc-lead > .ffm-in-lead) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
-.ffm-card .ffm-row-prop { padding-top: 0; }
-.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 12px; padding-top: 12px; border-top: 0; background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }   /* dotted between properties, in the middle of the space (Sam, 13 Dec) */
+.ffm-card .ffm-row-blk { padding-top: 0; }
+.ffm-card .ffm-row-blk + .ffm-row-blk { margin-top: 12px; padding-top: 12px; border-top: 0; background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }   /* dotted between properties (guarantors), in the middle of the space (Sam, 13 Dec) */
 .ffm-card .ffm-row-prop > .ffm-q-propline { margin-right: 24px; }   /* the address and its search stop short of the bin's corner (Sam, 13 Dec); always, so nothing moves on select */   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
