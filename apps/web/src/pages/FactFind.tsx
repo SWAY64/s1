@@ -1649,7 +1649,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                           it's their Connections label too. */}
                       <span className="ffm-boxsep" aria-hidden="true" />
                       <span className={'ffm-guarrel' + (sg('rel') ? '' : ' empty')}>
-                        <span className="ffm-seltext">{sg('rel') ? tco(sg('rel')) : 'Relation'}</span>
+                        {/* As wide as the longest choice (Business Partner), so it doesn't change size when picked (Sam, 13 Dec). */}
+                        <span className="ffm-seltext"><span>{sg('rel') ? tco(sg('rel')) : 'Relation'}</span>
+                          <span className="ffm-relsize" aria-hidden="true">{COL_REL.t === 'chips' ? COL_REL.options.map(tco).reduce((a, b) => (b.length > a.length ? b : a), '') : ''}</span></span>
                         <select aria-label={`How ${sg('name').trim() || title} is related`} value={sg('rel')} onChange={(e) => set(`${sub}.rel`, e.target.value)}>
                           <option value="" className="ffm-optblank" disabled={!sg('rel')}>None</option><hr />
                           {(COL_REL.t === 'chips' ? (!sg('rel') || COL_REL.options.includes(sg('rel')) ? COL_REL.options : [sg('rel'), ...COL_REL.options]) : []).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
