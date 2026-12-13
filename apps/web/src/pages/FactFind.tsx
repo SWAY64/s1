@@ -2209,9 +2209,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
             {open && <div className="ffm-b">
-              {/* The Objective: the Fact Find's title (and the opportunity's purpose), first in Summary. */}
-              {s.k === 'deal' && <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />}
-              {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              {/* The Objective: the Fact Find's title (and the opportunity's purpose), first in Summary, its Timeframe to
+                  its right (Sam, 13 Dec). */}
+              {s.k === 'deal' && <div className="ffm-objrow">
+                <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
+                {s.qs.filter((q) => q.k === 'when').map((q) => field(q, pre, g))}
+              </div>}
+              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
