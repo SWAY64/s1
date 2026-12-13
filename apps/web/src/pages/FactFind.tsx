@@ -1637,10 +1637,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                       <LinkSearch kind="person" value={sg('name')} hint="Name" done={v[nk + '#ok'] === sg('name').trim()} people={people} self={id}
                         onChange={(x) => set(nk, x)} onPick={(nm, there, who) => linkIt(nameQ, nk, nm, there, who)} />
                       <span className="ffm-boxsep" aria-hidden="true" />
-                      <span className="ffm-grow" data-v={sg('mobile') || '0400 000 000'}><input size={1} type="tel" autoComplete="off" placeholder="Mobile" aria-label={`${title}: mobile`} value={sg('mobile')}
+                      <span className="ffm-grow" data-v={sg('mobile') || 'Mobile'}><input size={1} type="tel" autoComplete="off" placeholder="Mobile" aria-label={`${title}: mobile`} value={sg('mobile')}
                         onChange={(e) => set(`${sub}.mobile`, e.target.value)} onBlur={() => { const m = sg('mobile').trim(); if (spaceMobile(m) !== sg('mobile')) set(`${sub}.mobile`, spaceMobile(m)); }} /></span>
                       <span className="ffm-boxsep" aria-hidden="true" />
-                      <span className="ffm-grow" data-v={sg('email') || 'jane.smith@gmail.com'}><input size={1} type="email" autoComplete="off" placeholder="Email" aria-label={`${title}: email`} value={sg('email')}
+                      <span className="ffm-grow" data-v={sg('email') || 'Email'}><input size={1} type="email" autoComplete="off" placeholder="Email" aria-label={`${title}: email`} value={sg('email')}
                         onChange={(e) => set(`${sub}.email`, e.target.value)} /></span>
                     </span>
                     {effect(nameQ, sg('name'), nk)}

@@ -2617,7 +2617,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A guarantor's box (Sam, 13 Dec): "Guarantor 1" | name | mobile | email. Not clipped, so the name's look-up list can drop
    out of it; the grey name gets the box's left corners itself. */
 .ffm-card .ffm-guarline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; min-width: 0; }
-.ffm-card .ffm-in.ffm-guarbox { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 32px; overflow: visible; }
+.ffm-card .ffm-in.ffm-guarbox, .ffm-card .ffm-sec-app .ffm-in.ffm-guarbox { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; overflow: visible; }   /* as wide as what's in it, so ✓ Linked fits beside */
 .ffm-card .ffm-guarbox > .ffm-boxlead { border-radius: 7px 0 0 7px; }
 .ffm-card .ffm-guarbox > .ffm-look { margin-left: 10px; font-weight: 600; }
 .ffm-card .ffm-guarbox > .ffm-look > input { font-weight: 600; }
