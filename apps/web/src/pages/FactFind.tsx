@@ -178,7 +178,10 @@ const EMPLOYMENT: Q[] = [
 
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
 // Assets that don't earn anything (Property covers homes and rentals).
-const ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
+// Each with its own key for its value, fixed: a3/a4 (Vehicles, Boat / caravan) are no longer offered (Sam, 13 Dec) but an
+// older Fact Find that has them keeps its amount.
+const ASSET_KEYS: [string, string][] = [['a0', 'Shares'], ['a1', 'Crypto'], ['a2', 'Super'], ['a6', 'Managed funds'], ['a5', 'Other'], ['a3', 'Vehicles'], ['a4', 'Boat / caravan']];
+const ASSETS = ASSET_KEYS.filter(([k]) => k !== 'a3' && k !== 'a4').map(([, a]) => a);
 // A guarantor who's a person (not "no", and not a government scheme like the First Home Guarantee).
 const famGuar = (g: Get) => !!g('guar').trim() && !/^\s*(no|none|nil|n\/a)\b|gov|scheme|home guarantee|fhbg|fhg/i.test(g('guar'));
 // Every dollar amount in what was typed, added up: "$80k savings + $20k gift" is 100,000. Amounts need a $ or a
@@ -348,7 +351,7 @@ const SECTIONS: Section[] = [
     qs: [
       { t: 'multi', k: 'kinds', label: 'Assets', add: 'Asset', options: [...ASSETS, 'None'] },
       { t: 'text', k: 'what', label: 'Other: what', when: (g) => has(g('kinds'), 'Other') },
-      ...ASSETS.map((a, i): Q => ({ t: 'money', k: `a${i}`, label: a, when: (g) => has(g('kinds'), a) })),
+      ...ASSET_KEYS.map(([k, a]): Q => ({ t: 'money', k, label: a, when: (g) => has(g('kinds'), a) })),
       { t: 'note', k: 'note', label: 'Notes', tucked: true },
     ],
   },
