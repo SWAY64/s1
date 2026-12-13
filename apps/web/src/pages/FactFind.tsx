@@ -1777,7 +1777,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
-      { k: 'rs', label: 'Relationship', cells: cols.map((x) => !isOpen(x.slot) ? null : <div key="rs" className="ffm-q ffm-q-bare">
+      // Shown folded too (Sam, 13 Dec).
+      { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
         <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
       // No label: empty, the box reads "Related How" (picking that again clears it).
