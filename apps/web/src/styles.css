@@ -576,7 +576,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .view > .profile:has(> .pf-cols:not(.c1) > .pf-ff) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .profile > .pf-cols:not(.c1):has(> .pf-ff) { flex: 1; min-height: 0; align-items: stretch; }
 .profile > .pf-cols:not(.c1):has(> .pf-ff) > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 16px; }
-.profile > .pf-cols:not(.c1) > .pf-ff > .pf-work { position: sticky; top: 0; z-index: 12; margin-bottom: -8px; padding-bottom: 8px; background: var(--mist); }
+.profile > .pf-cols:not(.c1) > .pf-ff > .pf-work { position: sticky; top: 0; z-index: 12; margin-bottom: -8px; padding-bottom: 8px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }   /* no colour of its own: what scrolls under it is blurred */
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
 .pf-bar { display: flex; align-items: center; gap: 2px; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
