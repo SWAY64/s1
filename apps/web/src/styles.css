@@ -2275,7 +2275,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }
 /* The Objective box: first in Summary, 280 at most, its Timeframe chips to its right, centred on it (they go under
    it when there's no room). The chosen one in the primary blue (Sam, 13 Dec). */
-.ffm-objrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1 1 100%; margin-bottom: 12px; }
+.ffm-objrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1 1 100%; }   /* the usual 8 to the next line */
 .ffm-card .ffm-title { flex: 1 1 200px; max-width: 280px; }   /* 280 where there's room; down to 200 before the chips go under */
 .ffm-objrow > .ffm-q { margin: 0; }
 .ffm-card .ffm-sec-deal .ffm-chip.on { background: var(--action); border-color: var(--action); }
@@ -2611,6 +2611,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Goals & Objectives", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
+.ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }   /* the answer 10px clear of its name, as in Occupation */
 /* Boxes with a grey label (dependants, a property's line and details): focused, the 2px blue edge is drawn over the
    box (its own 1px plus 1px inside), so nothing in it moves (Sam, 12 Dec). */
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit) { position: relative; }
