@@ -570,6 +570,13 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-left, .pf-right, .pf-mid { display: grid; gap: 16px; min-width: 0; align-content: start; }
 .pf-cols.c2 { grid-template-columns: 300px minmax(0, 1fr); }
 .pf-cols.c1 { grid-template-columns: minmax(0, 1fr); }
+/* A tool open (Fact Find…) with the side panels showing: the side panels stay put and each column scrolls on its own;
+   the tools row stays at the top of the middle as it scrolls (Sam, 14 Dec). A phone (one column) scrolls as one page. */
+.view:has(> .profile > .pf-cols:not(.c1) > .pf-ff) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.view > .profile:has(> .pf-cols:not(.c1) > .pf-ff) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.profile > .pf-cols:not(.c1):has(> .pf-ff) { flex: 1; min-height: 0; align-items: stretch; }
+.profile > .pf-cols:not(.c1):has(> .pf-ff) > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 16px; }
+.profile > .pf-cols:not(.c1) > .pf-ff > .pf-work { position: sticky; top: 0; z-index: 12; margin-bottom: -8px; padding-bottom: 8px; background: var(--mist); }
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
 .pf-bar { display: flex; align-items: center; gap: 2px; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
