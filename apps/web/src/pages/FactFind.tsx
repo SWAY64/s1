@@ -69,7 +69,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 // PAYG (a wage), then which: full-time, part-time or casual.
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
-const OTHER_INC = ['Government', 'Child support', 'Dividends', 'Other'];   // Other: its name typed beside (Sam, 12 Dec)
+const OTHER_INC = ['Centrelink', 'Child support', 'Dividends', 'Other'];   // Other: its name typed in its box (Sam, 12–13 Dec)
+const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === 'Government';   // Government: older ones, shown as Centrelink
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
 const JOB_KINDS: Record<string, [string, string][]> = {
   PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
@@ -159,7 +160,7 @@ const EMPLOYMENT: Q[] = [
   } },
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
-        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Trust distribution'] },   // trust distribution: older ones only
+        { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Government', 'Trust distribution'] },   // government, trust distribution: older ones only
         { t: 'money', k: 'amt', label: 'Amount' },
         { t: 'chips', k: 'per', label: 'Per', options: ['Week', 'Fortnight', 'Month', 'Year'] },
         { t: 'text', k: 'what', label: 'Details', wide: true, when: (g) => g('kind') === 'Other' || g('kind') === 'Second job' },
@@ -1325,24 +1326,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </div>
               );
             }
-            // Other income: its own block like a 2nd job, "Other Income" on the dotted line (Sam, 13 Dec), not part of a job.
-            // One box like Benefits (Sam, 12 Dec): what it is in grey, then notes, × inside. One added before, with its
-            // amount or details filled in, keeps its own layout so nothing in it is hidden.
-            if (q.k === 'src' && OTHER_INC.includes(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) return (
+            // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
+            // what it is (Centrelink, Child Support, Dividends, Other); under it one box: Other's name, notes, × inside.
+            // One added before, with its amount or details filled in, keeps its own layout so nothing in it is hidden.
+            if (q.k === 'src' && isOtherInc(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) { const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : tco(kind); return (
               <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
-              <b className="ffm-job2h">Other Income</b>
+              <span className="ffm-job2h ffm-incpillw"><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+                {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+              </select></span>
               <div className="ffm-q ffm-pinc-line ffm-pinc-lead">
                 <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
-                  <select className="ffm-lead ffm-leadsel" aria-label="Other income: what it is" value={sg('kind')} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
-                    {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
-                  </select>
-                  {sg('kind') === FREE && <span className="ffm-grow ffm-kindx" data-v={sg('kindx') || 'What it is'}><input size={1} autoFocus={!sg('kindx')} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
-                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind'))} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
-                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, sg('kind') === FREE ? sg('kindx') || 'Other' : tco(sg('kind')))} />
+                  {kind === FREE && <span className="ffm-grow ffm-kindx" data-v={sg('kindx') || 'What it is'}><input size={1} autoFocus={!sg('kindx')} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
+                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${what} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+                  <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
                 </span>
               </div>
               </div>
-            );
+            ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
             // OO when added), a line, the address (with its lookup, copy and search), × at the right. The rest under it.
             if (q.k === 'list') {

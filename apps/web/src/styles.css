@@ -2485,6 +2485,13 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-emp .ffm-job2 > .ffm-note { flex: none; align-self: stretch; }   /* its note: under the job, the column's width */
 .ffm-card .ffm-sec-emp .ffm-job2top { display: flex; align-items: center; gap: 8px; }   /* how they earn, +, × */
 .ffm-card .ffm-sec-emp .ffm-job2h { position: absolute; top: 0; left: 0; transform: translateY(-50%); padding: 0 8px 0 0; background: var(--raised); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }   /* on the dotted line at the left, the dots starting 8px after it (Sam, 12 Dec) */
+.ffm-card .ffm-sec-emp .ffm-job2h.ffm-incpillw { line-height: 0; }
+/* Other Income's pill on the dotted line: what it is, with a ▾ (Sam, 13 Dec). */
+.ffm-card .ffm-incpill { height: 26px; padding: 0 24px 0 10px !important; border: 1px solid var(--ffm-box); border-radius: 13px; background-color: var(--mist); background-position: right 8px center !important;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); field-sizing: content; width: auto; cursor: pointer; outline: none; }
+.ffm-card .ffm-incpill:hover { border-color: var(--action); }
+.ffm-card .ffm-othinc .ffm-in-lead > :first-child { margin-left: 8px; }   /* no grey part before it now: text 8px in, as in other boxes */
+.ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ffm-card .ffm-sec-emp .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 18px 0 0 -40px; padding-top: 20px;   /* back out of the 40px under Base */
   background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }
 /* Everything under Base lines up with the Base box, past its calculator (32px + the 8px gap; Sam, 12 Dec). */
