@@ -2484,7 +2484,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* An additional job starts at the left edge like the main job, below a dotted line (Sam, 12 Dec). */
 .ffm-card .ffm-ppl .ffm-job2 > .ffm-note { flex: none; align-self: stretch; }   /* its note: under the job, the column's width */
 .ffm-card .ffm-ppl .ffm-job2top { display: flex; align-items: center; gap: 8px; }   /* how they earn, +, × */
-.ffm-card .ffm-ppl .ffm-job2h { position: absolute; top: 0; left: 0; transform: translateY(-50%); padding: 0 8px 0 0; background: var(--raised); font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }   /* on the dotted line at the left, the dots starting 8px after it (Sam, 12 Dec) */
+.ffm-card .ffm-ppl .ffm-job2h { font-size: 13px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }   /* under its line, inside its own box (Sam, 13 Dec) */
 .ffm-card .ffm-ppl .ffm-job2h.ffm-incpillw { line-height: 0; }
 /* Other Income's pill on the dotted line (Sam, 13 Dec): white, "Select" until picked. Once picked, plain bold words like
    the 2nd Job heading (text where the pill's text was, so nothing moves), the pill back on hover or keyboard focus. */
@@ -2517,8 +2517,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-othbox > .ffm-othtype.set > input { color: var(--muted); }
 .ffm-card .ffm-othbox:focus-within > .ffm-othtype.set { padding-left: 9px; border-radius: 6px 0 0 6px; }
 .ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
-.ffm-card .ffm-ppl .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 26px 0 0; padding-top: 20px;   /* 26px: 8px between its outline and the one above */
-  background: linear-gradient(var(--ffm-sep), var(--ffm-sep)) top left / 100% 1px no-repeat; }   /* solid (Sam, 13 Dec) */
+.ffm-card .ffm-ppl .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 16px 0 0; padding-top: 12px;
+  background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }   /* its own box: a dotted line right across above it, its name under it (Sam, 13 Dec) */
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
 .ffm-card .ffm-ppl .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
@@ -2680,8 +2680,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: var(--action); background: transparent; }
 .ffm-card .ffm-ppl .ffm-emphead { position: relative; z-index: 6; }   /* above a selected or tinted block's area */
-.ffm-card .ffm-ppl .ffm-job2h { z-index: 1; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
 /* The buttons sit 16px under the answers (their middle 28.5px down), 8px clear of anything below. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }

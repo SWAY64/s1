@@ -1158,7 +1158,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const el of sec.querySelectorAll<HTMLElement>('.ffm-gperson, .ffm-rows, .ffm-row')) {
         if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }
       }
-      const rs = blks.map((b) => { const r = b.getBoundingClientRect(); return { b, r, top: r.top - (b.classList.contains('ffm-job2') ? 18 : 0) }; });
+      for (const el of sec.querySelectorAll<HTMLElement>('.ffm-job2')) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }   // a 2nd job's (Other Income's, a debt's) dotted line: its box starts there
+      const rs = blks.map((b) => { const r = b.getBoundingClientRect(); return { b, r, top: r.top }; });
       for (const x of rs) {
         const over = (o: { l: number; r: number }) => o.l < x.r.right - 1 && o.r > x.r.left + 1;
         let top = Math.max(...lines.filter((o) => over(o) && o.y <= x.top + 0.5).map((o) => o.y));
