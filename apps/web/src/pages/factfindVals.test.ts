@@ -125,6 +125,13 @@ describe('emailHint', () => {
     expect(emailHint('sarahgreen@gmail.com', 'Sarah Green')).toBe(null);
     expect(emailHint('sg1988@gmail.com', 'Sarah Green')).toBe(null);
     expect(emailHint('sarahgren@gmial.com', 'Sarah Green')).toBe('sarahgreen@gmail.com');
+    // three-letter names: one letter changed, beside the other name or at an end (Sam, 13 Dec)
+    expect(emailHint('samwad@outlook.com', 'Sam Way')).toBe('samway@outlook.com');
+    expect(emailHint('wad.sam@outlook.com', 'Sam Way')).toBe('way.sam@outlook.com');
+    expect(emailHint('samway@outlook.com', 'Sam Way')).toBe(null);
+    expect(emailHint('bob.lee@gmail.com', 'Bob Lee')).toBe(null);
+    expect(emailHint('swaddle88@gmail.com', 'Sam Way')).toBe(null);
+    expect(emailHint('samwy@outlook.com', 'Sam Way')).toBe(null);
   });
   it('leaves non-emails alone', () => {
     expect(emailHint('sarah')).toBe(null);

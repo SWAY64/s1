@@ -122,6 +122,8 @@ export const isStartDate = (t: string) => !!startOf(t);
 
 // Email spelling hint (Sam, 12 Dec): the address as it was probably meant, or null. Fixes a misspelt common provider
 // ("gmial.com", "oitlook.com") and a name in it that's one letter off the applicant's ("sarah.gren" for Sarah Green).
+// A three-letter name ("Way") only when one letter is changed and it sits beside their other name or at an end
+// ("samwad" for Sam Way; Sam, 13 Dec): short names turn up by chance otherwise.
 // Only a hint: nothing is looked up or sent anywhere.
 const MAIL_DOMAINS = ['gmail.com', 'outlook.com', 'outlook.com.au', 'hotmail.com', 'hotmail.com.au', 'live.com', 'live.com.au',
   'yahoo.com', 'yahoo.com.au', 'icloud.com', 'me.com', 'bigpond.com', 'bigpond.net.au', 'optusnet.com.au', 'protonmail.com'];
@@ -142,12 +144,17 @@ export const emailHint = (email: string, name = ''): string | null => {
     const near = MAIL_DOMAINS.map((d) => [d, editDist(domain, d)] as const).filter(([, n]) => n <= 2).sort((a, b) => a[1] - b[1])[0];
     if (near) domain = near[0];
   }
-  for (const part of name.toLowerCase().split(/[^a-z]+/).filter((p) => p.length >= 4)) {
+  const parts = name.toLowerCase().split(/[^a-z]+/).filter((p) => p.length >= 3);
+  for (const part of parts) {
     if (local.includes(part)) continue;
+    const short = part.length === 3;
+    // a short one: right after or before another of their names in the address, or at its start or end
+    const placed = (i: number, len: number) => !short || i === 0 || i + len === local.length
+      || parts.some((o) => o !== part && (local.slice(0, i).endsWith(o) || local.slice(i + len).startsWith(o)));
     let done = false;
-    for (const len of [part.length, part.length - 1, part.length + 1])
+    for (const len of short ? [3] : [part.length, part.length - 1, part.length + 1])
       for (let i = 0; i + len <= local.length && !done; i++)
-        if (/^[a-z]+$/.test(local.slice(i, i + len)) && editDist(local.slice(i, i + len), part) === 1) { local = local.slice(0, i) + part + local.slice(i + len); done = true; }
+        if (/^[a-z]+$/.test(local.slice(i, i + len)) && editDist(local.slice(i, i + len), part) === 1 && placed(i, len)) { local = local.slice(0, i) + part + local.slice(i + len); done = true; }
   }
   const out = `${local}@${domain}`;
   return out === email.trim().toLowerCase() ? null : out;
