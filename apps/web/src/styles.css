@@ -1588,7 +1588,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-calcbtn:hover, .ffm-calcbtn.on { background: #E3EEF4; border-color: #C9DCE7; }
 .ffm-calcbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Calc amount box matches Benefits/Deductions: "$ amount /week ⌄" in one box. */
-.ffm-srcbtn .ffm-srcpop.ffm-calcpop { left: 0; right: auto; width: 248px; max-width: calc(100vw - 32px); gap: 8px; padding: 12px; }   /* Calc sits at the left of its row: opens rightward */
+.ffm-srcbtn .ffm-srcpop.ffm-calcpop { width: 248px; max-width: calc(100vw - 32px); gap: 8px; padding: 12px; }   /* Calc sits right of Base: opens leftward, like the others */
 .ffm-calcpop i { font-style: normal; color: var(--muted); }
 .ffm .ffm-calcpop .ffm-calcamt { width: 100%; min-width: 0; gap: 4px; }
 .ffm-calcpop .ffm-calcres { justify-content: space-between; }
@@ -2463,7 +2463,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Income (12 Dec mock): one blue + per person, as in People; each answer's label inside its box, grey, then the
    white part to type in (the Citizen box's look). */
 /* Base pay's calculator: a square like the +, before the Base box (Sam, 12 Dec). */
-.ffm .ffm-calcsq { width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--action); }   /* 32 + 8px gap: the 40px that lines up the boxes under Base */
+.ffm .ffm-calcsq { width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--action); }
 .ffm .ffm-calcsq > svg { width: 18px; height: 18px; }
 .ffm .ffm-calcsq.on { background: #D3E4EE; }
 /* Tenure from a start date: after a line, like a dependant's age; green at 6 months or more, red under. */
@@ -2476,11 +2476,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-in.ffm-ten-short textarea { color: #B3261E; }
 /* Tenure: the yellow warning before it (casual or contract, under 6 months). */
 .ffm-warn { flex: none; display: inline-grid; place-items: center; width: 22px; height: 32px; }
-.ffm-card .ffm-sec-emp .ffm-inrow:has(> .ffm-warn) { position: relative; }
-.ffm-card .ffm-sec-emp .ffm-inrow > .ffm-warn { position: absolute; top: 0; right: calc(100% + 13px); }   /* centred under the calculator, in the space left of the box, so the box doesn't move */
 .ffm-warnbtn { display: grid; place-items: center; width: 22px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-warnbtn svg { width: 20px; height: 20px; }
-.ffm-srcbtn .ffm-srcpop.ffm-warnpop { left: 0; right: auto; min-width: 0; width: max-content; padding: 10px 14px 10px 12px; font-size: 13px; color: var(--ink); }
+.ffm-srcbtn .ffm-srcpop.ffm-warnpop { min-width: 0; width: max-content; padding: 10px 14px 10px 12px; font-size: 13px; color: var(--ink); }
 .ffm-warnpop ul { margin: 0; padding-left: 18px; }
 /* An additional job starts at the left edge like the main job, below a dotted line (Sam, 12 Dec). */
 .ffm-card .ffm-sec-emp .ffm-job2 > .ffm-note { flex: none; align-self: stretch; }   /* its note: under the job, the column's width */
@@ -2520,9 +2518,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ffm-card .ffm-sec-emp .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 26px 0 0; padding-top: 20px;   /* 26px: 8px between its outline and the one above */
   background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }
-/* Everything under Base lines up with the Base box, past its calculator (32px + the 8px gap; Sam, 12 Dec). */
-.ffm-card .ffm-sec-emp .ffm-gline > .ffm-q:has(.ffm-calcsq) ~ :not(.ffm-pinc, .ffm-blkbar),
-.ffm-card .ffm-sec-emp .ffm-gline > .ffm-q:has(.ffm-calcsq) ~ .ffm-pinc > * { margin-left: 40px; }   /* Benefits' wrapper takes no space: its lines move */
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
 .ffm-card .ffm-sec-emp .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }

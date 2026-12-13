@@ -1507,21 +1507,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount.
             With the label inside the box (Income), the year comes after the box instead. */}
         {f.taxret && !f.lead && fyTag(key)}
-        {/* Base pay: always a year + super, so no "/annum + Super" (Sam, 12 Dec); its calculator sits before it. */}
-        {f.pay && calcPop(f, key)}
-        {/* Tenure: casual or contract and under 6 months in the role, a yellow warning before it (Sam, 12 Dec). */}
-        {q.k === 'years' && /^(Casual|Contract)$/.test(g('basis')) && (tenureMonths(val) ?? 99) < 6 && (
-          // A click on it: what to check (Sam, 12 Dec).
-          <span className="ffm-warn">
-            <Pop open={warnAt === key} onClose={() => setWarnAt('')} label="Casual or contract under 6 months" className="ffm-warnpop"
-              button={<button type="button" className="ffm-warnbtn" aria-expanded={warnAt === key} aria-label="Casual or contract under 6 months: what to check" title="Casual or contract under 6 months"
-                onClick={(e) => { e.preventDefault(); setWarnAt(warnAt === key ? '' : key); }}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
-              </button>}>
-              <b>Check:</b>
-              <ul><li>Industry Tenure and;</li><li>Probation</li></ul>
-            </Pop>
-          </span>)}
         <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')
           + (q.k === 'years' && !isStartDate(val) && tenureMonths(val) !== null ? (tenureMonths(val)! >= 6 ? ' ffm-ten-ok' : ' ffm-ten-short') : '')}>
           {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
@@ -1541,6 +1526,22 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
         </span>
+        {/* Base pay: always a year + super, so no "/annum + Super" (Sam, 12 Dec); its calculator sits after it, so every box starts
+            on the left (Sam, 13 Dec). */}
+        {f.pay && calcPop(f, key)}
+        {/* Tenure: casual or contract and under 6 months in the role, a yellow warning after it (Sam, 12 Dec; after since 13 Dec). */}
+        {q.k === 'years' && /^(Casual|Contract)$/.test(g('basis')) && (tenureMonths(val) ?? 99) < 6 && (
+          // A click on it: what to check (Sam, 12 Dec).
+          <span className="ffm-warn">
+            <Pop open={warnAt === key} onClose={() => setWarnAt('')} label="Casual or contract under 6 months" className="ffm-warnpop"
+              button={<button type="button" className="ffm-warnbtn" aria-expanded={warnAt === key} aria-label="Casual or contract under 6 months: what to check" title="Casual or contract under 6 months"
+                onClick={(e) => { e.preventDefault(); setWarnAt(warnAt === key ? '' : key); }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5B400" /><path d="M12 9v4M12 17h.01" stroke="#3B2A00" strokeWidth="2.2" strokeLinecap="round" /></svg>
+              </button>}>
+              <b>Check:</b>
+              <ul><li>Industry Tenure and;</li><li>Probation</li></ul>
+            </Pop>
+          </span>)}
         {f.taxret && <>
           {f.lead && fyTag(key)}
           <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
