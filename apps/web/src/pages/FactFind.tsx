@@ -331,7 +331,8 @@ const SECTIONS: Section[] = [
     k: 'debt', title: 'Debts',
     summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
     qs: [
-      { t: 'multi', k: 'kinds', label: 'Debts', add: 'Debt', options: [...DEBTS.map((d) => d[0]), 'None'] },
+      // Rent isn't offered (Sam, 13 Dec); it stays in DEBTS so its place (d6) and any already picked keep working.
+      { t: 'multi', k: 'kinds', label: 'Debts', add: 'Debt', options: [...DEBTS.map((d) => d[0]).filter((d) => d !== 'Rent'), 'None'] },
       ...DEBTS.flatMap(([d, a, b], i): Q[] => [
         { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
         ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
