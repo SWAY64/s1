@@ -372,14 +372,14 @@ const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number'
 
 type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number };
 type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict' };
-// When it was saved, in words (Sam, 13 Dec): today, yesterday, a weekday this past week, "last" a weekday the week
+// When it was saved, in words (Sam, 13 Dec): just the time today, yesterday, a weekday this past week, "last" a weekday the week
 // before, then the date. short: for a narrow card (beside the tools there's room for ~10 letters): the time today,
 // the day's short name this past week, else the day and month.
 const savedWords = (d: Date) => {
   const day = (x: Date) => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 864e5);
   const n = day(new Date()) - day(d), wd = d.toLocaleDateString('en-AU', { weekday: 'long' }), t = clock(d).replace(':00', '');   // 6pm, 6:12pm
-  const when = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? wd : n < 14 ? 'last ' + wd : '';
-  return { long: when ? `Saved ${when}, ${t}` : `Saved ${ddmmyy(d)}`, short: `Saved ${n <= 0 ? t : n < 7 ? wd.slice(0, 3) : ddmmyy(d).slice(0, 5)}` };
+  const when = n === 1 ? 'yesterday' : n < 7 ? wd : n < 14 ? 'last ' + wd : '';
+  return { long: n <= 0 ? `Saved ${t}` : when ? `Saved ${when}, ${t}` : `Saved ${ddmmyy(d)}`, short: `Saved ${n <= 0 ? t : n < 7 ? wd.slice(0, 3) : ddmmyy(d).slice(0, 5)}` };
 };
 const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
