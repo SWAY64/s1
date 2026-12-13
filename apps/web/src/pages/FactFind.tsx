@@ -980,7 +980,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // everyone (Sam, 12 Dec: never one open and one folded). null = not toggled this visit (folded once everyone has a
   // mobile and an email); ▾ on any name chip flips it for all.
   const [pFold, setPFold] = useState<boolean | null>(null);
-  const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
+  const [warnAt, setWarnAt] = useState('');
+  const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)   // which Tenure warning has its pop-up open
   // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
   // until the cursor leaves the People lines.
   const [pFocus, setPFocus] = useState(false);
@@ -1116,9 +1117,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       return (
         <div key={key} className="ffm-q">
           <span className="ffm-in ffm-leadbox ffm-empbox">
-            <select className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => pickType(e.target.value)}>
+            {/* Shut, Self-Employed reads "SE" so the box stays on one line; its list still says it in full (Sam, 13 Dec). */}
+            <select className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => { setSelOpen(''); pickType(e.target.value); }}
+              onMouseDown={() => setSelOpen(key)} onKeyDown={(e) => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) setSelOpen(key); }} onBlur={() => setSelOpen('')}>
               <option value="" hidden />
-              {q.options.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+              {q.options.map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'SE' : tco(o)}</option>)}
             </select>
             {/* Before the grey part is picked, the white part is there but empty and off, so it reads as the box it'll be. */}
             <select className="ffm-empkind" disabled={!val} aria-label={val === 'PAYG' ? 'Basis' : val === 'Self-employed' ? 'Structure' : 'Situation'} value={sub} onChange={(e) => pickSub(e.target.value)}>
