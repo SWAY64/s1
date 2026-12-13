@@ -999,7 +999,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
   const pnNew = useRef(-1);   // the same for a person's note (else an empty one, shown as People opens, took the cursor and the selection; Sam 13 Dec)
-  const [shut, setShut] = useState<Set<string>>(() => new Set());   // sections folded by a click on their bar
+  // Sections folded by a click on their bar. Every one starts folded each time the Fact Find opens (Sam, 13 Dec).
+  const [shut, setShut] = useState<Set<string>>(() => new Set(SECTIONS.map((x) => x.k)));
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
