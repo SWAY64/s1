@@ -295,12 +295,12 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
-    // In the Summary (Sam, 13 Dec): Price, Net Position, then Deposit with what they keep worked out beside it; names inside the boxes.
+    // In the Summary (Sam, 13 Dec): Desired Purchase (its price), Net Position, then Deposit with what they keep worked out beside it; names inside the boxes.
     k: 'snap', title: 'Money', inside: 'deal',
     summary: (g) => join(g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} net` : `net position: ${g('cash').trim()}`), g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`)),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
-      { t: 'text', k: 'price', label: 'Price', lead: true, dollar: true, hint: 'e.g. 700–750k' },
+      { t: 'text', k: 'price', label: 'Desired Purchase', lead: true, dollar: true, hint: 'Price' },
       { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'e.g. 80k savings + 20k gift' },
       // Beside the deposit, worked out: what they keep of their net position once it's paid (Retained, green), or what's
       // missing (Shortfall, red).

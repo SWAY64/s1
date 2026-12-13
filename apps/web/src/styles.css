@@ -2528,6 +2528,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Words boxes grow taller as they wrap: the grey label stays full height, the words keep their own padding. */
 .ffm-in.ffm-in-lead.wrap { padding-top: 0; padding-bottom: 0; align-items: stretch; }
 .ffm-in.ffm-in-lead.wrap > .ffm-grow { padding: 6px 0; }
+.ffm-in.ffm-in-lead.wrap > i { align-self: center; }   /* a $ in a words box: level with the text, not at the top */
 .ffm-in.ffm-in-lead.wrap:focus-within > .ffm-grow { padding: 5px 0; }
 /* Benefits and Deductions in Income: one box each ("Bonus | notes"), the × beside, on the line with the rest. */
 /* Income doesn't repeat the name when it follows straight on from Applicants (Sam, 12 Dec): side by side (each column
