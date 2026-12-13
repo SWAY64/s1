@@ -348,7 +348,7 @@ const SECTIONS: Section[] = [
     // Anything else they own (shares, crypto, super…), each applicant's own like Debts (Sam, 13 Dec): their first name
     // with + Asset, then a block per asset (its kind as the heading, its value; Other's name typed in; selected, its note
     // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
-    k: 'asset', title: 'Assets',
+    k: 'asset', title: 'Financial Assets',
     summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
       const ks = Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`))).filter(Boolean);
       return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
