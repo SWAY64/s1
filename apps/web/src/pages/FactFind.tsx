@@ -1052,6 +1052,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     try { localStorage.setItem('s1.ff.oneopen', on ? '1' : '0'); } catch { /* not remembered */ }
     if (on) { const top = [...document.querySelectorAll<HTMLElement>('.ffm-sec.open > .ffm-h')][0]?.id.slice(6); setShut(new Set(SECTIONS.map((x) => x.k).filter((x) => x !== top))); }
   };
+  // Open every section (Sam, 13 Dec); with all open already, the same button folds them all. Opening all turns
+  // "one section open at a time" off.
+  const shownKs = SECTIONS.filter((x) => (!x.optional || added.has(x.k)) && !x.inside).map((x) => x.k);
+  const allOpen = shownKs.every((k) => !shut.has(k));
+  const flipAll = () => {
+    if (allOpen) { setShut(new Set(SECTIONS.map((x) => x.k))); return; }
+    if (oneOpen) { setOneOpen(false); try { localStorage.setItem('s1.ff.oneopen', '0'); } catch { /* not remembered */ } }
+    setShut(new Set());
+  };
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
@@ -2294,6 +2303,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         {/* How saving is going. */}
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
           : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : lastAt ? <><span className="ffm-save-l">{savedWords(lastAt).long}</span><span className="ffm-save-s">{savedWords(lastAt).short}</span></> : 'Saved'}</span>
+        <button type="button" className="pf-cog sm" aria-label={allOpen ? 'Fold all sections' : 'Open all sections'} title={allOpen ? 'Fold all' : 'Open all'} onClick={flipAll}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={allOpen ? 'M7 4l5 5 5-5M7 20l5-5 5 5' : 'M7 9l5-5 5 5M7 15l5 5 5-5'} /></svg>
+        </button>
         <button type="button" className={'pf-cog sm' + (oneOpen ? ' on' : '')} aria-pressed={oneOpen} aria-label="One section open at a time" title={oneOpen ? 'One section open at a time: on' : 'One section open at a time'} onClick={flipOne}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16M4 19h16" /><rect x="4" y="9" width="16" height="6" rx="1.5" /></svg>
         </button>
