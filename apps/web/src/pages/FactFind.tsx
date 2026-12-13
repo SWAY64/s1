@@ -296,6 +296,17 @@ const SECTIONS: Section[] = [
     qs: EMPLOYMENT,
   },
   {
+    // Anything else they own (shares, crypto, super…), each applicant's own like Debts (Sam, 13 Dec): their first name
+    // with + Asset, then a block per asset (its kind as the heading, its value; Other's name typed in; selected, its note
+    // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
+    k: 'asset', title: 'Financial Assets',
+    // Each applicant's Bank under their name, always there (Sam, 13 Dec; asset.<slot>.bank; the one shared Bank goes to the primary).
+    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
+      const ks = [g(`${slots[j]}.bank`).trim(), ...Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`)))].filter(Boolean);
+      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
+    qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
+  },
+  {
     // In the Summary (Sam, 13 Dec): Desired Purchase (its price), Net Position, then Deposit with what they keep worked out beside it; names inside the boxes.
     k: 'snap', title: 'Money', inside: 'deal',
     summary: (g) => join(g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} net` : `net position: ${g('cash').trim()}`), g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`)),
@@ -339,17 +350,6 @@ const SECTIONS: Section[] = [
     k: 'debt', title: 'Debts',
     summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.list#`) || '0');
       const ks = Array.from({ length: n }, (_, i) => tco(g(`${slots[j]}.list.${i}.kind`))).filter(Boolean);
-      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
-    qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
-  },
-  {
-    // Anything else they own (shares, crypto, super…), each applicant's own like Debts (Sam, 13 Dec): their first name
-    // with + Asset, then a block per asset (its kind as the heading, its value; Other's name typed in; selected, its note
-    // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
-    k: 'asset', title: 'Financial Assets',
-    // Each applicant's Bank under their name, always there (Sam, 13 Dec; asset.<slot>.bank; the one shared Bank goes to the primary).
-    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
-      const ks = [g(`${slots[j]}.bank`).trim(), ...Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`)))].filter(Boolean);
       return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
     qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
