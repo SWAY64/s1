@@ -2654,7 +2654,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit, .ffm-pinc-lead > .ffm-in-lead) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
 .ffm-card .ffm-row-prop { padding-top: 0; }
-.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 14px; }
+.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 12px; padding-top: 12px; border-top: 0; background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }   /* dotted between properties, in the middle of the space (Sam, 13 Dec) */
 .ffm-card .ffm-row-prop > .ffm-q-propline { margin-right: 24px; }   /* the address and its search stop short of the bin's corner (Sam, 13 Dec); always, so nothing moves on select */   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
