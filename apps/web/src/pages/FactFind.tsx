@@ -1399,12 +1399,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               return (
               <div key={i} className={'ffm-gline ffm-job2 ffm-othinc ffm-blk' + (blkOn === gid ? ' on' : '')} {...blk(gid)}>
               {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec).
-                  Changing it moves the whole group. */}
-              <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
+                  Changing it moves the whole group. Other Income: just its heading, no dropdown (Sam, 13 Dec). */}
+              {kind === 'Other' ? <b className="ffm-job2h">{oiName(kind)}</b>
+              : <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
                 onChange={(e) => { const k = e.target.value; setV((o) => { const m = { ...o }; for (const j of group) m[`${key}.${j}.kind`] = k; return m; }); }}>
                 <option value={OTHER_NEW} hidden>Select</option>
                 {[...OTHER_INC, ...(kind === 'Dividends' ? [kind] : [])].map((o) => <option key={o} value={o}>{oiName(o)}</option>)}   {/* an older Dividends keeps its name */}
-              </select></span>
+              </select></span>}
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
               {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {kind === 'Other' ? 'Income' : oiName(kind)}</button></div>}
               {blkOn === gid && blkX(`Remove ${kind === OTHER_NEW ? 'this income' : oiName(kind)}`, () => {
