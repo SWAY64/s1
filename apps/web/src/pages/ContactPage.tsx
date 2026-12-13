@@ -347,7 +347,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                     if (Object.keys(f).length) void patch(f, l); }} />
                   : <h1 className="pf-name"><span>{name}</span><CopyBtn text={name} what={isCompanyRecord ? 'Company name' : 'Name'} /></h1>}
                 {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
-                {c.badges.length > 0 && <div className="pf-badges">{inOrder(c.badges).map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
+                {!editName && c.badges.length > 0 && <div className="pf-badges">{inOrder(c.badges).map((b) => <span key={b} className={'chip ' + (b === 'Client' ? 'ft' : '')}>{badgeName(b)}</span>)}</div>}
               </div>
             </div>
             {!editName && (c.email || c.mobile) && (
