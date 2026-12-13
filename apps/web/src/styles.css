@@ -2737,7 +2737,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    Other Income (outlined), 8px apart, middles level with the name. No box of its own. The buttons show for everyone
    while Income is in use (hovered, focused, or a block selected); their room is always kept, so nothing moves. Too
    narrow for both after the name: they wrap under it, still at the right. */
-.ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }   /* + the column's 8px gap: 8px clear of a selected job's edge */
 .ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-card .ffm-sec-emp:not(:hover, :focus-within, :has(.ffm-blk.on)) .ffm-emphead > .ffm-blkbar { opacity: 0; pointer-events: none; }
 .ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
