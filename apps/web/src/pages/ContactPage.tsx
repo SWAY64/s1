@@ -120,7 +120,11 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   // 3 fit beside both panels now): the right panel's cards move under the header, all closed (as when an Add form is
   // open), until the Fact Find closes or drops back to 3 applicants, and then everything goes back as it was.
   const [ffCols, setFfCols] = useState(0);
-  const ffWide = (open === 'call' && ffCols >= 4) || open === 'loans';   // Loans always wants the room (its split table is wide)
+  const ffWide = (open === 'call' && ffCols >= 4) || open === 'loans';
+  // Leaving the Fact Find closes every card on the page (Sam, 13 Dec); they open again only when you open them.
+  const [shutAll, setShutAll] = useState(0);
+  const wasFF = useRef(open === 'call');
+  useEffect(() => { if (wasFF.current && open !== 'call') setShutAll((n) => n + 1); wasFF.current = open === 'call'; }, [open]);   // Loans always wants the room (its split table is wide)
   const fit = useCols();
   const cols = ffWide && fit === 3 ? 2 : fit;
   const wide = cols === 3;
@@ -300,7 +304,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
-      <FoldCtx.Provider value={ffWide}>
+      <FoldCtx.Provider value={ffWide}><ShutAllCtx.Provider value={shutAll}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
@@ -381,7 +385,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           {linked}
         </aside>}
       </div>
-      </FoldCtx.Provider>
+      </ShutAllCtx.Provider></FoldCtx.Provider>
     </div>
   );
 }
@@ -781,6 +785,8 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
 // A card whose body folds away. Which ones are folded is remembered on this device.
 // FoldCtx: true while the page lends its right panel to a wide Fact Find (every card starts closed then).
 const FoldCtx = createContext(false);
+// ShutAllCtx: goes up by one each time the Fact Find is left; every card then closes (not remembered as folded).
+const ShutAllCtx = createContext(0);
 const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
 function Box({ k, title, count, add, tools, start, children }: { k: string; title: string; count?: number; start?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
@@ -793,6 +799,8 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
   const formOpen = !!useCreate().kind || useContext(FoldCtx);
   const [peek, setPeek] = useState(false);
   useEffect(() => { setPeek(false); }, [formOpen]);
+  const shutAll = useContext(ShutAllCtx);
+  useEffect(() => { if (shutAll) setOpen(false); }, [shutAll]);
   const open = formOpen ? peek : kept;
   const flip = () => {
     if (formOpen) { setPeek(!peek); return; }
