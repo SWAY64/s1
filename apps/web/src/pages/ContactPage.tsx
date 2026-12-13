@@ -375,7 +375,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff"><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
