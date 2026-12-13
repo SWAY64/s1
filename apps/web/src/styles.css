@@ -2604,7 +2604,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* The call notes box: a blank line's room under the last bullet. */
-.ffm-card .ffm-sec-deal .ffm-rich.free { padding-bottom: 17px; }
+.ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; }   /* 6px more above "Goals & Objectives", 6 less below: the same size (Sam, 13 Dec) */
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 /* Boxes with a grey label (dependants, a property's line and details): focused, the 2px blue edge is drawn over the
