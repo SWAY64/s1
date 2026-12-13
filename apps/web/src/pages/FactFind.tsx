@@ -1803,7 +1803,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const key = `asset.${i}.own`, m = Number(v[`${key}#`] ?? '0'), bank = (v[`asset.${i}.bank`] ?? '').trim();
           if (!m && !bank) return;
           out.push(`- ${n}`);
-          if (bank) out.push(`  - Bank: ${bank}`);
+          if (bank) out.push(`  - Current Banking: ${bank}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '';
             out.push(`  - ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a') && money(g('a'))].filter(Boolean).join(': ')}`);
@@ -2187,7 +2187,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const assetGrid = () => perPerson('asset', 'own', 'Asset', ASSETS, (kind, sb, gj) => <>
     {kind === 'Other' && field({ t: 'text', k: 'what', label: 'What', lead: true }, sb, gj)}
     {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
-    (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Bank', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
+    (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Current Banking', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
 
   // A section shown inside another (Money in the Summary, before its notes box).
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
