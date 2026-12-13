@@ -1001,6 +1001,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const pnNew = useRef(-1);   // the same for a person's note (else an empty one, shown as People opens, took the cursor and the selection; Sam 13 Dec)
   // Sections folded by a click on their bar. Every one starts folded each time the Fact Find opens (Sam, 13 Dec).
   const [shut, setShut] = useState<Set<string>>(() => new Set(SECTIONS.map((x) => x.k)));
+  // One at a time (Sam, 13 Dec): switched on by the icon beside Copy for EFFI (remembered on this device), opening a
+  // section folds every other one; switching it on keeps only the top open section open.
+  const [oneOpen, setOneOpen] = useState(() => { try { return localStorage.getItem('s1.ff.oneopen') === '1'; } catch { return false; } });
+  const unfold = (k: string) => setShut((o) => (oneOpen ? new Set(SECTIONS.map((x) => x.k).filter((x) => x !== k)) : (() => { const n = new Set(o); n.delete(k); return n; })()));
+  const flipOne = () => {
+    const on = !oneOpen; setOneOpen(on);
+    try { localStorage.setItem('s1.ff.oneopen', on ? '1' : '0'); } catch { /* not remembered */ }
+    if (on) { const top = [...document.querySelectorAll<HTMLElement>('.ffm-sec.open > .ffm-h')][0]?.id.slice(6); setShut(new Set(SECTIONS.map((x) => x.k).filter((x) => x !== top))); }
+  };
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
@@ -2092,12 +2101,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {/* Top right of the card: how saving is going, and Copy for EFFI. */}
+      {/* Top right of the card: how saving is going, One at a time, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
         {/* How saving is going. */}
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
           : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
+        <button type="button" className={'pf-cog sm' + (oneOpen ? ' on' : '')} aria-pressed={oneOpen} aria-label="One section open at a time" title={oneOpen ? 'One section open at a time: on' : 'One section open at a time'} onClick={flipOne}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16M4 19h16" /><rect x="4" y="9" width="16" height="6" rx="1.5" /></svg>
+        </button>
         <button type="button" className="pf-cog sm" aria-label="Copy for EFFI" title="Copy for EFFI" onClick={() => setPreview(true)}>
           <svg viewBox="0.45 -0.05 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
         </button>
@@ -2116,18 +2128,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const sum = open ? '' : s.summary(g, cols.map((x) => x.name), cols.map((x) => x.slot));
         return (
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''}${open ? ' open' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
-            <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={() => setShut((o) => { const n = new Set(o); if (n.has(s.k)) n.delete(s.k); else n.add(s.k); return n; })}>
+            <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={() => (open ? setShut((o) => new Set(o).add(s.k)) : unfold(s.k))}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
             </button>
             {/* At the bar's right, a solid button with its icon (the + in the drawing) and word (Sam, 13 Dec). */}
-            {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); setShut((o) => { const x = new Set(o); x.delete('prop'); return x; });
+            {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); unfold('prop');
                 setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
                 <svg viewBox="0 -0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M20.5 2v6M17.5 5h6" /></svg>Property</button></span>}
             {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-hbtn ffm-addpick">
               <svg viewBox="0 0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M20.5 8v6M17.5 11h6" /></svg>Person
               <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
-                e.target.blur(); setShut((o) => { const x = new Set(o); x.delete('app'); return x; });
+                e.target.blur(); unfold('app');
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
