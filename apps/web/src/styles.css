@@ -2623,9 +2623,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-guarbox > :is(.ffm-grow, .ffm-gmob) { align-self: center; min-width: 0; }
 /* Sized for what usually goes in (Sam, 13 Dec), growing past it as typed: a medium-long name and email; a mobile is
    always "0400 000 000", so its box is just that wide. */
-.ffm-card .ffm-guarbox > .ffm-look { min-width: 15ch; }
+.ffm-card .ffm-guarbox > .ffm-look { min-width: 11ch; }
 .ffm-card .ffm-guarbox > .ffm-gmail { min-width: 21ch; }
-.ffm-card .ffm-guarbox > .ffm-gmob { flex: none; display: flex; width: 12.5ch; }
+/* Its Relation: the words, an arrow after them, the list over the top (as the Relation boxes). */
+.ffm-card .ffm-guarbox > .ffm-guarrel { position: relative; flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 22px 0 0; cursor: pointer;
+  background: no-repeat right 4px center / 12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6B7C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.ffm-card .ffm-guarbox > .ffm-guarrel.empty .ffm-seltext { color: var(--muted); }
+.ffm-card .ffm-guarbox > .ffm-guarrel > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
+.ffm-card .ffm-guarbox > .ffm-gmob { flex: none; display: flex; width: 11ch; }
 .ffm-card .ffm-guarbox > .ffm-gmob > input { width: 100%; padding: 0; }
 .ffm-card .ffm-guarbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card .ffm-boxlead.ffm-leadflip { border-top: 0; border-bottom: 0; border-left: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* Interested in ⇄ Purchasing */

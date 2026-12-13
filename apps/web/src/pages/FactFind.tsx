@@ -691,9 +691,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     setV((o) => ({ ...o, [k]: val }));
     // Relation changed for someone already linked: their Connections link changes with it (and a son or
     // daughter is linked to the primary's partner too, see partnerLinks).
-    const rm = k.match(/^app\.more\.(\d+)\.rel$/);
+    const rm = k.match(/^app\.(more|guar)\.(\d+)\.rel$/);
     if (rm) {
-      const nk = `app.more.${rm[1]}.name`, pid = v[nk + '#id'], old = v[nk + '#rel'], after = { ...v, [k]: val };
+      const nk = `app.${rm[1]}.${rm[2]}.name`, pid = v[nk + '#id'], old = v[nk + '#rel'], after = { ...v, [k]: val };
       if (!pid || !v[nk + '#ok']) return;
       const word = relLabel(nk, after);
       (async () => {
@@ -825,7 +825,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // own, kept in step with Relationship (see syncPartners).
     const m = key.match(/^app\.more\.(\d+)\.name$/);
     if (m) return vals[`app.more.${m[1]}.rel`] || 'Co-applicant';
-    if (/^app\.guar\.\d+\.name$/.test(key)) return 'Guarantor';
+    const gm = key.match(/^app\.guar\.(\d+)\.name$/);
+    if (gm) return vals[`app.guar.${gm[1]}.rel`] || 'Guarantor';   // how they're related, when picked (Father…)
     return 'Co-applicant';
   };
   // Link (or create) them: picked from the search list or with the button beside the box.
@@ -838,7 +839,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // Being on the loan isn't a link: that shows from the opportunity. Blank, "Other" or the spouse place: no link
   // (a spouse's Married / De facto link comes from Relationship, see syncPartners).
   const relLabel = (key: string, vals: Vals = v) => { const l = roleFor(key, vals); return ['Co-applicant', 'Other', 'Guarantor'].includes(l) || key === 'app.p_name' ? '' : l; };
-  // A guarantor goes on the opportunity (like a co-applicant), not into Connections as a relationship.
+  // A guarantor goes on the opportunity (like a co-applicant); into Connections only with a Relation picked (Father…).
   const isGuar = (key: string) => /^app\.guar\.\d+\.name$/.test(key);
   const guarOn = (rec: string, cid: string, on: boolean) => api(on ? `/api/pipeline/${rec}/guarantors` : `/api/pipeline/${rec}/guarantors/${cid}`, on ? { method: 'POST', json: { contactId: cid } } : { method: 'DELETE' })
     .then(() => { for (const q of [['record', rec], ['pipeline']]) qc.invalidateQueries({ queryKey: q }); return true; }, () => false);
@@ -1623,11 +1624,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // A guarantor: a block like a property (Sam, 13 Dec): "Guarantor 1" as its heading, black; one box with their name (looked up in
-            // S1, Linked with its link icon after the box), a line, mobile, a line, email. Selected: + Relation, + Note and the bin.
+            // S1, Linked with its link icon after the box), a line, mobile, a line, email. Its Relation last in the box. Selected: + Note and the bin.
             if (q.k === 'guar') {
               const title = `Guarantor ${i + 1}`, on = blkOn === sub, nameQ = q.qs[0] as Input, nk = `${sub}.name`;
-              const relOn = !!(sg('rel') || sg('rel#open')), noteOn = !!(sg('note') || sg('note#open'));
-              const more: [string, string][] = [...(relOn ? [] : [['rel', 'Relation'] as [string, string]]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
+              const noteOn = !!(sg('note') || sg('note#open'));
+              const more: [string, string][] = noteOn ? [] : [['note', 'Note']];
               const drop = (k: string, what: string) => { const was = sg(k);
                 setV((o) => { const nx = { ...o }; delete nx[`${sub}.${k}`]; delete nx[`${sub}.${k}#open`]; return nx; });
                 if (was.trim()) toast(`${what} removed`, () => setV((o) => ({ ...o, [`${sub}.${k}`]: was, [`${sub}.${k}#open`]: '1' }))); };
@@ -1644,13 +1645,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                       <span className="ffm-boxsep" aria-hidden="true" />
                       <span className="ffm-grow ffm-gmail" data-v={sg('email') || 'Email'}><input size={1} type="email" autoComplete="off" placeholder="Email" aria-label={`${title}: email`} value={sg('email')}
                         onChange={(e) => set(`${sub}.email`, e.target.value)} /></span>
+                      {/* How they're related, the applicants' Relation list (Sam, 13 Dec): "Relation" until picked; once linked
+                          it's their Connections label too. */}
+                      <span className="ffm-boxsep" aria-hidden="true" />
+                      <span className={'ffm-guarrel' + (sg('rel') ? '' : ' empty')}>
+                        <span className="ffm-seltext">{sg('rel') ? tco(sg('rel')) : 'Relation'}</span>
+                        <select aria-label={`How ${sg('name').trim() || title} is related`} value={sg('rel')} onChange={(e) => set(`${sub}.rel`, e.target.value)}>
+                          <option value="" className="ffm-optblank" disabled={!sg('rel')}>None</option><hr />
+                          {(COL_REL.t === 'chips' ? (!sg('rel') || COL_REL.options.includes(sg('rel')) ? COL_REL.options : [sg('rel'), ...COL_REL.options]) : []).map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+                        </select>
+                      </span>
                     </span>
                     {effect(nameQ, sg('name'), nk)}
-                    {/* The applicants' Relation box (Sam, 13 Dec), on the same line; "None" takes it off again. */}
-                    {relOn && <div className="ffm-q ffm-q-bare">
-                      <SelBox label={`How ${sg('name').trim() || title} is related`} lead="Relation" blank="None" value={sg('rel')}
-                        options={(COL_REL.t === 'chips' ? (!sg('rel') || COL_REL.options.includes(sg('rel')) ? COL_REL.options : [sg('rel'), ...COL_REL.options]) : []).map((o): [string, string] => [o, tco(o)])}
-                        onChange={(o) => (o ? set(`${sub}.rel`, o) : drop('rel', 'Relation'))} /></div>}
                   </div>
                   {noteOn && <div className="ffm-propbits">
                     {noteOn && <div className="ffm-pnote">
