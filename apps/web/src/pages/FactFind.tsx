@@ -197,6 +197,7 @@ const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim())
 const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
 // Where a deposit can come from (ticked in the + Source pop-up).
 const SOURCES = ['Savings', 'Gift', 'Equity', 'Sale of Property', 'Inheritance', 'Shares', 'First Home Super Saver', 'Grant'];
+// [kind, first amount's label, second's]. Rent isn't offered any more (Sam, 13 Dec); one already there keeps its labels.
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -328,17 +329,14 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    // Each applicant's own debts, like Income (Sam, 13 Dec): their first name with + Debt at the right, then a block per
+    // debt (its kind as the heading, its amounts in labelled boxes; selected, its note and bin). Kept per person
+    // (debt.<slot>.list.N.kind / a / b / note); the old shared list is moved to the primary when a Fact Find opens.
     k: 'debt', title: 'Debts',
-    summary: (g) => (g('kinds') ? g('kinds').split('|').map(tco).join(', ') : ''),
-    qs: [
-      // Rent isn't offered (Sam, 13 Dec); it stays in DEBTS so its place (d6) and any already picked keep working.
-      { t: 'multi', k: 'kinds', label: 'Debts', add: 'Debt', options: [...DEBTS.map((d) => d[0]).filter((d) => d !== 'Rent'), 'None'] },
-      ...DEBTS.flatMap(([d, a, b], i): Q[] => [
-        { t: 'money', k: `d${i}a`, label: `${d}: ${a.toLowerCase()}`, when: (g) => has(g('kinds'), d) },
-        ...(b ? [{ t: 'money', k: `d${i}b`, label: b, suffix: b === 'Repayment' ? 'p.m.' : undefined, when: (g: Get) => has(g('kinds'), d) } as Q] : []),
-      ]),
-      { t: 'note', k: 'note', label: 'Notes', tucked: true },
-    ],
+    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.list#`) || '0');
+      const ks = Array.from({ length: n }, (_, i) => tco(g(`${slots[j]}.list.${i}.kind`))).filter(Boolean);
+      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
+    qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
   {
     // Anything else they own (shares, crypto, super, cars…): only what they have shows, each with its value (+ Asset adds one).
@@ -462,6 +460,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     // A property's type starts as OO, written in (Sam, 12 Dec); ones saved before that get it too. Empty answers aren't
     // saved, so one left empty is OO again the next time the Fact Find opens.
     for (let i = 0; i < Number(rest['asset.list#'] ?? '0'); i++) if (rest[`asset.list.${i}.use`] === undefined) { rest[`asset.list.${i}.use`] = 'OO'; made = true; }
+    // Debts were one list for everyone (debt.kinds, its amounts in debt.d<N>a/b by DEBTS' order); they're each
+    // applicant's now (Sam, 13 Dec): the old ones go to the primary's.
+    if (rest['debt.kinds'] !== undefined) {
+      const ks = rest['debt.kinds'].split('|').filter((k) => k && k !== 'None');
+      ks.forEach((k, j) => { const i = DEBTS.findIndex((d) => d[0] === k);
+        rest[`debt.0.list.${j}.kind`] = k;
+        for (const ab of ['a', 'b']) { const x = rest[`debt.d${i}${ab}`]; if (x) rest[`debt.0.list.${j}.${ab}`] = x; } });
+      if (ks.length) rest['debt.0.list#'] = String(ks.length);
+      for (const k of Object.keys(rest)) if (k === 'debt.kinds' || /^debt\.d\d+[ab]$/.test(k)) delete rest[k];
+      made = true;
+    }
     // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
     // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
     const nc = (rest['snap.cit'] ?? '').trim();
@@ -1688,6 +1697,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           const pn = v[`app.pn.${x.slot}`] ?? '';
           if (plain(pn)) { out.push('  - Note:'); notesHtml.push(pn); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
         });
+        if (s.k === 'debt') applicants.forEach(({ name: n, slot: i }) => {
+          const key = `debt.${i}.list`, m = Number(v[`${key}#`] ?? '0');
+          if (!m) return;
+          out.push(`- ${n}`);
+          for (let j = 0; j < m; j++) {
+            const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '', [, a, b] = DEBTS.find((d) => d[0] === g('kind')) ?? ['', 'Owing'];
+            out.push(`  - ${[tco(g('kind')), g('a') && `${a} ${money(g('a'))}`, b && g('b') && `${b} ${money(g('b'))}${b === 'Repayment' ? ' p.m.' : ''}`].filter(Boolean).join(', ')}`);
+            if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
+          }
+        });
         walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
       if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
@@ -2017,6 +2036,48 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       </>; },
     });
 
+  // Debts, each applicant's own (Sam, 13 Dec): laid out like Income, their first name and + Debt (its kind picked from the
+  // list) over their debts, one block each.
+  const DEBT_PICK = DEBTS.map((d) => d[0]).filter((d) => d !== 'Rent');
+  const debtAdd = (slot: number, kind: string) => {
+    const key = `debt.${slot}.list`, n = Number(v[`${key}#`] ?? '0');
+    setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind }));
+    showAdded(`${key}.${n}`);
+  };
+  const debtHead = (x: { slot: number; name: string }) => (
+    <div className="ffm-emphead">
+      <b>{firstOf(x)}</b>
+      <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s debts`}>
+        <select className="ffm-bb-oi" value="" aria-label={`Add a debt for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); if (e.target.value) debtAdd(x.slot, e.target.value); }}>
+          <option value="" hidden>+ Debt</option>
+          {DEBT_PICK.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
+        </select>
+      </div>
+    </div>);
+  const debtGrid = () => grid('debt', cols.map(() => null), [
+    { k: 'brk', label: '', cells: cols.map(() => null) },
+    { k: 'list', label: '', cells: cols.map((x) => {
+      const key = `debt.${x.slot}.list`, n = Number(v[`${key}#`] ?? '0');
+      if (!n) return null;
+      return <div key="debts" className="ffm-rows">{Array.from({ length: n }, (_, j) => {
+        const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '', kind = gj('kind'), on = blkOn === sb;
+        const [, a, b] = DEBTS.find((d) => d[0] === kind) ?? ['', 'Owing'];
+        // its note shows when written in, or while the block is selected (as Other Income's)
+        const noteOn = on || !!plain(gj('note'));
+        return (
+          <div key={j} className={'ffm-gline ffm-job2 ffm-debt ffm-blk' + (on ? ' on' : '')} {...blk(sb)}>
+            <b className="ffm-job2h">{tco(kind)}</b>
+            <div className="ffm-debtboxes">
+              {field({ t: 'money', k: 'a', label: a, lead: true }, sb, gj)}
+              {b && field({ t: 'money', k: 'b', label: b, lead: true, suffix: b === 'Repayment' ? 'p.m.' : undefined }, sb, gj)}
+            </div>
+            {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
+            {on && blkX(`Remove ${tco(kind)}`, () => { setBlkOn(''); dropRow(key, j, n, tco(kind)); })}
+          </div>);
+      })}</div>;
+    }) },
+  ], undefined, { after: 'list', wrap: (j, _main, after) => <>{debtHead(cols[j])}{after}</> });
+
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
@@ -2052,7 +2113,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const pre = s.store ?? s.k;
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
         return (
-          <section key={s.k} className={`ffm-sec ffm-sec-${s.k} open`} aria-labelledby={`ffm-h-${s.k}`}>
+          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''} open`} aria-labelledby={`ffm-h-${s.k}`}>
             {s.k !== 'app' && <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>}
             {/* People: a dotted circle centred under the name adds another applicant or a guarantor. */}
             {s.k === 'app' && <div className="ffm-hcol"><h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3><span className="ffm-addpick ffm-hplus" title="Add an applicant or a guarantor">
@@ -2064,6 +2125,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
+              : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
               {/* Parts shown at the end of this section (Sam, 12 Dec): Property under the call notes, Money under Assets. */}
