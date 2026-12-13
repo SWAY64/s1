@@ -301,7 +301,7 @@ const SECTIONS: Section[] = [
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
       { t: 'text', k: 'price', label: 'Desired Purchase', lead: true, dollar: true, hint: 'Price' },
-      { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'e.g. 80k savings + 20k gift' },
+      { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'Available Funds' },
       // Beside the deposit, worked out: what they keep of their net position once it's paid (Retained, green), or what's
       // missing (Shortfall, red).
       { t: 'text', k: 'dep', label: 'Deposit', lead: true, dollar: true, hint: 'e.g. 100k (20%)', tally: (g) => {
