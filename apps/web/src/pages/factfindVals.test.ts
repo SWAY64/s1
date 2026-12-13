@@ -131,7 +131,15 @@ describe('emailHint', () => {
     expect(emailHint('samway@outlook.com', 'Sam Way')).toBe(null);
     expect(emailHint('bob.lee@gmail.com', 'Bob Lee')).toBe(null);
     expect(emailHint('swaddle88@gmail.com', 'Sam Way')).toBe(null);
-    expect(emailHint('samwy@outlook.com', 'Sam Way')).toBe(null);
+    expect(emailHint('samwy@outlook.com', 'Sam Way')).toBe('samway@outlook.com');
+    expect(emailHint('samwayy@outlook.com', 'Sam Way')).toBe(null);
+    expect(emailHint('samwise@outlook.com', 'Sam Way')).toBe(null);
+    // two-letter names (Wu): changed or swapped, beside the first name; a lone letter is an initial, left alone
+    expect(emailHint('samwa@gmail.com', 'Sam Wu')).toBe('samwu@gmail.com');
+    expect(emailHint('sam.uw@gmail.com', 'Sam Wu')).toBe('sam.wu@gmail.com');
+    expect(emailHint('samw@gmail.com', 'Sam Wu')).toBe(null);
+    expect(emailHint('samwu@gmail.com', 'Sam Wu')).toBe(null);
+    expect(emailHint('awesome.sam@gmail.com', 'Sam Wu')).toBe(null);
   });
   it('leaves non-emails alone', () => {
     expect(emailHint('sarah')).toBe(null);
