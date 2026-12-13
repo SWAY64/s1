@@ -2708,9 +2708,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sec-emp .ffm-job2h { z-index: 1; }
 .ffm-card .ffm-sec-emp .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card .ffm-sec-emp .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
-/* Centred on the selected edge's bottom line (Sam, 13 Dec): the edge is 8px out, its 1px line's middle 7.5px below. */
-.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -7.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 21px; }   /* room for the buttons' lower half: 8px clear below */
+/* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 21px under the answers, so the
+   buttons' top half (13px) is 8px clear of them; the line's middle is 20.5px below. */
+.ffm-card .ffm-sec-emp .ffm-blk.on::after { bottom: -21px; }
+.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -2721,9 +2723,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar > .ffm-bb-ded:hover { border-color: #B45309; background: #FDF3E7; }
 .ffm-blkx { position: absolute; top: -8px; right: -8px; z-index: 2; transform: translate(35%, -35%); }   /* on the selected edge's top-right corner */
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk > .ffm-blkx { top: -18px; }
-.ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #D93025; color: #fff; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #D93025; border-radius: 50%; background: #FDECEA; color: #D93025; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .ffm-blkx > .ffm-blkxb svg { width: 13px; height: 13px; stroke-width: 2.2; }
-.ffm-blkx > .ffm-blkxb:hover { background: #B3261E; }
+.ffm-blkx > .ffm-blkxb:hover { background: #FAD4D0; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
