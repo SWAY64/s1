@@ -310,7 +310,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
               <span className="spacer" />
               {!editName && <button type="button" className="pf-cog" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
+                <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
               <div className="menubox" ref={menu.box}>
                 <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -449,7 +449,7 @@ function Mobile({ value }: { value: string }) {
 function CopyBtn({ text, what }: { text: string; what: string }) {
   return (
     <button type="button" className="pf-copy" aria-label={`Copy ${what.toLowerCase()}`} title={`Copy ${what.toLowerCase()}`} onClick={async () => toast(await copy(text) ? `${what} copied` : 'Couldn’t copy. Try again.')}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+      <svg viewBox="0.5 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
     </button>
   );
 }
@@ -1013,7 +1013,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
       {menu && createPortal(
         <div className="menu pf-ctx" role="menu" style={{ left: Math.min(menu.x, innerWidth - 160), top: Math.min(menu.y, innerHeight - 60) }} onMouseDown={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" autoFocus onClick={async () => { const b = menu.body; setMenu(null); toast(await copyNote(b) ? 'Note copied, with its formatting' : 'Couldn’t copy. Try again.'); }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
+            <svg viewBox="0.5 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
         </div>, document.body)}
     </main>
   );

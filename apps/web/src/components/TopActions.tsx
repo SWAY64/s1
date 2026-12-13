@@ -7,7 +7,8 @@ import { draftTitle, useNoteDrafts } from '../noteDrafts';
 // The buttons at the right of the top row: Add (+) and the account.
 export type AddKind = 'lead' | 'contact' | 'company' | 'note';
 
-const I = ({ children }: { children: React.ReactNode }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
+// vb: a viewBox moved so a lopsided drawing sits dead centre in its button.
+const I = ({ children, vb = '0 0 24 24' }: { children: React.ReactNode; vb?: string }) => <svg viewBox={vb} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
 const ADD: { kind: AddKind | 'task'; label: string; icon: React.ReactNode }[] = [
   { kind: 'lead', label: 'Lead', icon: <I><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></I> },
   { kind: 'contact', label: 'Contact', icon: <I><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></I> },
@@ -69,7 +70,7 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
         )}
       </div>
       <button type="button" className="topicon chat-ic" aria-pressed={chatOpen} aria-label="Assistant" title="Assistant" onClick={onChat}>
-        <I><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I>
+        <I vb="0.3 0.45 24 24"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I>
       </button>
       <div className="menubox" ref={set.box}>
         <button type="button" className="topicon" aria-haspopup="menu" aria-expanded={set.open} aria-label="Settings" title="Settings" onClick={() => only(set)}>

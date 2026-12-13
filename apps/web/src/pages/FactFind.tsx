@@ -1753,7 +1753,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         onMouseDown={(e) => e.preventDefault()}   /* a click doesn't put the chip in its typing (blue) look */
         title={open ? 'Hide details' : 'Show details'} aria-label={open ? 'Hide everyone’s mobile, email, relationship and citizenship' : 'Show everyone’s mobile, email, relationship and citizenship'}
         onClick={() => { setPFold(open); setPFocus(false); if (open) (document.activeElement as HTMLElement | null)?.blur(); }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></button>;
+        <svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg></button>;
       const tags = <span className="ffm-pchip-tags">{fhb}{fold}</span>;
       if (pid) return <ChipBox name tag={tags} onPress={peek} onFocusIn={pOpenHere} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
@@ -1970,7 +1970,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
           : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
         <button type="button" className="pf-cog sm" aria-label="Copy for EFFI" title="Copy for EFFI" onClick={() => setPreview(true)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
+          <svg viewBox="0.45 -0.05 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h10" /></svg>
         </button>
       </div>
       {/* The Objective is the Fact Find's title (and the opportunity's purpose), with the date it was made. */}
@@ -2249,7 +2249,7 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
         {/* Copy whatever's in the box. */}
         <button type="button" className={'ffm-websm' + (value.trim() ? '' : ' off')} disabled={!value.trim()} aria-label="Copy the address" title="Copy"
           onClick={async () => { try { await navigator.clipboard.writeText(value.trim()); toast('Address copied'); } catch { toast('Couldn’t copy. Try again.'); } }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+          <svg viewBox="0.5 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
         </button>
         {end}
       </span>

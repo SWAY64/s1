@@ -576,7 +576,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-backpill { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 6px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
 .pf-backpill svg { width: 16px; height: 16px; color: var(--muted); }
 .pf-backpill:hover { background: var(--mist); }
-.pf-cog { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.pf-cog { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
 .pf-cog svg { width: 18px; height: 18px; }
 .pf-cog:hover, .pf-cog[aria-expanded="true"] { background: var(--mist); color: var(--ink); }
 .pf-backpill:focus-visible, .pf-cog:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -599,7 +599,8 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-reach { display: grid; gap: 2px; font-size: 13px; padding-left: 0; }   /* at the card's left margin (Sam, 5 Dec 2026) */
 .pf-reach > span { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .pf-reach a { color: var(--action); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pf-copy { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.pf-copy { flex: none; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0;   /* padding 0: the browser's 6px sides pushed the icon 1px off centre */
+  border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .pf-copy svg { width: 14px; height: 14px; }
 .pf-copy:hover { background: var(--mist); color: var(--ink); }
 .pf-copy:focus-visible { outline: 2px solid var(--focus); }
@@ -2089,7 +2090,7 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .menu .ql-actions .btn { border: 1px solid var(--line-control); background: var(--raised); }
 .menu .ql-actions .btn.primary { background: var(--action); border-color: transparent; color: #fff; }
 /* .menu button makes every button a full-width row; the edit, × and Remove buttons in a link row keep their own size. */
-.menu .ql-row .pf-copy { width: 24px; padding: 0; justify-content: center; }
+.menu .ql-row .pf-copy { width: 24px; }
 .menu .ql-row .pf-rmconfirm { width: auto; padding: 0 10px; margin-right: 2px; font-size: 12px; color: #B3261E; }
 
 /* ---- Loans: lodgements and splits (Loan Book step 2) ---- */
