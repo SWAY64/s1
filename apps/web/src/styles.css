@@ -1829,7 +1829,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-sec .ffm-hadd { position: absolute; top: 22px; right: 12px; transform: translateY(-50%); margin: 0; }   /* centred in the 44px bar */
 /* + Person / + Property: primary, a rounded rectangle, icon then word (Sam, 13 Dec). */
 .ffm .ffm-hbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 8px; background: var(--action); color: #fff; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.ffm .ffm-hbtn > svg { flex: none; width: 18px; height: 18px; }
+.ffm .ffm-hbtn > svg { flex: none; width: 19px; height: 18px; }   /* the + 1.5 further from the drawing (Sam, 13 Dec): 25.5 × 24 */
 @media (hover: hover) { .ffm .ffm-hbtn:hover { background: #0A4CB6; } }
 .ffm .ffm-hbtn:focus-visible, .ffm .ffm-hbtn.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
