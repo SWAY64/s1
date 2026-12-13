@@ -2730,15 +2730,15 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
-/* The name's block (Sam, 13 Dec): its two buttons inside it, on the name's line (middles level), 16px after the name
-   and 8px apart. Add Job solid (the main add), Other Income outlined. They show on hover / focus / selected; their room
-   is always kept, so nothing moves. Too narrow for both after the name: they wrap under it. */
+/* The name's block (Sam, 13 Dec): its two buttons inside it, on the name's line (middles level), at its right end
+   (at least 16px after the name), 8px apart. Add Job solid (the main add), Other Income outlined. They show on hover / focus / selected; their room
+   is always kept, so nothing moves. Too narrow for both after the name: they wrap under it, still at the right. */
 .ffm-card .ffm-sec-emp .ffm-blkhead { margin-bottom: 16px; }   /* + the column's 8px gap: its edge 8px from the job's */
 .ffm-blkhead > .ffm-blkin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ffm-blkhead .ffm-blkin > b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on)::after { border-color: transparent; background: none; }
 .ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) .ffm-blkbar { opacity: 0; pointer-events: none; }
-.ffm-blkhead .ffm-blkbar { flex-wrap: nowrap; gap: 8px; }
+.ffm-blkhead .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
 .ffm-blkhead .ffm-blkbar > :is(button, select) { height: 28px; border: 1px solid var(--action); border-radius: 14px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ffm-blkhead .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 12px; background-color: var(--action); color: #fff; }
 .ffm-blkhead .ffm-blkbar > button > svg { width: 14px; height: 14px; margin-right: 6px; }
