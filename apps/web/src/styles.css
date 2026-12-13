@@ -2711,6 +2711,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar > button { height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+.ffm-blkbar > .ffm-bb-ben { color: #1E7B3A; }
+.ffm-blkbar > .ffm-bb-ben:hover { border-color: #1E7B3A; background: #EDF7F0; }
+.ffm-blkbar > .ffm-bb-ded { color: #B45309; }
+.ffm-blkbar > .ffm-bb-ded:hover { border-color: #B45309; background: #FDF3E7; }
 .ffm-blkx { position: absolute; top: -8px; right: -8px; z-index: 2; transform: translate(35%, -35%); }   /* on the selected edge's top-right corner */
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk > .ffm-blkx { top: -18px; }
 .ffm-blkx > .ffm-blkxb { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #D93025; color: #fff; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
