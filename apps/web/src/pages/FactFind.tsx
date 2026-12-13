@@ -70,7 +70,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
 const OTHER_INC = ['Centrelink', 'Child support', 'Dividends', 'Other'];   // Other: its name typed in its box (Sam, 12–13 Dec)
-const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === 'Government';   // Government: older ones, shown as Centrelink
+const OTHER_NEW = 'Other income';   // added, what it is not picked yet (its pill says Select)
+const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === OTHER_NEW || k === 'Government';   // Government: older ones, shown as Centrelink
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
 const JOB_KINDS: Record<string, [string, string][]> = {
   PAYG: [['Full-time', 'Full-Time'], ['Part-time', 'Part-Time'], ['Casual', 'Casual'], ['Contract', 'Contract']],
@@ -1329,9 +1330,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
             // what it is (Centrelink, Child Support, Dividends, Other); under it one box: Other's name, notes, × inside.
             // One added before, with its amount or details filled in, keeps its own layout so nothing in it is hidden.
-            if (q.k === 'src' && isOtherInc(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) { const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : tco(kind); return (
+            if (q.k === 'src' && isOtherInc(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) { const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : kind === OTHER_NEW ? 'Other income' : tco(kind); return (
               <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
-              <span className="ffm-job2h ffm-incpillw"><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+              {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec). */}
+              <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
+                <option value={OTHER_NEW} hidden>Select</option>
                 {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
               </select></span>
               <div className="ffm-q ffm-pinc-line ffm-pinc-lead">
@@ -1804,7 +1807,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
-      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_INC[0] })); return; }
+      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW })); return; }
       if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' }));
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
