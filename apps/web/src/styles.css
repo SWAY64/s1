@@ -2263,8 +2263,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-pickq .ffm-add { text-decoration: none; }
 .ffm-card .ffm-b .ffm-chip, .ffm-card .ffm-b .ffm-kindtag { flex: none; }
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
-/* Deal box: a gap between one heading's bullets and the next heading. */
-.ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
 /* Summary's bar: the save state and tools sit at its right (Sam, 13 Dec), so its summary stops short of them. */
 .ffm-card .ffm-sec-deal > .ffm-h { padding-right: calc(var(--ffm-tools-w, 84px) + 22px); }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
@@ -2608,7 +2606,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* The call notes box: a blank line's room under the last bullet. */
-.ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Goals & Objectives", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
+.ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }

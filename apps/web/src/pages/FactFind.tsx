@@ -209,7 +209,7 @@ const DEBTS: [string, string, string?][] = [
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
 // The follow-up questions read the words in it.
-const DEAL_HEADS = ['Goals & Objectives', 'Call Notes'];
+const DEAL_HEADS = ['Deal Summary', 'Call Notes'];   // "Deal Summary" was "Goals & Objectives" (Sam, 14 Dec)
 // Headings the box used to start with (their answers have their own places now): taken out of a saved box when nothing's under them.
 const OLD_HEADS = ['Objective', 'Timeframe', 'Property'];
 const BUCKETS = ['Early Stages', 'Pre-Approval', 'Fast-Track'];
@@ -220,29 +220,38 @@ function dealStart(v: Record<string, string>) {
   const f = (k: string) => (v[`deal.${k}`] ?? '').trim();
   const bits = (xs: (string | false)[]) => xs.filter(Boolean) as string[];
   const under: Record<string, string[]> = {
-    'Goals & Objectives': bits([f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
+    'Deal Summary': bits([f('lender') && `Current lender: ${f('lender')}`, f('why') && `Why: ${f('why').split('|').join(', ')}`,
       f('co') && `Cash out: ${f('co')}${f('copurpose') ? ` for ${f('copurpose')}` : ''}`,
       f('buying'), f('contract') === 'Yes' && 'COS signed', f('sell') && `Selling ${f('sell')}`]),
   };
-  const html: Record<string, string> = { 'Goals & Objectives': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
+  const html: Record<string, string> = { 'Deal Summary': f('note'), 'Call Notes': (v['call.text'] ?? '').trim() };
   const list = (xs: string[]) => `<ul>${xs.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`;
+  // Between the parts a real empty line (Sam, 14 Dec), not a gap made by spacing.
   return DEAL_HEADS.map((h) => `<p><b>${escHtml(h)}</b></p>` + (html[h] && plain(html[h]) ? (under[h]?.length ? list(under[h]) : '') + html[h]
-    : under[h]?.length ? list(under[h]) : '<ul><li><br></li></ul>')).join('');
+    : under[h]?.length ? list(under[h]) : '<ul><li><br></li></ul>')).join('<p><br></p>');
 }
 const dealHtml = (v: Record<string, string>) => (v['deal.text'] ? withoutOld(v['deal.text']) : dealStart(v));
-// A saved box without the old headings (Objective, Timeframe, Property) that have nothing under them.
+// A saved box without the old headings (Objective, Timeframe, Property) that have nothing under them; "Goals &
+// Objectives" renamed "Deal Summary", and an empty line before each later heading, if it hasn't one (Sam, 14 Dec).
+const blankP = (el: Element | null) => !!el && el.tagName === 'P' && !(el.textContent ?? '').trim() && !el.querySelector('img');
 function withoutOld(html: string) {
-  if (!OLD_HEADS.some((h) => html.includes(`>${h}<`))) return html;
   const body = new DOMParser().parseFromString(html, 'text/html').body;
+  let changed = false;   // nothing to fix: the box as saved, untouched (so the editor isn't reset)
+  for (const b of Array.from(body.querySelectorAll('p > b'))) if ((b.textContent ?? '').trim() === 'Goals & Objectives') { b.textContent = 'Deal Summary'; changed = true; }
+  for (const el of Array.from(body.children)) {
+    if (!DEAL_HEADS.includes((el.textContent ?? '').trim())) continue;
+    const prev = el.previousElementSibling;
+    if (prev && !blankP(prev)) { el.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' })); changed = true; }
+  }
   const els = Array.from(body.children);
   els.forEach((el, i) => {
     if (!OLD_HEADS.includes((el.textContent ?? '').trim())) return;
     const next = els[i + 1];
     const emptyList = next && /^(UL|OL)$/.test(next.tagName) && !(next.textContent ?? '').trim() && !next.querySelector('img');
-    if (emptyList) { el.remove(); next.remove(); }
-    else if (!next || [...DEAL_HEADS, ...OLD_HEADS].includes((next.textContent ?? '').trim())) el.remove();
+    if (emptyList) { el.remove(); next.remove(); changed = true; }
+    else if (!next || [...DEAL_HEADS, ...OLD_HEADS].includes((next.textContent ?? '').trim())) { el.remove(); changed = true; }
   });
-  return body.innerHTML;
+  return changed ? body.innerHTML : html;
 }
 // The box as copied out: a heading with nothing under it (and empty bullets) left out.
 function dealFilled(html: string) {
@@ -253,8 +262,10 @@ function dealFilled(html: string) {
   els.forEach((el, i) => {
     if (!DEAL_HEADS.includes((el.textContent ?? '').trim())) return;
     const next = els[i + 1];
-    if (!next || DEAL_HEADS.includes((next.textContent ?? '').trim())) el.remove();
+    if (!next || DEAL_HEADS.includes((next.textContent ?? '').trim()) || (blankP(next) && (!next.nextElementSibling || DEAL_HEADS.includes((next.nextElementSibling.textContent ?? '').trim())))) el.remove();
   });
+  // Empty lines left at the start or end, or two in a row, go.
+  for (const el of Array.from(body.children)) if (blankP(el) && (!el.previousElementSibling || !el.nextElementSibling || blankP(el.nextElementSibling))) el.remove();
   return body.innerHTML;
 }
 
