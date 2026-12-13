@@ -986,6 +986,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // A dependant added from + goes on a new line under that person.
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
+  const pnNew = useRef(-1);   // the same for a person's note (else an empty one, shown as People opens, took the cursor and the selection; Sam 13 Dec)
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
@@ -1075,7 +1076,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     void document.fonts?.ready.then(sizePeople);
     return () => { ro.disconnect(); mo.disconnect(); };
   }, [showing]);
-  useEffect(() => { citNew.current = -1; });
+  useEffect(() => { citNew.current = -1; pnNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
   const effect = (q: Input, val: string, key: string) => {
@@ -1854,7 +1855,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => pnOn(x.slot) ? <div key="note" className="ffm-q wide ffm-pnote">
-        <RichBox autoFocus={!v[`app.pn.${x.slot}`]} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
+        <RichBox autoFocus={pnNew.current === x.slot} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
         <ConfirmX className="ffm-notex" label={`Remove the note about ${colName(x.slot)}`} confirm="Remove" onConfirm={() => {
           const was = v[`app.pn.${x.slot}`] ?? '';
           setV((o) => { const n = { ...o }; delete n[`app.pn.${x.slot}`]; delete n[`app.pnopen.${x.slot}`]; return n; });
@@ -1872,7 +1873,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       if (k === 'fhb') flipFhb(x.name);
       else if (k === 'cit') { citNew.current = x.slot; set(`app.citopen.${x.slot}`, '1'); }   // shown, to type in
       else if (k === 'kid') addKid(x.slot);
-      else if (k === 'note') set(`app.pnopen.${x.slot}`, '1');
+      else if (k === 'note') { pnNew.current = x.slot; set(`app.pnopen.${x.slot}`, '1'); }
     };
     // applicants are added from the circle under APPLICANTS
     return grid('app', heads, rows, undefined, {
