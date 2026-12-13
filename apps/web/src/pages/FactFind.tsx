@@ -1909,8 +1909,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       wrap: (j, main) => { const x = cols[j], id = pid0(x.slot), on = blkOn === id; return (
         <div className={'ffm-blk ffm-blkmain' + (on ? ' on' : '')} {...blk(id)}>{main}
           {on && <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}`}>
-            {adds(x).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} onClick={() => add(x, k)}>
-              {k === 'note' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg> : '+ '}{l}</button>)}
+            {adds(x).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} aria-label={k === 'note' ? `Add a note for ${colName(x.slot)}` : undefined} onClick={() => add(x, k)}>
+              {k === 'note' ? <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg><span className="ffm-bbt">{l}</span></> : `+ ${l}`}</button>)}
           </div>}
           {on && x.slot > 0 && blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}
         </div>); },

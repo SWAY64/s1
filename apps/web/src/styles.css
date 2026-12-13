@@ -2724,7 +2724,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
 .ffm-card .ffm-sec-emp .ffm-job2h { z-index: 1; }
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
-.ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 29px under the answers, so the
    buttons' top half (13px) is 16px clear of them; the line's middle is 28.5px below. */
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { bottom: -29px; }
@@ -2771,4 +2771,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A block's buttons stay on one line (a second line would sit off its edge): in a narrow column they tighten up. */
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blk > .ffm-blkbar { flex-wrap: nowrap; }
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-blkmain { container: blk / inline-size; }
-@container blk (max-width: 340px) { .ffm-blkbar { gap: 4px; } .ffm-blkbar > button { padding: 0 7px; } }
+@container blk (max-width: 340px) { .ffm-blkbar { gap: 8px; } .ffm-blkbar > button { padding: 0 7px; } }
+/* A phone's person: four buttons don't fit with room between them, so Note is just its icon (Sam, 13 Dec: spaced out). */
+@container blk (max-width: 270px) { .ffm-blkbar > .ffm-bb-note { padding: 0 6px; } .ffm-blkbar > .ffm-bb-note > svg { width: 14px; height: 14px; margin-right: 0; } .ffm-blkbar > .ffm-bb-note > .ffm-bbt { display: none; } }
