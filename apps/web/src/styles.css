@@ -2701,13 +2701,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-leadbox, .ffm-propbit, .ffm-pinc-lead > .ffm-in-lead) > :is(.ffm-websm, .pf-rmconfirm, .ffm-propx) { align-self: center; margin: 0; }
 .ffm-card .ffm-leadbox > .ffm-websm { margin-right: 2px; }
 .ffm-card .ffm-row-prop { padding-top: 0; }
-.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 14px; }   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
+.ffm-card .ffm-row-prop + .ffm-row-prop { margin-top: 14px; }
+.ffm-card .ffm-row-prop > .ffm-q-propline { margin-right: 24px; }   /* the address and its search stop short of the bin's corner (Sam, 13 Dec); always, so nothing moves on select */   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
   .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; max-width: none; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
   .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
-  .ffm-card .ffm-propbits { padding: 0 40px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8) */
+  .ffm-card .ffm-propbits { padding: 0 64px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8, nor the 24 kept clear of the bin) */
   .ffm-card .ffm-propbit > input { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }
