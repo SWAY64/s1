@@ -1001,17 +1001,21 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [blkOn]);
-  // A job or Other Income just added: selected, and brought to about the middle of the screen if it's out of the way
-  // (Sam, 13 Dec).
-  const blkScroll = useRef('');
+  // A block once selected (clicked, focused or just added) is brought to 40% down the screen, a little above the middle
+  // (Sam, 13 Dec); one taller than most of the screen starts 10% down. Left alone if it's already within 8% of there.
   useEffect(() => {
-    if (!blkScroll.current) return;
-    const el = document.querySelector(`[data-blk="${CSS.escape(blkScroll.current)}"]`);
-    blkScroll.current = '';
-    const r = el?.getBoundingClientRect();
-    if (el && r && (r.top < innerHeight * 0.15 || r.bottom > innerHeight * 0.85)) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  });
-  const showAdded = (id: string) => { setBlkOn(id); blkScroll.current = id; };
+    if (!blkOn) return;
+    const el = document.querySelector(`[data-blk="${CSS.escape(blkOn)}"]`);
+    if (!el) return;
+    const r = el.getBoundingClientRect(), h = innerHeight;
+    const dy = r.height > h * 0.8 ? r.top - h * 0.1 : (r.top + r.bottom) / 2 - h * 0.4;
+    if (Math.abs(dy) <= h * 0.08) return;
+    // the page scrolls inside its view, not the window: the nearest box that scrolls
+    let sc: Element | null = el.parentElement;
+    while (sc && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+    (sc ?? document.scrollingElement)?.scrollBy({ top: dy, behavior: 'smooth' });
+  }, [blkOn]);
+  const showAdded = (id: string) => setBlkOn(id);
   const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
