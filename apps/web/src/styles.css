@@ -577,7 +577,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .profile > .pf-cols:not(.c1):has(> .pf-ff) { flex: 1; min-height: 0; align-items: stretch; }
 .profile > .pf-cols:not(.c1):has(> .pf-ff) > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 16px; }
 .profile > .pf-cols:not(.c1) > .pf-ff > .pf-work { position: sticky; top: 0; z-index: 12; margin-bottom: -8px; padding-bottom: 8px; }
-.profile > .pf-cols:not(.c1) > .pf-ff.scrolled > .pf-work { box-shadow: 0 1px 0 var(--line-soft); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }   /* scrolled: what passes under it blurred (no colour of its own), a faint line along its foot; at rest nothing, so Created under it stays sharp */
+.profile > .pf-cols:not(.c1) > .pf-ff.scrolled > .pf-work { background: var(--raised); box-shadow: 0 1px 0 var(--ink); }   /* scrolled: solid white, a black line along its foot (Sam, 14 Dec); at rest none, so it sits on the page as before */
 .pf-card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
 .pf-head { display: grid; gap: 14px; }
 .pf-bar { display: flex; align-items: center; gap: 2px; margin: -4px -4px 0; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
