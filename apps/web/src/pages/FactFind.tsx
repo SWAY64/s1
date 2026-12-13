@@ -1120,6 +1120,37 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // window, the menu folding) or its wording changes (a choice made on someone else's box), and once the fonts are in.
   // The watchers are set up once the Fact Find is showing, not again on every render.
   useLayoutEffect(sizePeople);
+  // Each block's area (hover tint, selected outline) reaches the lines or bars above and below it (Sam, 13 Dec): the
+  // section's bar, its end, the line between stacked people, the line above guarantors. Blocks sharing a column split the
+  // space between them halfway. Set as --bt / --bb (px past its own top and bottom); measured after every render.
+  const fitBlks = () => {
+    for (const sec of document.querySelectorAll<HTMLElement>('.ffm-card .ffm-sec.open:is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop)')) {
+      const blks = [...sec.querySelectorAll<HTMLElement>('.ffm-blk[data-blk]')];
+      if (!blks.length) continue;
+      const bar = sec.querySelector(':scope > .ffm-h')!.getBoundingClientRect(), sr = sec.getBoundingClientRect();
+      const lines: { y: number; l: number; r: number }[] = [{ y: bar.bottom, l: sr.left, r: sr.right }, { y: sr.bottom, l: sr.left, r: sr.right }];
+      for (const el of sec.querySelectorAll<HTMLElement>('.ffm-gperson, .ffm-rows, .ffm-row')) {
+        if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }
+      }
+      const rs = blks.map((b) => { const r = b.getBoundingClientRect(); return { b, r, top: r.top - (b.classList.contains('ffm-job2') ? 18 : 0) }; });
+      for (const x of rs) {
+        const over = (o: { l: number; r: number }) => o.l < x.r.right - 1 && o.r > x.r.left + 1;
+        let top = Math.max(...lines.filter((o) => over(o) && o.y <= x.top + 0.5).map((o) => o.y));
+        let bot = Math.min(...lines.filter((o) => over(o) && o.y >= x.r.bottom - 0.5).map((o) => o.y));
+        for (const o of rs) {   // another block in the same column, between this one and those lines: meet it halfway
+          if (o === x || !(o.r.left < x.r.right - 1 && o.r.right > x.r.left + 1)) continue;
+          const mb = o.b.classList.contains('on') ? parseFloat(getComputedStyle(o.b).marginBottom) : 0;
+          if (o.r.bottom <= x.top && o.r.bottom > top) top = Math.max(top, (o.r.bottom + mb + x.top) / 2);
+          if (o.top >= x.r.bottom && o.top < bot) bot = Math.min(bot, (x.r.bottom + (x.b.classList.contains('on') ? parseFloat(getComputedStyle(x.b).marginBottom) : 0) + o.top) / 2);
+        }
+        if (!isFinite(top) || !isFinite(bot)) continue;
+        x.b.style.setProperty('--bt', `${Math.round(x.r.top - top)}px`);
+        x.b.style.setProperty('--bb', `${Math.round(bot - x.r.bottom)}px`);
+      }
+    }
+  };
+  useLayoutEffect(fitBlks);
+  useEffect(() => { addEventListener('resize', fitBlks); return () => removeEventListener('resize', fitBlks); });
   const showing = !!c && saveState.s !== 'loading';
   useEffect(() => {
     const sec = document.querySelector('.ffm-sec-app');
