@@ -2561,7 +2561,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* "Did you mean …?" under an email that looks misspelt: a quiet link, the suggested address in bold. */
 .ffm-mailfix { max-width: 100%; margin-top: -4px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12px; color: #9A5B00; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .ffm-mailfix b { font-weight: 600; color: var(--action); }
-.ffm-mailfix:hover b { text-decoration: underline; }
+button.ffm-mailfix:hover b { text-decoration: underline; }
+.ffm-mailbad { cursor: default; color: #B3261E; }
+.ffm-mailbad b { color: inherit; }
 .ffm-mailfix:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
 /* People and Income: every box on its own line under the name, one applicant or more (Sam, 12 Dec): nothing sits beside
    another just because there's room. A box's own add-ons (+ Super, Calc, FY, Tax Return) stay with it. */
