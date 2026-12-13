@@ -1117,11 +1117,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       return (
         <div key={key} className="ffm-q">
           <span className="ffm-in ffm-leadbox ffm-empbox">
-            {/* Shut, Self-Employed reads "SE" so the box stays on one line; its list still says it in full (Sam, 13 Dec). */}
+            {/* Shut, Self-Employed reads "S/E" so the box stays on one line; its list still says it in full (Sam, 13 Dec). */}
             <select className="ffm-boxlead ffm-emptype" aria-label="How they earn" value={val} onChange={(e) => { setSelOpen(''); pickType(e.target.value); }}
               onMouseDown={() => setSelOpen(key)} onKeyDown={(e) => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) setSelOpen(key); }} onBlur={() => setSelOpen('')}>
               <option value="" hidden />
-              {q.options.map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'SE' : tco(o)}</option>)}
+              {q.options.map((o) => <option key={o} value={o}>{o === 'Self-employed' && selOpen !== key ? 'S/E' : tco(o)}</option>)}
             </select>
             {/* Before the grey part is picked, the white part is there but empty and off, so it reads as the box it'll be. */}
             <select className="ffm-empkind" disabled={!val} aria-label={val === 'PAYG' ? 'Basis' : val === 'Self-employed' ? 'Structure' : 'Situation'} value={sub} onChange={(e) => pickSub(e.target.value)}>
