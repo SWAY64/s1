@@ -1826,7 +1826,7 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-sec:last-of-type:not(.open) > .ffm-h { border-radius: 0 0 var(--r-md) var(--r-md); }
 .ffm-card:has(.ffm-addrow) .ffm-sec:last-of-type:not(.open) > .ffm-h { border-radius: 0; }
 /* + Applicant, at the right of the Applicants heading. */
-.ffm-sec .ffm-hadd { position: absolute; top: 8px; right: 12px; height: 28px; margin: 0; }
+.ffm-sec .ffm-hadd { position: absolute; top: 22px; right: 12px; transform: translateY(-50%); margin: 0; }   /* centred in the 44px bar */
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
 /* Connections tile spacing, measured on the letters themselves (not their boxes): 10px between the mobile and
    the email, about 11px under the name and above the link label, so the contact details read as one block.
@@ -2218,13 +2218,10 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .pf-saved.error { color: #B3261E; }
 
 /* ---- Fact Find as one flowing form (mock-factfind, 12 Dec) ----
-   Every section open, its name a small label on the left, its answers packed into lines beside it: each field
-   is its label then its box, side by side, wrapping onto the next line when there's no more room. People and
-   Income are one line per person. On a narrow card the section name sits above its lines. */
-.ffm-card .ffm-sec { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 0 12px; padding: 12px 16px; overflow: visible; }
-.ffm-card .ffm-h { display: block; width: auto; min-height: 0; height: auto; padding: 8px 0 0; margin: 0; border: 0; background: none; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: default; }
-.ffm-card .ffm-h:hover { background: none; }
-.ffm-card .ffm-sec > .ffm-h { align-self: start; border: 0; }
+   Each section under its heading bar (Sam, 13 Dec: the tabs back, so the answers get the full width): click the bar to
+   fold it. Its answers packed into lines: each field is its label then its box, side by side, wrapping onto the next
+   line when there's no more room. People and Income are one line per person. */
+.ffm-card .ffm-sec { display: block; padding: 0; overflow: visible; }
 .ffm-card .ffm-glines > .ffm-addchip { justify-self: start; margin: 0; }
 .ffm-card .ffm-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0; min-width: 0; }
 .ffm-card .ffm-b .ffm-q, .ffm-card .ffm-b .ffm-q.wide, .ffm-card .ffm-b .ffm-q:has(.ffm-chips) { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 6px; min-width: 0; grid-template-columns: none; }
@@ -2256,10 +2253,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-pickq { flex: 1 1 100%; }
 .ffm-card .ffm-pickq .ffm-chips { align-items: center; gap: 6px 8px; }
 .ffm-card .ffm-pickq .ffm-add { display: inline-flex; align-items: center; height: 28px; }
-@container (max-width: 520px) {
-  .ffm-card .ffm-sec { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .ffm-card .ffm-h { padding-top: 0; }
-}
 /* The "+ …" links sit in the line with everything else (no label column to clear any more). */
 .ffm-card .ffm-b .ffm-add, .ffm-card .ffm-b .ffm-links { margin-left: 0 !important; }
 .ffm-card .ffm-b .ffm-inrow > .ffm-in:not(.w-xs) { min-width: 104px; }
@@ -2281,13 +2274,9 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* "Created" above the date, in the section-name style. */
 .ffm-card .ffm-top .ffm-date { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: auto; line-height: 16px; }
 .ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-/* Space above each section 14 (was 12 + 12), and each section name's letters top-aligned with the first box or chip
-   beside it: Schibsted's capitals start 4px into a 16px line at 11px, so the name moves up 4px. Names above their
-   lines (narrow card) keep their line as is. */
-.ffm-card .ffm-sec { padding-top: 14px; padding-bottom: 14px; }
-.ffm-card .ffm-sec > .ffm-h { padding-top: 0; margin-top: -4px; }
-@container (max-width: 520px) { .ffm-card .ffm-sec > .ffm-h { margin-top: 0; } }
-.ffm-card .ffm-sec > .ffm-b { padding: 0; }
+.ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
+.ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
+.ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }
 /* The Objective box: shorter (280 at most). */
 .ffm-card .ffm-title { flex: 0 1 280px; max-width: 280px; }
 /* Highlight / pen panel: full size at all times (no growing on hover), as in a new contact note. */
@@ -2312,7 +2301,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* Summary's Property (address) box: 75% of the line. */
 /* Never so narrow that its hint ("Address, suburb, postcode") is cut off: on a phone it keeps the full line. */
 .ffm-card .ffm-sec-deal .ffm-q-addr:not(.ffm-q-propline) { flex: 0 1 max(75%, min(100%, 262px)); max-width: max(75%, min(100%, 262px)); }
-.ffm-card .ffm-sec-deal .ffm-q-propline { flex: 1 1 100%; }   /* a property's line: the full width, so the address isn't cut off */
+.ffm-card .ffm-sec-prop .ffm-q-propline { flex: 1 1 100%; }   /* a property's line: the full width, so the address isn't cut off */
 /* People: each person's name, mobile and email as a chip you type in (the Timeframe chip's look), as wide as its words. */
 .ffm-pchip { position: relative; flex: none; display: inline-grid; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 999px;
   background: var(--raised); font-size: 12px; color: var(--ink); cursor: text; transition: border-color .12s ease, background .12s ease; }
@@ -2394,9 +2383,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-boxsep { flex: none; width: 1px; height: 18px; background: var(--ffm-box); }
 /* Narrow cards: the bar is too wide to sit beside the first line, so notes start under it. */
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
-/* Section names: a 25% smaller gap to their answers (name column 92 → 80); the Created date keeps in step. */
 @container (min-width: 521px) {
-  .ffm-card .ffm-sec { grid-template-columns: 80px minmax(0, 1fr); }
   .ffm-card .ffm-top .ffm-date { flex-basis: 80px; }
 }
 /* + and the remove × side by side: the × ink a little further off than the other gaps (18 vs 12; its button has 10px round the icon). */
@@ -2471,17 +2458,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
 .ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsets { align-self: flex-start; }
-/* People: the section name with the dotted circle centred under it (adds an applicant or a guarantor). */
-.ffm-card .ffm-sec-app > .ffm-hcol { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; display: grid; justify-items: center; row-gap: 8px; margin-top: -4px; }
-.ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }
-/* Optical centre: PEOPLE's weight sits ~1px left of its edges (heavy P stem, open E), so the circle moves with it. */
-.ffm-card .ffm-hcol > .ffm-hplus { position: relative; left: -1px; }
-.ffm .ffm-hplus { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; color: #fff; background: var(--action); cursor: pointer; transition: background-color .12s ease; }   /* solid, the main adds, with their icons: house + plus, person + plus (Sam, 13 Dec) */
-.ffm-hplus > svg { width: 22px; height: 22px; }
-@media (hover: hover) { .ffm .ffm-hplus:hover { background: #0A4CB6; } }
-.ffm-hplus.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ffm-hplus select { padding: 0; min-width: 0; border: 0; border-radius: 50%; }
-@container (max-width: 520px) { .ffm-card .ffm-sec-app > .ffm-hcol { margin-top: 0; } }
 @container (min-width: 521px) { .ffm-card .ffm-sec-app > .ffm-b { grid-row: 1; } }
 
 /* Income (12 Dec mock): one blue + per person, as in People; each answer's label inside its box, grey, then the
@@ -2639,31 +2615,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* The FHB tag always at the name chip's right end, linked (grid) or not yet linked (flex). */
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
-/* Applicants | Income | Debts: dotted lines between (Sam, 12 Dec), so they read as one block (Assets, last, stays apart); other section
-   lines stay solid. Drawn, not a dotted border, for spacing: 1px dots every 8px, exactly in the 1px line (none clipped). */
-.ffm :is(.ffm-sec-app + .ffm-ppl, .ffm-ppl + .ffm-sec-debt) { border-top-color: transparent;
-  background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat border-box; }
-/* Parts shown inside another section (Property under the call notes, Money under Assets): each full width, Money's
-   boxes in a wrapping row. */
+/* Money, shown inside Assets: full width, its boxes in a wrapping row. */
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-/* Properties start under a line across the whole Summary (Sam, 12 Dec), which is also the call notes box's bottom edge:
-   the box sits on it (square base, no border of its own there), with a blank line's room under the last bullet. */
-.ffm-card .ffm-sec-deal .ffm-rich.free { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 17px; }   /* a blank line's room, less 30% (Sam, 12 Dec): 27 → 19px under the last bullet */
-.ffm-card .ffm-sec-deal .ffm-rich.free:focus-within { box-shadow: inset 0 -1px 0 var(--focus); }   /* typing in it: its bottom edge blue too, no shift */
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop { position: relative; align-self: flex-start; margin-top: -8px; padding-top: 14px; }   /* -8px: no gap under the box; flex-start: not nudged by centring */
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 0; min-height: 76px; }   /* none yet: room for PROPERTIES and the house (10 + 16 + 8 + 42px), the section's 14px padding under them */
-.ffm-card .ffm-sec-deal .ffm-sumpart-prop::before { content: ''; position: absolute; top: 0; left: calc(var(--ffm-headx, -92px) - 16px); right: -16px; border-top: 1px solid var(--ffm-sep); }
-/* PROPERTIES and its Add a property house, out in the left column like APPLICANTS and its circle: the heading in line
-   with APPLICANTS (--ffm-headx) and level with the top of the first property (or the top of the part, with none), 4px up as the section
-   headings are; the house under it, centred under the Applicants add circle (--ffm-addx), both measured. */
-.ffm-card .ffm-propcol { position: absolute; top: 10px; left: var(--ffm-headx, -92px); display: grid; justify-items: start; row-gap: 8px; }
-.ffm-card .ffm-propcol > .ffm-h { padding: 0; }
-.ffm .ffm-propcol > .ffm-houseadd { margin-left: calc(var(--ffm-addx, -78px) - var(--ffm-headx, -92px) - 21px); padding: 0; }   /* 21: half the house's 42px */
-@container (max-width: 520px) {   /* a phone: PROPERTIES and the house first, above the properties, 14px under the line */
-  .ffm-card .ffm-propcol { position: static; order: -1; }
-  .ffm-card .ffm-sec-deal .ffm-sumpart-prop, .ffm-card .ffm-sec-deal .ffm-sumpart-prop:not(:has(.ffm-row)) { padding-top: 14px; min-height: 0; }
-}
+/* The call notes box: a blank line's room under the last bullet. */
+.ffm-card .ffm-sec-deal .ffm-rich.free { padding-bottom: 17px; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 /* Boxes with a grey label (dependants, a property's line and details): focused, the 2px blue edge is drawn over the
@@ -2715,24 +2671,24 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 
 /* Income's blocks (Sam, 13 Dec): a job, a 2nd job, an Other Income group. Hover: a faint tint and edge around it; clicked
    (selected): a blue edge, and its buttons along the bottom. The edge sits 8px outside the content, so nothing moves. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk { position: relative; isolation: isolate; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk { position: relative; isolation: isolate; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
 .ffm-card .ffm-ppl .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on the dotted line) inside it too */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
 .ffm-card .ffm-ppl .ffm-job2h { z-index: 1; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) > .ffm-job2h, .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 29px under the answers, so the
    buttons' top half (13px) is 16px clear of them; the line's middle is 28.5px below. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on::after { bottom: -29px; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on { margin-bottom: 42px; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { bottom: -29px; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -28.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { margin-bottom: 42px; }
 /* No buttons along its bottom (a debt, a property with everything added): the edge stays 8px out, no extra room. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on:not(:has(> .ffm-blkbar))::after { bottom: -8px; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-deal) .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 8px; }   /* 8px clear of the line below */   /* room for the buttons' lower half: 8px clear below */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar))::after { bottom: -8px; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 8px; }   /* 8px clear of the line below */   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--action); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { background: #EEF4FB; }   /* outlined in their colour at rest too (Sam, 13 Dec) */
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -2763,14 +2719,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-card .ffm-ppl:not(:hover, :focus-within, :has(.ffm-blk.on)) .ffm-emphead > .ffm-blkbar { opacity: 0; pointer-events: none; }
 .ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
-.ffm-emphead > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.ffm-emphead > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
-.ffm-emphead > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
-.ffm-emphead > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
-.ffm-emphead > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B57D0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
-.ffm-emphead > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
-.ffm-emphead > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
+:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A block's buttons stay on one line (a second line would sit off its edge): in a narrow column they tighten up. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blk > .ffm-blkbar { flex-wrap: nowrap; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blkmain { container: blk / inline-size; }

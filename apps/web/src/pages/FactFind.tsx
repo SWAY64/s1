@@ -37,7 +37,9 @@ type Input = Extract<Q, { t: 'money' | 'text' | 'date' | 'number' }>;
 type Section = { k: string; title: string; summary: (g: Get, names: string[], slots: number[]) => string; qs: Q[]; each?: boolean; free?: boolean; optional?: boolean; store?: string;
   // inside: shown at the end of that section (Property under the Summary's call notes, Money under Assets), with no
   // section of its own on the page (Copy for EFFI still lists it under its own title, in its usual place).
-  inside?: string };
+  inside?: string;
+  // next: its own section on the page, straight after that one (Properties after the Summary), wherever it is in the list.
+  next?: string };
 
 const yes = ['Yes', 'No'];
 const has = (v: string, o: string) => v.split('|').includes(o);
@@ -311,7 +313,7 @@ const SECTIONS: Section[] = [
   },
   {
     // Property they own now, one each (+ Property). Kept with Assets' answers (asset.list…), from before it had its own line.
-    k: 'prop', store: 'asset', title: 'Property', inside: 'deal',
+    k: 'prop', store: 'asset', title: 'Properties', next: 'deal',
     summary: (g) => { const n = Number(g('list#') || '0'); return n > 0 ? `${n} propert${n === 1 ? 'y' : 'ies'}` : ''; },
     qs: [
       { t: 'rows', k: 'list', label: 'Properties', add: 'Property', zero: true, title: (_, i) => `Property ${i + 1}`, qs: [
@@ -997,6 +999,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
   const pnNew = useRef(-1);   // the same for a person's note (else an empty one, shown as People opens, took the cursor and the selection; Sam 13 Dec)
+  const [shut, setShut] = useState<Set<string>>(() => new Set());   // sections folded by a click on their bar
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
@@ -1082,15 +1085,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const tops = bs.map((b) => b.getBoundingClientRect().top), max = Math.max(...tops);
       bs.forEach((b, n) => { if (max - tops[n] > 0.5) (b.parentElement as HTMLElement).style.marginTop = `${Math.round((max - tops[n]) * 10) / 10}px`; });
     });
-    // On the card, from the left of the answers column: --ffm-addx, the People add circle's centre, and --ffm-headx, the
-    // PEOPLE heading's left, so PROPERTIES and its house (in the Summary) line up with them.
-    const hp = sec.querySelector(':scope > .ffm-hcol > .ffm-hplus'), hh = sec.querySelector(':scope > .ffm-hcol > .ffm-h'),
-      b = sec.querySelector(':scope > .ffm-b'), card = sec.closest<HTMLElement>('.ffm-card');
-    if (hp && hh && b && card) {
-      const bl = b.getBoundingClientRect().left, r = hp.getBoundingClientRect(), px = (n: number) => `${Math.round(n * 10) / 10}px`;
-      for (const [k, x] of [['--ffm-addx', px(r.left + r.width / 2 - bl)], ['--ffm-headx', px(hh.getBoundingClientRect().left - bl)]])
-        if (card.style.getPropertyValue(k) !== x) card.style.setProperty(k, x);
-    }
   };
   // When it measures: after every render (before it's painted), and between renders when People changes size (the
   // window, the menu folding) or its wording changes (a choice made on someone else's box), and once the fonts are in.
@@ -1512,11 +1506,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           })}
           {q.noAdd ? null : q.k === 'src'
             ? <button type="button" className="ffm-chip ffm-addchip ffm-addhouse" onClick={() => set(`${key}#`, String(n + 1))}>{plus('Income source')}</button>
-            : q.k === 'list'
-            // Another property: PROPERTIES and a house in the People add circle's look, out in the left column (Sam, 12 Dec).
-            ? <div className="ffm-propcol"><h4 className="ffm-h">Properties</h4>
-                <button type="button" className="ffm-hplus ffm-houseadd" aria-label="Add a property" title="Add a property" onClick={() => { setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
-                  <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M19 2v6M16 5h6" /></svg></button></div>
+            : q.k === 'list' ? null   // + Property is in the Properties bar
             // Guarantors (and applicants) are added from the dotted circle under PEOPLE.
             : q.k === 'guar' && scope === 'app' ? null
             // + Dependant and the like: the dashed style of + Income Source, at the left.
@@ -2108,30 +2098,39 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
         <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
       </div>
-      {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && !s.inside).map((s) => {
-        // One flowing form: every section open, its name on the left (above, on a phone), its lines beside it.
+      {SECTIONS.filter((s) => (!s.optional || added.has(s.k)) && !s.inside && !s.next).flatMap((s) => [s, ...SECTIONS.filter((x) => x.next === s.k)]).map((s) => {
+        // Each section under its heading bar (Sam, 13 Dec: the tabs back); a click on the bar folds it, its summary then
+        // beside the name. Applicants' + Person and Properties' + Property sit at the bar's right.
         const pre = s.store ?? s.k;
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
+        const open = !shut.has(s.k);
+        const sum = open ? '' : s.summary(g, cols.map((x) => x.name), cols.map((x) => x.slot));
         return (
-          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''} open`} aria-labelledby={`ffm-h-${s.k}`}>
-            {s.k !== 'app' && <h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3>}
-            {/* People: a dotted circle centred under the name adds another applicant or a guarantor. */}
-            {s.k === 'app' && <div className="ffm-hcol"><h3 className="ffm-h" id={`ffm-h-${s.k}`}>{s.title}</h3><span className="ffm-addpick ffm-hplus" title="Add an applicant or a guarantor">
-              <svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 8v6M16 11h6" /></svg>
-              <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
+          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''}${open ? ' open' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
+            <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={() => setShut((o) => { const n = new Set(o); if (n.has(s.k)) n.delete(s.k); else n.add(s.k); return n; })}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
+            </button>
+            {s.k === 'prop' && <span className="ffm-hadd"><span className="ffm-blkbar">
+              <button type="button" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); setShut((o) => { const x = new Set(o); x.delete('prop'); return x; });
+                setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
+                <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12 12 4l9 8" /><path d="M5 10.5V20h14v-9.5" /></svg>+ Property</button></span></span>}
+            {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-blkbar">
+              <select className="ffm-bb-oi" aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
+                e.target.blur(); setShut((o) => { const x = new Set(o); x.delete('app'); return x; });
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
-              }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></div>}
-            <div className="ffm-b">
+              }}><option value="" hidden>+ Person</option><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
+            {open && <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
-              {/* Parts shown at the end of this section (Sam, 12 Dec): Property under the call notes, Money under Assets. */}
+              {/* Money, shown at the end of Assets. */}
               {SECTIONS.filter((x) => x.inside === s.k).map((x) => { const xp = x.store ?? x.k, xg: Get = (k) => v[`${xp}.${k}`] ?? '';
                 return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; })}
-            </div>
+            </div>}
           </section>
         );
       })}
