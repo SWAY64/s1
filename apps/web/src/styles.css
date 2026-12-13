@@ -2712,7 +2712,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 21px under the answers, so the
    buttons' top half (13px) is 8px clear of them; the line's middle is 20.5px below. */
 .ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead)::after { bottom: -21px; }
-.ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
+.ffm-card .ffm-sec-emp .ffm-blk:not(.ffm-blkhead) > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
 .ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead) { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
@@ -2730,14 +2730,23 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
-/* The name's block: its buttons show on hover / focus / selected, on its usual edge (8px out); room for them is kept
-   (13px inside, 29px below: 8px clear of the job's edge), so nothing moves when they show. */
-.ffm-card .ffm-sec-emp .ffm-blkhead { display: flex; align-items: center; min-height: 26px; padding-bottom: 13px; margin-bottom: 29px; }
-.ffm-card .ffm-sec-emp .ffm-blkhead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
+/* The name's block (Sam, 13 Dec): its two buttons inside it, centred across it on the name's line, bigger and solid
+   (the main adds, above the jobs' small ones). They show on hover / focus / selected; their room is always kept, so
+   nothing moves. Too narrow for name and buttons on one line: the buttons go centred on a line of their own. */
+.ffm-card .ffm-sec-emp .ffm-blkhead { container-type: inline-size; margin-bottom: 16px; }   /* + the column's 8px gap: its edge 8px from the job's */
+.ffm-blkhead > .ffm-blkin { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);   /* a long name pushes the buttons over rather than wrapping */
+  align-items: center; gap: 8px; }
+.ffm-blkhead .ffm-blkin > b { font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+@container (max-width: 440px) {
+  .ffm-blkhead > .ffm-blkin { grid-template-columns: minmax(0, 1fr); }
+}
 .ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on)::after { border-color: transparent; background: none; }
-.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) > .ffm-blkbar { opacity: 0; pointer-events: none; }
-.ffm-card .ffm-sec-emp .ffm-blkhead > .ffm-blkbar { bottom: -7.5px; }
-.ffm-blkbar > .ffm-bb-oi { height: 26px; padding: 0 28px 0 10px !important; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background-color: var(--raised); background-position: right 9px center !important;
-  font: inherit; font-size: 12px; font-weight: 600; color: var(--action); field-sizing: content; width: auto; cursor: pointer; outline: none; }
-.ffm-blkbar > .ffm-bb-oi:hover { border-color: var(--action); background-color: #EEF4FB; }
-.ffm-blkbar > .ffm-bb-oi:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) .ffm-blkbar { opacity: 0; pointer-events: none; }
+.ffm-blkhead .ffm-blkbar { flex-wrap: nowrap; gap: 8px; }
+.ffm-blkhead .ffm-blkbar > :is(button, select) { height: 32px; border: 0; border-radius: 16px; background-color: var(--action); color: #fff; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ffm-blkhead .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 14px; }
+.ffm-blkhead .ffm-blkbar > button > svg { width: 15px; height: 15px; margin-right: 6px; }
+.ffm-blkhead .ffm-blkbar > select { padding: 0 34px 0 14px !important; field-sizing: content; width: auto; outline: none; background-position: right 12px center !important; background-size: 14px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
+.ffm-blkhead .ffm-blkbar > :is(button, select):hover { background-color: #0A4CB6; }
+.ffm-blkhead .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
