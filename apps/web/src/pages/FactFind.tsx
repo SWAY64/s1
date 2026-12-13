@@ -997,6 +997,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [blkOn]);
   const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
+  // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
+  // The ×s inside boxes still take off single lines.
+  const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
   const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
   // until the cursor leaves the People lines.
@@ -1342,7 +1345,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                     {abnLink({ slot }, sub)}
                   </div>
                   {EMPLOYMENT.slice(1).filter((x) => x.k !== 'src').map((x) => (x.t === 'note' && x.tucked && !sg(x.k) && !sg(x.k + '#open')) ? null : field(empQ(x), sub, sg))}
-                  {blkOn === sub && blkBar({ slot }, sub, <ConfirmX className="ffm-blkrm" text="Remove job" label="Remove this job" confirm="Remove" onConfirm={() => { setBlkOn(''); dropRow(key, i, n, 'Second job'); }} />)}
+                  {blkOn === sub && blkBar({ slot }, sub)}
+                  {blkOn === sub && blkX('Remove this job', () => dropRow(key, i, n, 'Second job'))}
                 </div>
               );
             }
@@ -1396,6 +1400,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               </select></span>
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
               {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {tco(kind)}</button></div>}
+              {blkOn === gid && blkX(`Remove ${kind === OTHER_NEW ? 'this income' : tco(kind)}`, () => {
+                const before = v;
+                setV((o) => { let m = o; for (const j of [...group].reverse()) m = withoutRow(m, key, j); return { ...m, [`${key}#`]: String(n - group.length) }; });
+                toast(`${kind === OTHER_NEW ? 'Income' : tco(kind)} removed`, () => setV(before));
+              })}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
@@ -1908,7 +1917,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // Each person's job is a block (selected: its buttons along the bottom); their 2nd jobs and Other Income go below it.
       after: 'src',
       wrap: (j, main, after) => { const x = cols[j], sc = `${s.k}.${x.slot}`; return <>
-        <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}{blkOn === sc && blkBar(x, sc)}</div>
+        <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}{blkOn === sc && blkBar(x, sc)}
+          {/* Their job's answers cleared (2nd jobs and Other Income stay). */}
+          {blkOn === sc && blkX(`Remove ${colName(x.slot)}’s job`, () => {
+            const before = v;
+            setV((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith(sc + '.') || k.startsWith(sc + '.src'))));
+            toast(`${colName(x.slot)}’s job removed`, () => setV(before));
+          })}</div>
         {after}
       </>; },
     });
