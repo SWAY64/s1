@@ -27,7 +27,7 @@ type Q =
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sources?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
-  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean }
+  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string; lead?: boolean }   // lead (Income): what it is sits inside its notes box, grey. noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
@@ -1282,7 +1282,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (q.t === 'note') return (
       <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}>{!q.tucked && <span className="ffm-l">{tc(q.label)}</span>}
         {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
-        <RichBox autoFocus={!!q.tucked && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : q.tucked ? 'Note' : 'Anything else…'} onChange={(x) => set(key, x)} />
+        <RichBox autoFocus={!!q.tucked && !q.still && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : q.tucked ? 'Note' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <ConfirmX className="ffm-notex" label="Remove this note" confirm="Remove" onConfirm={() => {
           const was = val;
@@ -1329,13 +1329,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             }
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
             // what it is (Centrelink, Child Support, Dividends, Other). Under it one box: what it is in grey (Other's typed
-            // there), then $, × inside. A note under that, there from the start and gone again once you leave it empty.
+            // there), then $, × inside. A note under that, there while you're in the block (and from the start), gone again once you leave it empty.
             // One added before with its period or details filled in keeps its own layout, so nothing in it is hidden.
             if (q.k === 'src' && isOtherInc(sg('kind')) && !['per', 'what', 'from'].some((k) => sg(k))) {
               const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : kind === OTHER_NEW ? 'Other income' : tco(kind);
               const noteOn = !!(sg('note').trim() || sg('note#open'));
               return (
               <div key={i} className="ffm-gline ffm-job2 ffm-othinc"
+                // In the block at all (pill, box or note), the note shows (Sam, 13 Dec); left empty, it goes when you leave.
+                onFocus={() => { if (!v[`${sub}.note#open`]) set(`${sub}.note#open`, '1'); }} onMouseDown={() => { if (!v[`${sub}.note#open`]) set(`${sub}.note#open`, '1'); }}
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sub}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sub}.note#open`]) setV((o) => { const n = { ...o }; delete n[`${sub}.note`]; delete n[`${sub}.note#open`]; return n; }); }}>
               {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec). */}
               <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
@@ -1352,7 +1354,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
                 </span>
               </div>
-              {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true }, sub, sg)}
+              {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sub, sg)}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
