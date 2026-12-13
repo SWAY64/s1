@@ -2569,6 +2569,13 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-side > .ffm-gperson > :is(.ffm-gline, .ffm-blk) { align-self: start; }
 /* Column lines between people: solid (Sam, 13 Dec), centred in the gap. */
 .ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -16.5px; width: 1px; background: var(--ffm-sep); }
+/* No gaps (Sam, 13 Dec): up to the heading bar through the section's 14px top padding, and down to the next bar through
+   its 16px bottom padding when nothing full-width (a guarantor) sits under the columns. */
+.ffm-card .ffm-sec > .ffm-b > .ffm-side:first-child > .ffm-gperson + .ffm-gperson::before { top: -14px; }
+.ffm-card .ffm-sec > .ffm-b > .ffm-side:not(:has(~ :not(:empty))) > .ffm-gperson + .ffm-gperson::before { bottom: -16px; }
+/* With guarantors under the columns: a line across the section above them, edge to edge, that the column lines meet. */
+.ffm-card .ffm-sec-app > .ffm-b > .ffm-side ~ .ffm-rows:not(:empty) { flex-basis: calc(100% + 32px); margin: 0 -16px; padding: 8px 16px 0; border-top: 1px solid var(--ffm-sep); }
+.ffm-card .ffm-sec > .ffm-b > .ffm-side:has(~ .ffm-rows:not(:empty)) > .ffm-gperson + .ffm-gperson::before { bottom: -8px; }
 .ffm-card .ffm-sec-app .ffm-b > .ffm-rows:empty { display: none; }   /* no guarantor: no line of its own */
 /* Name chip extras: the FHB tag. */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
