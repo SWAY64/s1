@@ -1,4 +1,4 @@
-import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
@@ -116,6 +116,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
   const [editName, setEditName] = useState(false);
+  // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
+  const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
+  useLayoutEffect(() => { if (!editName && avRef.current) avTop.current = avRef.current.getBoundingClientRect().top - avRef.current.parentElement!.getBoundingClientRect().top; });
   // How many applicant columns the open Fact Find has. With 3 or more it takes the right panel's room too:
   // the right panel's cards move under the header, all closed (as when an Add form is open), until the
   // Fact Find closes or drops back to 2 applicants, and then everything goes back as it was.
@@ -330,7 +333,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               </div>
             </div>
             <div className="pf-id">
-              <div className="pf-avatar" aria-hidden="true">{initials(name || '?')}</div>
+              <div ref={avRef} className="pf-avatar" aria-hidden="true" style={editName ? { alignSelf: 'flex-start', marginTop: avTop.current } : undefined}>{initials(name || '?')}</div>
               <div className="pf-who">
                 {/* The name, with copy beside it. Changed only with the pencil (first and last name on their own lines). */}
                 {editName ? <NameEdit company={isCompanyRecord} first={c.first_name} last={c.last_name} mobile={c.mobile ?? ''} email={c.email ?? ''} onCancel={() => setEditName(false)}
