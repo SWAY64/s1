@@ -1646,13 +1646,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         onChange={(e) => set(`${sub}.email`, e.target.value)} /></span>
                     </span>
                     {effect(nameQ, sg('name'), nk)}
-                  </div>
-                  {(relOn || noteOn) && <div className="ffm-propbits">
-                    {/* The applicants' Relation box (Sam, 13 Dec); "None" takes it off again. */}
+                    {/* The applicants' Relation box (Sam, 13 Dec), on the same line; "None" takes it off again. */}
                     {relOn && <div className="ffm-q ffm-q-bare">
                       <SelBox label={`How ${sg('name').trim() || title} is related`} lead="Relation" blank="None" value={sg('rel')}
                         options={(COL_REL.t === 'chips' ? (!sg('rel') || COL_REL.options.includes(sg('rel')) ? COL_REL.options : [sg('rel'), ...COL_REL.options]) : []).map((o): [string, string] => [o, tco(o)])}
                         onChange={(o) => (o ? set(`${sub}.rel`, o) : drop('rel', 'Relation'))} /></div>}
+                  </div>
+                  {noteOn && <div className="ffm-propbits">
                     {noteOn && <div className="ffm-pnote">
                       <RichBox autoFocus={propNew.current === `${sub}.note`} value={sg('note')} label={`${title}: notes`} placeholder="Note" onChange={(h) => set(`${sub}.note`, h)} />
                       <ConfirmX className="ffm-notex" label={`Remove the note on ${title}`} confirm="Remove" onConfirm={() => drop('note', 'Note')} /></div>}
