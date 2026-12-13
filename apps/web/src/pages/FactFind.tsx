@@ -304,7 +304,7 @@ const SECTIONS: Section[] = [
       { t: 'text', k: 'cash', label: 'Net Position', lead: true, dollar: true, hint: 'Available Funds' },
       // Beside the deposit, worked out: what they keep of their net position once it's paid (Retained, green), or what's
       // missing (Shortfall, red).
-      { t: 'text', k: 'dep', label: 'Deposit', lead: true, dollar: true, hint: 'e.g. 100k (20%)', tally: (g) => {
+      { t: 'text', k: 'dep', label: 'Deposit', lead: true, dollar: true, hint: 'Contribution', tally: (g) => {
         const cash = dollarsIn(g('cash')), dep = dollarsIn(g('dep'));
         if (!cash || !dep) return null;
         const left = cash - dep;
