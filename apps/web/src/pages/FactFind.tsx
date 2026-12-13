@@ -1085,6 +1085,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const tops = bs.map((b) => b.getBoundingClientRect().top), max = Math.max(...tops);
       bs.forEach((b, n) => { if (max - tops[n] > 0.5) (b.parentElement as HTMLElement).style.marginTop = `${Math.round((max - tops[n]) * 10) / 10}px`; });
     });
+    // Income and Debts side by side: a long name puts that person's + Job / + Payment on a second line; everyone's name
+    // line is then as tall, so their jobs still start level (Sam, 13 Dec).
+    document.querySelectorAll<HTMLElement>('.ffm-ppl .ffm-side').forEach((row) => {
+      const heads = [...row.querySelectorAll<HTMLElement>(':scope > .ffm-gperson > .ffm-emphead')];
+      heads.forEach((h) => h.style.removeProperty('min-height'));
+      const max = Math.max(...heads.map((h) => h.getBoundingClientRect().height));
+      heads.forEach((h) => { if (max - h.getBoundingClientRect().height > 0.5) h.style.minHeight = `${max}px`; });
+    });
   };
   // When it measures: after every render (before it's painted), and between renders when People changes size (the
   // window, the menu folding) or its wording changes (a choice made on someone else's box), and once the fonts are in.

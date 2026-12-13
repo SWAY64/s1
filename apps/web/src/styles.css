@@ -2243,7 +2243,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-glines { display: grid; gap: 8px; }
 .ffm-gline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
 .ffm-gperson { display: grid; gap: 8px; min-width: 0; }   /* one person: their name line, then the rest */
-.ffm-gperson + .ffm-gperson { padding-top: 8px; border-top: 1px dashed var(--line-soft); }
+.ffm-gperson + .ffm-gperson { padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .ffm-gline > .ffm-gh { flex: none; min-width: 84px; min-height: 32px; padding: 0; border: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
 .ffm-gline > .ffm-gh .ffm-whoname i { display: none; }
 .ffm-card .ffm-gline .ffm-selbox { width: auto; min-width: 120px; }
@@ -2251,7 +2251,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* Rows (properties, guarantors, dependants): a line each, no card around them. */
 .ffm-card .ffm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0; border: 0; background: none; }
 .ffm-card .ffm-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }   /* rows fit the card (wrap), never wider */
-.ffm-card .ffm-row + .ffm-row { padding-top: 10px; border-top: 1px dashed var(--line-soft); }
+.ffm-card .ffm-row + .ffm-row { padding-top: 10px; border-top: 1px solid var(--line-soft); }
 .ffm-card .ffm-row > .ffm-rt { flex: 0 0 auto; min-width: 84px; font-size: 13px; }
 .ffm-card .ffm-rows > .ffm-addchip { justify-self: start; }
 /* Only what's picked (Assets, Debts), then "+ …". */
@@ -2522,7 +2522,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-othbox:focus-within > .ffm-othtype.set { padding-left: 9px; border-radius: 6px 0 0 6px; }
 .ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ffm-card .ffm-ppl .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 26px 0 0; padding-top: 20px;   /* 26px: 8px between its outline and the one above */
-  background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }
+  background: linear-gradient(var(--ffm-sep), var(--ffm-sep)) top left / 100% 1px no-repeat; }   /* solid (Sam, 13 Dec) */
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
 .ffm-card .ffm-ppl .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
@@ -2562,29 +2562,14 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-q-ten:not(:has(.ffm-warn)) { display: none; }   /* Tenure only on the selected job, or with its warning (Sam, 13 Dec) */   /* the reminders only while its block is selected (Sam, 13 Dec) */
 
 /* People and Income side by side (ffm-side, set where the card has room for everyone in one row): a thin line between
-   the columns, name lines and the rest lined up across (subgrid). The line runs on through the dashed line between
-   People and Income (Sam, 12 Dec): down to People's bottom edge, and up from Income's top edge, when nothing
-   full-width (a guarantor) sits under People's columns. */
-.ffm-card .ffm-glines.ffm-side { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 28px; row-gap: 8px; align-items: start; }
+   the columns, name lines and the rest lined up across (subgrid). */
+.ffm-card .ffm-glines.ffm-side { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 32px; row-gap: 8px; align-items: start; }   /* 16px each side of the line between people, as the section's own side padding (Sam, 13 Dec) */
 .ffm-card .ffm-side > .ffm-gperson { grid-row: 1 / span 2; grid-template-rows: subgrid; row-gap: 8px; align-self: stretch; }
 .ffm-card .ffm-side > .ffm-gperson + .ffm-gperson { position: relative; padding-top: 0; border-top: 0; }
 .ffm-card .ffm-side > .ffm-gperson > :is(.ffm-gline, .ffm-blk) { align-self: start; }
-/* Column lines: dotted like the Applicants | Income line (1px dots every 8px, Sam 12 Dec). Applicants' runs up from the
-   section's foot, so where it meets Income's (which runs down from there) the dots keep the same 8px step. */
-.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -14px; width: 1px;
-  background: repeating-linear-gradient(to bottom, #CDD4DC 0 1px, transparent 1px 8px); }
-.ffm-card .ffm-sec-app .ffm-side > .ffm-gperson + .ffm-gperson::before { background: repeating-linear-gradient(to top, #CDD4DC 0 1px, transparent 1px 8px); }
-/* With nothing under the names (no guarantor: its list is there but empty), the line runs on through Income's. */
+/* Column lines between people: solid (Sam, 13 Dec), centred in the gap. */
+.ffm-card .ffm-side > .ffm-gperson + .ffm-gperson::before { content: ''; position: absolute; top: 0; bottom: 0; left: -16.5px; width: 1px; background: var(--ffm-sep); }
 .ffm-card .ffm-sec-app .ffm-b > .ffm-rows:empty { display: none; }   /* no guarantor: no line of its own */
-.ffm-card .ffm-sec-app:has(+ .ffm-ppl .ffm-side) .ffm-b > .ffm-side:not(:has(~ :not(:empty))) > .ffm-gperson + .ffm-gperson::before { bottom: -15px; }   /* People's bottom padding, and the dashed line's pixel: its last dot is the crossing's */
-.ffm-card .ffm-sec-app .ffm-b > .ffm-side:not(:has(~ :not(:empty))) { align-self: stretch; }   /* as tall as the section (the add circle can be taller than the names): the line meets Income's, the names at the top */
-.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-ppl .ffm-side > .ffm-gperson + .ffm-gperson::before { top: -15px; }   /* Income's top padding and its dashed line */
-/* Where a column line crosses the Applicants | Income line, the two meet on one dot (Sam, 13 Dec): from each column line
-   rightwards the across line's dots start again at the crossing (drawn over the section's own dots, on white, from 6px
-   before it, so no dot sits closer than 6px either side). */
-.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-ppl .ffm-side > .ffm-gperson + .ffm-gperson::after { content: ''; position: absolute; top: -15px; left: -20px; right: -8px; height: 1px;
-  background: linear-gradient(to right, #CDD4DC 0 1px, transparent 1px) 6px 0 / 8px 1px repeat-x, var(--raised); }
-.ffm-card .ffm-sec-app:has(.ffm-b > .ffm-side):not(:has(.ffm-b > .ffm-rows:not(:empty))) + .ffm-ppl .ffm-side > .ffm-gperson + .ffm-gperson:last-child::after { right: -16px; }   /* on to the section's edge */
 /* Name chip extras: the FHB tag. */
 .ffm-pchip-tags { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 4px; }
 /* People: Mobile, then Email under it, on their own lines under the name (one block, so the gaps stay 8px). */
@@ -2677,10 +2662,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* Income's blocks (Sam, 13 Dec): a job, a 2nd job, an Other Income group. Hover: a faint tint and edge around it; clicked
    (selected): a blue edge, and its buttons along the bottom. The edge sits 8px outside the content, so nothing moves. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk { position: relative; isolation: isolate; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the lines around it */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
-.ffm-card .ffm-ppl .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on the dotted line) inside it too */
+.ffm-card .ffm-ppl .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on its line) inside it too */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: #9DC3D9; background: #F4F9FC; }
 .ffm-card .ffm-ppl .ffm-job2h { z-index: 1; }
@@ -2720,8 +2705,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    Other Income (outlined), 8px apart, middles level with the name. No box of its own. The buttons show for everyone
    while Income is in use (hovered, focused, or a block selected); their room is always kept, so nothing moves. Too
    narrow for both after the name: they wrap under it, still at the right. */
-.ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }   /* + the column's 8px gap: 8px clear of a selected job's edge */
-.ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 8px 16px; margin-bottom: 8px; }   /* + the column's 8px gap: 8px clear of a selected job's edge */
+.ffm-emphead > b { font-size: 15px; font-weight: 600; line-height: 26px; color: var(--ink); }   /* the buttons' height: a name on its own line sits where the others do */
 .ffm-card .ffm-ppl:not(:hover, :focus-within, :has(.ffm-blk.on)) .ffm-emphead > .ffm-blkbar { opacity: 0; pointer-events: none; }
 .ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
 .ffm-emphead > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
