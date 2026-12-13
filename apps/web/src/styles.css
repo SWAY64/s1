@@ -2499,6 +2499,16 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-othbox > .ffm-othtype { margin-left: 10px; min-width: 4ch; }   /* typed in, so it starts like other boxes' text */
 .ffm-card .ffm-othbox > .ffm-othtype, .ffm-card .ffm-othbox > .ffm-othtype > input { font-weight: 600; }   /* bold, and sized bold, so it's never cut off */
 .ffm-card .ffm-othbox > .ffm-boxsep { align-self: center; margin: 0 2px; }   /* + the box's gap: 8px each side */
+/* Other Income's box and note as one block: a column as wide as the wider of the two, the note joined under the box
+   (shared edge, square corners where they meet). Its own × isn't needed: an empty note goes when you leave. */
+.ffm-card .ffm-othcard { display: grid; grid-template-columns: minmax(0, max-content); max-width: 100%; }
+.ffm-card .ffm-othcard > .ffm-q { width: 100%; }
+.ffm-card .ffm-sec-emp .ffm-othcard .ffm-in.ffm-othbox { flex: 1 1 auto; width: 100%; max-width: none; }
+.ffm-card .ffm-othcard .ffm-othbox > .ffm-grow:not(.ffm-othtype) { flex: 1 1 auto; }   /* the amount takes the room, × at the right end */
+.ffm-card .ffm-othcard.noted .ffm-othbox { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ffm-card .ffm-othcard > .ffm-note.tucked { display: block; margin-top: -1px; }
+.ffm-card .ffm-othcard > .ffm-note.tucked > .ffm-rich { width: 100%; min-width: 260px; max-width: none; border-top-left-radius: 0; border-top-right-radius: 0; }
+.ffm-card .ffm-othcard > .ffm-note.tucked > .ffm-notex { display: none; }
 .ffm-card .ffm-othbox > .ffm-othtype.set { align-self: stretch; margin: 0 4px 0 0; padding: 0 9px 0 10px; border-right: 1px solid var(--ffm-box, var(--line-control)); border-radius: 7px 0 0 7px; background: var(--mist); }   /* as .ffm-lead */
 .ffm-card .ffm-othbox > .ffm-othtype.set > input { color: var(--muted); }
 .ffm-card .ffm-othbox:focus-within > .ffm-othtype.set { padding-left: 9px; border-radius: 6px 0 0 6px; }

@@ -1351,6 +1351,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 <option value={OTHER_NEW} hidden>Select</option>
                 {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
               </select></span>
+              {/* The box and its note are one block (Sam, 13 Dec): the note joined under the box, the same width. */}
+              <div className={'ffm-othcard' + (noteOn ? ' noted' : '')}>
               <div className="ffm-q">
                 <span className="ffm-in w-s ffm-in-lead ffm-othbox">
                   {/* Its type typed in (e.g. Family Tax Benefit A), white so it reads as a box to type in, a line, then $ (Sam, 13 Dec). */}
@@ -1364,6 +1366,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 </span>
               </div>
               {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sub, sg)}
+              </div>
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
