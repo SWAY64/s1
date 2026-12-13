@@ -1021,7 +1021,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [blkOn, setBlkOn] = useState('');
   useEffect(() => {
     if (!blkOn) return;
-    const down = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-blk]')) setBlkOn(''); };   // another block selects itself
+    // On the click, not the press (Sam, 13 Dec): a block shrinks as it lets go, and letting go on the press moved what
+    // was under the pointer (a section bar) before the release, so that click missed. Another block selects itself.
+    const down = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-blk]')) setBlkOn(''); };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setBlkOn('');
       if (e.key !== 'Enter' || e.shiftKey || e.defaultPrevented || e.isComposing) return;
@@ -1031,9 +1033,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) t.blur();
       setBlkOn('');
     };
-    document.addEventListener('mousedown', down);
+    document.addEventListener('click', down, true);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+    return () => { document.removeEventListener('click', down, true); document.removeEventListener('keydown', key); };
   }, [blkOn]);
   // A block once selected (clicked, focused or just added) is brought to 40% down the screen, a little above the middle
   // (Sam, 13 Dec); one taller than most of the screen starts 10% down. Left alone if it's already within 8% of there.
