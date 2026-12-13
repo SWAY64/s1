@@ -297,7 +297,7 @@ const SECTIONS: Section[] = [
   {
     // In the Summary (Sam, 13 Dec): Price, Net Position, then Deposit with what they keep worked out beside it.
     k: 'snap', title: 'Money', inside: 'deal',
-    summary: (g) => join(g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} net` : `net position: ${g('cash').trim()}`), g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`), g('bank')),
+    summary: (g) => join(g('price') && (isFigure(g('price')) ? `buying at ${withDollar(g('price'))}` : `price: ${g('price').trim()}`), g('cash') && (dollarsIn(g('cash')) ? `${dollarsShort(dollarsIn(g('cash')))} net` : `net position: ${g('cash').trim()}`), g('dep') && (isFigure(g('dep')) ? `${withDollar(g('dep'))} deposit` : `deposit: ${g('dep').trim()}`)),
     // All free text, in their own words. (Guarantors are added under Applicants.)
     qs: [
       { t: 'text', k: 'price', label: 'Price', dollar: true, hint: 'e.g. 700–750k' },
@@ -310,7 +310,6 @@ const SECTIONS: Section[] = [
         const left = cash - dep;
         return left >= 0 ? <span className="ffm-tallytag ok">Retained <b>{dollarsShort(left)}</b></span> : <span className="ffm-tallytag short">Shortfall <b>{dollarsShort(-left)}</b></span>;
       } },
-      { t: 'text', k: 'bank', label: 'Bank' },
     ],
   },
   {
@@ -347,10 +346,11 @@ const SECTIONS: Section[] = [
     // with + Asset, then a block per asset (its kind as the heading, its value; Other's name typed in; selected, its note
     // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
     k: 'asset', title: 'Financial Assets',
-    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
+    // Bank first, always there (Sam, 13 Dec; was Money's snap.bank, moved over on open).
+    summary: (g, names, slots) => [g('bank').trim(), ...names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
       const ks = Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`))).filter(Boolean);
-      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
-    qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
+      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; })].filter(Boolean).join('  ·  '),
+    qs: [{ t: 'text', k: 'bank', label: 'Bank', lead: true }, { t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the note: the old shared one, shown only if it has words
   },
 ];
 
@@ -507,6 +507,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const k of Object.keys(rest)) if (k === 'asset.kinds' || k === 'asset.what' || /^asset\.a\d+$/.test(k)) delete rest[k];
       made = true;
     }
+    if (rest['snap.bank'] !== undefined) { if (!rest['asset.bank']) rest['asset.bank'] = rest['snap.bank']; delete rest['snap.bank']; made = true; }
     // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
     // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
     const nc = (rest['snap.cit'] ?? '').trim();
@@ -2254,7 +2255,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
-              : s.k === 'asset' ? <>{assetGrid()}{plain(v['asset.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
+              : s.k === 'asset' ? <><div className="ffm-bankrow">{field(s.qs[0], pre, g)}</div>{assetGrid()}{plain(v['asset.note'] ?? '') && field(s.qs[1], pre, g)}</>
               : s.k === 'app' ? <>{appGrid()}{s.qs.filter((q) => q.k !== 'kids').map((q) => field(q, pre, g))}</>
               : s.qs.map((q) => field(q, pre, g))}
               {!s.free && inside(s.k)}
