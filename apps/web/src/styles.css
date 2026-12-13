@@ -1318,7 +1318,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .pf-mid { container-type: inline-size; }
 @container (max-width: 540px) { .pf-work .btn.sm svg { display: none; } }
 /* With a Fact Find's dates at the left (173 wide) they drop them sooner, so dates and buttons share one line. */
-@container (max-width: 720px) { .pf-work:has(.ffm-made) .btn.sm svg { display: none; } }
 /* The Goals & objectives box: full width, label above, room for a few lines. */
 .ffm-note.big { grid-template-columns: minmax(0, 1fr); }
 .ffm-note.big .ffm-l { padding-top: 0; }
@@ -1446,9 +1445,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big .ffm-l { font-weight: 700; color: var(--ink); }
 /* Close-all eye and Copy for EFFI, top right of the Fact Find card, level with the first section title. */
 .ffm-card { position: relative; }
-.ffm-tools { position: absolute; top: 16px; right: 10px; z-index: 2; display: flex; gap: 2px; }   /* centred on Summary's bar's first line */
+.ffm-tools { position: absolute; top: 12px; right: 10px; z-index: 2; display: flex; gap: 2px; }   /* centred on Summary's bar */
 /* The Objective: its own text box, half the row. */
-.ffm-title { flex: 0 1 50%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
+.ffm-title { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-title::placeholder { color: var(--muted); font-weight: 500; }
 .ffm-title:focus { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
 .ffm-card { container-type: inline-size; }
@@ -1676,6 +1675,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-tools { align-items: center; }
 .ffm-save { margin-right: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ffm-save.error, .ffm-save.conflict { color: #B42318; }
+.ffm-save.saved { color: #1E7B4F; }   /* "Saved Tuesday, 6:12pm" in the "✓ Linked" green (Sam, 13 Dec) */
+.ffm-save-s { display: none; }
+@container (max-width: 520px) { .ffm-save-l { display: none; } .ffm-save-s { display: inline; } }   /* narrow: "Saved 6pm", "Saved Tue" */
 .ffm-opening { margin: 16px; font-size: 13px; color: var(--muted); }
 .ffm-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px 0; }
 .ffm, .ffm-card { min-width: 0; max-width: 100%; }
@@ -2261,32 +2263,18 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-b .ffm-q > .ffm-chips { min-width: 0; flex-wrap: wrap; }
 /* Deal box: a gap between one heading's bullets and the next heading. */
 .ffm-sec-deal .ffm-rich :is(ul, ol) + p { margin-top: 12px; }
-/* Summary's bar is the card's top (Sam, 13 Dec): fold arrow and the Objective box; the save state and tools sit at its
-   right. Narrow: the box the full width under the arrow's line (beside the tools it would be cut off). */
-.ffm-card .ffm-h-deal { gap: 12px; min-height: 52px; padding: 8px calc(var(--ffm-tools-w, 84px) + 22px) 8px 16px; border-radius: 11px 11px 0 0; }   /* the card's corners */
-.ffm-h-deal > .ffm-fold { display: grid; place-items: center; flex: none; width: 16px; height: 36px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.ffm-h-deal > .ffm-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.ffm-h-deal > .ffm-title { cursor: text; }
-@container (max-width: 520px) {
-  .ffm-card .ffm-h-deal { flex-wrap: wrap; row-gap: 8px; padding-right: 12px; }
-  .ffm-card .ffm-h-deal > .ffm-title { order: 1; flex-basis: 100%; max-width: none; }
-  .ffm-h-deal > .ffm-sum { order: 2; flex-basis: 100%; margin-left: 0; }   /* folded: its summary under the box */
-}
+/* Summary's bar: the save state and tools sit at its right (Sam, 13 Dec), so its summary stops short of them. */
+.ffm-card .ffm-sec-deal > .ffm-h { padding-right: calc(var(--ffm-tools-w, 84px) + 22px); }
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-b > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* "Created" above the date, in the section-name style. */
-/* At the very top, left of the page's tool buttons (Sam, 13 Dec): "CREATED 12.12.26", and under it in green
-   "Last saved | 13.12.26 | 3:42pm". */
-.ffm-made { display: flex; flex-direction: column; padding-left: 16px; white-space: nowrap; }
-.ffm-made > .ffm-date { display: inline-flex; align-items: baseline; gap: 6px; line-height: 16px; color: var(--muted); }
-.ffm-lastsave { font-size: 11px; line-height: 15px; font-weight: 500; color: #1E7B4F; }   /* the "✓ Linked" green */
-.ffm-lastsave > i { margin: 0 5px; font-style: normal; opacity: .5; }
+/* At the very top, left of the page's tool buttons (Sam, 13 Dec): "CREATED 12.12.26" on one line. */
+.ffm-made { display: inline-flex; align-items: baseline; gap: 6px; padding-left: 16px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ffm-datelab { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
 .ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }
-/* The Objective box: shorter (280 at most). */
-.ffm-card .ffm-title { flex: 0 1 280px; max-width: 280px; }
+/* The Objective box: first in Summary, 280 at most. */
+.ffm-card .ffm-title { display: block; width: 100%; max-width: 280px; margin-bottom: 12px; }
 /* Highlight / pen panel: full size at all times (no growing on hover), as in a new contact note. */
 .rb-tools { height: 20px; gap: 6px; padding: 0 6px; background: var(--raised); }
 .rb-tools:hover, .rb-tools:focus-within { transform: none; box-shadow: none; background: var(--raised); }

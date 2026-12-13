@@ -371,7 +371,16 @@ const LONG_TEXT = new Set(['p_email']);
 const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
 type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number };
-type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
+type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict' };
+// When it was saved, in words (Sam, 13 Dec): today, yesterday, a weekday this past week, "last" a weekday the week
+// before, then the date. short: for a narrow card (beside the tools there's room for ~10 letters): the time today,
+// the day's short name this past week, else the day and month.
+const savedWords = (d: Date) => {
+  const day = (x: Date) => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 864e5);
+  const n = day(new Date()) - day(d), wd = d.toLocaleDateString('en-AU', { weekday: 'long' }), t = clock(d).replace(':00', '');   // 6pm, 6:12pm
+  const when = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? wd : n < 14 ? 'last ' + wd : '';
+  return { long: when ? `Saved ${when}, ${t}` : `Saved ${ddmmyy(d)}`, short: `Saved ${n <= 0 ? t : n < 7 ? wd.slice(0, 3) : ddmmyy(d).slice(0, 5)}` };
+};
 const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
@@ -433,7 +442,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     try {
       const r = await api<{ rev: number }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
       x.rev = r.rev; x.conflict = false;
-      setSaveState({ s: 'saved', at: new Date() });
+      setSaveState({ s: 'saved' });
       if (x.saved) setLastAt(new Date(x.saved));
       qc.invalidateQueries({ queryKey: ['contact', id] });
       qc.invalidateQueries({ queryKey: ['record', recId] });
@@ -2159,17 +2168,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <button type="button" className="btn sm" onClick={() => void save(true)}>Keep what’s here</button>
         </div>
       )}
-      {/* At the very top: when it was made, and under it in green when it was last saved (Sam, 13 Dec). */}
-      {workSlot && createPortal(<span className="ffm-made">
-        <span className="ffm-date"><span className="ffm-datelab">Created</span>{made}</span>
-        {lastAt && <span className="ffm-lastsave">Last saved<i aria-hidden="true">|</i>{ddmmyy(lastAt)}<i aria-hidden="true">|</i>{clock(lastAt)}</span>}
-      </span>, workSlot)}
+      {/* At the very top: when it was made (Sam, 13 Dec). */}
+      {workSlot && createPortal(<span className="ffm-made"><span className="ffm-datelab">Created</span>{made}</span>, workSlot)}
       {/* Top right of the card: how saving is going, One at a time, and Copy for EFFI. */}
       <div className="ffm-tools" ref={(el) => { if (!el) return; const card = el.parentElement!; const fit = () => card.style.setProperty('--ffm-tools-w', el.offsetWidth + 'px');
         fit(); if (!(el as any)._ro) { (el as any)._ro = new ResizeObserver(fit); (el as any)._ro.observe(el); } }}>
         {/* How saving is going. */}
         <span className={'ffm-save ' + saveState.s} role="status" aria-live="polite">{saveState.s === 'idle' ? 'Saves as you type'
-          : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : `Saved${saveState.at ? ' ' + clock(saveState.at) : ''}`}</span>
+          : saveState.s === 'saving' ? 'Saving…' : saveState.s === 'error' ? 'Not saved yet. Trying again…' : saveState.s === 'conflict' ? 'Not saved' : lastAt ? <><span className="ffm-save-l">{savedWords(lastAt).long}</span><span className="ffm-save-s">{savedWords(lastAt).short}</span></> : 'Saved'}</span>
         <button type="button" className={'pf-cog sm' + (oneOpen ? ' on' : '')} aria-pressed={oneOpen} aria-label="One section open at a time" title={oneOpen ? 'One section open at a time: on' : 'One section open at a time'} onClick={flipOne}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16M4 19h16" /><rect x="4" y="9" width="16" height="6" rx="1.5" /></svg>
         </button>
@@ -2187,23 +2193,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const flip = () => (open ? setShut((o) => new Set(o).add(s.k)) : unfold(s.k));
         return (
           <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' ? ' ffm-ppl' : ''}${open ? ' open' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
-            {s.k === 'deal' ? (
-              // Summary's bar is the Fact Find's top (Sam, 13 Dec): the Objective (its title, and the opportunity's purpose) in
-              // place of the word. A click on the bar (not in the box) folds it. The date it was made sits at the very top, left of
-              // the page's tool buttons (Sam, 13 Dec).
-              <div className="ffm-h ffm-h-deal" onClick={(e) => { if (!(e.target as Element).closest('input')) flip(); }}>
-                <button type="button" className="ffm-fold" id={`ffm-h-${s.k}`} aria-expanded={open} aria-label={s.title}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                </button>
-                <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
-                {sum && <span className="ffm-sum">{sum}</span>}
-              </div>
-            ) : (
-              <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={flip}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
-              </button>
-            )}
+            <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={flip}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
+            </button>
             {/* At the bar's right, a solid button with its icon (the + in the drawing) and word (Sam, 13 Dec). */}
             {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); unfold('prop');
                 setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
@@ -2216,6 +2209,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
             {open && <div className="ffm-b">
+              {/* The Objective: the Fact Find's title (and the opportunity's purpose), first in Summary. */}
+              {s.k === 'deal' && <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />}
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
