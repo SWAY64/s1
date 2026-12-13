@@ -70,6 +70,8 @@ const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(
 const isPAYG = (g: Get) => g('type') === 'PAYG';
 // Income that isn't a job (Income's + "Other Income"): what it is, picked in its grey dropdown.
 const OTHER_INC = ['Centrelink', 'Child support', 'Dividends', 'Other'];   // Other: its name typed in its box (Sam, 12–13 Dec)
+// Other Income's names: 'Other' says "Other Income" (Sam, 13 Dec).
+const oiName = (k: string) => (k === 'Other' ? 'Other Income' : tco(k));
 const OTHER_NEW = 'Other income';   // added, what it is not picked yet (its pill says Select)
 const isOtherInc = (k: string) => OTHER_INC.includes(k) || k === OTHER_NEW || k === 'Government';   // Government: older ones, shown as Centrelink
 // How they earn, then what kind: [stored, shown] (Income's grey and white dropdowns; an additional job uses the first two).
@@ -1331,8 +1333,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const n = Number(v[`${key}#`] ?? (q.zero ? '0' : '1'));
       return (
         <div key={key} className="ffm-rows">
-          {/* Income: 2nd (3rd…) jobs always above Other Income (Sam, 13 Dec), each kind in the order added. */}
-          {Array.from({ length: n }, (_, j) => j).sort((x, y) => q.k !== 'src' ? 0 : Number(v[`${key}.${y}.kind`] === 'Second job') - Number(v[`${key}.${x}.kind`] === 'Second job')).map((i) => {
+          {/* Income: 2nd (3rd…) jobs first, then Other Income, "Other" last (Sam, 13 Dec); each kind in the order added. */}
+          {Array.from({ length: n }, (_, j) => j).sort((x, y) => { if (q.k !== 'src') return 0; const rank = (j: number) => { const k = v[`${key}.${j}.kind`]; return k === 'Second job' ? 0 : k === 'Other' ? 2 : 1; }; return rank(x) - rank(y); }).map((i) => {
             const sub = `${key}.${i}`;
             const sg: Get = (k) => v[`${sub}.${k}`] ?? '';
             // A dependant: one thin line with their name, date of birth (no label) and, once it's in, their age.
@@ -1378,20 +1380,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               if (group[0] !== i) return null;   // shown with the first of its kind
               const card = (j: number) => {
                 const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '';
-                const what = gj('kindx') || (kind === OTHER_NEW ? 'Other income' : tco(kind));
-                // Its note shows when written in, or while its block is selected or the box is in use (Sam, 13 Dec).
-                const noteOn = !!(gj('note').replace(/<[^>]*>|&nbsp;/g, '').trim() || gj('note#open') || blkOn === `${key}.${i}#oi`);
-                const openNote = () => { if (!v[`${sb}.note#open`]) set(`${sb}.note#open`, '1'); };
+                const what = gj('kindx') || (kind === OTHER_NEW ? 'Other income' : oiName(kind));
+                // Its note shows when written in, or while its block is selected (a click or focus in the box selects it; Sam, 13 Dec).
+                const noteOn = !!(gj('note').replace(/<[^>]*>|&nbsp;/g, '').trim() || blkOn === `${key}.${i}#oi`);
                 return (
-                  // In the box at all, its note shows; left empty, it goes when you leave. Box and note are one block: the
-                  // note joined under the box, the same width.
-                  <div key={j} className={'ffm-othcard' + (noteOn ? ' noted' : '')} onFocus={openNote} onMouseDown={openNote}
-                    onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sb}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sb}.note#open`]) setV((o) => { const m = { ...o }; delete m[`${sb}.note`]; delete m[`${sb}.note#open`]; return m; }); }}>
+                  // Box and note are one block: the note joined under the box, the same width.
+                  <div key={j} className={'ffm-othcard' + (noteOn ? ' noted' : '')}>
                     <div className="ffm-q">
                       <span className="ffm-in w-s ffm-in-lead ffm-othbox">
                         {/* Its type typed in (e.g. Family Tax Benefit A): white while empty to show it's to type in, then grey like the
                             Occupation label (Sam, 13 Dec); a line, then $. Anything can go in the $ ("200 /fn"), numbers get commas. */}
-                        <span className={'ffm-grow ffm-othtype' + (gj('kindx').trim() ? ' set' : '')} data-v={gj('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={gj('kindx')} onChange={(e) => set(`${sb}.kindx`, e.target.value)} /></span>
+                        <span className={'ffm-grow ffm-othtype' + (gj('kindx').trim() ? ' set' : '')} data-v={gj('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : oiName(kind)}: type`} placeholder="Type" value={gj('kindx')} onChange={(e) => set(`${sb}.kindx`, e.target.value)} /></span>
                         {!gj('kindx').trim() && <span className="ffm-boxsep" aria-hidden="true" />}
                         <i>$</i>
                         <span className="ffm-grow" data-v={gj('amt')}><input size={1} aria-label={`${what}: amount`} value={gj('amt')} onChange={(e) => set(`${sb}.amt`, commasIn(e.target.value))} /></span>
@@ -1413,14 +1412,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
                 onChange={(e) => { const k = e.target.value; setV((o) => { const m = { ...o }; for (const j of group) m[`${key}.${j}.kind`] = k; return m; }); }}>
                 <option value={OTHER_NEW} hidden>Select</option>
-                {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
+                {OTHER_INC.map((o) => <option key={o} value={o}>{oiName(o)}</option>)}
               </select></span>
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
-              {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {tco(kind)}</button></div>}
-              {blkOn === gid && blkX(`Remove ${kind === OTHER_NEW ? 'this income' : tco(kind)}`, () => {
+              {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {kind === 'Other' ? 'Income' : oiName(kind)}</button></div>}
+              {blkOn === gid && blkX(`Remove ${kind === OTHER_NEW ? 'this income' : oiName(kind)}`, () => {
                 const before = v;
                 setV((o) => { let m = o; for (const j of [...group].reverse()) m = withoutRow(m, key, j); return { ...m, [`${key}#`]: String(n - group.length) }; });
-                toast(`${kind === OTHER_NEW ? 'Income' : tco(kind)} removed`, () => setV(before));
+                toast(`${kind === OTHER_NEW ? 'Income' : oiName(kind)} removed`, () => setV(before));
               })}
               </div>
             ); }
@@ -1933,7 +1932,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>Add Job</button>}
         <select className="ffm-bb-oi" value="" aria-label={`Add Other Income for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: nothing held once it's added (Sam, 13 Dec) */}
           <option value="" hidden>Other Income</option>
-          {OTHER_INC.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
+          {OTHER_INC.map((k) => <option key={k} value={k}>{oiName(k)}</option>)}
         </select>
       </div>
     </div>);
