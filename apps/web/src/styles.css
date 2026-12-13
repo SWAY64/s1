@@ -2716,6 +2716,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card :is(.ffm-sec-emp, .ffm-sec-app) .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
+/* Side by side, each person's block fills their whole column, as tall as the tallest (Sam, 13 Dec): its outline and
+   hover cover the blank space too. */
+.ffm-card .ffm-sec-app .ffm-side > .ffm-gperson { align-content: stretch; }
+.ffm-card .ffm-sec-app .ffm-side > .ffm-gperson > .ffm-blkmain { align-self: stretch; align-content: start; }
+/* the room for the selected one's buttons under everyone, so all the outlines end level */
+.ffm-card .ffm-sec-app .ffm-side:has(.ffm-blk.on) > .ffm-gperson > .ffm-blkmain { margin-bottom: 42px; }
 /* Each person's name line in Income (Sam, 13 Dec): the name, and at the right (16px clear at least) Add Job (solid) and
    Other Income (outlined), 8px apart, middles level with the name. No box of its own. The buttons show for everyone
    while Income is in use (hovered, focused, or a block selected); their room is always kept, so nothing moves. Too

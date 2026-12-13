@@ -1719,9 +1719,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
-    // Each person is a block (Sam, 13 Dec): their details show only while it's selected (clicked, or the cursor in it).
+    // Each person is a block (Sam, 13 Dec): everyone's details show while any person is selected (clicked, or the cursor
+    // in it); only the selected one has the buttons and the bin.
     const pid0 = (slot: number) => `app.${slot}`;
-    const isOpen = (slot: number) => blkOn === pid0(slot);
+    const isOpen = (_slot: number) => blkOn.startsWith('app.');
     // Editing a name is two clicks (Sam, 12 Dec): shut, a click on a name chip opens that person (no typing yet); the next
     // click goes in to edit. Its FHB tag works as usual.
     const peek = (slot: number) => (e: React.MouseEvent) => { if (isOpen(slot) || (e.target as Element).closest('button')) return; e.preventDefault(); setBlkOn(pid0(slot)); };
