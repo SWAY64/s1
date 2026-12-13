@@ -2621,7 +2621,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-guarbox > .ffm-boxlead { border-radius: 7px 0 0 7px; }
 .ffm-card .ffm-guarbox > .ffm-look { margin-left: 10px; font-weight: 600; }
 .ffm-card .ffm-guarbox > .ffm-look > input { font-weight: 600; }
-.ffm-card .ffm-guarbox > .ffm-grow { align-self: center; min-width: 0; }
+.ffm-card .ffm-guarbox > :is(.ffm-grow, .ffm-gmob) { align-self: center; min-width: 0; }
+/* Sized for what usually goes in (Sam, 13 Dec), growing past it as typed: a medium-long name and email; a mobile is
+   always "0400 000 000", so its box is just that wide. */
+.ffm-card .ffm-guarbox > .ffm-look { min-width: 15ch; }
+.ffm-card .ffm-guarbox > .ffm-gmail { min-width: 21ch; }
+.ffm-card .ffm-guarbox > .ffm-gmob { flex: none; display: flex; width: 12.5ch; }
+.ffm-card .ffm-guarbox > .ffm-gmob > input { width: 100%; padding: 0; }
 .ffm-card .ffm-guarbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 .ffm-card .ffm-boxlead.ffm-leadflip { border-top: 0; border-bottom: 0; border-left: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* Interested in ⇄ Purchasing */
 .ffm-card .ffm-boxlead.ffm-leadflip:hover { background: #EDF0F3; color: var(--ink); }
