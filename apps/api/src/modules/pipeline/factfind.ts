@@ -7,7 +7,7 @@ import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import { sanitizeNotes } from '../../core/sanitize.js';
-import { FfDoc, addNotes, notesOf, parseStored, storeDoc, swapPrimary } from '../../core/factfindDoc.js';
+import { FfDoc, addNotes, notesOf, parseStored, storeDoc } from '../../core/factfindDoc.js';
 
 // Fact Find: one document per opportunity, the same one whichever applicant it's opened from.
 // The primary applicant is always first. Stored encrypted; every read is written to the audit log.
@@ -88,14 +88,6 @@ async function makeFirst(uid: string, id: string, people: string[], ip?: string)
       on conflict (record_id) do nothing`);
     if (r.rowCount) await audit(tx, { userId: uid, module: 'pipeline', action: 'make_fact_find', entity: 'record', entityId: id, detail, ip });
   });
-}
-
-// "Make primary": the opportunity's Fact Find swaps the two people's places (see swapPrimary).
-export async function swapFactFind(tx: Tx, id: string, to: { id: string; name: string }, from: { id: string; name: string }) {
-  const text = await openRecordFactFind(tx, id);
-  const p = text ? parseStored(text) : null;
-  if (!p?.doc) return;
-  await writeRecordFactFind(tx, id, storeDoc({ ...p.doc, vals: swapPrimary(p.doc.vals, to, from, id) }));
 }
 
 export async function registerRecordFactFind(app: FastifyInstance) {

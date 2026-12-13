@@ -253,7 +253,7 @@ describe('notes on a person', () => {
     expect((await req('GET', `/api/contacts/${id}`, a)).statusCode).toBe(200);
   });
 
-  it('puts co-applicants on an opportunity, shows it on their page, and can swap the primary', async () => {
+  it('puts co-applicants on an opportunity, and shows it on their page', async () => {
     const [a, b] = cookies;
     const chris = await person(a, 'Chrisprim'), mia = await person(a, 'Miaco');
     const rid = (await req('POST', '/api/pipeline/leads', a, { contactId: chris })).json().id;
@@ -265,11 +265,8 @@ describe('notes on a person', () => {
     expect(onMia[0].name).toBe(`Chrisprim Notetest${(await req('GET', `/api/contacts/${chris}`, a)).json().last_name.slice(8)} & Miaco`);
     expect((await req('GET', `/api/pipeline/${rid}`, a)).json().co.map((x: any) => x.id)).toEqual([mia]);
     expect((await req('DELETE', `/api/contacts/${mia}`, a)).statusCode).toBe(409);   // still on an opportunity
-    expect((await req('POST', `/api/pipeline/${rid}/applicants/${mia}/primary`, a)).statusCode).toBe(200);
-    const rec = (await req('GET', `/api/pipeline/${rid}`, a)).json();
-    expect([rec.contact_id, rec.co.map((x: any) => x.id)]).toEqual([mia, [chris]]);
-    expect((await req('DELETE', `/api/pipeline/${rid}/applicants/${chris}`, a)).statusCode).toBe(200);
-    expect((await req('GET', `/api/pipeline?contact=${chris}`, a)).json()).toEqual([]);
+    expect((await req('DELETE', `/api/pipeline/${rid}/applicants/${mia}`, a)).statusCode).toBe(200);
+    expect((await req('GET', `/api/pipeline?contact=${mia}`, a)).json()).toEqual([]);
   });
 
   it('shows each logged call attempt, dated, in the activity', async () => {

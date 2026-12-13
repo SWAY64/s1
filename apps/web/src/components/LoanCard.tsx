@@ -179,7 +179,7 @@ export function LoanCard({ id, loans, onPick, groups, compact, here }: { id: str
 
 // Everyone on the loan, the same list on every applicant's page: the primary applicant first (tagged Primary), then
 // the co-applicants. The person whose page this is shows as plain text; the others open their page. Add someone,
-// remove a co-applicant, or make one the primary (they swap).
+// or remove a co-applicant.
 function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChange: () => void }) {
   const [adding, setAdding] = useState<false | 'co' | 'guar'>(false);
   const co = r.co ?? [], guar = r.guar ?? [];
@@ -194,8 +194,6 @@ function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChan
     .then((ok) => { if (ok) { setAdding(false); toast(`${p.name} added as a guarantor`, () => run(() => api(`/api/pipeline/${r.id}/guarantors/${p.id}`, { method: 'DELETE' }), 'Couldn’t undo that.')); } });
   const removeGuar = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/guarantors/${p.id}`, { method: 'DELETE' }), 'Couldn’t remove them.')
     .then((ok) => ok && toast(`${p.name} is no longer a guarantor here`, () => run(() => api(`/api/pipeline/${r.id}/guarantors`, { method: 'POST', json: { contactId: p.id } }), 'Couldn’t undo that.')));
-  const primary = (p: { id: string; name: string }) => run(() => api(`/api/pipeline/${r.id}/applicants/${p.id}/primary`, { method: 'POST' }), 'Couldn’t change the primary applicant.')
-    .then((ok) => ok && toast(`${p.name} is now the primary applicant`, () => run(() => api(`/api/pipeline/${r.id}/applicants/${r.contact_id}/primary`, { method: 'POST' }), 'Couldn’t undo that.')));
   return (
     <div className="lc-apps">
       <span className="lc-lab">Applicants</span>
@@ -207,8 +205,6 @@ function Applicants({ r, here, onChange }: { r: RecDetail; here?: string; onChan
             {p.primary && <i className="lc-primary">Primary</i>}
             {!p.primary && (
               <span className="lc-appacts">
-                <button type="button" className="pf-copy" aria-label={`Make ${p.name} the primary applicant`} title="Make primary" onClick={() => void primary(p)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></button>
                 {p.id !== here && <ConfirmX label={`Take ${p.name} off this opportunity`} confirm="Remove co-applicant" onConfirm={() => void remove(p)} />}
               </span>
             )}

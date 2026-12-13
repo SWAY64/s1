@@ -46,38 +46,3 @@ export const notesOf = (stored: string) => {
   const p = parseStored(stored);
   return p.doc ? [p.doc.vals['call.text'] ?? '', p.doc.legacy ?? ''].filter((x) => x.trim()).join('') : p.html;
 };
-
-// "Make primary" on an opportunity: the Fact Find puts the new primary first. Each applicant has a place
-// (0 the primary, 1 the spouse, 2 onwards anyone added) and their income answers are kept by place, so the
-// two swap places: the new primary's income moves to 0, the old primary's moves to where the new one was,
-// and the old primary's name goes in that box (linked, and on the opportunity). Title ownership follows.
-export type Who = { id: string; name: string };
-export function swapPrimary(vals: Record<string, string>, to: Who, from: Who, recordId: string): Record<string, string> {
-  const v = { ...vals };
-  const same = (k: string) => v[k + '#id'] === to.id || (!!v[k]?.trim() && v[k].trim().toLowerCase() === to.name.trim().toLowerCase());
-  const n = Number(v['app.more#'] ?? '0');
-  let slot = same('app.p_name') ? 1 : -1;
-  for (let i = 0; slot < 0 && i < n; i++) if (same(`app.more.${i}.name`)) slot = 2 + i;
-  if (slot < 0) { slot = 2 + n; v['app.more#'] = String(n + 1); }   // not named in the Fact Find yet: the old primary is added under More applicants
-  const box = slot === 1 ? { name: 'app.p_name', mobile: 'app.p_mobile', email: 'app.p_email' }
-    : { name: `app.more.${slot - 2}.name`, mobile: `app.more.${slot - 2}.mobile`, email: `app.more.${slot - 2}.email` };
-  // Income, relationship, household, citizenship, their note and dependants: places 0 and `slot` trade answers.
-  const swap = (n: number) => (n === 0 ? slot : n === slot ? 0 : n);
-  const out: Record<string, string> = {};
-  for (const [k, val] of Object.entries(v)) {
-    const m = k.match(/^emp\.(\d+)\.(.*)$/), r = k.match(/^app\.(rs|hh|pn|pnopen|dp|cit|citopen)\.(\d+)$/);
-    if (m) out[`emp.${swap(Number(m[1]))}.${m[2]}`] = val;
-    else if (r) out[`app.${r[1]}.${swap(Number(r[2]))}`] = val;
-    else if (/^app\.kids\.\d+\.of$/.test(k)) out[k] = String(swap(Number(val)));   // whose dependant it is
-    else out[k] = val;
-  }
-  // "Married to the applicant in place 1" points at the person, wherever they now are.
-  for (const [k, val] of Object.entries(out)) { const p = k.startsWith('app.rs.') ? val.match(/^(.*):(\d+)$/) : null; if (p) out[k] = `${p[1]}:${swap(Number(p[2]))}`; }
-  // Title ownership is saved by place ("a0" = 100% the primary): those follow the people too.
-  for (const [k, val] of Object.entries(out)) if (/^(prop|asset)\.list\.\d+\.title$/.test(k)) out[k] = val === 'a0' ? `a${slot}` : val === `a${slot}` ? 'a0' : val;
-  // The old primary goes in the new primary's box. Their mobile and email are on their contact, so the box's are cleared.
-  for (const k of Object.keys(out)) if (k === box.name || k.startsWith(box.name + '#') || k === box.mobile || k === box.email) delete out[k];
-  if (slot === 1) delete out['app.p#off'];   // the spouse place is shown again (it holds the old primary now)
-  Object.assign(out, { [box.name]: from.name, [box.name + '#ok']: from.name, [box.name + '#id']: from.id, [box.name + '#co']: recordId });
-  return out;
-}

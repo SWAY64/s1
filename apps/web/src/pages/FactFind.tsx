@@ -400,7 +400,7 @@ const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 10
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
 // The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
-// reads the same from every applicant's page. A new primary ("Make primary") opens it afresh.
+// reads the same from every applicant's page.
 export function FactFind({ rec, onCols }: { rec: string; onCols?: (n: number) => void }) {
   const r = useQuery({ queryKey: ['record', rec], queryFn: () => api<RecDetail>(`/api/pipeline/${rec}`), retry: false });
   if (r.error) return <div className="pf-card pf-soon"><p className="pf-empty">Couldn’t load this opportunity’s Fact Find.</p></div>;

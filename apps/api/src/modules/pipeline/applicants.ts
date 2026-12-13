@@ -5,7 +5,6 @@ import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
-import { swapFactFind } from './factfind.js';
 import { syncStages } from './stage.js';
 
 // Applicants on an opportunity: the primary (on the record) plus co-applicants.
@@ -71,21 +70,4 @@ export async function registerApplicants(app: FastifyInstance) {
     return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
 
-  // Make a co-applicant the primary: they swap places.
-  app.post('/api/pipeline/:id/applicants/:cid/primary', { preHandler: requireUser }, async (req, reply) => {
-    const id = Uuid.parse((req.params as any).id), cid = Uuid.parse((req.params as any).cid);
-    const uid = req.user!.id;
-    const ok = await asUser(pool(), uid, async (tx) => {
-      const r = (await tx.execute(sql`select r.contact_id from pipeline.record r join pipeline.co_applicant a on a.record_id = r.id and a.contact_id = ${cid} where r.id = ${id} for update of r`)).rows[0] as { contact_id: string } | undefined;
-      if (!r) return false;
-      await tx.execute(sql`update pipeline.record set contact_id = ${cid}, updated_at = now() where id = ${id}`);
-      await tx.execute(sql`update pipeline.co_applicant set contact_id = ${r.contact_id} where record_id = ${id} and contact_id = ${cid}`);
-      // The Fact Find puts the new primary first too, each person keeping their own answers.
-      const names = await call<Record<string, string>>('contacts.names', uid, [cid, r.contact_id], {});
-      await swapFactFind(tx, id, { id: cid, name: names[cid] ?? '' }, { id: r.contact_id, name: names[r.contact_id] ?? '' });
-      await audit(tx, { userId: uid, module: 'pipeline', action: 'primary_applicant', entity: 'record', entityId: id, ip: req.ip });
-      return true;
-    });
-    return ok ? { ok: true } : reply.code(404).send({ error: 'not_found' });
-  });
 }
