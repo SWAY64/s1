@@ -2378,7 +2378,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-pchip:focus-within { border-color: var(--focus); }
 .ffm-card .ffm-sec-app :is(.ffm-pchip, .ffm-pchip > input, .ffm-pchip .ffm-look > input, .ffm-in input, .ffm-selbox, .ffm-seltext, .ffm-age) { font-size: 13px; }
 .ffm-card .ffm-sec-app .ffm-pchip::after, .ffm-card .ffm-sec-app .ffm-pchip .ffm-look::after { font-size: 13px; }
-/* The applicant's full name 15px, Income's first names 13px (swapped, Sam 13 Dec). */
+/* Names 15px: the applicant's full name, and Income's first names the same (Sam, 13 Dec). */
 .ffm-card .ffm-sec-app :is(.ffm-pchip-name, .ffm-pchip-name > input, .ffm-pchip-name .ffm-look > input) { font-size: 15px; }
 .ffm-card .ffm-sec-app .ffm-pchip-name::after, .ffm-card .ffm-sec-app .ffm-pchip-name .ffm-look::after { font-size: 15px; }   /* the sizers, so the box fits the name */
 /* Email chips: as wide as a typical address when the card has room for name, mobile and email on one line (below
@@ -2738,7 +2738,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    is always kept, so nothing moves. Too narrow for both after the name: they wrap under it, still at the right. */
 .ffm-card .ffm-sec-emp .ffm-blkhead { margin-bottom: 0; }   /* just the column's 8px gap under the name (Sam, 13 Dec) */
 .ffm-blkhead > .ffm-blkin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.ffm-blkhead .ffm-blkin > b { font-size: 13px; font-weight: 600; color: var(--ink); }
+.ffm-blkhead .ffm-blkin > b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on)::after { border-color: transparent; background: none; }
 .ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) .ffm-blkbar { opacity: 0; pointer-events: none; }
 .ffm-blkhead .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
