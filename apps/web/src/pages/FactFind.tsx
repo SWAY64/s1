@@ -1734,10 +1734,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ['Separated', 'Separated'],
     ];
     const fhbOn = (n: string) => isFhb(v, n);
-    // Each person is a block (Sam, 13 Dec): everyone's details show while any person is selected (clicked, or the cursor
-    // in it); only the selected one has the buttons and the bin.
+    // Each person is a block (Sam, 13 Dec): only the selected one (clicked, or the cursor in it) opens its details, with
+    // its buttons and the bin.
     const pid0 = (slot: number) => `app.${slot}`;
-    const isOpen = (_slot: number) => blkOn.startsWith('app.');
+    const isOpen = (slot: number) => blkOn === pid0(slot);
     // A person's note: folded, only once something's written in it (Sam, 13 Dec).
     const pnOn = (slot: number) => !!(v[`app.pn.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.pnopen.${slot}`] || v[`app.pn.${slot}`]));
     // Editing a name is two clicks (Sam, 12 Dec): shut, a click on a name chip opens that person (no typing yet); the next
