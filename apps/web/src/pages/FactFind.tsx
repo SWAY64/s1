@@ -1379,11 +1379,12 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const card = (j: number) => {
                 const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '';
                 const what = gj('kindx') || (kind === OTHER_NEW ? 'Other income' : tco(kind));
-                const noteOn = !!(gj('note').trim() || gj('note#open'));
+                // Its note shows when written in, or while its block is selected or the box is in use (Sam, 13 Dec).
+                const noteOn = !!(gj('note').replace(/<[^>]*>|&nbsp;/g, '').trim() || gj('note#open') || blkOn === `${key}.${i}#oi`);
                 const openNote = () => { if (!v[`${sb}.note#open`]) set(`${sb}.note#open`, '1'); };
                 return (
-                  // In the box at all, its note shows (Sam, 13 Dec); left empty, it goes when you leave. Box and note are one
-                  // block: the note joined under the box, the same width.
+                  // In the box at all, its note shows; left empty, it goes when you leave. Box and note are one block: the
+                  // note joined under the box, the same width.
                   <div key={j} className={'ffm-othcard' + (noteOn ? ' noted' : '')} onFocus={openNote} onMouseDown={openNote}
                     onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sb}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sb}.note#open`]) setV((o) => { const m = { ...o }; delete m[`${sb}.note`]; delete m[`${sb}.note#open`]; return m; }); }}>
                     <div className="ffm-q">
@@ -1404,7 +1405,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               };
               const gid = `${key}.${i}#oi`;
               // + another of the same kind (a second Centrelink payment), straight into this group.
-              const another = () => { const m = Number(v[`${key}#`] ?? '0'); setV((o) => ({ ...o, [`${key}#`]: String(m + 1), [`${key}.${m}.kind`]: kind, [`${key}.${m}.note#open`]: '1' })); };
+              const another = () => { const m = Number(v[`${key}#`] ?? '0'); setV((o) => ({ ...o, [`${key}#`]: String(m + 1), [`${key}.${m}.kind`]: kind })); };
               return (
               <div key={i} className={'ffm-gline ffm-job2 ffm-othinc ffm-blk' + (blkOn === gid ? ' on' : '')} {...blk(gid)}>
               {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec).
@@ -1891,7 +1892,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const m = Number(g('src#') || '0');
       // a kind they already have goes into that group, so that's the block to show
       const first = Array.from({ length: m }, (_, j) => j).find((j) => g(`src.${j}.kind`) === kind);
-      setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: kind, [`${sc}.src.${m}.note#open`]: '1' }));
+      setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: kind }));   // its note shows while it's selected
       showAdded(`${sc}.src.${first ?? m}#oi`); return;
     }
     if (k === 'src') { setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' })); showAdded(`${sc}.src.${n}`); return; }
