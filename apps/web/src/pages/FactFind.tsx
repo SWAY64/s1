@@ -1394,7 +1394,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                         {!gj('kindx').trim() && <span className="ffm-boxsep" aria-hidden="true" />}
                         <i>$</i>
                         <span className="ffm-grow" data-v={gj('amt')}><input size={1} aria-label={`${what}: amount`} value={gj('amt')} onChange={(e) => set(`${sb}.amt`, commasIn(e.target.value))} /></span>
-                        <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, j, n, what)} />
+                        {/* A lone payment goes with the block's bin; with two or more, each has its × (Sam, 13 Dec). */}
+                        {group.length > 1 && <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, j, n, what)} />}
                       </span>
                     </div>
                     {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
