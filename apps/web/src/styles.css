@@ -1827,6 +1827,11 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-card:has(.ffm-addrow) .ffm-sec:last-of-type:not(.open) > .ffm-h { border-radius: 0; }
 /* + Applicant, at the right of the Applicants heading. */
 .ffm-sec .ffm-hadd { position: absolute; top: 22px; right: 12px; transform: translateY(-50%); margin: 0; }   /* centred in the 44px bar */
+/* + Person / + Property: primary, a rounded rectangle, icon then word (Sam, 13 Dec). */
+.ffm .ffm-hbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 8px; background: var(--action); color: #fff; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ffm .ffm-hbtn > svg { flex: none; width: 18px; height: 18px; }
+@media (hover: hover) { .ffm .ffm-hbtn:hover { background: #0A4CB6; } }
+.ffm .ffm-hbtn:focus-visible, .ffm .ffm-hbtn.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
 /* Connections tile spacing, measured on the letters themselves (not their boxes): 10px between the mobile and
    the email, about 11px under the name and above the link label, so the contact details read as one block.
@@ -2719,14 +2724,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-card .ffm-ppl:not(:hover, :focus-within, :has(.ffm-blk.on)) .ffm-emphead > .ffm-blkbar { opacity: 0; pointer-events: none; }
 .ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
+.ffm-emphead > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ffm-emphead > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
+.ffm-emphead > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
+.ffm-emphead > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
+.ffm-emphead > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B57D0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
-:is(.ffm-emphead, .ffm-hadd) > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ffm-emphead > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
+.ffm-emphead > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A block's buttons stay on one line (a second line would sit off its edge): in a narrow column they tighten up. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blk > .ffm-blkbar { flex-wrap: nowrap; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blkmain { container: blk / inline-size; }

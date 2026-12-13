@@ -2111,16 +2111,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
             </button>
-            {s.k === 'prop' && <span className="ffm-hadd"><span className="ffm-blkbar">
-              <button type="button" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); setShut((o) => { const x = new Set(o); x.delete('prop'); return x; });
+            {/* At the bar's right, a solid button with its icon (the + in the drawing) and word (Sam, 13 Dec). */}
+            {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); setShut((o) => { const x = new Set(o); x.delete('prop'); return x; });
                 setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
-                <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12 12 4l9 8" /><path d="M5 10.5V20h14v-9.5" /></svg>+ Property</button></span></span>}
-            {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-blkbar">
-              <select className="ffm-bb-oi" aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
+                <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M19 2v6M16 5h6" /></svg>Property</button></span>}
+            {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-hbtn ffm-addpick">
+              <svg viewBox="0 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 8v6M16 11h6" /></svg>Person
+              <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
                 e.target.blur(); setShut((o) => { const x = new Set(o); x.delete('app'); return x; });
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
-              }}><option value="" hidden>+ Person</option><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
+              }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
             {open && <div className="ffm-b">
               {s.free ? <>{s.qs.map((q) => field(q, pre, g))}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
