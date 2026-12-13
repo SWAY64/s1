@@ -370,7 +370,7 @@ const SHORT_TEXT = new Set(['p_mobile', 'mobile', 'visa']);
 const LONG_TEXT = new Set(['p_email']);
 const fit = (f: Input) => f.wide ? 'w-full' : f.units ? 'w-s' : f.t === 'number' ? 'w-xs' : f.t === 'money' || f.t === 'date' || SHORT_TEXT.has(f.k) ? 'w-s' : LONG_TEXT.has(f.k) ? 'w-l' : 'w-m';
 
-type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number; savedAt?: string | null };
+type Saved = { html: string; doc: { vals: Vals; legacy?: string } | null; rev: number };
 type SaveState = { s: 'loading' | 'idle' | 'saving' | 'saved' | 'error' | 'conflict'; at?: Date };
 const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
@@ -410,32 +410,35 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // with the opportunity. Leaving the page or the tab sends anything not yet saved. Each save is numbered,
   // so a second device saving from an older copy is told rather than overwriting.
   const url = `/api/pipeline/${recId}/fact-find`;
-  const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, conflict: false, legacy: '', timer: 0 as ReturnType<typeof setTimeout> | 0 });
+  // saved: when someone last changed it ('#saved' in the answers; Sam, 13 Dec). auto: the next save is the page's own
+  // filling-in on opening (names and links), which doesn't count.
+  const st = useRef({ rev: 0, loaded: false, saving: false, dirty: false, quiet: false, conflict: false, legacy: '', saved: '', auto: false, timer: 0 as ReturnType<typeof setTimeout> | 0 });
   const [saveState, setSaveState] = useState<SaveState>({ s: 'loading' });
-  // The last save's time (shown at the top), kept while the next one is on its way.
-  const lastRef = useRef<Date | undefined>(undefined);
-  if (saveState.s === 'saved' && saveState.at) lastRef.current = saveState.at;
-  const lastAt = lastRef.current;
+  // When it was last changed and saved (shown at the top). Not the page's own filling-in on opening.
+  const [lastAt, setLastAt] = useState<Date | undefined>(undefined);
   const now = useRef({ v, added });
   now.current = { v, added };
   const payload = () => ({
     ff: 2 as const,
-    vals: Object.fromEntries(Object.entries({ ...now.current.v, '#added': [...now.current.added].join('|') }).filter(([, x]) => x !== '')),
+    vals: Object.fromEntries(Object.entries({ ...now.current.v, '#added': [...now.current.added].join('|'), '#saved': st.current.saved }).filter(([, x]) => x !== '')),
     ...(st.current.legacy ? { legacy: st.current.legacy } : {}),
   });
   const save = async (force = false) => {
     const x = st.current;
     if (!x.loaded || x.saving) return;
     x.saving = true; x.dirty = false;
+    const auto = x.auto, was = x.saved; x.auto = false;
+    if (!auto) x.saved = new Date().toISOString();
     setSaveState({ s: 'saving' });
     try {
       const r = await api<{ rev: number }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
       x.rev = r.rev; x.conflict = false;
       setSaveState({ s: 'saved', at: new Date() });
+      if (x.saved) setLastAt(new Date(x.saved));
       qc.invalidateQueries({ queryKey: ['contact', id] });
       qc.invalidateQueries({ queryKey: ['record', recId] });
     } catch (e) {
-      x.dirty = true; x.saving = false;
+      x.dirty = true; x.saving = false; x.saved = was; x.auto = auto;
       if (e instanceof ApiError && e.status === 409) { x.conflict = true; setSaveState({ s: 'conflict' }); return; }
       setSaveState({ s: 'error' });
       x.timer = setTimeout(() => void save(), 5000);   // keep trying: nothing typed is lost while the page is open
@@ -455,7 +458,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       if (first) vals = { ...vals, ...applicantsFrom(rels.data ?? [], vals) };   // co-applicants already linked
       made = Object.keys(vals).length > 0;
     }
-    const { ['#added']: extra = '', ...kept } = vals;
+    const { ['#added']: extra = '', ['#saved']: saved = '', ...kept } = vals;
+    // None yet (never changed, or not since '#saved' was kept): no line until the next change.
+    x.saved = saved;
+    setLastAt(x.saved ? new Date(x.saved) : undefined);
     // Dependants used to be a section of their own (added with + Dependants); they're part of Applicants now.
     const had = extra.split('|').filter(Boolean), rest: Vals = {};
     for (const [k, val] of Object.entries(kept)) {
@@ -574,8 +580,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     setV(rest);
     if (first) setTimeout(() => void syncPartners({}, rest), 0);   // older ones: Connections catches up with Relationship
     x.rev = n.rev; x.loaded = true; x.dirty = false; x.conflict = false;
-    setSaveState(n.rev ? { s: 'saved', at: n.savedAt ? new Date(n.savedAt) : undefined } : { s: 'idle' });
-    if (made) { x.dirty = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
+    setSaveState({ s: n.rev ? 'saved' : 'idle' });
+    if (made) { x.dirty = true; x.auto = true; clearTimeout(x.timer as number); x.timer = setTimeout(() => void save(), 300); }
   };
   // Open once (after their links and the opportunity's applicants are known, so it can pick up co-applicants).
   useEffect(() => {
