@@ -1354,8 +1354,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               <div className="ffm-q">
                 <span className="ffm-in w-s ffm-in-lead ffm-othbox">
                   {/* Its type typed in (e.g. Family Tax Benefit A), white so it reads as a box to type in, a line, then $ (Sam, 13 Dec). */}
-                  <span className="ffm-grow ffm-othtype" data-v={sg('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
-                  <span className="ffm-boxsep" aria-hidden="true" />
+                  {/* Typed in, it turns grey like the Occupation label (Sam, 13 Dec); empty, white to show it's to type in. */}
+                  <span className={'ffm-grow ffm-othtype' + (sg('kindx').trim() ? ' set' : '')} data-v={sg('kindx') || 'Type'}><input size={1} aria-label={`${kind === OTHER_NEW ? 'Other income' : tco(kind)}: type`} placeholder="Type" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
+                  {!sg('kindx').trim() && <span className="ffm-boxsep" aria-hidden="true" />}
                   <i>$</i>
                   {/* Anything can be typed ("200 /fn", "approx 150"), numbers get their commas (Sam, 13 Dec). */}
                   <span className="ffm-grow" data-v={sg('amt')}><input size={1} aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commasIn(e.target.value))} /></span>
