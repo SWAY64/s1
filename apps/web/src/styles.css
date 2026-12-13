@@ -2711,13 +2711,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 /* Centred on the selected edge's bottom line (Sam, 13 Dec). Selected, the edge sits 21px under the answers, so the
    buttons' top half (13px) is 8px clear of them; the line's middle is 20.5px below. */
-.ffm-card .ffm-sec-emp .ffm-blk.on::after { bottom: -21px; }
+.ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead)::after { bottom: -21px; }
 .ffm-card .ffm-sec-emp .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: -20.5px; transform: translateY(50%); z-index: 1; }
-.ffm-card .ffm-sec-emp .ffm-blk.on { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
-.ffm-blkbar > button { height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
+.ffm-card .ffm-sec-emp .ffm-blk.on:not(.ffm-blkhead) { margin-bottom: 34px; }   /* room for the buttons' lower half: 8px clear below */
+.ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
 .ffm-blkbar > button:hover { border-color: var(--action); background: #EEF4FB; }
 .ffm-blkbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+.ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 4px; }
 .ffm-blkbar > .ffm-bb-ben { color: #1E7B3A; }
 .ffm-blkbar > .ffm-bb-ben:hover { border-color: #1E7B3A; background: #EDF7F0; }
 .ffm-blkbar > .ffm-bb-ded { color: #B45309; }
@@ -2730,6 +2730,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkx > .ffm-blkxb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-blkx > .pf-rmconfirm { transform: translateX(calc(-100% + 22px)); white-space: nowrap; }
 .ffm-card .ffm-sec-emp .ffm-side > .ffm-gperson { grid-template-rows: none; align-content: start; }   /* name line, blocks, then the rest: no subgrid */
-.ffm-emphead { display: flex; align-items: center; gap: 10px; min-height: 26px; margin-bottom: 8px; }   /* 8px clear of a selected block's edge */
-.ffm-emphead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
-.ffm-card .ffm-incpill.ffm-addpill { color: var(--action); }
+/* The name's block: its buttons show on hover / focus / selected, on its usual edge (8px out); room for them is kept
+   (13px inside, 29px below: 8px clear of the job's edge), so nothing moves when they show. */
+.ffm-card .ffm-sec-emp .ffm-blkhead { display: flex; align-items: center; min-height: 26px; padding-bottom: 13px; margin-bottom: 29px; }
+.ffm-card .ffm-sec-emp .ffm-blkhead > b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on)::after { border-color: transparent; background: none; }
+.ffm-card .ffm-sec-emp .ffm-blkhead:not(:hover, :focus-within, .on) > .ffm-blkbar { opacity: 0; pointer-events: none; }
+.ffm-card .ffm-sec-emp .ffm-blkhead > .ffm-blkbar { bottom: -7.5px; }
+.ffm-blkbar > .ffm-bb-oi { height: 26px; padding: 0 28px 0 10px !important; border: 1px solid var(--ffm-box, var(--line-control)); border-radius: 13px; background-color: var(--raised); background-position: right 9px center !important;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--action); field-sizing: content; width: auto; cursor: pointer; outline: none; }
+.ffm-blkbar > .ffm-bb-oi:hover { border-color: var(--action); background-color: #EEF4FB; }
+.ffm-blkbar > .ffm-bb-oi:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

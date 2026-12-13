@@ -999,6 +999,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [blkOn]);
+  // A job or Other Income just added: selected, and brought to about the middle of the screen if it's out of the way
+  // (Sam, 13 Dec).
+  const blkScroll = useRef('');
+  useEffect(() => {
+    if (!blkScroll.current) return;
+    const el = document.querySelector(`[data-blk="${CSS.escape(blkScroll.current)}"]`);
+    blkScroll.current = '';
+    const r = el?.getBoundingClientRect();
+    if (el && r && (r.top < innerHeight * 0.15 || r.bottom > innerHeight * 0.85)) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  const showAdded = (id: string) => { setBlkOn(id); blkScroll.current = id; };
   const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
@@ -1870,16 +1881,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       ...(g('note') || g('note#open') || g('type') === 'Not working' ? [] : [['note', 'Note'] as [string, string]]),   // Not working's note is in its card   // a note for this job only (Sam, 12 Dec)
     ];
   };
-  const empAdd = (sc: string, k: string) => {
+  // kind: which Other Income (Centrelink…), picked before it's added.
+  const empAdd = (sc: string, k: string, kind = OTHER_NEW) => {
     const g: Get = (x) => v[`${sc}.${x}`] ?? '';
     const n = Number(g(`${k}#`) || '0');
-    if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW, [`${sc}.src.${m}.note#open`]: '1' })); setBlkOn(`${sc}.src.${m}#oi`); return; }
-    if (k === 'src') { setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' })); setBlkOn(`${sc}.src.${n}`); return; }
+    if (k === 'other') {
+      const m = Number(g('src#') || '0');
+      // a kind they already have goes into that group, so that's the block to show
+      const first = Array.from({ length: m }, (_, j) => j).find((j) => g(`src.${j}.kind`) === kind);
+      setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: kind, [`${sc}.src.${m}.note#open`]: '1' }));
+      showAdded(`${sc}.src.${first ?? m}#oi`); return;
+    }
+    if (k === 'src') { setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' })); showAdded(`${sc}.src.${n}`); return; }
     if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
     else set(`${sc}.${k}#open`, '1');
   };
   // A selected job's buttons, along its bottom (Sam, 13 Dec): one click each to add Benefits, Deductions, Previous Year
-  // (self-employed) or a Note. Another job and Other Income are added from the + Add beside the name (empHead).
+  // (self-employed) or a Note. Another job and Other Income are added from the name's block (empHead).
   const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
     <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
       {/* Benefits green, Deductions orange with a minus, Note blue with a note icon (Sam, 13 Dec). */}
@@ -1902,16 +1920,23 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // In Income, the block's buttons do the adding: no buttons of their own beside the answers.
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
-  // Each person's first name heads their Income, with + Add beside it for another job or Other Income (Sam, 13 Dec).
-  const empHead = (x: { slot: number; name: string }, sc: string) => (
-    <div className="ffm-emphead">
-      <b>{firstOf(x)}</b>
-      <select className="ffm-incpill ffm-addpill" value="" aria-label={`Add a job or income for ${colName(x.slot)}`} onChange={(e) => empAdd(sc, e.target.value)}>
-        <option value="" hidden>+ Add</option>
-        {(v[`${sc}.type`] ?? '') !== 'Not working' && <option value="src">Additional Job</option>}   {/* Not working: no 2nd job */}
-        <option value="other">Other Income</option>
-      </select>
-    </div>);
+  // Each person's first name heads their Income as a block of its own (Sam, 13 Dec): on hover (or selected) its buttons
+  // show on its bottom edge: Add Job, and Other Income, whose kind is picked before it's added.
+  const empHead = (x: { slot: number; name: string }, sc: string) => {
+    const id = `${sc}#head`;
+    return (
+      <div className={'ffm-blk ffm-blkhead' + (blkOn === id ? ' on' : '')} {...blk(id)}>
+        <b>{firstOf(x)}</b>
+        <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
+          {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={() => empAdd(sc, 'src')}>   {/* Not working: no 2nd job */}
+            <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>Add Job</button>}
+          <select className="ffm-bb-oi" value="" aria-label={`Add Other Income for ${colName(x.slot)}`} onChange={(e) => empAdd(sc, 'other', e.target.value)}>
+            <option value="" hidden>Other Income</option>
+            {OTHER_INC.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
+          </select>
+        </div>
+      </div>);
+  };
   const empGrid = (s: Section) => grid('emp',
     cols.map(() => null),   // the names are in empHead, above each person's blocks
     s.qs.flatMap((q): GridRow[] => {
