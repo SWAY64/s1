@@ -381,6 +381,8 @@ const savedWords = (d: Date) => {
   const when = n === 1 ? 'yesterday' : n < 7 ? wd : n < 14 ? 'last ' + wd : '';
   return { long: n <= 0 ? `Saved ${t}` : when ? `Saved ${when}, ${t}` : `Saved ${ddmmyy(d)}`, short: `Saved ${n <= 0 ? t : n < 7 ? wd.slice(0, 3) : ddmmyy(d).slice(0, 5)}` };
 };
+// A street address: starts with its number (12, 3/12, 12A, Unit 4, Lot 5…) then the street; else suburbs or postcodes.
+const isStreet = (x: string) => /^\s*(?:(?:unit|u|lot|shop|apt|level|suite)\s*)?\d+[a-z]?(?:\s*[\/-]\s*\d+[a-z]?)?(?:[\s,]+\d+[a-z]?)?,?\s+[a-z]/i.test(x);
 const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
@@ -1617,9 +1619,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       </Fragment>
     );
     if (f.addr) return (
-      // Its name inside the box, grey, like Occupation's (Sam, 13 Dec).
+      // Its name inside the box, grey, like Occupation's (Sam, 13 Dec). One that takes areas says what it holds: "Address"
+      // for a street address (a number then a street), "Area" for suburbs or postcodes.
       <div key={key} className="ffm-q wide ffm-q-addr">
-        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} lead={<span className="ffm-boxlead">{tc(q.label)}</span>} />
+        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} lead={<span className="ffm-boxlead">{f.areas && val.trim() ? (isStreet(val) ? 'Address' : 'Area') : tc(q.label)}</span>} />
       </div>
     );
     return (
