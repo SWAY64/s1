@@ -1015,12 +1015,22 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
   const [selGen, setSelGen] = useState(0);
   // Income's blocks (a job, a 2nd job, an Other Income group): the one that's selected shows its buttons along its bottom
-  // (Sam, 13 Dec). A click or Escape outside it lets go.
+  // (Sam, 13 Dec). A click outside it or Escape lets go; so does Enter (Sam, 13 Dec), which saves the box it's in by
+  // leaving it. Not in a note (Enter is a new line), on a button or dropdown, or when a list took the Enter to pick.
+  // A one-line answer that wraps (a textarea marked data-oneline) leaves too, without the new line.
   const [blkOn, setBlkOn] = useState('');
   useEffect(() => {
     if (!blkOn) return;
     const down = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-blk]')) setBlkOn(''); };   // another block selects itself
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setBlkOn(''); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBlkOn('');
+      if (e.key !== 'Enter' || e.shiftKey || e.defaultPrevented || e.isComposing) return;
+      const t = e.target as HTMLElement;
+      if (t.closest?.('textarea:not([data-oneline]), select, button, a, [contenteditable="true"], [role="listbox"], [role="menu"]')) return;
+      if (t instanceof HTMLTextAreaElement) e.preventDefault();
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) t.blur();
+      setBlkOn('');
+    };
     document.addEventListener('mousedown', down);
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
@@ -1570,7 +1580,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
-          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
+          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} data-oneline autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
               onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
           : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {/* Tenure typed as a start date: how long that is, worked out beside it. */}
