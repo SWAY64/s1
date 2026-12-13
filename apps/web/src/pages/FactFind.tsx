@@ -2047,9 +2047,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // (self-employed) or a Note. Another job and Other Income are added from the name's block (empHead).
   const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
     <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
-      {/* All blue; Deductions with a minus, Note with a note icon (Sam, 13 Dec). */}
+      {/* All blue; Note with a note icon (Sam, 13 Dec). */}
       {empAdds(sc).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} onClick={() => empAdd(sc, k)}>
-        {k === 'note' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg> : k === 'ded' ? '− ' : '+ '}{l}</button>)}
+        {k === 'note' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z" /><path d="M9 12h6M9 16h4" /></svg> : '+ '}{l}</button>)}
       {end}
     </div>
   );
