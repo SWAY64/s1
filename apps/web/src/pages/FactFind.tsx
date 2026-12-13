@@ -985,6 +985,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
   const [selGen, setSelGen] = useState(0);
+  // Income's blocks (a job, a 2nd job, an Other Income group): the one that's selected shows its buttons along its bottom
+  // (Sam, 13 Dec). A click or Escape outside it lets go.
+  const [blkOn, setBlkOn] = useState('');
+  useEffect(() => {
+    if (!blkOn) return;
+    const down = (e: MouseEvent) => { if (!(e.target as Element).closest?.('[data-blk]')) setBlkOn(''); };   // another block selects itself
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setBlkOn(''); };
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
+  }, [blkOn]);
+  const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
   const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // The cursor is in a name, mobile, email, Relationship Status or citizenship box: everyone's show, all editable,
   // until the cursor leaves the People lines.
@@ -1322,15 +1334,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             if (q.k === 'src' && sg('kind') === 'Second job') {
               const slot = Number(key.split('.')[1]);
               return (
-                <div key={i} className="ffm-gline ffm-job2">
+                <div key={i} className={'ffm-gline ffm-job2 ffm-blk' + (blkOn === sub ? ' on' : '')} {...blk(sub)}>
                   <b className="ffm-job2h">{['2nd', '3rd', '4th', '5th'][Array.from({ length: i }, (_, j) => v[`${key}.${j}.kind`]).filter((x) => x === 'Second job').length] ?? 'Another'} Job</b>
-                  {/* Works just like the main job (Sam, 12 Dec): how they earn, its own +, × to take the job off. */}
+                  {/* Works just like the main job (Sam, 12 Dec); selected, its buttons (and Remove job) along the bottom. */}
                   <div className="ffm-job2top">
                     {field(empQ(EMPLOYMENT[0]), sub, sg)}
-                    {empPlus({ slot }, sub)}
-                    <ConfirmX className="ffm-notex" label="Remove the second job" confirm="Remove" onConfirm={() => dropRow(key, i, n, 'Second job')} />
+                    {abnLink({ slot }, sub)}
                   </div>
                   {EMPLOYMENT.slice(1).filter((x) => x.k !== 'src').map((x) => (x.t === 'note' && x.tucked && !sg(x.k) && !sg(x.k + '#open')) ? null : field(empQ(x), sub, sg))}
+                  {blkOn === sub && blkBar({ slot }, sub, <ConfirmX className="ffm-blkrm" text="Remove job" label="Remove this job" confirm="Remove" onConfirm={() => { setBlkOn(''); dropRow(key, i, n, 'Second job'); }} />)}
                 </div>
               );
             }
@@ -1370,8 +1382,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                   </div>
                 );
               };
+              const gid = `${key}.${i}#oi`;
+              // + another of the same kind (a second Centrelink payment), straight into this group.
+              const another = () => { const m = Number(v[`${key}#`] ?? '0'); setV((o) => ({ ...o, [`${key}#`]: String(m + 1), [`${key}.${m}.kind`]: kind, [`${key}.${m}.note#open`]: '1' })); };
               return (
-              <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
+              <div key={i} className={'ffm-gline ffm-job2 ffm-othinc ffm-blk' + (blkOn === gid ? ' on' : '')} {...blk(gid)}>
               {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec).
                   Changing it moves the whole group. */}
               <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind}
@@ -1380,6 +1395,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                 {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
               </select></span>
               <div className="ffm-othgroup">{group.map(card)}</div>   {/* one column: boxes of a group the same width */}
+              {blkOn === gid && kind !== OTHER_NEW && <div className="ffm-blkbar"><button type="button" onClick={another}>+ Another {tco(kind)}</button></div>}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
@@ -1663,7 +1679,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // People and Income: one line per applicant (their name first, then each answer beside the last, wrapping
   // when there's no more room). Answers nobody needs are left out.
   type GridRow = { k: string; label: string; cells: React.ReactNode[] };
-  const grid = (key: string, heads: React.ReactNode[], rows: GridRow[], tail?: React.ReactNode) => {
+  // split (Income): rows from `after` on go below the person's block, and wrap puts the block around the rest.
+  const grid = (key: string, heads: React.ReactNode[], rows: GridRow[], tail?: React.ReactNode,
+    split?: { after: string; wrap: (j: number, main: React.ReactNode, after: React.ReactNode) => React.ReactNode }) => {
     const norm = (n: React.ReactNode) => { const arr = (Array.isArray(n) ? n : [n]).filter((x) => x !== null && x !== false && x !== undefined); return arr.length ? links(arr) : null; };
     const live = (rs: GridRow[]) => rs.map((r) => ({ ...r, cells: r.cells.map(norm) })).filter((r) => r.cells.some(Boolean));
     // Each person is a block of two lines: their name line, then the rest (split where the "brk" row was). Side by side
@@ -1675,12 +1693,15 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const side = heads.length >= 2 && cardW >= [0, 0, 600, 800, 1000, 1250][Math.min(heads.length, 5)];
     return (
       <div key={key} className={'ffm-glines' + (side ? ' ffm-side' : '')}>
-        {heads.map((h, j) => (
-          <div key={j} className="ffm-gperson">
+        {heads.map((h, j) => {
+          const inMain = rest.filter((r) => r.k !== split?.after), below = rest.filter((r) => r.k === split?.after);
+          const main = <>
             <div className="ffm-gline"><div className="ffm-gh">{h}</div>{top.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>
-            {rest.some((r) => r.cells[j]) && <div className="ffm-gline">{rest.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>}
-          </div>
-        ))}
+            {inMain.some((r) => r.cells[j]) && <div className="ffm-gline">{inMain.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div>}
+          </>;
+          const after = below.some((r) => r.cells[j]) ? <div className="ffm-gline ffm-gafter">{below.map((r) => r.cells[j] && <Fragment key={r.k}>{r.cells[j]}</Fragment>)}</div> : null;
+          return <div key={j} className="ffm-gperson">{split ? split.wrap(j, main, after) : main}</div>;
+        })}
         {tail}
       </div>
     );
@@ -1829,41 +1850,46 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     return grid('app', heads, rows);   // applicants are added from the dotted circle under PEOPLE
   };
-  // Income: one line per person, with one blue + for what can be added, kept short (Sam, 12 Dec): Benefits and
-  // Deductions (which kind is picked in the line), Additional Job (2nd, 3rd…), Other Income, Previous Year for the
-  // self-employed, and a Note for that job. The answers' labels sit inside their boxes, grey ("Occupation | …").
-  const empPlus = (x: { slot: number }, sc: string) => {
+  // Income: what can be added to a job (Benefits and Deductions, Additional Job, Other Income, Previous Year for the
+  // self-employed, a Note), from the buttons of the selected block. The answers' labels sit inside their boxes, grey.
+  const empAdds = (sc: string): [string, string][] => {
     const g: Get = (k) => v[`${sc}.${k}`] ?? '';
-    const flat: [string, string][] = [
+    return [
       ...(isPAYG(g) ? [['ben', 'Benefits'], ['ded', 'Deductions']] as [string, string][] : []),
-      // a second job's own + adds to that job; Not Working has no Additional Job (Sam, 13 Dec)
+      // a 2nd job adds only to itself; Not Working has no Additional Job (Sam, 13 Dec)
       ...(sc.includes('.src.') ? [] : [...(g('type') === 'Not working' ? [] : [['src', 'Additional Job']]), ['other', 'Other Income']] as [string, string][]),
       ...(isSE(g) && !(g('taxable2') || g('taxable2#open')) ? [['taxable2', 'Previous Year'] as [string, string]] : []),
       ...(g('note') || g('note#open') ? [] : [['note', 'Note'] as [string, string]]),   // a note for this job only (Sam, 12 Dec)
     ];
-    const pick = (k: string) => {
-      const n = Number(g(`${k}#`) || '0');
-      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW, [`${sc}.src.${m}.note#open`]: '1' })); return; }
-      if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' }));
-      else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
-      else set(`${sc}.${k}#open`, '1');
-    };
-    // Self-employed: their name on ABN Lookup in a new tab, before the + (Sam, 12 Dec), as a sole trader's ABN is in their
-    // own name. A search link only, like the address's; nothing is fetched or kept.
+  };
+  const empAdd = (sc: string, k: string) => {
+    const g: Get = (x) => v[`${sc}.${x}`] ?? '';
+    const n = Number(g(`${k}#`) || '0');
+    if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW, [`${sc}.src.${m}.note#open`]: '1' })); setBlkOn(`${sc}.src.${m}#oi`); return; }
+    if (k === 'src') { setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' })); setBlkOn(`${sc}.src.${n}`); return; }
+    if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
+    else set(`${sc}.${k}#open`, '1');
+  };
+  // A selected job's buttons, along its bottom (Sam, 13 Dec): one click each to add Benefits, Deductions, a 2nd job,
+  // Other Income, Previous Year (self-employed) or a Note; end: Remove job for a 2nd job.
+  const blkBar = (x: { slot: number }, sc: string, end?: React.ReactNode) => (
+    <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
+      {empAdds(sc).map(([k, l]) => <button key={k} type="button" onClick={() => empAdd(sc, k)}>+ {l}</button>)}
+      {end}
+    </div>
+  );
+  // Self-employed: their name on ABN Lookup in a new tab (Sam, 12 Dec), as a sole trader's ABN is in their own name.
+  // A search link only, like the address's; nothing is fetched or kept.
+  const abnLink = (x: { slot: number }, sc: string) => {
+    if ((v[`${sc}.type`] ?? '') !== 'Self-employed') return null;
     const nm = (cols.find((c) => c.slot === x.slot)?.name ?? '').trim();
-    const abn = isSE(g) && (
-      <a className={'ffm-web' + (nm ? '' : ' off')} href={nm ? 'https://abr.business.gov.au/Search/ResultsActive?SearchText=' + encodeURIComponent(nm) : undefined}
+    return (
+      <a key="abn" className={'ffm-web' + (nm ? '' : ' off')} href={nm ? 'https://abr.business.gov.au/Search/ResultsActive?SearchText=' + encodeURIComponent(nm) : undefined}
         target="_blank" rel="noopener noreferrer" aria-label={`Search ${nm || 'their name'} on ABN Lookup (new tab)`} title="ABN Lookup (new tab)" aria-disabled={!nm}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
       </a>);
-    return <span key="plus" className="ffm-plusx">{abn}<span className="linkbtn ffm-add ffm-addpick ffm-plusadd" title="Add benefits, deductions, another job, other income or a note">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      <select aria-label={`Add to ${colName(x.slot)}’s income`} value="" onChange={(e) => { if (e.target.value) pick(e.target.value); }}>
-        <option value="" hidden />
-        {flat.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-      </select></span></span>;
   };
-  // In Income, the + above does the adding: no buttons of their own beside the answers.
+  // In Income, the block's buttons do the adding: no buttons of their own beside the answers.
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   const empGrid = (s: Section) => grid('emp',
@@ -1874,11 +1900,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (q.t === 'note' && q.tucked && !v[key] && !v[key + '#open']) return null;   // added from +
         return field(empQ(q), sc, (k) => v[`${sc}.${k}`] ?? '');
       }) };
-      // The + right after how they earn; their answers start on the line below.
+      // Self-employed's ABN lookup right after how they earn; their answers start on the line below.
       return q.k !== 'type' ? [row] : [row,
-        { k: 'plus', label: '', cells: cols.map((x) => empPlus(x, `${s.k}.${x.slot}`)) },
+        { k: 'plus', label: '', cells: cols.map((x) => abnLink(x, `${s.k}.${x.slot}`)) },
         { k: 'brk', label: '', cells: cols.map((x) => v[`${s.k}.${x.slot}.type`] ? <span key="brk" className="ffm-gbreak" aria-hidden="true" /> : null) }];
-    }));
+    }), undefined, {
+      // Each person's job is a block (selected: its buttons along the bottom); their 2nd jobs and Other Income go below it.
+      after: 'src',
+      wrap: (j, main, after) => { const x = cols[j], sc = `${s.k}.${x.slot}`; return <>
+        <div className={'ffm-blk ffm-blkmain' + (blkOn === sc ? ' on' : '')} {...blk(sc)}>{main}{blkOn === sc && blkBar(x, sc)}</div>
+        {after}
+      </>; },
+    });
 
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
