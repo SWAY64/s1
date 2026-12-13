@@ -2615,7 +2615,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Goals & Objectives", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
-.ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }   /* the answer 10px clear of its name, as in Occupation */
+.ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
+.ffm-card .ffm-boxlead.ffm-leadflip { border-top: 0; border-bottom: 0; border-left: 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }   /* Interested in ⇄ Purchasing */
+.ffm-card .ffm-boxlead.ffm-leadflip:hover { background: #EDF0F3; color: var(--ink); }
+.ffm-card .ffm-boxlead.ffm-leadflip[aria-pressed='true'] { color: #1E7B4F; }   /* contract signed: the "✓ Linked" green */   /* the answer 10px clear of its name, as in Occupation */
 /* Boxes with a grey label (dependants, a property's line and details): focused, the 2px blue edge is drawn over the
    box (its own 1px plus 1px inside), so nothing in it moves (Sam, 12 Dec). */
 .ffm-card .ffm-in:is(.ffm-kidsbox, .ffm-leadbox, .ffm-propbit) { position: relative; }

@@ -1619,10 +1619,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       </Fragment>
     );
     if (f.addr) return (
-      // Its name inside the box, grey, like Occupation's (Sam, 13 Dec). One that takes areas says what it holds: "Address"
-      // for a street address (a number then a street), "Area" for suburbs or postcodes.
+      // Its name inside the box, grey, like Occupation's (Sam, 13 Dec). One that takes areas says what it holds: "Area"
+      // for suburbs or postcodes; for a street address (a number then a street) "Interested in", or "Purchasing" once
+      // there's a contract of sale: a click on the name switches it (kept as deal.contract, the old Fact Find's COS answer).
       <div key={key} className="ffm-q wide ffm-q-addr">
-        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} lead={<span className="ffm-boxlead">{f.areas && val.trim() ? (isStreet(val) ? 'Address' : 'Area') : tc(q.label)}</span>} />
+        <AddressBox value={val} areas={f.areas} onChange={(x) => set(key, x)} lead={f.areas && val.trim() && isStreet(val)
+          ? <button type="button" className="ffm-boxlead ffm-leadflip" aria-pressed={v['deal.contract'] === 'Yes'} title={v['deal.contract'] === 'Yes' ? 'Contract of sale signed (click: not yet)' : 'Click once there’s a contract of sale'}
+              onClick={() => set('deal.contract', v['deal.contract'] === 'Yes' ? '' : 'Yes')}>{v['deal.contract'] === 'Yes' ? 'Purchasing' : 'Interested in'}</button>
+          : <span className="ffm-boxlead">{f.areas && val.trim() ? 'Area' : tc(q.label)}</span>} />
       </div>
     );
     return (
