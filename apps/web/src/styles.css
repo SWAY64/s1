@@ -2495,7 +2495,9 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ffm-card .ffm-sec-emp .ffm-incpillw.set { left: -11px; }
 .ffm-card .ffm-incpillw.set .ffm-incpill:not(:hover, :focus-visible) { padding-right: 0 !important; margin-right: -1px; border-color: transparent; background-image: none !important; }   /* the dots 8px after the words, as 2nd Job's */
-.ffm-card .ffm-othinc .ffm-in-lead > :first-child { margin-left: 8px; }   /* no grey part before it now: text 8px in, as in other boxes */
+.ffm-card .ffm-othbox > .ffm-propx { align-self: center; margin: 0 3px 0 0; }
+.ffm-card .ffm-othbox > .ffm-leadx { display: inline-grid; align-items: center; }   /* sized by what's typed (ffm-grow), not the grey label's flex */
+.ffm-card .ffm-othbox > .ffm-leadx > input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; font: inherit; color: inherit; }   /* Other: its name typed in the grey part */
 .ffm-card .ffm-incpill:focus-visible { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .ffm-card .ffm-sec-emp .ffm-rows > .ffm-job2 { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 8px; margin: 18px 0 0 -40px; padding-top: 20px;   /* back out of the 40px under Base */
   background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }

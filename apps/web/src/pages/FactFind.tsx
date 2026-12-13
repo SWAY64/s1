@@ -1328,22 +1328,31 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               );
             }
             // Other income: its own block like a 2nd job (Sam, 13 Dec), not part of a job. On the dotted line, a pill picks
-            // what it is (Centrelink, Child Support, Dividends, Other); under it one box: Other's name, notes, × inside.
-            // One added before, with its amount or details filled in, keeps its own layout so nothing in it is hidden.
-            if (q.k === 'src' && isOtherInc(sg('kind')) && !['amt', 'per', 'what', 'from'].some((k) => sg(k))) { const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : kind === OTHER_NEW ? 'Other income' : tco(kind); return (
-              <div key={i} className="ffm-gline ffm-job2 ffm-othinc">
+            // what it is (Centrelink, Child Support, Dividends, Other). Under it one box: what it is in grey (Other's typed
+            // there), then $, × inside. A note under that, there from the start and gone again once you leave it empty.
+            // One added before with its period or details filled in keeps its own layout, so nothing in it is hidden.
+            if (q.k === 'src' && isOtherInc(sg('kind')) && !['per', 'what', 'from'].some((k) => sg(k))) {
+              const kind = sg('kind') === 'Government' ? 'Centrelink' : sg('kind'), what = kind === FREE ? sg('kindx') || 'Other' : kind === OTHER_NEW ? 'Other income' : tco(kind);
+              const noteOn = !!(sg('note').trim() || sg('note#open'));
+              return (
+              <div key={i} className="ffm-gline ffm-job2 ffm-othinc"
+                onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !(v[`${sub}.note`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() && v[`${sub}.note#open`]) setV((o) => { const n = { ...o }; delete n[`${sub}.note`]; delete n[`${sub}.note#open`]; return n; }); }}>
               {/* "Select" as a white pill until picked; then plain bold words like a heading, the pill back on hover (Sam, 13 Dec). */}
               <span className={'ffm-job2h ffm-incpillw' + (kind === OTHER_NEW ? '' : ' set')}><select className="ffm-incpill" aria-label="Other income: what it is" value={kind} onChange={(e) => set(`${sub}.kind`, e.target.value)}>
                 <option value={OTHER_NEW} hidden>Select</option>
                 {OTHER_INC.map((o) => <option key={o} value={o}>{tco(o)}</option>)}
               </select></span>
-              <div className="ffm-q ffm-pinc-line ffm-pinc-lead">
-                <span className="ffm-in wrap ffm-kindtext ffm-in-lead">
-                  {kind === FREE && <span className="ffm-grow ffm-kindx" data-v={sg('kindx') || 'What it is'}><input size={1} autoFocus={!sg('kindx')} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>}
-                  <span className="ffm-grow wrap" data-v={sg('note') || 'Notes'}><textarea rows={1} aria-label={`${what} notes`} placeholder="Notes" value={sg('note')} onChange={(e) => set(`${sub}.note`, e.target.value)} /></span>
+              <div className="ffm-q">
+                <span className="ffm-in w-s ffm-in-lead ffm-othbox">
+                  {kind === FREE
+                    ? <span className="ffm-lead ffm-grow ffm-leadx" data-v={sg('kindx') || 'What it is'}><input size={1} aria-label="What it is" placeholder="What it is" value={sg('kindx')} onChange={(e) => set(`${sub}.kindx`, e.target.value)} /></span>
+                    : <span className="ffm-lead" aria-hidden="true">{kind === OTHER_NEW ? 'Type' : tco(kind)}</span>}
+                  <i>$</i>
+                  <span className="ffm-grow" data-v={sg('amt')}><input size={1} inputMode="decimal" aria-label={`${what}: amount`} value={sg('amt')} onChange={(e) => set(`${sub}.amt`, commas(e.target.value))} /></span>
                   <ConfirmX className="ffm-propx" label="Remove this income" confirm="Remove" onConfirm={() => dropRow(key, i, n, what)} />
                 </span>
               </div>
+              {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true }, sub, sg)}
               </div>
             ); }
             // A property: one line in the dependant's look (Sam, 12 Dec): grey "Property 1", its type typed in (OO, INV…;
@@ -1807,7 +1816,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     ];
     const pick = (k: string) => {
       const n = Number(g(`${k}#`) || '0');
-      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW })); return; }
+      if (k === 'other') { const m = Number(g('src#') || '0'); setV((o) => ({ ...o, [`${sc}.src#`]: String(m + 1), [`${sc}.src.${m}.kind`]: OTHER_NEW, [`${sc}.src.${m}.note#open`]: '1' })); return; }
       if (k === 'src') setV((o) => ({ ...o, [`${sc}.src#`]: String(n + 1), [`${sc}.src.${n}.kind`]: 'Second job', [`${sc}.src.${n}.type`]: 'PAYG', [`${sc}.src.${n}.basis`]: 'Full-time' }));
       else if (k === 'ben' || k === 'ded') set(`${sc}.${k}#`, String(n + 1));
       else set(`${sc}.${k}#open`, '1');
