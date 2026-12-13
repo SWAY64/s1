@@ -180,7 +180,7 @@ const EMPLOYMENT: Q[] = [
 // Debts & Liabilities: tick what applies, each one asks for its numbers.
 // Assets that don't earn anything (Property covers homes and rentals).
 // What + Asset offers (Sam, 13 Dec: Managed funds in; Vehicles and Boat / caravan out, an older one keeps its name).
-const ASSETS = ['Shares', 'Crypto', 'Super', 'FHSS', 'Managed funds', 'Other'];   // FHSS: First Home Super Saver
+const ASSETS = ['Savings', 'Shares', 'Crypto', 'Super', 'FHSS', 'Managed funds', 'Other'];   // FHSS: First Home Super Saver
 // The old shared list's keys for its values (asset.a<N>, by the list as it was then).
 const OLD_ASSETS = ['Shares', 'Crypto', 'Super', 'Vehicles', 'Boat / caravan', 'Other'];
 // A guarantor who's a person (not "no", and not a government scheme like the First Home Guarantee).
