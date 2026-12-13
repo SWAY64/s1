@@ -24,7 +24,7 @@ type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; chip?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
@@ -462,7 +462,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       qc.invalidateQueries({ queryKey: ['contact', id] });
       qc.invalidateQueries({ queryKey: ['record', recId] });
     } catch (e) {
-      x.dirty = true; x.saving = false; x.saved = was; x.auto = auto;
+      x.auto = auto && !x.dirty; x.dirty = true; x.saving = false; x.saved = was;   // an edit made meanwhile still counts
       if (e instanceof ApiError && e.status === 409) { x.conflict = true; setSaveState({ s: 'conflict' }); return; }
       setSaveState({ s: 'error' });
       x.timer = setTimeout(() => void save(), 5000);   // keep trying: nothing typed is lost while the page is open
@@ -520,7 +520,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       for (const k of Object.keys(rest)) if (k === 'asset.kinds' || k === 'asset.what' || /^asset\.a\d+$/.test(k)) delete rest[k];
       made = true;
     }
-    for (const old of ['snap.bank', 'asset.bank']) if (rest[old] !== undefined) { if (!rest['asset.0.bank']) rest['asset.0.bank'] = rest[old]; delete rest[old]; made = true; }
+    for (const old of ['snap.bank', 'asset.bank']) if (rest[old] !== undefined) {   // both answered: both kept
+      const was = (rest['asset.0.bank'] ?? '').trim(), add = rest[old].trim();
+      rest['asset.0.bank'] = !was ? add : !add || was.toLowerCase().includes(add.toLowerCase()) ? was : `${was}, ${add}`;
+      delete rest[old]; made = true;
+    }
     // Non-citizens used to be asked in Money (Sam, 12 Dec: it's each person's Citizenship now, from their +). An answer
     // other than "No" moves to the primary's Citizenship (for the broker to move on), unless someone has one already.
     const nc = (rest['snap.cit'] ?? '').trim();
@@ -631,7 +635,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const x = st.current;
     if (!x.loaded) return;
     if (x.quiet) { x.quiet = false; return; }
-    x.dirty = true;
+    x.dirty = true; x.auto = false;   // someone's change: this save is stamped, even straight after the opening one
     clearTimeout(x.timer as number);
     if (saveState.s !== 'conflict') x.timer = setTimeout(() => void save(), 900);
   }, [v, added]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1247,7 +1251,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const open = !!v[key + '#calc'], close = () => set(key + '#calc', '');
     const items = cols.flatMap((x) => Array.from({ length: Number(v[`asset.${x.slot}.own#`] ?? '0') }, (_, j) => {
       const sb = `asset.${x.slot}.own.${j}`, kind = v[`${sb}.kind`] ?? '', amt = Number((v[`${sb}.a`] ?? '').replace(/[^\d.]/g, '')) || 0;
-      return { id: `${x.slot}.${j}`, who: firstOf(x), what: (kind === 'Other' && (v[`${sb}.what`] ?? '').trim()) || tco(kind), amt };
+      return { id: v[`${sb}.id`] || `${x.slot}.${j}`, who: firstOf(x), what: (kind === 'Other' && (v[`${sb}.what`] ?? '').trim()) || tco(kind), amt };
     })).filter((it) => it.amt > 0);
     const out = (v[key + '#out'] ?? '').split('|').filter(Boolean);
     const total = items.filter((it) => !out.includes(it.id)).reduce((a, it) => a + it.amt, 0);
@@ -1711,18 +1715,6 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (f.addable && f.quiet && !val && !v[key + '#open']) return null;   // added from a button elsewhere
     if (f.addable && !val && !v[key + '#open']) return (
       <button key={key + '#later'} type="button" className="linkbtn dark ffm-add" onClick={() => set(key + '#open', '1')}>{plus(f.addable)}</button>
-    );
-    // A chip you type in (no label: what goes in it is its hint). A name looks up S1's contacts, with Link / + Create beside it.
-    if (f.chip) return (
-      <Fragment key={key}>
-        {f.link
-          ? <span className="ffm-pchip ffm-pchip-look ffm-pchip-name"><LinkSearch kind={f.link} value={val} hint={f.label} done={v[key + '#ok'] === val.trim()} people={people} self={id}
-              onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} /></span>
-          : <span className="ffm-pchip" data-w={f.k === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={f.k === 'mobile' && val.length <= 12 ? '0400 000 000' : val || f.label}><input size={1} type={f.k === 'email' ? 'email' : f.k === 'mobile' ? 'tel' : 'text'} autoComplete="s1-no-autofill"
-              aria-label={f.label} placeholder={f.label} value={val} onChange={(e) => set(key, e.target.value)}
-              onBlur={() => { if (f.k === 'mobile' && spaceMobile(val.trim()) !== val) set(key, spaceMobile(val.trim())); }} /></span>}
-        {effect(f, val, key)}
-      </Fragment>
     );
     if (f.addr) return (
       // Its name inside the box, grey, like Occupation's (Sam, 13 Dec). One that takes areas says what it holds: "Area"
@@ -2243,7 +2235,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
     const add = (slot: number, kind: string) => {
       const key = keyOf(slot), n = Number(v[`${key}#`] ?? '0');
-      setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind }));
+      // its own id, kept as it moves up the list (the Net Position calculator remembers what's left out by it)
+      setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind, [`${key}.${n}.id`]: Math.random().toString(36).slice(2, 10) }));
       showAdded(`${key}.${n}`);
     };
     const head = (x: { slot: number; name: string }) => (
