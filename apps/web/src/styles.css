@@ -2455,6 +2455,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-datebox.bare > input { color: #B4BDC7; -webkit-text-fill-color: #B4BDC7; cursor: default; pointer-events: none; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-datebox.bare > .ffm-age { color: #B4BDC7; }
 /* The box and, beside it, a column of unlinks: one slot per line (30px, 1px line between, 1px box edge above). */
+/* A couple's children together, then (apart) any unlinked from the partner: one box under the other. */
+.ffm-card .ffm-sec-app .ffm-kidsets { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-kidswrap { flex: 0 1 auto; display: flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-kidswrap > .ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); }
 .ffm-card .ffm-sec-app .ffm-kidlinks { flex: none; display: flex; flex-direction: column; gap: 1px; padding-top: 1px; }
@@ -2464,7 +2466,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidlink > .pf-rmconfirm { position: absolute; top: 1px; left: 0; z-index: 1; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid > .pf-rmconfirm { position: absolute; top: 2px; right: 0; z-index: 1; }
 /* With dependants beside them, Relationship Status / Related How line up with the first dependant (top), not the box's middle. */
-.ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidswrap { align-self: flex-start; }
+.ffm-card .ffm-gline:has(.ffm-kidsbox) > .ffm-q-bare, .ffm-card .ffm-gline > .ffm-kidsets { align-self: flex-start; }
 /* People: the section name with the dotted circle centred under it (adds an applicant or a guarantor). */
 .ffm-card .ffm-sec-app > .ffm-hcol { grid-column: 1; grid-row: 1; align-self: start; justify-self: start; display: grid; justify-items: center; row-gap: 8px; margin-top: -4px; }
 .ffm-card .ffm-hcol > .ffm-h { padding: 0; margin: 0; }

@@ -1040,6 +1040,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       return { w, name: Math.min(w, room) };
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
+    // A couple's shared dependants: both boxes start level (side by side only), the higher one moved down to the other.
+    const sets = [...sec.querySelectorAll<HTMLElement>('.ffm-side [data-kidset]')];
+    sets.forEach((b) => { (b.parentElement as HTMLElement).style.removeProperty('margin-top'); });
+    const byPair = new Map<string, HTMLElement[]>();
+    sets.forEach((b) => byPair.set(b.dataset.kidset!, [...(byPair.get(b.dataset.kidset!) ?? []), b]));
+    byPair.forEach((bs) => {
+      if (bs.length < 2) return;
+      const tops = bs.map((b) => b.getBoundingClientRect().top), max = Math.max(...tops);
+      bs.forEach((b, n) => { if (max - tops[n] > 0.5) (b.parentElement as HTMLElement).style.marginTop = `${Math.round((max - tops[n]) * 10) / 10}px`; });
+    });
     // On the card, from the left of the answers column: --ffm-addx, the People add circle's centre, and --ffm-headx, the
     // PEOPLE heading's left, so PROPERTIES and its house (in the Summary) line up with them.
     const hp = sec.querySelector(':scope > .ffm-hcol > .ffm-hplus'), hh = sec.querySelector(':scope > .ffm-hcol > .ffm-h'),
@@ -1801,36 +1811,44 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       // look (Sam, 12 Dec): the label in a grey part ("Dependant 1", plain text) | date of birth or age |
       // the age | × (two clicks, with Undo).
       { k: 'kids', label: 'Dependants', cells: cols.map((x) => {
-        // Their own and (married or de facto) their partner's, in the order they were added, numbered down the box so no
-        // two read "Dependant 1" (Sam, 13 Dec); a couple sharing them sees the same numbers on both.
-        const p = partnerOf(x.slot), sh = sharedKidsOf(x.slot);
-        const list = [...kidsOf(x.slot), ...sh].sort((a, b) => a - b).map((i, n) => ({ i, own: !sh.includes(i), title: (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}` }));
-        if (!list.length) return null;
-        const fit = <span className="ffm-kidfit" aria-hidden="true">{list.map((k) => <span key={k.i}>{k.title}</span>)}</span>;
-        // A partner's dependants: their unlinks sit just outside the box, each level with its line, only while People is
-        // open (Sam, 13 Dec).
-        const links = sh.length > 0 && isOpen(x.slot) && <span className="ffm-kidlinks">{list.map((k) => (
-          <span key={k.i} className="ffm-kidlink">
-            {!k.own && <ConfirmX className="ffm-kidunlink" icon="unlink" label={`Unlink ${k.title} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
-              set(`app.kids.${k.i}.solo`, '1');
-              toast(`${k.title} unlinked from ${colName(x.slot)}`, () => setV((o) => { const m = { ...o }; delete m[`app.kids.${k.i}.solo`]; return m; }));
-            }} />}
-          </span>))}</span>;
-        return <span key="kids" className="ffm-kidswrap"><span className="ffm-in ffm-kidsbox">{list.map(({ i, own, title }) => {
-          const sub = `app.kids.${i}`, dob = v[`${sub}.dob`] ?? '';
-          // Its label: plain text, not typed in (Sam, 12 Dec); as wide as the widest, so the grey parts line up.
-          const lead = <span className="ffm-boxlead">{fit}<span>{title}</span></span>;
-          // Their partner's: read only, greyed; its unlink (outside the box) takes it off this person only, with Undo.
-          if (!own) return (
-            <span key={i} className="ffm-kid ffm-kid-shared" title={`Added on ${colName(p!)}: change it there`}>
-              {lead}<DateBox bare readOnly label={`Date of birth of ${title} (from ${colName(p!)})`} value={dob} onChange={() => {}} />
-            </span>);
-          return (
-            <span key={i} className="ffm-kid">
-              {lead}<DateBox bare label={`Date of birth of ${title}`} value={dob} onChange={(d) => set(`${sub}.dob`, d)} />
-              <ConfirmX className="ffm-kidx" label={`Remove ${title}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, title)} />
-            </span>);
-        })}</span>{links}</span>; }) },
+        // A couple's children together sit in one box, level with the same box on the partner, row for row (Sam, 13 Dec):
+        // greyed on the one they weren't added to. A child unlinked from the partner sits apart, in a box of its own under.
+        // Numbered down: the shared ones first (the same numbers on both), then their own; never two "Dependant 1"s.
+        const p = partnerOf(x.slot), sh = sharedKidsOf(x.slot), own = kidsOf(x.slot);
+        const together = p === null ? [] : [...own.filter((i) => !v[`app.kids.${i}.solo`]), ...sh].sort((a, b) => a - b);
+        const apart = own.filter((i) => !together.includes(i));
+        if (!together.length && !apart.length) return null;
+        const title = (i: number, n: number) => (v[`app.kids.${i}.name`] ?? '').trim() || `Dependant ${n + 1}`;
+        const sets = [together, apart].filter((l) => l.length).map((l, si) => l.map((i, n) => ({ i, own: !sh.includes(i), title: title(i, n + (si && together.length ? together.length : 0)) })));
+        const all = sets.flat();
+        const fit = <span className="ffm-kidfit" aria-hidden="true">{all.map((k) => <span key={k.i}>{k.title}</span>)}</span>;
+        const box = (list: typeof all, shared: boolean) => {
+          // A partner's dependants: their unlinks sit just outside the box, each level with its line, only while People is
+          // open (Sam, 13 Dec).
+          const links = list.some((k) => !k.own) && isOpen(x.slot) && <span className="ffm-kidlinks">{list.map((k) => (
+            <span key={k.i} className="ffm-kidlink">
+              {!k.own && <ConfirmX className="ffm-kidunlink" icon="unlink" label={`Unlink ${k.title} from ${colName(x.slot)}`} confirm="Unlink" onConfirm={() => {
+                set(`app.kids.${k.i}.solo`, '1');
+                toast(`${k.title} unlinked from ${colName(x.slot)}`, () => setV((o) => { const m = { ...o }; delete m[`app.kids.${k.i}.solo`]; return m; }));
+              }} />}
+            </span>))}</span>;
+          return <span key={shared ? 'together' : 'apart'} className="ffm-kidswrap" data-kidset={shared ? [x.slot, p].sort().join('-') : undefined}><span className="ffm-in ffm-kidsbox">{list.map(({ i, own: mine, title: t }) => {
+            const sub = `app.kids.${i}`, dob = v[`${sub}.dob`] ?? '';
+            // Its label: plain text, not typed in (Sam, 12 Dec); as wide as the widest, so the grey parts line up.
+            const lead = <span className="ffm-boxlead">{fit}<span>{t}</span></span>;
+            // Their partner's: read only, greyed; its unlink (outside the box) takes it off this person only, with Undo.
+            if (!mine) return (
+              <span key={i} className="ffm-kid ffm-kid-shared" title={`Added on ${colName(p!)}: change it there`}>
+                {lead}<DateBox bare readOnly label={`Date of birth of ${t} (from ${colName(p!)})`} value={dob} onChange={() => {}} />
+              </span>);
+            return (
+              <span key={i} className="ffm-kid">
+                {lead}<DateBox bare label={`Date of birth of ${t}`} value={dob} onChange={(d) => set(`${sub}.dob`, d)} />
+                <ConfirmX className="ffm-kidx" label={`Remove ${t}`} confirm="Remove" onConfirm={() => dropRow('app.kids', i, kidsN, t)} />
+              </span>);
+          })}</span>{links}</span>;
+        };
+        return <span key="kids" className="ffm-kidsets">{sets.map((l, si) => box(l, si === 0 && together.length > 0))}</span>; }) },
       // A note goes on a line of its own.
       { k: 'brk2', label: '', cells: cols.map((x) => pnOn(x.slot)
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
