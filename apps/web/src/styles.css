@@ -2690,6 +2690,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* Income's blocks (Sam, 13 Dec): a job, a 2nd job, an Other Income group. Hover: a faint tint and edge around it; clicked
    (selected): a blue edge, and its buttons along the bottom. The edge sits 8px outside the content, so nothing moves. */
 .ffm-card .ffm-sec-emp .ffm-blk { position: relative; isolation: isolate; }
+.ffm-card .ffm-sec-emp .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the dotted lines around it */
 .ffm-card .ffm-sec-emp .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
 .ffm-card .ffm-sec-emp .ffm-blk::after { content: ''; position: absolute; inset: -8px; z-index: -1; border: 1px solid transparent; border-radius: 12px; pointer-events: none; }
 .ffm-card .ffm-sec-emp .ffm-job2.ffm-blk::after { top: -18px; }   /* the heading (on the dotted line) inside it too */
