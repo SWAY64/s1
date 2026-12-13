@@ -1784,7 +1784,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const fix = emailHint(saved, x.slot === 0 ? name : x.name);
         const useFix = (t: string) => { const who = x.slot === 0 ? name : x.name; if (!pid) { set(ekey, t); return; } void saveContact(pid, { email: t }, who, { email: saved }); if (x.slot > 0) setV((o) => ({ ...o, [ekey]: t })); };
         return <span key="contact" className="ffm-pcontact">{chip('mobile')}{chip('email')}
-          <MailCheck email={saved} fix={fix} onFix={useFix} /></span>;
+          <MailCheck email={saved} fix={fix} onFix={useFix} dismissed={v[`app.mailok.${x.slot}`] ?? ''} onDismiss={(e) => set(`app.mailok.${x.slot}`, e)} /></span>;
       }) },
       // Relationship Status (and Related How) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
@@ -2193,17 +2193,22 @@ function DateBox({ value, onChange, label, bare, readOnly }: { value: string; on
 // onFocusIn / onFocusOut: the cursor came into / left its box.
 // Under a saved email (Sam, 12–13 Dec): "Did you mean …?" for a misspelt provider or their name a letter off (one
 // click uses it; worked out here, nothing sent). Otherwise S1's server asks whether the domain (only the part after
-// the @) can receive mail; when it can't, a warning. Says nothing while it can't tell.
-function MailCheck({ email, fix, onFix }: { email: string; fix: string | null; onFix: (t: string) => void }) {
+// the @) can receive mail; when it can't, a warning. Says nothing while it can't tell. Its × dismisses it for this
+// address: it comes back only once the email is changed (Sam, 13 Dec).
+function MailCheck({ email, fix, onFix, dismissed, onDismiss }: { email: string; fix: string | null; onFix: (t: string) => void; dismissed: string; onDismiss: (email: string) => void }) {
   const d = /^[^@\s]+@([^@\s]+\.[^@\s]+)$/.exec(email.trim().toLowerCase())?.[1] ?? '';
   const known = /^(gmail|outlook|hotmail|live|yahoo|icloud|me|bigpond|optusnet|protonmail)\.(com|net)(\.au)?$/.test(d);
   const q = useQuery({
     queryKey: ['mail-domain', d], enabled: !!d && !fix && !known, staleTime: Infinity, retry: false,
     queryFn: () => api<{ ok: 'yes' | 'no' | null }>('/api/mail-domain', { method: 'POST', json: { d } }),
   });
-  if (fix) return <button type="button" className="ffm-mailfix" onClick={() => onFix(fix)}>Did you mean <b>{fix}</b>?</button>;
-  if (q.data?.ok === 'no') return <span className="ffm-mailfix ffm-mailbad" role="status">Can’t find <b>@{d}</b>: check the spelling</span>;
-  return null;
+  const off = !!email.trim() && dismissed === email.trim().toLowerCase();
+  const msg = off ? null
+    : fix ? <button type="button" className="ffm-mailfix" onClick={() => onFix(fix)}>Did you mean <b>{fix}</b>?</button>
+    : q.data?.ok === 'no' ? <span className="ffm-mailfix ffm-mailbad" role="status">Can’t find <b>@{d}</b>: check the spelling</span>
+    : null;
+  return msg && <span className="ffm-mailmsg">{msg}<button type="button" className="pf-copy ffm-mailx" aria-label="Dismiss" title="Dismiss" onClick={() => onDismiss(email.trim().toLowerCase())}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>;
 }
 
 function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, lead, end, onFocusIn, onFocusOut, onPress }: { onPress?: (e: React.MouseEvent) => void; label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode }) {

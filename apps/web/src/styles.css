@@ -2605,7 +2605,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-gline > .ffm-pcontact { flex: 0 0 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .ffm-card .ffm-gline > .ffm-pcontact > .ffm-pchip { max-width: 100%; }
 /* "Did you mean …?" under an email that looks misspelt: a quiet link, the suggested address in bold. */
-.ffm-mailfix { max-width: 100%; margin-top: -4px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12px; color: #9A5B00; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.ffm-mailmsg { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; margin-top: -4px; }
+.ffm .ffm-mailmsg > .ffm-mailx { flex: none; width: 20px; height: 20px; padding: 0; color: var(--muted); }
+.ffm .ffm-mailmsg > .ffm-mailx svg { width: 12px; height: 12px; }
+.ffm-mailfix { max-width: 100%; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12px; color: #9A5B00; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .ffm-mailfix b { font-weight: 600; color: var(--action); }
 button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-mailbad { cursor: default; color: #B3261E; }
