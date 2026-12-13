@@ -357,7 +357,7 @@ const COL_NAME: Input = { t: 'text', k: 'name', label: 'Name', link: 'person' };
 const COL_MOBILE: Input = { t: 'text', k: 'mobile', label: 'Mobile' };
 const COL_EMAIL: Input = { t: 'text', k: 'email', label: 'Email' };
 // Same family words as Connections (never "Child"): what this applicant is to the primary applicant.
-const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Related How', options: ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family', 'Friend', 'Business partner', 'Other'] };
+const COL_REL: Q = { t: 'chips', k: 'rel', label: 'Relation', options: ['Mother', 'Father', 'Son', 'Daughter', 'Brother', 'Sister', 'Other family', 'Friend', 'Business partner', 'Other'] };
 const colQ = (q: Input, slot: number): [Input, string] => (slot === 1 ? [{ ...q, k: 'p_' + q.k }, 'app'] : [q, `app.more.${slot - 2}`]);
 // The questions laid out in a grid need at least this much room per column; less, and each person is a card instead.
 const COL_MIN = 145, LABEL_W = 112;
@@ -639,7 +639,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     const was = v[k + '#ok'];
     if (was && val.trim() !== was) { unlink(k, was); setV((o) => ({ ...o, [k]: val, [k + '#ok']: '', [k + '#id']: '', [k + '#rel']: '', [k + '#prev']: '', [k + '#co']: '', [k + '#gu']: '' })); return; }
     setV((o) => ({ ...o, [k]: val }));
-    // Related How changed for someone already linked: their Connections link changes with it (and a son or
+    // Relation changed for someone already linked: their Connections link changes with it (and a son or
     // daughter is linked to the primary's partner too, see partnerLinks).
     const rm = k.match(/^app\.more\.(\d+)\.rel$/);
     if (rm) {
@@ -808,7 +808,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       out.set(`${x}|${y}|${label}`, [x, y, label]);
     }
     // A son or daughter of the primary is their partner's son or daughter too, when the partner is applying
-    // (one tick in Related How, both parents linked). Siblings and friends stay with the primary only.
+    // (one tick in Relation, both parents linked). Siblings and friends stay with the primary only.
     const pair = pairOf(vals['app.rs.0'] ?? ''), partner = pair && pair !== '0' ? idIn(vals, Number(pair)) : '';
     if (partner) for (let i = 0; i < Number(vals['app.more#'] ?? '0'); i++) {
       const kid = idIn(vals, i + 2), word = vals[`app.more.${i}.rel`];
@@ -1023,7 +1023,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" icon="trash" label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
   const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // People widths, measured (again whenever the section changes size):
-  //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Related How, Citizen, dependants)
+  //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Relation, Citizen, dependants)
   //   or their name, whichever is wider. Every box takes that width, the name chip too (--ffm-namew).
   const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
@@ -1786,7 +1786,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         return <span key="contact" className="ffm-pcontact">{chip('mobile')}{chip('email')}
           <MailCheck email={saved} fix={fix} onFix={useFix} dismissed={v[`app.mailok.${x.slot}`] ?? ''} onDismiss={(e) => set(`app.mailok.${x.slot}`, e)} /></span>;
       }) },
-      // Relationship Status (and Related How) go on the line below.
+      // Relationship Status (and Relation) go on the line below.
       { k: 'brk', label: '', cells: cols.map(() => <span key="brk" className="ffm-gbreak" aria-hidden="true" />) },
       // No Household box (Sam, 12 Dec): one household unless an older Fact Find already split them (kept as saved).
       // No label: empty, the box reads "Relationship Status", and picking that again clears it.
@@ -1794,9 +1794,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       { k: 'rs', label: 'Relationship', cells: cols.map((x) => <div key="rs" className="ffm-q ffm-q-bare">
         <SelBox label={`Relationship of ${colName(x.slot)}`} blank="Relationship Status" value={rsOf(x.slot)} options={rsOpts(x.slot)} onChange={(r) => setRs(x.slot, r)} /></div>) },
       // Anyone else on the loan (a parent, a sibling, a business partner…): how they're related, for their Connections link.
-      // No label: empty, the box reads "Related How" (picking that again clears it).
-      { k: 'rel', label: 'Related How', cells: cols.map((x) => isOpen(x.slot) && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
-        <SelBox label={`How ${colName(x.slot)} is related`} blank="Related How" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
+      // "Relation" in a grey label at the start, as Citizen's (Sam, 13 Dec); "None" in its list clears it.
+      { k: 'rel', label: 'Relation', cells: cols.map((x) => isOpen(x.slot) && x.slot >= 2 && pairOf(rsOf(x.slot)) !== '0' ? <div key="rel" className="ffm-q ffm-q-bare">
+        <SelBox label={`How ${colName(x.slot)} is related`} lead="Relation" blank="None" value={v[`app.more.${x.slot - 2}.rel`] ?? ''} options={COL_REL.t === 'chips' ? (COL_REL.options.includes(v[`app.more.${x.slot - 2}.rel`] ?? '') || !v[`app.more.${x.slot - 2}.rel`] ? COL_REL.options : [v[`app.more.${x.slot - 2}.rel`]!, ...COL_REL.options]).map((o): [string, string] => [o, tco(o)]) : []}
           onChange={(o) => set(`app.more.${x.slot - 2}.rel`, o)} /></div> : null) },
       // Their dependants: all in one box, one on top of the other (it grows down as more are added), in the Citizen chip's
       // look (Sam, 12 Dec): the label in a grey part ("Dependant 1", plain text) | date of birth or age |
@@ -2233,11 +2233,13 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
 // answer is shown as text, with the usual pop-up list from an invisible dropdown over it. Nothing picked
 // yet: the box is empty (no "Choose…" line in the list; a hidden blank lets the first choice count as picking).
 // blank: what the box reads when empty (muted), listed first so picking it clears the answer.
-function SelBox({ label, value, options, onChange, blank }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string }) {
+// lead: a grey label at the start of the box, like Citizen's (then the box reads nothing while empty).
+function SelBox({ label, value, options, onChange, blank, lead }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; blank?: string; lead?: string }) {
   const shown = options.find(([k]) => k === value)?.[1] ?? '';
   return (
-    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty')}>
-      <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || blank}</span>
+    <span className={'ffm-in ffm-selbox' + (value ? '' : ' empty') + (lead ? ' ffm-in-lead' : '')}>
+      {lead && <span className="ffm-lead" aria-hidden="true">{lead}</span>}
+      <span className={'ffm-seltext' + (!shown && blank ? ' ffm-selblank' : '')}>{shown || (lead ? '' : blank)}</span>
       <select aria-label={label} value={shown ? value : ''} onChange={(e) => onChange(e.target.value)}>
         {/* The empty wording sits apart from the answers: grey, a line under it, and not pickable while already empty. */}
         {blank ? <><option value="" className="ffm-optblank" disabled={!shown}>{blank}</option><hr /></> : !shown && <option value="" hidden />}

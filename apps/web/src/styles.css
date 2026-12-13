@@ -1778,6 +1778,11 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm-in.ffm-selbox:focus-within { padding: 5px 25px 5px 8px; background-position: right 7px center; }
 .ffm-seltext { font-size: 13px; line-height: 18px; color: var(--ink); overflow-wrap: break-word; }
 .ffm-selbox.empty .ffm-seltext { color: var(--muted); }
+/* With a grey label in front (Relation): the label full height at the left, the answer after it, the chevron as usual. */
+.ffm-in.ffm-selbox.ffm-in-lead { display: flex; align-items: stretch; padding: 0 26px 0 0; }
+.ffm-in.ffm-selbox.ffm-in-lead:focus-within { padding: 0 25px 0 0; }
+.ffm-selbox.ffm-in-lead > .ffm-lead { margin-right: 0; }
+.ffm-selbox.ffm-in-lead > .ffm-seltext { flex: 1 1 auto; align-self: center; padding: 6px 0 6px 10px; }
 .ffm-selbox select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
 .ffm-gcell .ffm-inrow { flex-wrap: wrap; row-gap: 6px; }
 .ffm-gcell .ffm-inrow .ffm-in { flex-basis: 100%; max-width: 100%; }
