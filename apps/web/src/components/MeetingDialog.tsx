@@ -4,7 +4,7 @@ import { api } from '../api';
 import { withTags } from '../notes';
 import { toast } from '../toast';
 import { PersonPicker } from './PersonPicker';
-import { HOME, LENGTHS, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
+import { HOME, LENGTHS, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, noteDay, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
 // ticked applicants invited. Nothing is sent until you send it in Outlook. Back in S1 the pop-up asks if it was
@@ -54,10 +54,13 @@ export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: 
   const book = async () => {
     setBusy(true);
     const others = invited.filter((p) => p.id !== id).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
-    const body = withTags(others, `<p><b>Meeting Booked</b></p><p>${esc(title.trim())}</p><p>${dayLabel(date)}, ${timeLabel(time)}${zone !== HOME ? ` ${zone}` + (home ? ` (${home} ${HOME})` : '') : ''} (${lenLabel(mins)})</p>`
-      + (invited.length ? `<p>Invited: ${esc(invited.map((p) => p.name).join(', '))}</p>` : ''));
+    // The header reads "Meeting Booked" (its note type). Then the title in bold, the day and time, and who was invited,
+    // a blank line between each: "Tuesday - 15 Dec 26 @ 10am (30mins)".
+    const when = `${noteDay(date)} @ ${timeLabel(time)}${zone !== HOME ? ` ${zone}` + (home ? ` (${home} ${HOME})` : '') : ''} (${lenLabel(mins)})`;
+    const body = withTags(others, [`<p><b>${esc(title.trim())}</b></p>`, `<p>${when}</p>`,
+      ...(invited.length ? [`<p><b>Invited:</b> ${esc(invited.map((p) => p.name).join(', '))}</p>`] : [])].join('<p><br></p>'));
     try {
-      const n = await api<{ id: string }>(`/api/contacts/${id}/notes`, { method: 'POST', json: { body, type: 'meeting' } });
+      const n = await api<{ id: string }>(`/api/contacts/${id}/notes`, { method: 'POST', json: { body, type: 'booked' } });
       const refresh = () => { for (const k of [['cnotes'], ['activity']]) void qc.invalidateQueries({ queryKey: k }); };
       refresh();
       toast('Meeting Booked note added', async () => { await api(`/api/contacts/${id}/notes/${n.id}`, { method: 'DELETE' }); refresh(); });

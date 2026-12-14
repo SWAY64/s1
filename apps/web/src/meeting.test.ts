@@ -33,9 +33,15 @@ describe('meeting date', () => {
 describe('meeting note', () => {
   it('reads times the Aussie way', async () => {
     const { timeLabel, lenLabel } = await import('./meeting');
-    expect(timeLabel('14:30')).toBe('2:30 pm');
-    expect(timeLabel('00:15')).toBe('12:15 am');
-    expect(lenLabel(30)).toBe('30 min');
+    expect(timeLabel('14:30')).toBe('2:30pm');
+    expect(timeLabel('00:15')).toBe('12:15am');
+    expect(timeLabel('10:00')).toBe('10am');
+    expect(timeLabel('12:00')).toBe('12pm');
+    expect(lenLabel(30)).toBe('30mins');
+    expect(lenLabel(60)).toBe('1hr');
+    expect(lenLabel(90)).toBe('1.5hrs');
+    const { noteDay } = await import('./meeting');
+    expect(noteDay('2026-12-15')).toBe('<b>Tuesday</b> - 15 Dec 26');
   });
 });
 
@@ -45,9 +51,9 @@ describe('meeting time zones', () => {
     expect(startIn('2026-12-15', '10:00', 'QLD').toISOString()).toBe('2026-12-15T00:00:00.000Z');
     expect(startIn('2026-12-15', '10:00', 'NSW').toISOString()).toBe('2026-12-14T23:00:00.000Z');   // daylight saving
     expect(startIn('2026-06-15', '10:00', 'NSW').toISOString()).toBe('2026-06-15T00:00:00.000Z');   // winter
-    expect(clockIn(startIn('2026-12-15', '10:00', 'NSW'), 'QLD')).toBe('9:00 am');
-    expect(clockIn(startIn('2026-12-15', '10:00', 'WA'), 'QLD')).toBe('12:00 pm');
-    expect(clockIn(startIn('2026-12-15', '10:00', 'SA'), 'QLD')).toBe('9:30 am');
+    expect(clockIn(startIn('2026-12-15', '10:00', 'NSW'), 'QLD')).toBe('9am');
+    expect(clockIn(startIn('2026-12-15', '10:00', 'WA'), 'QLD')).toBe('12pm');
+    expect(clockIn(startIn('2026-12-15', '10:00', 'SA'), 'QLD')).toBe('9:30am');
     expect(zoneOf('vic')).toBe('VIC');
     expect(zoneOf(null)).toBe('QLD');
   });

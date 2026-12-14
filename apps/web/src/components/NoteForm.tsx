@@ -12,7 +12,7 @@ export const PERSON = 'person';   // where a note is saved: just the person, not
 // Where a note goes: the opportunity its first @ opportunity tag names, or else just the person.
 export const whereOf = (body: string) => recOf(body) ?? PERSON;
 export const NOTE_TYPES: [NoteType, string][] = [['note', 'Note'], ['call', 'Call'], ['meeting', 'Meeting'], ['sms', 'SMS'], ['email', 'Email']];
-export const typeName = (t?: string) => NOTE_TYPES.find(([k]) => k === t)?.[1] ?? 'Note';
+export const typeName = (t?: string) => (t === 'booked' ? 'Meeting Booked' : NOTE_TYPES.find(([k]) => k === t)?.[1] ?? 'Note');
 
 // Rich text with any words in it (an empty bullet isn't a note).
 const inert = (html: string) => new DOMParser().parseFromString(html, 'text/html').body;   // parsed inert: nothing in it runs

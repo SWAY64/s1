@@ -845,8 +845,9 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
 type Tab = 'all' | 'note' | 'meeting' | 'email' | 'call' | 'sms' | 'status' | 'ref';
-// A note says what it was: a note, a meeting, a call, an SMS or an email. Call attempts count as calls.
-const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
+// A note says what it was: a note, a meeting, a call, an SMS or an email. Call attempts count as calls; Meeting Booked
+// notes (from the Meeting pop-up) as meetings.
+const tabOf = (a: Activity): string => (a.kind === 'note' ? (a.type === 'booked' ? 'meeting' : a.type ?? 'note') : a.kind);
 // An open (or editing) note's ⋯ button: Pin (to the top of the activity) or Unpin, Copy (with its formatting), Delete.
 function NoteMore({ pinned, onPin, onCopy, onDelete }: { pinned: boolean; onPin: () => void; onCopy: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);

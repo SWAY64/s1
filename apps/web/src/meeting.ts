@@ -51,5 +51,12 @@ export const clockIn = (at: Date, st: string) => {
 };
 
 export const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const timeLabel = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
-export const lenLabel = (m: number) => LENGTHS.find(([x]) => x === m)?.[1] ?? `${m} min`;
+// "10am", "10:30am": minutes only when there are some.
+export const timeLabel = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + pad(m) : ''}${h < 12 ? 'am' : 'pm'}`; };
+// For the note: "30mins", "1hr", "1.5hrs".
+export const lenLabel = (m: number) => (m < 60 ? `${m}mins` : m === 60 ? '1hr' : `${m / 60}hrs`);
+// For the note: "<b>Tuesday</b> - 15 Dec 26".
+export const noteDay = (d: string) => {
+  const [y, m, dd] = d.split('-').map(Number), at = new Date(y, m - 1, dd);
+  return `<b>${at.toLocaleDateString('en-AU', { weekday: 'long' })}</b> - ${dd} ${at.toLocaleDateString('en-AU', { month: 'short' }).slice(0, 3)} ${String(y).slice(2)}`;
+};
