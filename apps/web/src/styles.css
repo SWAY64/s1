@@ -2686,13 +2686,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { z-index: 5; }   /* selected: it and its red × sit above the lines around it */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blkmain { display: grid; gap: 8px; min-width: 0; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk::after { content: ''; position: absolute; top: calc(-1 * var(--bt, 8px)); bottom: calc(-1 * var(--bb, 8px)); left: -16px; right: -16px; z-index: -1; border: 1px solid transparent; }   /* takes the pointer: hovering or clicking anywhere in its area counts */
-/* The area hover tints and selection outlines (Sam, 13 Dec): square, the whole of its place: out to its column's edges
+/* The area hover and selection outlines (Sam, 13 Dec; hover dotted, selected solid from 14 Dec): square, the whole of its place: out to its column's edges
    (the lines between people, the section's sides) and up and down to the lines or bars above and below it (--bt, --bb,
    measured by fitBlks; blocks sharing a column split the space between them). Its heading (a person's name) shows
    through: the tint is behind it. */
 .ffm-card .ffm-side > .ffm-gperson:has(+ .ffm-gperson) .ffm-blk::after { right: -17px; }   /* over the next person's line (16px out, 1px wide) */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border-color: var(--line-soft, #E3E8EE); background: #F8FAFC; }
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border-color: var(--action); background: transparent; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border: 1px dotted var(--action); }   /* hover: a dotted outline, no shading; selected: the same line, solid (Sam, 14 Dec) */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border: 1px solid var(--action); }
 .ffm-card .ffm-ppl .ffm-emphead { position: relative; z-index: 6; }   /* above a selected or tinted block's area */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
