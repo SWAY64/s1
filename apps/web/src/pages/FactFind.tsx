@@ -10,7 +10,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, usableEquity, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
+import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
 // needed and open further questions depending on the answers. Saved as you type, encrypted with
@@ -1615,6 +1615,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
               const title = q.title(g, i), bits = q.qs.filter((qq): qq is Input => qq.k !== 'use' && qq.k !== 'address' && qq.t === 'text');
               const keys = (qq: Input) => [qq.k, ...(qq.also ? [qq.also.k] : [])];
               const eq = sg('lender#open') || sg('lender') || sg('owing') ? usableEquity(sg('value'), sg('owing')) : null;
+              const yld = sg('inc') ? rentalYield(sg('value'), sg('inc')) : null;
               const shown = (qq: Input) => !qq.addable || !!sg(qq.k + '#open') || keys(qq).some((k) => sg(k));
               const noteOn = !!(sg('note') || sg('note#open'));
               const more: [string, string][] = [...bits.filter((qq) => !shown(qq)).map((qq): [string, string] => [qq.k, qq.addable!]), ...(noteOn ? [] : [['note', 'Note'] as [string, string]])];
@@ -1646,7 +1647,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
                       }} />}</label>,
                     // After the loan, once value and balance are both amounts: usable equity, worked out (Sam, 12 Dec).
                     qq.k === 'lender' && eq !== null && <span key="eq" className="ffm-in ffm-propbit ffm-propbit-eq" title="Usable equity: 80% of the value, less the loan balance">
-                      <span className="ffm-boxlead">Equity</span><output aria-label={`${title}: usable equity`}>{eq < 0 ? '−' : ''}${Math.abs(eq).toLocaleString('en-AU')}</output></span>])}
+                      <span className="ffm-boxlead">Equity</span><output aria-label={`${title}: usable equity`}>{eq < 0 ? '−' : ''}${Math.abs(eq).toLocaleString('en-AU')}</output></span>,
+                    // After the rental income, once it and the value are amounts: gross rental yield (Sam, 15 Dec).
+                    qq.k === 'inc' && yld !== null && <span key="yld" className="ffm-in ffm-propbit ffm-propbit-eq" title="Gross rental yield: a year's rent over the value">
+                      <span className="ffm-boxlead">Yield</span><output aria-label={`${title}: rental yield`}>{yld.toFixed(2)}%</output></span>])}
                     {/* Notes: the applicants' note box on a line of its own (Sam, 12 Dec); × takes it off, with Undo. */}
                     {noteOn && <div className="ffm-pnote">
                       <RichBox autoFocus={propNew.current === `${sub}.note`} value={sg('note')} label={`${title}: notes`} placeholder="Note" onChange={(h) => set(`${sub}.note`, h)} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint, rentPerYear, rentalYield } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -153,5 +153,26 @@ describe('emailHint', () => {
   it('leaves non-emails alone', () => {
     expect(emailHint('sarah')).toBe(null);
     expect(emailHint('')).toBe(null);
+  });
+});
+
+describe('rental yield', () => {
+  it('reads the rent however it is typed', () => {
+    expect(rentPerYear('650/w')).toBe(33800);
+    expect(rentPerYear('$650/wk rent')).toBe(33800);
+    expect(rentPerYear('650 pw')).toBe(33800);
+    expect(rentPerYear('650 per week')).toBe(33800);
+    expect(rentPerYear('$650')).toBe(33800);
+    expect(rentPerYear('1,300 per fortnight')).toBe(33800);
+    expect(rentPerYear('2,800/m')).toBe(33600);
+    expect(rentPerYear('$2.8k pcm')).toBe(33600);
+    expect(rentPerYear('33,800 pa')).toBe(33800);
+    expect(rentPerYear('$33,800')).toBe(33800);
+    expect(rentPerYear('tbc')).toBeNull();
+  });
+  it('is the yearly rent over the value, to 2 decimals', () => {
+    expect(rentalYield('1,200,000', '650/w')).toBe(2.82);
+    expect(rentalYield('', '650/w')).toBeNull();
+    expect(rentalYield('1.2m', 'tbc')).toBeNull();
   });
 });
