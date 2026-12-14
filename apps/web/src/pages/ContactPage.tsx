@@ -311,7 +311,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div className="profile">
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} state={c.state} onClose={() => setDialog(null)} />}
       {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>

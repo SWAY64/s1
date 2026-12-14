@@ -2748,7 +2748,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-debt > .ffm-note.tucked { align-self: stretch; }
 /* Meeting pop-up: the date (with its day) on its own row, start and length below; the invite list is the share list made compact. */
 .mt { width: min(460px, 100%); }
-.mt-when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; }
+.mt-when { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px 8px; }
+.mt-home { grid-column: 1 / -1; margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--muted); }
 .mt-day { grid-column: 1 / -1; position: relative; }
 .mt-datebtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .mt-datebtn svg { width: 16px; height: 16px; flex: none; }

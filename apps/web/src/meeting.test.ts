@@ -38,3 +38,17 @@ describe('meeting note', () => {
     expect(lenLabel(30)).toBe('30 min');
   });
 });
+
+describe('meeting time zones', () => {
+  it('turns a state time into the right moment, and reads it in Brisbane', async () => {
+    const { startIn, clockIn, zoneOf } = await import('./meeting');
+    expect(startIn('2026-12-15', '10:00', 'QLD').toISOString()).toBe('2026-12-15T00:00:00.000Z');
+    expect(startIn('2026-12-15', '10:00', 'NSW').toISOString()).toBe('2026-12-14T23:00:00.000Z');   // daylight saving
+    expect(startIn('2026-06-15', '10:00', 'NSW').toISOString()).toBe('2026-06-15T00:00:00.000Z');   // winter
+    expect(clockIn(startIn('2026-12-15', '10:00', 'NSW'), 'QLD')).toBe('9:00 am');
+    expect(clockIn(startIn('2026-12-15', '10:00', 'WA'), 'QLD')).toBe('12:00 pm');
+    expect(clockIn(startIn('2026-12-15', '10:00', 'SA'), 'QLD')).toBe('9:30 am');
+    expect(zoneOf('vic')).toBe('VIC');
+    expect(zoneOf(null)).toBe('QLD');
+  });
+});

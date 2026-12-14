@@ -3,14 +3,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { withTags } from '../notes';
 import { toast } from '../toast';
-import { LENGTHS, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, outlookUrl, timeLabel } from '../meeting';
+import { HOME, LENGTHS, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
 // ticked applicants invited. Nothing is sent until you send it in Outlook. Back in S1 the pop-up asks if it was
 // booked: yes adds a Meeting note on the person (tagging the other applicants invited, so it shows on their pages too).
 export type Invitee = { id: string; name: string; email: string | null };
 
-export function MeetingDialog({ id, people, onClose }: { id: string; people: Invitee[]; onClose: () => void }) {
+export function MeetingDialog({ id, people, state, onClose }: { id: string; people: Invitee[]; state?: string | null; onClose: () => void }) {
+  const [zone, setZone] = useState(() => zoneOf(state));
   const qc = useQueryClient();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,8 +30,10 @@ export function MeetingDialog({ id, people, onClose }: { id: string; people: Inv
   }, [onClose]);
   const to = people.filter((p) => p.email && !off.has(p.id)).map((p) => p.email!);
   const ready = !!title.trim() && !!date && !!time;
+  // The time back home (Brisbane), when the client is in another state and their clock differs.
+  const home = ready && zone !== HOME && clockIn(startIn(date, time, zone), HOME) !== timeLabel(time) ? clockIn(startIn(date, time, zone), HOME) : '';
   const open = () => {
-    const start = new Date(`${date}T${time}`);
+    const start = startIn(date, time, zone);
     window.open(outlookUrl({ subject: title.trim(), start, mins, body: note, to }), '_blank', 'noopener,noreferrer');
     setSent(true);
   };
@@ -38,7 +41,7 @@ export function MeetingDialog({ id, people, onClose }: { id: string; people: Inv
   const book = async () => {
     setBusy(true);
     const others = invited.filter((p) => p.id !== id).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
-    const body = withTags(others, `<p><b>Meeting Booked</b></p><p>${esc(title.trim())}</p><p>${dayLabel(date)}, ${timeLabel(time)} (${lenLabel(mins)})</p>`
+    const body = withTags(others, `<p><b>Meeting Booked</b></p><p>${esc(title.trim())}</p><p>${dayLabel(date)}, ${timeLabel(time)}${zone !== HOME ? ` ${zone}` + (home ? ` (${home} ${HOME})` : '') : ''} (${lenLabel(mins)})</p>`
       + (invited.length ? `<p>Invited: ${esc(invited.map((p) => p.name).join(', '))}</p>` : ''));
     try {
       const n = await api<{ id: string }>(`/api/contacts/${id}/notes`, { method: 'POST', json: { body, type: 'meeting' } });
@@ -75,6 +78,9 @@ export function MeetingDialog({ id, people, onClose }: { id: string; people: Inv
           <label className="field"><span>Start</span><input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <label className="field"><span>Length</span>
             <select value={mins} onChange={(e) => setMins(Number(e.target.value))}>{LENGTHS.map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select></label>
+          <label className="field"><span>Time zone</span>
+            <select value={zone} onChange={(e) => setZone(e.target.value)}>{ZONES.map(([k]) => <option key={k} value={k}>{k}</option>)}</select></label>
+          {home && <div className="mt-home">{home} in {HOME}</div>}
         </div>
         <div className="field"><span>Invite</span>
           <ul className="share-list mt-who">{people.map((p) => (

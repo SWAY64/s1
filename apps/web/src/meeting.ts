@@ -23,6 +23,33 @@ export const outlookUrl = (o: { subject: string; start: Date; mins: number; body
   }).toString();
 };
 
+// Australian time zones by state. The meeting time is typed in the client's state; Sam is in Brisbane (no daylight
+// saving), so when they differ the pop-up shows the Brisbane time too.
+export const ZONES: [string, string][] = [['QLD', 'Australia/Brisbane'], ['NSW', 'Australia/Sydney'], ['ACT', 'Australia/Sydney'], ['VIC', 'Australia/Melbourne'],
+  ['TAS', 'Australia/Hobart'], ['SA', 'Australia/Adelaide'], ['NT', 'Australia/Darwin'], ['WA', 'Australia/Perth']];
+export const HOME = 'QLD';
+export const zoneOf = (state?: string | null) => ZONES.find(([k]) => k === state?.trim().toUpperCase())?.[0] ?? HOME;
+const tzName = (st: string) => ZONES.find(([k]) => k === st)?.[1] ?? 'Australia/Brisbane';
+// Minutes a zone is ahead of UTC at a moment.
+const aheadBy = (at: number, tz: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+    .formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(at / 60_000) * 60_000) / 60_000;
+};
+// The moment a date and time in a state happen ("2026-12-15", "10:00", "NSW").
+export const startIn = (date: string, time: string, st: string) => {
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number);
+  const wall = Date.UTC(y, m - 1, d, h, mi), tz = tzName(st);
+  let at = wall - aheadBy(wall, tz) * 60_000;
+  at = wall - aheadBy(at, tz) * 60_000;   // again, in case daylight saving starts or ends in between
+  return new Date(at);
+};
+// "9:00 am": a moment as the clock reads in a state.
+export const clockIn = (at: Date, st: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tzName(st), hourCycle: 'h23', hour: 'numeric', minute: 'numeric' }).formatToParts(at).map((x) => [x.type, x.value]));
+  return timeLabel(`${p.hour}:${p.minute}`);
+};
+
 export const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const timeLabel = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
 export const lenLabel = (m: number) => LENGTHS.find(([x]) => x === m)?.[1] ?? `${m} min`;
