@@ -66,11 +66,16 @@ export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: 
   };
   if (sent) return (
     <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={box} className="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-h">
-        <h2 id="mt-h">Meeting booked?</h2>
-        <p>If you sent the invite in Outlook, a Meeting Booked note goes on their activity.</p>
-        <footer><button type="button" className="btn" onClick={onClose}>Not sent</button>
-          <button type="button" className="btn primary" disabled={busy} onClick={() => void book()}>{busy ? 'Adding…' : 'Yes, booked'}</button></footer>
+      <div ref={box} className="pf-dialog mt-ask" role="dialog" aria-modal="true" aria-labelledby="mt-h">
+        <h2 id="mt-h">Meeting Booked?</h2>
+        <footer>
+          <button type="button" className="btn mt-thumb" aria-label="Not sent" title="Not sent" onClick={onClose}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 14V2" /><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" /></svg>
+          </button>
+          <button type="button" className="btn primary mt-thumb" aria-label="Yes, booked" title="Yes, booked" disabled={busy} onClick={() => void book()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v12" /><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /></svg>
+          </button>
+        </footer>
       </div>
     </div>
   );
