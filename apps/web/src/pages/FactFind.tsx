@@ -1207,6 +1207,13 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }
       }
       for (const el of sec.querySelectorAll<HTMLElement>('.ffm-job2, .ffm-row-blk + .ffm-row-blk')) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }   // a 2nd job's (Other Income's, a debt's, a property's, a guarantor's) dotted line: its box starts there
+      // Anything in the section outside the blocks' columns (the old shared Debts / Financial Assets note, the applicants'
+      // note) is a line too: a block's tint stops at it, never covers it (Sam, 14 Dec: the Debts note vanished on hover).
+      for (const el of sec.querySelectorAll<HTMLElement>(':scope > .ffm-b > *')) {
+        if (el.querySelector('.ffm-blk[data-blk]')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height) lines.push({ y: r.top, l: sr.left, r: sr.right }, { y: r.bottom, l: sr.left, r: sr.right });
+      }
       const rs = blks.map((b) => { const r = b.getBoundingClientRect(); return { b, r, top: r.top }; });
       for (const x of rs) {
         const over = (o: { l: number; r: number }) => o.l < x.r.right - 1 && o.r > x.r.left + 1;
