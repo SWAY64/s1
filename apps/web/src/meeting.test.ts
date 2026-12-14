@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { meetingTitle, outlookUrl } from './MeetingDialog';
+import { meetingTitle, outlookUrl } from './meeting';
 
 describe('meeting', () => {
   it('titles one applicant by full name, several by first names', () => {
@@ -25,7 +25,16 @@ describe('meeting', () => {
 
 describe('meeting date', () => {
   it('shows the day', async () => {
-    const { dayLabel } = await import('./MeetingDialog');
+    const { dayLabel } = await import('./meeting');
     expect(dayLabel('2026-12-15')).toBe('Tuesday - 15/12/2026');
+  });
+});
+
+describe('meeting note', () => {
+  it('reads times the Aussie way', async () => {
+    const { timeLabel, lenLabel } = await import('./meeting');
+    expect(timeLabel('14:30')).toBe('2:30 pm');
+    expect(timeLabel('00:15')).toBe('12:15 am');
+    expect(lenLabel(30)).toBe('30 min');
   });
 });

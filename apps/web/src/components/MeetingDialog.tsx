@@ -1,34 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '../api';
+import { withTags } from '../notes';
+import { toast } from '../toast';
+import { LENGTHS, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, outlookUrl, timeLabel } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
-// ticked applicants invited. Nothing is sent or saved until you send it in Outlook.
+// ticked applicants invited. Nothing is sent until you send it in Outlook. Back in S1 the pop-up asks if it was
+// booked: yes adds a Meeting note on the person (tagging the other applicants invited, so it shows on their pages too).
 export type Invitee = { id: string; name: string; email: string | null };
 
-const LENGTHS: [number, string][] = [[30, '30 min'], [45, '45 min'], [60, '1 hr'], [90, '1.5 hr'], [120, '2 hr']];
-const pad = (n: number) => String(n).padStart(2, '0');
-const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-// Tomorrow, skipping the weekend.
-const nextWorkday = () => { const d = new Date(); do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); return ymd(d); };
-
-// "Lending Session | Belinda Condon", or first names for two or more: "Lending Session | Belinda & Mark".
-// "Tuesday - 15/12/2026".
-export const dayLabel = (d: string) => {
-  const [y, m, dd] = d.split('-').map(Number);
-  return `${new Date(y, m - 1, dd).toLocaleDateString('en-AU', { weekday: 'long' })} - ${pad(dd)}/${pad(m)}/${y}`;
-};
-
-export const meetingTitle = (names: string[]) =>
-  'Lending Session | ' + (names.length === 1 ? names[0] : names.map((n) => n.split(' ')[0]).join(' & '));
-
-export const outlookUrl = (o: { subject: string; start: Date; mins: number; body: string; to: string[] }) => {
-  const end = new Date(o.start.getTime() + o.mins * 60_000);
-  return 'https://outlook.office.com/calendar/0/deeplink/compose?' + new URLSearchParams({
-    subject: o.subject, startdt: o.start.toISOString(), enddt: end.toISOString(),
-    ...(o.body.trim() ? { body: o.body.trim() } : {}), ...(o.to.length ? { to: o.to.join(',') } : {}),
-  }).toString();
-};
-
-export function MeetingDialog({ people, onClose }: { people: Invitee[]; onClose: () => void }) {
+export function MeetingDialog({ id, people, onClose }: { id: string; people: Invitee[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(() => meetingTitle(people.map((p) => p.name)));
   const [date, setDate] = useState(nextWorkday);
   const [time, setTime] = useState('10:00');
@@ -47,8 +32,32 @@ export function MeetingDialog({ people, onClose }: { people: Invitee[]; onClose:
   const open = () => {
     const start = new Date(`${date}T${time}`);
     window.open(outlookUrl({ subject: title.trim(), start, mins, body: note, to }), '_blank', 'noopener,noreferrer');
-    onClose();
+    setSent(true);
   };
+  const invited = people.filter((p) => p.email && !off.has(p.id));
+  const book = async () => {
+    setBusy(true);
+    const others = invited.filter((p) => p.id !== id).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
+    const body = withTags(others, `<p><b>Meeting Booked</b></p><p>${esc(title.trim())}</p><p>${dayLabel(date)}, ${timeLabel(time)} (${lenLabel(mins)})</p>`
+      + (invited.length ? `<p>Invited: ${esc(invited.map((p) => p.name).join(', '))}</p>` : ''));
+    try {
+      const n = await api<{ id: string }>(`/api/contacts/${id}/notes`, { method: 'POST', json: { body, type: 'meeting' } });
+      const refresh = () => { for (const k of [['cnotes'], ['activity']]) void qc.invalidateQueries({ queryKey: k }); };
+      refresh();
+      toast('Meeting Booked note added', async () => { await api(`/api/contacts/${id}/notes/${n.id}`, { method: 'DELETE' }); refresh(); });
+      onClose();
+    } catch { toast('Couldn’t add the note. Try again.'); setBusy(false); }
+  };
+  if (sent) return (
+    <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={box} className="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-h">
+        <h2 id="mt-h">Meeting booked?</h2>
+        <p>If you sent the invite in Outlook, a Meeting Booked note goes on their activity.</p>
+        <footer><button type="button" className="btn" onClick={onClose}>Not sent</button>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void book()}>{busy ? 'Adding…' : 'Yes, booked'}</button></footer>
+      </div>
+    </div>
+  );
   return (
     <div className="pf-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} className="pf-dialog mt" role="dialog" aria-modal="true" aria-labelledby="mt-h">

@@ -311,7 +311,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div className="profile">
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog === 'meeting' && <MeetingDialog people={meetPeople} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} onClose={() => setDialog(null)} />}
       {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
@@ -835,10 +835,9 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
 
 // The activity column: tabs by kind, a search, grouped by month.
 type Item = { a: Activity; rec: Rec | null; ref: boolean };   // rec null: a note on the person themselves
-type Tab = 'all' | 'note' | 'email' | 'call' | 'sms' | 'status' | 'ref';
-// A note says what it was: a note, a call, an SMS or an email. Call attempts count as calls.
-// (Meeting notes sit under Notes: there's no Meetings tab.)
-const tabOf = (a: Activity): string => (a.kind === 'note' ? (a.type === 'meeting' ? 'note' : a.type ?? 'note') : a.kind);
+type Tab = 'all' | 'note' | 'meeting' | 'email' | 'call' | 'sms' | 'status' | 'ref';
+// A note says what it was: a note, a meeting, a call, an SMS or an email. Call attempts count as calls.
+const tabOf = (a: Activity): string => (a.kind === 'note' ? a.type ?? 'note' : a.kind);
 // An open (or editing) note's ⋯ button: Pin (to the top of the activity) or Unpin, Copy (with its formatting), Delete.
 function NoteMore({ pinned, onPin, onCopy, onDelete }: { pinned: boolean; onPin: () => void; onCopy: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
@@ -938,7 +937,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
     toast(note.pinned ? 'Note unpinned' : 'Note pinned to the top');
   };
   const hasRefs = items.some((x) => x.ref);
-  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [['all', 'All activities'], ['note', 'Notes'], ['meeting', 'Meetings'], ['email', 'Emails'], ['call', 'Calls'], ['sms', 'SMS'], ['status', 'Stage moves'], ...(hasRefs ? [['ref', 'Referrals'] as [Tab, string]] : [])];
   const inTab = (x: Item, t: Tab) => t === 'all' || (t === 'ref' ? x.ref : !x.ref && tabOf(x.a) === t);
   const words = (x: Item) => (x.a.kind === 'note' ? typeName(x.a.type) + ' ' + textOf(x.a.body) : x.a.kind === 'call' ? 'call attempt' : `${stage(x.a.to_grp)} ${x.a.to_status}`) + ' ' + (x.rec?.name ?? '');
   // An edited note moves to the top with its new time, once you click away: while it's being edited it stays put
@@ -1014,6 +1013,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
       )) : (
         <p className="pf-empty pf-none">{loading ? 'Loading…' : q ? 'Nothing matches that search.' : {
           note: 'No notes yet.',
+          meeting: 'No meetings yet. Book one with Meeting, or pick Meeting when you add a note.',
           email: `No emails logged yet. Pick Email when you add a note (S1 isn’t connected to email yet).`,
           call: `No calls logged yet. Calls with ${first} will show here.`,
           sms: `No SMS logged yet. Pick SMS when you add a note.`,
