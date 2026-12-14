@@ -223,12 +223,15 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     const nm = p ? `${p.first_name} ${p.last_name}`.trim() : [deal?.applicant, ...(deal?.co ?? []).map((x) => x.name)][meetIds.indexOf(cid)] ?? '';
     return { id: cid, name: nm, email: p?.email?.trim() || null };
   });
-  // Quick picks under them: guarantors on the deal, then their connections (never the referrer).
+  // Quick picks under them: guarantors on the deal, then their connections. Never a referrer: not the deal's, not
+  // anyone tagged Referrer or JV, not a "Referred…" link (search still finds them if you want one).
+  const refIds = new Set((own.data ?? []).map((r) => r.referrer_contact_id).filter(Boolean));
+  const isRef = (cid: string) => refIds.has(cid) || !!everyone.data?.find((x) => x.id === cid)?.badges.some((b) => b === 'Referrer' || b === 'JV');
   const mailFor = (cid: string, given?: string | null) => (given ?? everyone.data?.find((x) => x.id === cid)?.email)?.trim() || null;
   const meetExtra: Invitee[] = [
     ...(deal?.guar ?? []).map((g) => ({ id: g.id, name: g.name, email: mailFor(g.id), role: 'Guarantor' })),
-    ...links.filter((x) => x.contact_id !== deal?.referrer_contact_id && !/^referr/i.test(x.label)).map((x) => ({ id: x.contact_id, name: x.name, email: mailFor(x.contact_id, x.email), role: x.label })),
-  ].filter((x, i, arr) => !meetIds.includes(x.id) && arr.findIndex((y) => y.id === x.id) === i);
+    ...links.filter((x) => !/^referr/i.test(x.label)).map((x) => ({ id: x.contact_id, name: x.name, email: mailFor(x.contact_id, x.email), role: x.label })),
+  ].filter((x, i, arr) => !meetIds.includes(x.id) && !isRef(x.id) && arr.findIndex((y) => y.id === x.id) === i);
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
