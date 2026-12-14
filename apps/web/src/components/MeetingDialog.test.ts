@@ -22,3 +22,10 @@ describe('meeting', () => {
     expect(u.searchParams.has('to')).toBe(false);
   });
 });
+
+describe('meeting date', () => {
+  it('shows the day', async () => {
+    const { dayLabel } = await import('./MeetingDialog');
+    expect(dayLabel('2026-12-15')).toBe('Tuesday - 15/12/2026');
+  });
+});

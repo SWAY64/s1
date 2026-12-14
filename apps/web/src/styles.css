@@ -2746,9 +2746,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-bankrow { display: flex; }   /* each applicant's Bank, under their name, always there */
 .ffm-card .ffm-debtboxes { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .ffm-card .ffm-debt > .ffm-note.tucked { align-self: stretch; }
-/* Meeting pop-up: date, start and length on one row; the invite list is the share list made compact. */
+/* Meeting pop-up: the date (with its day) on its own row, start and length below; the invite list is the share list made compact. */
 .mt { width: min(460px, 100%); }
-.mt-when { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+.mt-when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; }
+.mt-day { grid-column: 1 / -1; position: relative; }
+.mt-datebtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mt-datebtn svg { width: 16px; height: 16px; flex: none; }
+.mt-datebtn:focus-visible { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
 .mt-who label { padding: 8px 12px; }
 .mt-who label.off { cursor: default; color: var(--muted); }
-@media (max-width: 480px) { .mt-when { grid-template-columns: 1fr 1fr; } .mt-when > :first-child { grid-column: 1 / -1; } }
