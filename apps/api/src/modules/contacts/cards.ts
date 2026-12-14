@@ -22,7 +22,7 @@ export const SIDE = ['loans', 'refs', 'company', 'links'] as const;
 const Side = z.object({ order: z.array(z.enum(SIDE)).max(SIDE.length).refine(unique, 'repeated card') }).strict();
 // Details settings can differ by contact type ("details-referrer" and so on); plain "details" is the card from
 // before types, which a type with no settings of its own starts from.
-export const TYPES = ['contact', 'business', 'target', 'referrer', 'jv', 'network', 'service', 'company'] as const;
+export const TYPES = ['contact', 'personal', 'business', 'target', 'referrer', 'jv', 'network', 'service', 'company'] as const;   // same list as the web's Details types (personal was missing: its eye and cog couldn't save, Sam 15 Dec)
 const Key = z.enum(['details', 'side', ...TYPES.map((t) => `details-${t}` as const)]);
 const schemaFor = (key: string) => (key === 'side' ? Side : Details);
 

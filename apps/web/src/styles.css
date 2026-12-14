@@ -2588,7 +2588,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-boxw, 0px), 100%); }
 /* Relationship Status and Related How: exactly that wide (a longer choice wraps inside the box rather than resizing it). */
-.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: var(--ffm-boxw, auto); min-width: 0; max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: fit-content; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; }   /* as wide as its answer (never squeezed onto 2 lines while there's room; Sam, 15 Dec), at least the person's widest box */
 .ffm-card .ffm-sec-app .ffm-pchip-lead > .ffm-leadfit { flex: 1 1 auto; }
 /* People Email: starts at the + edge like the rest (not the "average email" width), grows only for a longer address. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
