@@ -223,6 +223,12 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     const nm = p ? `${p.first_name} ${p.last_name}`.trim() : [deal?.applicant, ...(deal?.co ?? []).map((x) => x.name)][meetIds.indexOf(cid)] ?? '';
     return { id: cid, name: nm, email: p?.email?.trim() || null };
   });
+  // Quick picks under them: guarantors on the deal, then their connections (never the referrer).
+  const mailFor = (cid: string, given?: string | null) => (given ?? everyone.data?.find((x) => x.id === cid)?.email)?.trim() || null;
+  const meetExtra: Invitee[] = [
+    ...(deal?.guar ?? []).map((g) => ({ id: g.id, name: g.name, email: mailFor(g.id), role: 'Guarantor' })),
+    ...links.filter((x) => x.contact_id !== deal?.referrer_contact_id && !/^referr/i.test(x.label)).map((x) => ({ id: x.contact_id, name: x.name, email: mailFor(x.contact_id, x.email), role: x.label })),
+  ].filter((x, i, arr) => !meetIds.includes(x.id) && arr.findIndex((y) => y.id === x.id) === i);
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
@@ -311,7 +317,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div className="profile">
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} state={c.state} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} onClose={() => setDialog(null)} />}
       {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>

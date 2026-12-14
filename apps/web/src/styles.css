@@ -2747,7 +2747,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-debtboxes { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .ffm-card .ffm-debt > .ffm-note.tucked { align-self: stretch; }
 /* Meeting pop-up: the date (with its day) on its own row, start and length below; the invite list is the share list made compact. */
-.mt { width: min(460px, 100%); }
+.mt { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .mt-when { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px 8px; }
 .mt-home { grid-column: 1 / -1; margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--muted); }
 .mt-day { grid-column: 1 / -1; position: relative; }
@@ -2756,3 +2756,5 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .mt-datebtn:focus-visible { outline: none; border: 2px solid var(--focus); padding: 0 9px; }
 .mt-who label { padding: 8px 12px; }
 .mt-who label.off { cursor: default; color: var(--muted); }
+.mt-find { position: relative; margin-top: 2px; }
+.mt-find input { width: 100%; }

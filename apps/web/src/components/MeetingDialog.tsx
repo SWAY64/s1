@@ -3,14 +3,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { withTags } from '../notes';
 import { toast } from '../toast';
+import { PersonPicker } from './PersonPicker';
 import { HOME, LENGTHS, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
 // ticked applicants invited. Nothing is sent until you send it in Outlook. Back in S1 the pop-up asks if it was
 // booked: yes adds a Meeting note on the person (tagging the other applicants invited, so it shows on their pages too).
-export type Invitee = { id: string; name: string; email: string | null };
+export type Invitee = { id: string; name: string; email: string | null; role?: string };   // role: Guarantor, Wife… (people suggested, not on the deal)
 
-export function MeetingDialog({ id, people, state, onClose }: { id: string; people: Invitee[]; state?: string | null; onClose: () => void }) {
+// The deal's applicants start ticked. Under them, guarantors and their connections, unticked (one tick adds them),
+// and a search to add anyone else.
+export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: string; people: Invitee[]; extra?: Invitee[]; state?: string | null; onClose: () => void }) {
   const [zone, setZone] = useState(() => zoneOf(state));
   const qc = useQueryClient();
   const [sent, setSent] = useState(false);
@@ -20,7 +23,17 @@ export function MeetingDialog({ id, people, state, onClose }: { id: string; peop
   const [time, setTime] = useState('10:00');
   const [mins, setMins] = useState(30);
   const [note, setNote] = useState('Meeting Link below – Looking forward to it!');
-  const [off, setOff] = useState<Set<string>>(new Set());
+  const [on, setOn] = useState<Set<string>>(() => new Set(people.filter((p) => p.email).map((p) => p.id)));
+  const [found, setFound] = useState<Invitee[]>([]);   // added by search
+  const all = [...people, ...extra.filter((x) => !people.some((p) => p.id === x.id)), ...found];
+  const tick = (pid: string, yes: boolean) => setOn((s) => { const n = new Set(s); if (yes) n.add(pid); else n.delete(pid); return n; });
+  const addFound = async (p: { id: string; name: string }, email: string | null) => {
+    if (all.some((x) => x.id === p.id)) return tick(p.id, true);
+    let mail = email;
+    if (!mail) { try { mail = (await api<{ email: string | null }>(`/api/contacts/${p.id}`)).email; } catch { /* shown as No email */ } }
+    setFound((f) => [...f, { id: p.id, name: p.name, email: mail?.trim() || null }]);
+    if (mail?.trim()) tick(p.id, true);
+  };
   const box = useRef<HTMLDivElement>(null);
   const pick = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -28,7 +41,8 @@ export function MeetingDialog({ id, people, state, onClose }: { id: string; peop
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, [onClose]);
-  const to = people.filter((p) => p.email && !off.has(p.id)).map((p) => p.email!);
+  const invited = all.filter((p) => p.email && on.has(p.id));
+  const to = [...new Set(invited.map((p) => p.email!))];
   const ready = !!title.trim() && !!date && !!time;
   // The time back home (Brisbane), when the client is in another state and their clock differs.
   const home = ready && zone !== HOME && clockIn(startIn(date, time, zone), HOME) !== timeLabel(time) ? clockIn(startIn(date, time, zone), HOME) : '';
@@ -37,7 +51,6 @@ export function MeetingDialog({ id, people, state, onClose }: { id: string; peop
     window.open(outlookUrl({ subject: title.trim(), start, mins, body: note, to }), '_blank', 'noopener,noreferrer');
     setSent(true);
   };
-  const invited = people.filter((p) => p.email && !off.has(p.id));
   const book = async () => {
     setBusy(true);
     const others = invited.filter((p) => p.id !== id).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
@@ -83,13 +96,14 @@ export function MeetingDialog({ id, people, state, onClose }: { id: string; peop
           {home && <div className="mt-home">{home} in {HOME}</div>}
         </div>
         <div className="field"><span>Invite</span>
-          <ul className="share-list mt-who">{people.map((p) => (
+          <ul className="share-list mt-who">{all.map((p) => (
             <li key={p.id}><label className={p.email ? '' : 'off'}>
-              <input type="checkbox" disabled={!p.email} checked={!!p.email && !off.has(p.id)}
-                onChange={(e) => setOff((s) => { const n = new Set(s); if (e.target.checked) n.delete(p.id); else n.add(p.id); return n; })} />
-              <span><b>{p.name}</b><span>{p.email ?? 'No email'}</span></span>
+              <input type="checkbox" disabled={!p.email} checked={!!p.email && on.has(p.id)} onChange={(e) => tick(p.id, e.target.checked)} />
+              <span><b>{p.name}</b><span>{[p.role, p.email ?? 'No email'].filter(Boolean).join(' · ')}</span></span>
             </label></li>))}
           </ul>
+          <div className="mt-find"><PersonPicker value={null} create={false} placeholder="Search to add someone else" onClear={() => {}}
+            onPick={(p, hit) => void addFound(p, hit.email)} /></div>
         </div>
         <label className="field"><span>Note</span><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <footer><button type="button" className="btn" onClick={onClose}>Cancel</button>
