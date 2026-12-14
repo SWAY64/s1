@@ -2758,3 +2758,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .mt-who label.off { cursor: default; color: var(--muted); }
 .mt-find { position: relative; margin-top: 2px; }
 .mt-find input { width: 100%; }
+.mt-find > svg { position: absolute; z-index: 1; left: 10px; top: 10px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.mt-find:has(input:placeholder-shown) input { padding-left: 34px; }
+.mt-find:has(input:placeholder-shown) input:focus { padding-left: 33px; }
+.mt-find:has(input:not(:placeholder-shown)) > svg { display: none; }

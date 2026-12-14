@@ -102,7 +102,10 @@ export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: 
               <span><b>{p.name}</b><span>{[p.role, p.email ?? 'No email'].filter(Boolean).join(' · ')}</span></span>
             </label></li>))}
           </ul>
-          <div className="mt-find"><PersonPicker value={null} create={false} placeholder="Search to add someone else" onClear={() => {}}
+          <div className="mt-find">
+            {/* Person + icon and "Add Participants" until you type; both go as the search starts. */}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" /></svg>
+            <PersonPicker value={null} create={false} placeholder="Add Participants" onClear={() => {}}
             onPick={(p, hit) => void addFound(p, hit.email)} /></div>
         </div>
         <label className="field"><span>Note</span><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
