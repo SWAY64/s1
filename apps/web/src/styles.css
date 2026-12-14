@@ -1550,6 +1550,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* The list hangs straight under the box, lined up with its left edge, at least as wide as the box. */
 .ffm-in:has(.ffm-look) { position: relative; }
 .ffm-look-list { top: calc(100% + 4px); left: -1px; right: auto; min-width: calc(100% + 2px); width: max-content; max-width: min(320px, 70vw); }
+.ffm-look-list.up { top: auto; bottom: calc(100% + 4px); }
 .ffm-look-list li { flex-direction: column; align-items: flex-start; gap: 1px; }
 .ffm-look-list li b { white-space: normal; }
 .ffm-look-list li span { margin-left: 0; }
@@ -1663,6 +1664,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-pinc-ctl .ffm-in.ffm-amtonly { width: 130px; }
 /* Pop-ups beside a box (Calc, warnings). */
 .ffm-srcpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 2px; min-width: 220px; padding: 10px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.ffm-srcpop.up { top: auto; bottom: calc(100% + 6px); }   /* opens upwards when there's no room below in the Fact Find (keepInside.ts) */
 .ffm-srcpop > b { font-size: 12px; font-weight: 600; color: var(--text); margin: 0 4px 4px; }
 .ffm-srcpop .btn { justify-self: end; margin-top: 6px; }
 /* + Source beside Deposit: the box keeps the rest of the row. */
