@@ -8,6 +8,7 @@ import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, opensUnfolded, swapTo, unfoldUsed, useTitle } from '../router';
 import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
+import { vcard, vcardName } from '../vcard';
 import { MeetingDialog, type Invitee } from '../components/MeetingDialog';
 import { NoteComposer } from '../components/NoteComposer';
 import { QuickliButton } from '../components/QuickliButton';
@@ -233,6 +234,25 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     ...links.filter((x) => !/^referr/i.test(x.label)).map((x) => ({ id: x.contact_id, name: x.name, email: mailFor(x.contact_id, x.email), role: x.label })),
   ].filter((x, i, arr) => !meetIds.includes(x.id) && !isRef(x.id) && arr.findIndex((y) => y.id === x.id) === i);
 
+  // Save to Contacts (cog): a .vcf for the Mac / iPhone Contacts app. Company is whoever referred them: the
+  // deal's referrer, else their "Referred by" link.
+  const saveCard = () => {
+    const refId = deal?.referrer_contact_id ?? (own.data ?? []).find((r) => r.referrer_contact_id)?.referrer_contact_id
+      ?? (rels.data ?? []).find((x) => x.direction === 'out' && x.label === 'Referred by')?.contact_id;
+    const rp = refId ? everyone.data?.find((x) => x.id === refId) : undefined;
+    const rl = refId ? rels.data?.find((x) => x.contact_id === refId) : undefined;
+    const ref = rp ? { first: rp.first_name, business: rp.business } : rl ? { first: rl.name.split(' ')[0], business: rl.business } : null;
+    const text = vcard({ first: c.first_name, last: c.last_name, mobile: c.mobile, phone: c.phone, email: c.email,
+      extra: c.methods.map((m) => ({ kind: m.kind, value: m.value })), business: c.business, position: c.position, birthday: c.birthday,
+      suburb: c.suburb, state: c.state, url: `${location.origin}/#/contact/${id}` }, ref);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/vcard;charset=utf-8' }));
+    a.download = vcardName(c.first_name, c.last_name);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    toast('Contact card downloaded: open it to add to Contacts');
+  };
+
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
     { k: 'loans', node: <Box k="loans" title="Opportunities" start count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
@@ -342,7 +362,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); void copyContact(name, c.mobile, c.email); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Copy Contact Details</button>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); saveCard(); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Save to Contacts</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
                     <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
