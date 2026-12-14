@@ -212,8 +212,14 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
   const feedLoading = cnotes.isLoading || [...acts, ...refActs].some((q) => q.isLoading);
   const tel = c.mobile?.replace(/\s/g, '');
-  // Meeting: opens a new event in Google Calendar with them invited (nothing is saved until you save it there).
-  const meetUrl = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: `Meeting with ${name}`, ...(c.email ? { add: c.email } : {}) }).toString();
+  // Meeting: a new event in Outlook (Microsoft 365) with every applicant on their deal invited: the one you came from,
+  // else their latest (never the referrer or guarantors). Nothing is sent until you send it in Outlook.
+  const onDeal = (own.data ?? []).filter((r) => r.contact_id === id || r.co?.some((p) => p.id === id));
+  const deal = onDeal.find((r) => r.id === loan) ?? latestFor(onDeal, id);
+  const meetIds = deal ? [deal.contact_id!, ...(deal.co ?? []).map((p) => p.id)] : [id];
+  const mailOf = (cid: string) => (cid === id ? c.email : everyone.data?.find((p) => p.id === cid)?.email)?.trim();
+  const meetTo = [...new Set(meetIds.map(mailOf).filter((m): m is string => !!m))];
+  const meetUrl = 'https://outlook.office.com/calendar/0/deeplink/compose?' + new URLSearchParams({ subject: `Meeting with ${deal?.name ?? name}`, ...(meetTo.length ? { to: meetTo.join(',') } : {}) }).toString();
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
@@ -357,7 +363,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               </div>
             )}
             <div className="pf-actions">
-              <a className="pf-act" href={meetUrl} target="_blank" rel="noopener noreferrer" title="Set up a meeting in Google Calendar">
+              <a className="pf-act" href={meetUrl} target="_blank" rel="noopener noreferrer" title="Set up a meeting in Outlook with everyone on the deal">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</a>
               <a className={'pf-act' + (c.mobile && CALLS_ON ? '' : ' off')} href={c.mobile && CALLS_ON ? `tel:${tel}` : undefined} aria-disabled={!c.mobile || !CALLS_ON} title={!CALLS_ON ? 'Calls from S1 are off for now' : c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
