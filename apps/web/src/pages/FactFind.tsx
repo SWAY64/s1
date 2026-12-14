@@ -1,6 +1,7 @@
 import { ConfirmX } from '../components/ConfirmX';
 import { Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useKeepInside } from '../keepInside';
 import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
@@ -2661,6 +2662,8 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
     addEventListener('scroll', place, true); addEventListener('resize', place);
     return () => { removeEventListener('scroll', place, true); removeEventListener('resize', place); };
   }, [shown]);
+  const listRef = useRef<HTMLUListElement>(null);
+  useKeepInside(listRef, [shown, rect], { within: () => box.current });
   const up = !!rect && innerHeight - rect.bottom < 220 && rect.top > innerHeight - rect.bottom;
   const room = rect ? Math.max(120, (up ? rect.top : innerHeight - rect.bottom) - 16) : 0;
   return (
@@ -2691,7 +2694,7 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
       </a>
       {shown && rect && createPortal(
-        <ul className="results small ffm-addr-list" role="listbox" style={{ left: rect.left, width: rect.width, maxHeight: room,
+        <ul ref={listRef} className="results small ffm-addr-list" role="listbox" style={{ left: rect.left, width: rect.width, maxHeight: room,
           ...(up ? { bottom: innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }) }}>
           {list.map((o, i) => (
             <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label, o); }}><b>{o.main}</b><span>{o.sub}</span></li>
@@ -2727,6 +2730,8 @@ function LinkSearch({ kind, value, hint, editHint, done, people, self, onChange,
     : [...new Map(people.filter((p) => p.business && fits(p.business)).map((p) => [p.business!.trim().toLowerCase(), { name: p.business!.trim(), sub: `${p.first_name} ${p.last_name}`.trim() }])).values()].slice(0, 5);
   const show = open && !done && opts.length > 0;
   const choose = (i: number) => { setOpen(false); setAt(-1); onPick(opts[i].name, true, opts[i].who); };
+  const listRef = useRef<HTMLUListElement>(null);
+  useKeepInside(listRef, [show, opts.length], { flip: true });
   return (
     <span className="ffm-grow ffm-look" data-v={value || hint || ''}>
       <input size={1} autoFocus={autoFocus} value={value} placeholder={open && editHint ? editHint : hint} role="combobox" aria-expanded={show} aria-autocomplete="list"
@@ -2740,7 +2745,7 @@ function LinkSearch({ kind, value, hint, editHint, done, people, self, onChange,
           else if (e.key === 'Escape') setOpen(false);
         }} />
       {show && (
-        <ul className="results small ffm-look-list" role="listbox">
+        <ul ref={listRef} className="results small ffm-look-list" role="listbox">
           {opts.map((o, i) => (
             <li key={o.name + i} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(i); }}><b>{o.name}</b>{o.sub && <span>{o.sub}</span>}</li>
           ))}
@@ -2753,8 +2758,9 @@ function LinkSearch({ kind, value, hint, editHint, done, people, self, onChange,
 // A small pop-up under a button (+ Source, Calc): Escape or a click outside closes it. A click on its background does
 // nothing (it sits inside a field's label, which would otherwise put the cursor in that field).
 function Pop({ open, onClose, button, label, className = '', children }: { open: boolean; onClose: () => void; button: React.ReactNode; label: string; className?: string; children: React.ReactNode }) {
-  const box = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLSpanElement>(null), pop = useRef<HTMLSpanElement>(null);
   const shut = useRef(onClose); shut.current = onClose;
+  useKeepInside(pop, [open], { flip: true });
   useEffect(() => {
     if (!open) return;
     const off = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) shut.current(); };
@@ -2765,7 +2771,7 @@ function Pop({ open, onClose, button, label, className = '', children }: { open:
   return (
     <span className="ffm-srcbtn" ref={box}>
       {button}
-      {open && <span className={'ffm-srcpop ' + className} role="dialog" aria-label={label} onClick={(e) => { if (e.target === e.currentTarget) e.preventDefault(); }}>{children}</span>}
+      {open && <span ref={pop} className={'ffm-srcpop ' + className} role="dialog" aria-label={label} onClick={(e) => { if (e.target === e.currentTarget) e.preventDefault(); }}>{children}</span>}
     </span>
   );
 }

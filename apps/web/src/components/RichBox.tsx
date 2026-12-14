@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useKeepInside } from '../keepInside';
 import { api, type SearchHit } from '../api';
 import { HIGHLIGHTS, PENS, URL_IN_TEXT, atChipNode, linkHref, linkNode, type AtOpt, cleanHtml, highlightOf, indentItem, lineEndAt, outdentItem, pasteRich, penOf, tidyLists } from '../notes';
 import { clipboardImage, imgTag, uploadImage } from '../images';
@@ -26,6 +27,7 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
   const endClick = useRef<{ x: number; y: number; end: Range } | null>(null);   // a click beside a line end, waiting for mouse-up
   // @ tagging: what's typed after the @, where to show the list, the choices and which one is picked.
   const [at, setAt] = useState<{ q: string; x: number; y: number } | null>(null);
+  const atRef = useRef<HTMLUListElement>(null);
   const [opts, setOpts] = useState<AtOpt[]>([]);
   const [hi, setHi] = useState(0);
   const atQuery = () => {
@@ -400,8 +402,10 @@ export function RichBox({ value, onChange, placeholder, label, big, free, autoFo
     }}
     onClick={(e) => { const a = (e.target as Element).closest('a'); if (a && (e.metaKey || e.ctrlKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener,noreferrer'); } }}
     onBlur={() => setAt(null)} {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-expanded': !!at && opts.length > 0 } : {})} />;
+  // Inside a Fact Find, the tag list stays inside it too (keepInside.ts).
+  useKeepInside(atRef, [at, opts.length], { within: () => el.current });
   const list = at && opts.length > 0 && createPortal(
-    <ul className="at-list" role="listbox" aria-label="Tag a contact or opportunity" style={{ left: Math.min(at.x, innerWidth - 300), top: at.y }}>
+    <ul ref={atRef} className="at-list" role="listbox" aria-label="Tag a contact or opportunity" style={{ left: Math.min(at.x, innerWidth - 300), top: at.y }}>
       {opts.map((o, i) => (
         <li key={o.kind + o.id} role="option" aria-selected={i === hi} className={i === hi ? 'on' : ''}
           onMouseDown={(e) => { e.preventDefault(); pickAt(o); }} onMouseEnter={() => setHi(i)}>
