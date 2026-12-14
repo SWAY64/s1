@@ -90,6 +90,25 @@ export const usableEquity = (value: string, owing: string): number | null => {
   return v === null || o === null ? null : Math.round(v * 0.8 - o);
 };
 
+// Gross rental yield (Sam, 15 Dec): the rent a year over the property's value, as a %. The rent is typed freely:
+// "650/w", "$650/wk rent", "650 pw", "2,800/m", "$2.8k pcm", "33,800 pa", "650 per week"; with no period it's a week's
+// rent, unless it's $5,000 or more (then a year's). Null until both are amounts.
+export const rentPerYear = (inc: string): number | null => {
+  const t = inc.toLowerCase();
+  const m = /(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/.exec(t);
+  if (!m) return null;
+  const amt = Number(m[1].replace(/,/g, '')) * (m[2] ? 1e3 : 1);
+  const rest = ' ' + t.slice(m.index + m[0].length).replace(/[/.]/g, ' ');
+  const has = (words: string) => new RegExp(`\\s(?:${words})\\b`).test(rest);
+  const f = has('fn|fortnight|fortnightly|pf|p f') ? 26 : has('w|wk|wks|week|weekly|pw|p w') ? 52
+    : has('m|mth|mo|month|monthly|pm|pcm|cm|p m') ? 12 : has('y|yr|year|yearly|pa|p a|annum|annual|annually|a') ? 1 : amt >= 5000 ? 1 : 52;
+  return amt * f;
+};
+export const rentalYield = (value: string, inc: string): number | null => {
+  const v = amountOf(value), r = rentPerYear(inc);
+  return v && r !== null ? Math.round((r / v) * 10000) / 100 : null;
+};
+
 // When a role started, from what was typed in Tenure (Sam, 12 Dec): "15/03/2024", "15/3/24", "3/2024", "11/26",
 // "Nov 26", "November 2026", "2024". Two-digit years are 2000s. null when it isn't a date.
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
