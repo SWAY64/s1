@@ -8,6 +8,7 @@ import { PersonPicker, type Picked } from '../components/PersonPicker';
 import { cameFrom, go, goBack, opens, opensUnfolded, swapTo, unfoldUsed, useTitle } from '../router';
 import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
+import { MeetingDialog, type Invitee } from '../components/MeetingDialog';
 import { NoteComposer } from '../components/NoteComposer';
 import { QuickliButton } from '../components/QuickliButton';
 import { getNoteBackup } from '../noteBackup';
@@ -114,7 +115,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [resume, setResume] = useState(() => getNoteBackup(id));
   const [writing, setWriting] = useState(() => !!resume);
   const menu = useMenu();
-  const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | null>(null);
+  const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | 'meeting' | null>(null);
   const [editName, setEditName] = useState(false);
   // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
   const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
@@ -212,14 +213,16 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   ].sort((x, y) => +new Date(y.a.at) - +new Date(x.a.at));
   const feedLoading = cnotes.isLoading || [...acts, ...refActs].some((q) => q.isLoading);
   const tel = c.mobile?.replace(/\s/g, '');
-  // Meeting: a new event in Outlook (Microsoft 365) with every applicant on their deal invited: the one you came from,
-  // else their latest (never the referrer or guarantors). Nothing is sent until you send it in Outlook.
+  // Meeting: a pop-up to set it up, then a new event in Outlook (Microsoft 365) with the applicants on their deal invited:
+  // the one you came from, else their latest (never the referrer or guarantors).
   const onDeal = (own.data ?? []).filter((r) => r.contact_id === id || r.co?.some((p) => p.id === id));
   const deal = onDeal.find((r) => r.id === loan) ?? latestFor(onDeal, id);
   const meetIds = deal ? [deal.contact_id!, ...(deal.co ?? []).map((p) => p.id)] : [id];
-  const mailOf = (cid: string) => (cid === id ? c.email : everyone.data?.find((p) => p.id === cid)?.email)?.trim();
-  const meetTo = [...new Set(meetIds.map(mailOf).filter((m): m is string => !!m))];
-  const meetUrl = 'https://outlook.office.com/calendar/0/deeplink/compose?' + new URLSearchParams({ subject: `Meeting with ${deal?.name ?? name}`, ...(meetTo.length ? { to: meetTo.join(',') } : {}) }).toString();
+  const meetPeople: Invitee[] = meetIds.map((cid) => {
+    const p = cid === id ? c : everyone.data?.find((x) => x.id === cid);
+    const nm = p ? `${p.first_name} ${p.last_name}`.trim() : [deal?.applicant, ...(deal?.co ?? []).map((x) => x.name)][meetIds.indexOf(cid)] ?? '';
+    return { id: cid, name: nm, email: p?.email?.trim() || null };
+  });
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
@@ -308,7 +311,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div className="profile">
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog && dialog !== 'autofill' && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog people={meetPeople} onClose={() => setDialog(null)} />}
+      {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
@@ -363,8 +367,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               </div>
             )}
             <div className="pf-actions">
-              <a className="pf-act" href={meetUrl} target="_blank" rel="noopener noreferrer" title="Set up a meeting in Outlook with everyone on the deal">
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</a>
+              <button type="button" className="pf-act" onClick={() => setDialog('meeting')} title="Set up a meeting in Outlook with everyone on the deal">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</button>
               <a className={'pf-act' + (c.mobile && CALLS_ON ? '' : ' off')} href={c.mobile && CALLS_ON ? `tel:${tel}` : undefined} aria-disabled={!c.mobile || !CALLS_ON} title={!CALLS_ON ? 'Calls from S1 are off for now' : c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
               <a className={'pf-act' + (c.mobile ? '' : ' off')} href={c.mobile ? `sms:${tel}` : undefined} aria-disabled={!c.mobile} title={c.mobile ?? 'No mobile yet'}>
