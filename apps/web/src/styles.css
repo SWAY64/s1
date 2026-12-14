@@ -1369,13 +1369,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-addr .ffm-in { width: 100%; }
 .ffm-in.ok { border-color: #1E7B4F; }
 .ffm-ok { font-style: normal; color: #1E7B4F; font-weight: 700; }
-.ffm-addr-list { top: calc(100% + 4px); }
+.ffm-addr-list { position: fixed; right: auto; }   /* placed under the address box by AddressBox (on top of the page, never cut off by a panel) */
 .ffm-addr-list li b { white-space: normal; }
 .ffm-esri { justify-content: flex-end; font-size: 11px !important; color: var(--muted) !important; cursor: default !important; padding: 4px 10px 2px !important; }
 .ffm-esri:hover { background: none !important; }
-/* Address rows line up with the rest (label left, box right); the suggestions list
-   stretches left under the label too, so long addresses have room to read. */
-.ffm-addr-list { left: -140px; }
 .ffm-addr-list li { flex-direction: column; align-items: flex-start; gap: 1px; }
 .ffm-addr-list li span { margin-left: 0; }
 .ffm-addr-list li.pp-new { flex-direction: row; align-items: center; }
@@ -1383,7 +1380,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 /* Let the address suggestions hang over the sections below (no clipping); keep the card's rounded corners on hover. */
 .ffm-card, .ffm-sec { overflow: visible; }
 .ffm-sec:first-child .ffm-h { border-radius: var(--r-md) var(--r-md) 0 0; }
-.ffm-sec:has(:is(.ffm-addr-list, .ffm-look-list, .ffm-srcpop)) { z-index: 10; }   /* a section with a list or pop-up open sits above the next ones (their names are at 6) */
+.ffm-sec:has(:is(.ffm-look-list, .ffm-srcpop)) { z-index: 10; }   /* a section with a list or pop-up open sits above the next ones (their names are at 6) */
 /* The Google search button sits just right of the address box: bordered, with an "opens elsewhere" arrow. */
 .ffm-addr { display: flex; align-items: center; gap: 8px; }
 .ffm-addr .ffm-in { flex: 1; min-width: 0; }
@@ -2653,7 +2650,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-propbit > i { align-self: center; margin-left: 8px; }   /* a $ box's $, the number right after it */
 .ffm-card .ffm-propbit > i + input { margin-left: 2px; }
 .ffm-card .ffm-propbit > output { display: flex; align-items: center; height: 30px; margin: 0 5px 0 8px; font-size: 13px; color: var(--ink); white-space: nowrap; }   /* Equity: worked out, not typed; plain like the typed amounts */
-.ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; max-width: 10ch; margin-left: 8px; font-weight: 600; }   /* the type (OO, INV) bold (Sam, 12 Dec) */
+.ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; margin-left: 8px; font-weight: 600; }   /* the type (OO, INV) bold (Sam, 12 Dec); grows with whatever's typed, no cap (14 Dec) */
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 /* Income: how they earn, two dropdowns in one box (grey part, white part), sized to the picked words. */
 .ffm-card .ffm-in.ffm-empbox { width: auto; max-width: 100%; height: auto; padding: 0; flex-wrap: wrap; }
@@ -2675,7 +2672,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-row-prop > .ffm-q-propline { margin-right: 24px; }   /* the address and its search stop short of the bin's corner (Sam, 13 Dec); always, so nothing moves on select */   /* 24px apart: the hover/selected edges (8px out) keep 8px clear */
 @container (max-width: 520px) {   /* a phone: the address gets the box's second line, full width */
   .ffm-card .ffm-in.ffm-leadbox { flex-wrap: wrap; height: auto; }
-  .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; max-width: none; }
+  .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
   .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
   .ffm-card .ffm-propbits { padding: 0 64px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8, nor the 24 kept clear of the bin) */

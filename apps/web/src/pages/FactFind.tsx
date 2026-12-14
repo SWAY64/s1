@@ -1,5 +1,6 @@
 import { ConfirmX } from '../components/ConfirmX';
 import { Fragment, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { spaceMobile } from '../phone';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Contact, type ContactDetail, type RecDetail, type Relationship } from '../api';
@@ -2636,9 +2637,24 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
       .catch(() => {});   // no postcode: the suburb and state stay as picked
   };
   const list = opts ?? [];
+  // The suggestions sit on top of the page, lined up under the address box: the Fact Find's panels scroll on their
+  // own and would cut a list drawn inside them (Sam, 14 Dec). They follow the box as anything scrolls or resizes,
+  // and open upwards when there's more room above.
+  const box = useRef<HTMLSpanElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const shown = open && !!opts;
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const place = () => { if (box.current) setRect(box.current.getBoundingClientRect()); };
+    place();
+    addEventListener('scroll', place, true); addEventListener('resize', place);
+    return () => { removeEventListener('scroll', place, true); removeEventListener('resize', place); };
+  }, [shown]);
+  const up = !!rect && innerHeight - rect.bottom < 220 && rect.top > innerHeight - rect.bottom;
+  const room = rect ? Math.max(120, (up ? rect.top : innerHeight - rect.bottom) - 16) : 0;
   return (
     <div className="ffm-addr">
-      <span className={'ffm-in w-full' + (picked ? ' ok' : '') + (lead ? ' ffm-leadbox' : '')}>
+      <span ref={box} className={'ffm-in w-full' + (picked ? ' ok' : '') + (lead ? ' ffm-leadbox' : '')}>
         {lead}
         <input value={value} placeholder={areas ? 'Address, suburb, postcode' : 'Type the address'} autoComplete="off" aria-label={areas ? 'Property: address, or suburbs or postcodes' : 'Address'} role="combobox" aria-expanded={open && !!opts}
           onChange={(e) => { onChange(e.target.value); setPicked(false); setOpen(true); }}
@@ -2663,8 +2679,9 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
         target="_blank" rel="noopener noreferrer" aria-label="Open this address on property.com.au (new tab)" title="Open on property.com.au (new tab)" aria-disabled={!value.trim()}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
       </a>
-      {open && opts && (
-        <ul className="results small ffm-addr-list" role="listbox">
+      {shown && rect && createPortal(
+        <ul className="results small ffm-addr-list" role="listbox" style={{ left: rect.left, width: rect.width, maxHeight: room,
+          ...(up ? { bottom: innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }) }}>
           {list.map((o, i) => (
             <li key={o.label} role="option" aria-selected={i === at} onMouseDown={(e) => { e.preventDefault(); choose(o.label, o); }}><b>{o.main}</b><span>{o.sub}</span></li>
           ))}
@@ -2672,8 +2689,7 @@ function AddressBox({ value, onChange, areas, lead, end }: { value: string; onCh
           <li className="pp-new" role="option" aria-selected={at === list.length} onMouseDown={(e) => { e.preventDefault(); choose(part); }}>
             <i aria-hidden="true">+</i><b>{list.length ? 'Not listed? ' : ''}Keep “{part}” as typed</b></li>
           <li className="ffm-esri">Powered by Esri</li>
-        </ul>
-      )}
+        </ul>, document.body)}
     </div>
   );
 }
