@@ -852,27 +852,31 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
 const FoldCtx = createContext(false);
 const FOLD = 's1.pf.closed';
 const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
-function Box({ k, title, count, add, tools, start, children }: { k: string; title: string; count?: number; start?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode }) {
+// condenses: a click on the title goes round three: closed, open in full, condensed (Connections; Sam, 16 Dec). The
+// content is then given whether it's condensed.
+function Box({ k, title, count, add, tools, start, condenses, children }: { k: string; title: string; count?: number; start?: boolean; condenses?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode | ((min: boolean) => React.ReactNode) }) {
   const grip = useContext(GripCtx)?.(k, title);
   // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: always open, Sam,
   // with every opportunity folded to its summary, unless you came from the Loan Book or a lead just made).
   const [kept, setOpen] = useState(() => start ?? !folded().includes(k));
+  const [small, setSmall] = useState(() => folded().includes(k + ':min'));
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
   const formOpen = !!useCreate().kind || useContext(FoldCtx);
   const [peek, setPeek] = useState(false);
   useEffect(() => { setPeek(false); }, [formOpen]);
   const open = formOpen ? peek : kept;
+  const min = !!condenses && open && small && !formOpen;
   const flip = () => {
     if (formOpen) { setPeek(!peek); return; }
-    const next = !kept; setOpen(next);
-    try { const s = new Set(folded()); if (next) s.delete(k); else s.add(k); localStorage.setItem(FOLD, JSON.stringify([...s])); } catch { /* not remembered */ }
+    const toMin = !!condenses && kept && !min, next = toMin || !kept; setOpen(next); setSmall(toMin);
+    try { const s = new Set(folded()); if (next) s.delete(k); else s.add(k); if (toMin) s.add(k + ':min'); else s.delete(k + ':min'); localStorage.setItem(FOLD, JSON.stringify([...s])); } catch { /* not remembered */ }
   };
   return (
-    <section className={'pf-card pf-box' + (open ? '' : ' shut')}>
+    <section className={'pf-card pf-box' + (open ? '' : ' shut') + (min ? ' min' : '')}>
       <h2 className="pf-h">
         {grip}
-        <button type="button" className="pf-fold" aria-expanded={open} onClick={flip}>
+        <button type="button" className="pf-fold" aria-expanded={open} title={condenses ? (!open ? 'Open' : min ? 'Close' : 'Condense') : undefined} onClick={flip}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           {title}{count ? <span className="num">{count}</span> : null}
         </button>
@@ -884,7 +888,7 @@ function Box({ k, title, count, add, tools, start, children }: { k: string; titl
           </span>
         )}
       </h2>
-      {open && <div className="pf-box-b">{children}</div>}
+      {open && <div className="pf-box-b">{typeof children === 'function' ? children(min) : children}</div>}
     </section>
   );
 }
@@ -1270,7 +1274,7 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   // Each group's links, gathered per person (in the order they first appear).
   const byPerson = (rs: Relationship[]) => [...rs.reduce((m, r) => m.set(r.contact_id, [...(m.get(r.contact_id) ?? []), r]), new Map<string, Relationship[]>()).values()];
   return (
-    <Box k="links" title="Connections" count={new Set(links.map((x) => x.contact_id)).size}>
+    <Box k="links" title="Connections" condenses={links.length > 0} count={new Set(links.map((x) => x.contact_id)).size}>{(min) => <>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
       {LINK_GROUPS.map((g) => {
         const mine = byPerson(links.filter((x) => (x.id.startsWith('opp:') ? 'rel' : groupOf(seenAs(x, first))) === g.k));
@@ -1283,6 +1287,8 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           mine.sort((a, b) => rank(a) - rank(b));
         }
         const open = adding?.k === g.k;
+        // Condensed: just the people, one short row each (styles.css .min); no headings, lines or empty groups.
+        if (min) return mine.length ? <ul key={g.k} className="pf-people">{mine.map((xs) => tile(xs, g))}</ul> : null;
         return (
           <div key={g.k} className="pf-lg">
             <h3 className="pf-lg-h">
@@ -1301,7 +1307,7 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
           </div>
         );
       })}
-    </Box>
+    </>}</Box>
   );
 }
 

@@ -2341,6 +2341,18 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-pchip { border-radius: 8px; }
 /* A connection's "Unlink": while it shows, the name wraps short of it (never underneath). */
 .pf-tile:has(.pf-rowacts.on) .pf-cname { max-width: calc(100% - 64px); }
+/* Connections condensed (Sam, 16 Dec): a short row per person: picture, name (company under it), badges at the right, or
+   under the name when there's no room. Their mobile, email and × are in the full view. */
+.pf-box.min .pf-fold svg { transform: rotate(180deg); }
+.pf-box.min .pf-people { gap: 6px; }
+.pf-box.min .pf-people + .pf-people { margin-top: 6px; }
+.pf-box.min .pf-tile.pf-ctile { align-items: center; gap: 8px; padding: 7px 8px; }
+.pf-box.min .pf-ctile .avatar { width: 26px; height: 26px; font-size: 10px; }
+.pf-box.min .pf-ctile .pf-cbody { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pf-box.min .pf-ctile .pf-cname { flex: 1 1 auto; margin: 0; }
+.pf-box.min .pf-ctile .pf-cname span { line-height: 15px; }
+.pf-box.min .pf-ctile .pf-rels { gap: 4px; margin: 0; }
+.pf-box.min .pf-ctile .pf-cbody:has(.pf-rels:empty) .pf-rels, .pf-box.min .pf-ctile :is(.pf-cline, .pf-rowacts) { display: none; }
 /* A dropdown's empty wording ("Relationship Status"): muted, like a hint. */
 .ffm-seltext.ffm-selblank { color: var(--muted); }
 /* The empty wording in a dropdown's list ("Relationship Status"): grey, so it reads as "none", not an answer. */
