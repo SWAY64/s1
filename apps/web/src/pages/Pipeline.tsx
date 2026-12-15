@@ -17,9 +17,9 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numer
 // Saved on the server, so the layout follows you to any device.
 type ColKey = 'received' | 'client' | 'status' | 'bucket' | 'value' | 'referrer' | 'next';
 type Layout = { order: ColKey[]; widths: Partial<Record<ColKey, number>> };
-const COLS: Record<ColKey, { label: string; w: number; r?: boolean }> = {
+const COLS: Record<ColKey, { label: string; w: number }> = {
   received: { label: 'Received', w: 80 }, client: { label: 'Client', w: 160 }, status: { label: 'Status', w: 160 },
-  bucket: { label: 'Bucket', w: 100 }, value: { label: 'Value', w: 100, r: true }, referrer: { label: 'Referrer', w: 120 }, next: { label: 'Next Step', w: 130 },
+  bucket: { label: 'Bucket', w: 100 }, value: { label: 'Value', w: 100 }, referrer: { label: 'Referrer', w: 120 }, next: { label: 'Next Step', w: 130 },
 };
 const ORDER = Object.keys(COLS) as ColKey[];
 const fullOrder = (o?: ColKey[]) => { const k = (o ?? []).filter((c) => c in COLS); return [...k, ...ORDER.filter((c) => !k.includes(c))]; };
@@ -281,7 +281,7 @@ function ColumnHeads({ order, width, onSave }: { order: ColKey[]; width: (c: Col
     <thead>
       <tr>
         {order.map((c) => (
-          <th key={c} className={[COLS[c].r && 'r', drag === c && 'dragging', over?.c === c && (over.after ? 'dropafter' : 'dropbefore')].filter(Boolean).join(' ')}
+          <th key={c} className={[drag === c && 'dragging', over?.c === c && (over.after ? 'dropafter' : 'dropbefore')].filter(Boolean).join(' ')}
             data-col={c} tabIndex={0} aria-label={`${COLS[c].label}. Drag, or use arrow keys, to move. Alt and arrow keys to resize.`}
             onKeyDown={(e) => keys(c, e)}
             onPointerDown={(e) => grab(c, e)}>
