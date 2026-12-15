@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 
 // Effi on the tools row: the person's record in Effi, one link with no name (Sam, 16 Dec 2026). No link: the button asks
 // for one. With one: the button opens it and the right half copies it. Changed or removed from the contact's cog.
-const okUrl = (v: string) => {   // same rule as the API: Sam's Effi runs on Azura's address
-  try { const u = new URL(v.trim()); return u.protocol === 'https:' && /^(broker\.azurafinancial\.com\.au|(.+\.)?effi\.com\.au)$/i.test(u.hostname) && !u.username && !u.password; } catch { return false; }
+// Any web address; "broker.…" without the https:// gets it added. Null: not a web address (same rule as the API).
+const webUrl = (v: string) => {
+  const t = v.trim(), full = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`;
+  try { const u = new URL(full); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? full : null; } catch { return null; }
 };
 
 export function EffiButton({ url, editing, onEdit, onSave, onCopy }: {
@@ -39,11 +41,11 @@ function EffiForm({ start, onSave, onCancel }: { start: string | null; onSave: (
   const [bad, setBad] = useState(false);
   return (
     <div className="menu ql-menu" role="dialog" aria-label="Effi link">
-      <form className="ql-form" onSubmit={(e) => { e.preventDefault(); if (okUrl(v)) onSave(v.trim()); else setBad(true); }}>
+      <form className="ql-form" onSubmit={(e) => { e.preventDefault(); const u = webUrl(v); if (u) onSave(u); else setBad(true); }}>
         <label className="field"><span>Effi Link</span>
           <input autoFocus value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} placeholder="Paste their Effi link" inputMode="url" aria-invalid={bad} />
         </label>
-        {bad && <small className="ql-bad">Only links to Effi (broker.azurafinancial.com.au).</small>}
+        {bad && <small className="ql-bad">That isn’t a web address.</small>}
         <div className="ql-actions">
           {start && <button type="button" className="btn sm ql-remove" onClick={() => onSave(null)}>Remove</button>}
           <button type="button" className="btn sm" onClick={onCancel}>Cancel</button>

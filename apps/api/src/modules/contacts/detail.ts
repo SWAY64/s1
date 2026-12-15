@@ -37,10 +37,10 @@ const Patch = z.object({
   // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
   notes: z.string().trim().max(100000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
   inEffi: z.boolean(),
-  // Their record in Effi: https only, and only to Effi itself (Sam's runs on Azura's address), so a pasted link can't send anyone somewhere else.
-  effiUrl: z.union([z.literal('').transform(() => null), z.string().trim().max(500).refine((v) => {
-    try { const u = new URL(v); return u.protocol === 'https:' && /^(broker\.azurafinancial\.com\.au|(.+\.)?effi\.com\.au)$/i.test(u.hostname) && !u.username && !u.password; } catch { return false; }
-  }, 'not_effi')]).nullable(),
+  // Their record in Effi: any web address (http or https, so never something that runs in the page).
+  effiUrl: z.union([z.literal('').transform(() => null), z.string().trim().max(2000).refine((v) => {
+    try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes('.'); } catch { return false; }
+  }, 'not_a_web_address')]).nullable(),
   // Spam Act: permission to send marketing email. Ticking it records when.
   emailConsent: z.boolean(),
 }).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');

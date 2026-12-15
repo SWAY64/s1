@@ -231,11 +231,12 @@ describe('quickli links', () => {
 
 describe('effi link', () => {
   const put = (effiUrl: unknown) => req('PATCH', `/api/contacts/${contactId}`, { effiUrl });
-  it('keeps one link on the contact, only to Effi', async () => {
+  it('keeps one link on the contact: any web address, nothing else', async () => {
     expect((await put('https://app.effi.com.au/contact/1')).statusCode).toBe(200);
     expect((await req('GET', `/api/contacts/${contactId}`)).json().effi_url).toBe('https://app.effi.com.au/contact/1');
     expect((await put('https://broker.azurafinancial.com.au/leads/1')).statusCode).toBe(200);
-    for (const u of ['http://app.effi.com.au/x', 'https://broker.azurafinancial.com.au.evil.com/x', 'https://noteffi.com.au/x', 'https://effi.com.au.evil.com/x', 'javascript:alert(1)', 'https://a:b@effi.com.au/x']) expect((await put(u)).statusCode).toBe(400);
+    for (const u of ['http://example.com/x', 'https://example.com/a?b=1#c']) expect((await put(u)).statusCode).toBe(200);
+    for (const u of ['javascript:alert(1)', 'data:text/html,x', 'hello']) expect((await put(u)).statusCode).toBe(400);
     expect((await put(null)).statusCode).toBe(200);
   });
 });
