@@ -2305,9 +2305,12 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 /* Deal: the Timeframe chips speak for themselves; the word stays for screen readers only. */
 .ffm-card .ffm-sec-deal .ffm-objrow > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
-.ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
-.ffm-card .ffm-sec-debt > .ffm-b:has(> .ffm-glines:only-child > .ffm-gperson:only-child:empty) { display: none; }   /* one applicant, no debts yet: the same */
-.ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h, .ffm-card .ffm-sec-debt.open:has(> .ffm-b > .ffm-glines:only-child > .ffm-gperson:only-child:empty) > .ffm-h { border-bottom: 0; }
+/* A drawer with nothing in it yet (Properties, one applicant's Debts): a line in the middle of some white, and its + shakes
+   once as it opens (Sam, 16 Dec). */
+.ffm-none { margin: 0; padding: 32px 16px; font-size: 13px; line-height: 20px; text-align: center; color: var(--muted); }
+.ffm-sec.nudge :is(.ffm-hadd > .ffm-hbtn, .ffm-emphead > .ffm-blkbar) { animation: nudge .5s ease-in-out .15s; }
+@keyframes nudge { 20%, 60% { translate: -4px; } 40%, 80% { translate: 4px; } }
+@media (prefers-reduced-motion: reduce) { .ffm-sec.nudge :is(.ffm-hadd > .ffm-hbtn, .ffm-emphead > .ffm-blkbar) { animation: none; } }
 /* The Objective box: first in Summary, 280 at most, its Timeframe chips to its right, centred on it (they go under
    it when there's no room). The chosen one in the primary blue (Sam, 13 Dec). */
 .ffm-objrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1 1 100%; }   /* the usual 8 to the next line */

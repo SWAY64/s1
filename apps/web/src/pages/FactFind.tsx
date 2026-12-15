@@ -852,6 +852,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   };
   // Eye at the top: close every section, or (when all are closed) open them all again.
   const shown = SECTIONS.filter((x) => !x.optional || added.has(x.k)).map((x) => x.k);
+  const [nudge, setNudge] = useState('');   // the drawer just opened with nothing in it: its + shakes once (Sam, 16 Dec)
   const flip = (k: string) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   // What would happen in S1 for a field that links somewhere.
@@ -2372,9 +2373,14 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
         const g: Get = (k) => v[`${pre}.${k}`] ?? '';
         const open = !shut.has(s.k);
         const sum = open ? '' : s.summary(g, cols.map((x) => x.name), cols.map((x) => x.slot));
-        const flip = () => (open ? setShut((o) => new Set(o).add(s.k)) : unfold(s.k));
+        // Nothing added yet. Properties, and one applicant's Debts, then have nothing else to show, so they say so.
+        const n = (k: string) => Number(v[`${k}#`] ?? '0');
+        const bare = s.k === 'prop' ? !n('asset.list') : s.k === 'debt' ? !cols.some((x) => n(`debt.${x.slot}.list`)) && !plain(v['debt.note'] ?? '')
+          : s.k === 'asset' && !cols.some((x) => n(`asset.${x.slot}.own`));
+        const none = !bare ? '' : s.k === 'prop' ? 'No properties yet' : s.k === 'debt' && solo ? 'No debts yet' : '';
+        const flip = () => { setNudge(!open && bare ? s.k : ''); if (open) setShut((o) => new Set(o).add(s.k)); else unfold(s.k); };
         return (
-          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' || s.k === 'asset' ? ' ffm-ppl' : ''}${open ? ' open' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
+          <section key={s.k} className={`ffm-sec ffm-sec-${s.k}${s.each || s.k === 'debt' || s.k === 'asset' ? ' ffm-ppl' : ''}${open ? ' open' : ''}${open && bare && nudge === s.k ? ' nudge' : ''}`} aria-labelledby={`ffm-h-${s.k}`}>
             <button type="button" className="ffm-h" id={`ffm-h-${s.k}`} aria-expanded={open} onClick={flip}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               <b>{s.title}</b>{sum && <span className="ffm-sum">{sum}</span>}
@@ -2391,7 +2397,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
                 if (e.target.value === 'app') addCol();
                 else if (e.target.value === 'guar') set('app.guar#', String(Number(v['app.guar#'] ?? '0') + 1));
               }}><option value="" hidden /><option value="app">Applicant</option><option value="guar">Guarantor</option></select></span></span>}
-            {open && <div className="ffm-b">
+            {open && none && <p className="ffm-none">{none}</p>}
+            {open && !none && <div className="ffm-b">
               {/* The Objective: the Fact Find's title (and the opportunity's purpose), first in Summary, its Timeframe to
                   its right (Sam, 13 Dec). */}
               {s.k === 'deal' && <div className="ffm-objrow">
