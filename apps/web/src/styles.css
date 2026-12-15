@@ -2726,7 +2726,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-meetday > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
 .ffm-meethint { color: var(--muted); }
 .ffm-card .ffm-meet .ffm-boxsep { margin: 0 8px 0 0; }
-.ffm-card .ffm-meetdocs > output { font-weight: 600; }
 @container (min-width: 401px) and (max-width: 820px) { .ffm .ffm-sched { justify-content: center; width: 32px; padding: 0; } .ffm-sched > span, .ffm-meet:has(.ffm-sched) .ffm-meetday > svg { display: none; } }   /* beside both boxes with just its icon; the date's own icon makes room for it */
 /* × asks "Remove" over the box's end, the × keeping its room: the box stays as wide, so nothing moves. */
 .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 27px; }
