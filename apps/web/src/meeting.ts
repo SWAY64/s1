@@ -60,3 +60,10 @@ export const noteDay = (d: string) => {
   const [y, m, dd] = d.split('-').map(Number), at = new Date(y, m - 1, dd);
   return `<b>${at.toLocaleDateString('en-AU', { weekday: 'long' })}</b> - ${dd} ${at.toLocaleDateString('en-AU', { month: 'short' }).slice(0, 3)} ${String(y).slice(2)}`;
 };
+// The Fact Find's Meeting Booked row: "Tue 15/12/26", with ", 10am" once there's a time.
+export const shortWhen = (d: string, t = '') => {
+  const [y, m, dd] = d.split('-').map(Number);
+  return `${new Date(y, m - 1, dd).toLocaleDateString('en-AU', { weekday: 'short' }).slice(0, 3)} ${pad(dd)}/${pad(m)}/${pad(y % 100)}${t ? ', ' + timeLabel(t) : ''}`;
+};
+// Docs are back 48 hours before the meeting: two days earlier, the same time on the clock.
+export const docsBackBy = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y, m - 1, dd - 2)); };

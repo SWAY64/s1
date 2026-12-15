@@ -58,3 +58,13 @@ describe('meeting time zones', () => {
     expect(zoneOf(null)).toBe('QLD');
   });
 });
+
+describe('docs back by', () => {
+  it('is two days before, across months and years', async () => {
+    const { docsBackBy, shortWhen } = await import('./meeting');
+    expect(docsBackBy('2026-12-15')).toBe('2026-12-13');
+    expect(docsBackBy('2027-01-01')).toBe('2026-12-30');
+    expect(shortWhen('2026-12-15', '10:00')).toBe('Tue 15/12/26, 10am');
+    expect(shortWhen('2026-12-15')).toBe('Tue 15/12/26');
+  });
+});

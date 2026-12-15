@@ -12,6 +12,7 @@ import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
 import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
+import { docsBackBy, shortWhen } from '../meeting';
 import { AGE, ageIn, dobOf, dobCalc, bornYear, dobBits, ageOf, yrs, DATE_SHOW, dateOf } from '../dob';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
@@ -1935,6 +1936,8 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       }
       if (out.length === start + 1 || (s.each && !solo && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
+    const md = v['meet.date'] ?? '', mt = v['meet.time'] ?? '';
+    if (md) out.push(`Meeting Booked: ${shortWhen(md, mt)}`, `Docs Back By: ${shortWhen(docsBackBy(md), mt)}`, '');
     return out;
   };
 
@@ -2402,6 +2405,11 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           </section>
         );
       })}
+      <MeetRow date={v['meet.date'] ?? ''} time={v['meet.time'] ?? ''} onDate={(d) => set('meet.date', d)} onTime={(t) => set('meet.time', t)} onClear={() => {
+        const was = { 'meet.date': v['meet.date'] ?? '', 'meet.time': v['meet.time'] ?? '' };
+        setV((o) => ({ ...o, 'meet.date': '', 'meet.time': '' }));
+        toast('Meeting removed', () => setV((o) => ({ ...o, ...was })));
+      }} />
       {SECTIONS.some((s) => s.optional && !added.has(s.k)) && (
         <div className="ffm-addrow">
           {SECTIONS.filter((s) => s.optional && !added.has(s.k)).map((s) => <button key={s.k} type="button" className="ffm-chip ffm-addchip" onClick={() => add(s.k)}>+ {s.title}</button>)}
@@ -2425,6 +2433,28 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   );
 }
 
+
+// The last row, under the sections and never folded (Sam, 16 Dec): when the meeting is, and beside it when the docs are
+// due back, worked out (48 hours before).
+function MeetRow({ date, time, onDate, onTime, onClear }: { date: string; time: string; onDate: (d: string) => void; onTime: (t: string) => void; onClear: () => void }) {
+  const pick = useRef<HTMLInputElement>(null);
+  return (
+    <div className="ffm-meet" role="group" aria-label="Meeting Booked">
+      <span className="ffm-in ffm-propbit"><span className="ffm-boxlead">Meeting Booked</span>
+        <button type="button" className="ffm-meetday" aria-label={date ? `Meeting date: ${shortWhen(date)}` : 'Pick the meeting date'} onClick={() => { const p = pick.current; if (!p) return; p.value = date; try { p.showPicker(); } catch { p.focus(); } }}>
+          {date ? shortWhen(date) : <span className="ffm-meethint">Date</span>}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+        </button>
+        <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) onDate(e.target.value); }} />
+        {date && <><span className="ffm-boxsep" aria-hidden="true" />
+          <input type="time" step={900} value={time} aria-label="Meeting time" onChange={(e) => onTime(e.target.value)} />
+          <ConfirmX className="ffm-propx" label="Remove the meeting" confirm="Remove" onConfirm={onClear} /></>}
+      </span>
+      {date && <span className="ffm-in ffm-propbit ffm-meetdocs" title="48 hours before the meeting"><span className="ffm-boxlead">Docs Back By</span>
+        <output aria-label="Docs back by">{shortWhen(docsBackBy(date), time)}</output></span>}
+    </div>
+  );
+}
 
 // A name as a small badge beside a fixed title (Dependant 1): "+ Name" until one's added; click the badge to change
 // it; emptied, it goes back to "+ Name".
