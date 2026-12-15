@@ -67,3 +67,15 @@ export const shortWhen = (d: string, t = '') => {
 };
 // Docs are back 48 hours before the meeting: two days earlier, the same time on the clock.
 export const docsBackBy = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y, m - 1, dd - 2)); };
+// The time dropdown: every quarter hour on a 12-hour clock, from 7:00 round to 6:45 (the working day first).
+export const CLOCKS = Array.from({ length: 48 }, (_, i) => `${((Math.floor(i / 4) + 6) % 12) + 1}:${pad((i % 4) * 15)}`);
+// "14:30" as the dropdown shows it: 2:30 and pm.
+export const clock12 = (t: string) => { const [h, m] = t.split(':').map(Number); return { clock: `${h % 12 || 12}:${pad(m)}`, pm: h >= 12 }; };
+// And back. pm left out (first pick): the likely half of the day, 7:00 to 11:45 am, 12:00 to 6:45 pm.
+export const clock24 = (clock: string, pm?: boolean) => {
+  const [h, m] = clock.split(':').map(Number);
+  return `${pad((h % 12) + ((pm ?? (h === 12 || h < 7)) ? 12 : 0))}:${pad(m)}`;
+};
+// A new time picked over an old one: am or pm stays only if it was changed from the likely one (7:00 pm to 7:30 stays pm;
+// 10:30 am to 2:15 becomes pm).
+export const repick = (was: string, clock: string) => { const o = was ? clock12(was) : null; return clock24(clock, o && clock24(o.clock) !== was ? o.pm : undefined); };
