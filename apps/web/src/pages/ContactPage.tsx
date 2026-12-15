@@ -1,5 +1,5 @@
 import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
 import { Editable, EditableSelect } from '../components/Editable';
@@ -799,13 +799,17 @@ function EditProperties({ all, startType, onClose }: { all: AllSettings | undefi
 
 // Side cards you can drag into your own order. The order is saved to the
 // account and used on every contact's page. Company pages aren't changed.
+// While dragging (Sam, 16 Dec) the card itself moves with the pointer and the others slide aside, leaving a dashed space
+// where it'll land. All of that is moved with transforms from where the cards were at the start; the real order changes
+// once, after the card has settled.
+type SideDrag = { k: string; y0: number; y: number; scroll: HTMLElement; s0: number; slots: { el: HTMLElement; top: number; h: number }[]; from: number; to: number; raf: number; done: boolean };
 const SIDE = ['loans', 'refs', 'company', 'links'];
 const GripCtx = createContext<((k: string, title: string) => React.ReactNode) | null>(null);
 function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode }[]; fixed: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<{ side?: { order: string[] } }>('/api/contacts/card-settings'), staleTime: 60_000 });
   const saved = fixed ? SIDE : [...(q.data?.side?.order ?? []).filter((k) => SIDE.includes(k)), ...SIDE.filter((k) => !(q.data?.side?.order ?? []).includes(k))];
-  const [live, setLive] = useState<string[] | null>(null);   // the order while dragging
+  const [live, setLive] = useState<string[] | null>(null);   // the new order until it's saved
   const [drag, setDrag] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const full = live ?? saved;
@@ -816,34 +820,88 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
     const was = saved;
     if (!undoing) remember('card order', () => save(was, true));
     qc.setQueryData(['card-settings'], (old: object | undefined) => ({ ...old, side: { order } }));
-    setLive(null);
+    setLive(order);
     try { await api('/api/contacts/card-settings/side', { method: 'PUT', json: { order } }); }
     catch { toast('Couldn’t save the card order.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
+    setLive((l) => (l === order ? null : l));
   };
   const move = (k: string, to: number) => {
     const vis = shown.map((x) => x.k); const from = vis.indexOf(k);
     if (from < 0 || to < 0 || to >= vis.length || to === from) return null;
     vis.splice(from, 1); vis.splice(to, 0, k); return merge(vis);
   };
-  const onMove = (e: React.PointerEvent) => {
-    if (!drag || !box.current) return;
-    const slots = [...box.current.children] as HTMLElement[];
-    let to = slots.findIndex((el) => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
-    const from = shown.findIndex((x) => x.k === drag);
-    if (to < 0) to = slots.length - 1; else if (to > from) to -= 1;
-    const next = move(drag, to); if (next) setLive(next);
+  const d = useRef<SideDrag | null>(null);
+  // Where everything sits for the pointer's position now.
+  const place = () => {
+    const g = d.current; if (!g || g.done || !box.current) return;
+    const { slots, from } = g, me = slots[from], last = slots[slots.length - 1];
+    const gap = slots.length > 1 ? slots[1].top - slots[0].top - slots[0].h : 0;
+    const dy = Math.max(-me.top, Math.min(last.top + last.h - me.h - me.top, g.y - g.y0 + g.scroll.scrollTop - g.s0));
+    const top = me.top + dy, foot = top + me.h;
+    // It takes another card's place once its leading edge passes that card's middle.
+    const above = slots.findIndex((x, n) => n < from && top < x.top + x.h / 2);
+    g.to = above >= 0 ? above : slots.reduce((to, x, n) => (n > from && foot > x.top + x.h / 2 ? n : to), from);
+    slots.forEach((x, n) => {
+      const by = n === from ? dy : n > from && n <= g.to ? -(me.h + gap) : n < from && n >= g.to ? me.h + gap : 0;
+      x.el.style.transform = by ? `translateY(${by}px)` : '';
+    });
+    box.current.style.setProperty('--land', `${landing(g)}px`);
   };
-  const end = () => { if (drag) { const order = live ?? full; setDrag(null); if (live) void save(order); } };
+  const landing = ({ slots, from, to }: SideDrag) => (to > from ? slots[to].top + slots[to].h - slots[from].h : slots[to].top);
+  const start = (e: React.PointerEvent, k: string) => {
+    const b = box.current; if (!b || d.current || e.button !== 0) return;
+    e.preventDefault(); b.setPointerCapture(e.pointerId);
+    let scroll = b.parentElement;
+    while (scroll && !(scroll.scrollHeight > scroll.clientHeight && /auto|scroll/.test(getComputedStyle(scroll).overflowY))) scroll = scroll.parentElement;
+    const at = b.getBoundingClientRect().top, sc = scroll ?? document.documentElement;
+    const slots = ([...b.children] as HTMLElement[]).map((el) => { const r = el.getBoundingClientRect(); return { el, top: r.top - at, h: r.height }; });
+    const from = slots.findIndex((x) => x.el.dataset.k === k);
+    d.current = { k, y0: e.clientY, y: e.clientY, scroll: sc, s0: sc.scrollTop, slots, from, to: from, raf: 0, done: false };
+    b.style.setProperty('--land-h', `${slots[from].h}px`);
+    place(); setDrag(k);
+    // Held near the top or bottom of the column, it scrolls.
+    const tick = () => {
+      const g = d.current; if (!g || g.done) return;
+      const r = scroll ? scroll.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+      const by = g.y < r.top + 40 ? -8 : g.y > r.bottom - 40 ? 8 : 0;
+      if (by) { g.scroll.scrollTop += by; place(); }
+      g.raf = requestAnimationFrame(tick);
+    };
+    d.current.raf = requestAnimationFrame(tick);
+  };
+  const onMove = (e: React.PointerEvent) => { if (d.current) { d.current.y = e.clientY; place(); } };
+  // Let go: the card settles into its space, then the order changes for real. Esc puts it back.
+  const end = (keep: boolean) => {
+    const g = d.current; if (!g || g.done) return;
+    if (!keep) { g.y = g.y0; g.s0 = g.scroll.scrollTop; place(); }
+    g.done = true; cancelAnimationFrame(g.raf);
+    const me = g.slots[g.from], order = move(g.k, g.to);
+    me.el.classList.add('settling');
+    me.el.style.transform = `translateY(${landing(g) - me.top}px)`;
+    setTimeout(() => {
+      d.current = null;
+      flushSync(() => { setDrag(null); if (order) setLive(order); });
+      for (const x of g.slots) { x.el.style.transform = ''; x.el.classList.remove('settling'); }
+      if (order) void save(order);
+    }, 170);
+  };
+  const endRef = useRef(end); endRef.current = end;
+  useEffect(() => {
+    if (!drag) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); endRef.current(false); } };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, [drag]);
+  useEffect(() => () => { if (d.current) cancelAnimationFrame(d.current.raf); }, []);
   const grip = (k: string, title: string) => fixed ? null : (
     <button type="button" className="pf-grip" aria-label={`Move the ${title} card (arrow keys)`} title="Drag to reorder (applies to every contact)"
-      onPointerDown={(e) => { e.preventDefault(); box.current?.setPointerCapture(e.pointerId); setDrag(k); }}
+      onPointerDown={(e) => start(e, k)}
       onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const at = shown.findIndex((x) => x.k === k); const next = move(k, at + (e.key === 'ArrowUp' ? -1 : 1)); if (next) { void save(next); requestAnimationFrame(() => (box.current?.querySelector(`[data-k="${k}"] .pf-grip`) as HTMLElement | null)?.focus()); } } }}>
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
     </button>
   );
   return (
     <GripCtx.Provider value={grip}>
-      <div ref={box} className={'pf-sidecards' + (drag ? ' dragging' : '')} onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}>
+      <div ref={box} className={'pf-sidecards' + (drag ? ' dragging' : '')} onPointerMove={onMove} onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
         {shown.map((x) => <div key={x.k} data-k={x.k} className={'pf-slot' + (drag === x.k ? ' moving' : '')}>{x.node}</div>)}
       </div>
     </GripCtx.Provider>
