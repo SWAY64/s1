@@ -88,6 +88,7 @@ export function QuickliButton({ recs, label, icon }: { recs?: Rec[]; label: (r: 
           {opps.length > 0 && (adding ? (
             <LinkForm opps={opps} label={label} onCancel={n ? () => setAdding(false) : close}
               nameFor={(r) => `Scenario ${(r.quickli ?? []).length + 1}`}
+              prefill={(r) => ((r.quickli ?? []).length ? '' : (r.purpose ?? '').trim().slice(0, 40))}
               onSave={async (v, r) => { const links = r!.quickli ?? []; if (await save(r!, [v, ...links], `Added ${v.name}`, links)) { setAdding(false); if (!n) close(); } }} />
           ) : (
             <button type="button" className="ql-add" onClick={() => { setAdding(true); setEditing(null); }}>+ Add link</button>
@@ -104,13 +105,17 @@ const shortUrl = (url: string) => {
 };
 
 // Add or edit one link: Address first (it's what gets pasted), then Name, and which opportunity when there's a choice.
-function LinkForm({ start, opps, label, nameFor, onSave, onCancel }: {
-  start?: QLink; opps?: Rec[]; label?: (r: Rec) => string; nameFor?: (r: Rec) => string;
+// prefill: the Name it starts with. An opportunity's first link is named after its Fact Find Objective ("OO Buy"),
+// which can be changed (Sam, 15 Dec 2026); picking another opportunity swaps it, unless you've typed your own.
+function LinkForm({ start, opps, label, nameFor, prefill, onSave, onCancel }: {
+  start?: QLink; opps?: Rec[]; label?: (r: Rec) => string; nameFor?: (r: Rec) => string; prefill?: (r: Rec) => string;
   onSave: (v: QLink, r?: Rec) => void; onCancel: () => void;
 }) {
   const [url, setUrl] = useState(start?.url ?? '');
-  const [name, setName] = useState(start?.name ?? '');
-  const [rid, setRid] = useState(opps?.[0]?.id ?? '');
+  const first = opps?.[0];
+  const [name, setName] = useState(start?.name ?? (first && prefill ? prefill(first) : ''));
+  const [typed, setTyped] = useState(false);
+  const [rid, setRid] = useState(first?.id ?? '');
   const [bad, setBad] = useState(false);
   const rec = opps?.find((r) => r.id === rid);
   const fallback = rec && nameFor ? nameFor(rec) : start?.name ?? 'Scenario';
@@ -125,11 +130,11 @@ function LinkForm({ start, opps, label, nameFor, onSave, onCancel }: {
       </label>
       {bad && <small className="ql-bad">Only https links to Quickli.</small>}
       <label className="field"><span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={fallback} maxLength={40} />
+        <input value={name} onChange={(e) => { setName(e.target.value); setTyped(true); }} placeholder={fallback} maxLength={40} />
       </label>
       {opps && opps.length > 1 && label && (
         <label className="field"><span>Opportunity</span>
-          <select value={rid} onChange={(e) => setRid(e.target.value)}>{opps.map((r) => <option key={r.id} value={r.id}>{label(r)}</option>)}</select>
+          <select value={rid} onChange={(e) => { setRid(e.target.value); const r = opps.find((x) => x.id === e.target.value); if (!typed && r && prefill) setName(prefill(r)); }}>{opps.map((r) => <option key={r.id} value={r.id}>{label(r)}</option>)}</select>
         </label>
       )}
       <div className="ql-actions">
