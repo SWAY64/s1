@@ -229,6 +229,38 @@ describe('quickli links', () => {
   });
 });
 
+describe('effi link', () => {
+  const put = (effiUrl: unknown) => req('PATCH', `/api/contacts/${contactId}`, { effiUrl });
+  it('keeps one link on the contact, only to Effi', async () => {
+    expect((await put('https://app.effi.com.au/contact/1')).statusCode).toBe(200);
+    expect((await req('GET', `/api/contacts/${contactId}`)).json().effi_url).toBe('https://app.effi.com.au/contact/1');
+    for (const u of ['http://app.effi.com.au/x', 'https://effi.com.au.evil.com/x', 'javascript:alert(1)', 'https://a:b@effi.com.au/x']) expect((await put(u)).statusCode).toBe(400);
+    expect((await put(null)).statusCode).toBe(200);
+  });
+});
+
+describe('has something in it', () => {
+  const ff = async (vals: Record<string, string>) => {
+    expect((await req('PUT', `/api/pipeline/${recordId}/fact-find`, { doc: { ff: 2, vals } })).statusCode).toBe(200);
+    return (await req('GET', `/api/pipeline?contact=${contactId}`)).json().find((r: any) => r.id === recordId).ff_filled;
+  };
+  it('a Fact Find counts once something is typed, not for headings or what it starts with', async () => {
+    expect(await ff({ 'deal.obj': 'OO Buy', 'app.2.name': 'Mia', 'app.2.name#id': contactId })).toBe(false);
+    expect(await ff({ '#saved': 'x', 'deal.text': '<p><b>Deal Summary</b></p><ul><li><br></li></ul><p><br></p><p><b>Call Notes</b></p><ul><li><br></li></ul>' })).toBe(false);
+    expect(await ff({ '#saved': 'x', 'deal.obj': 'OO Buy' })).toBe(true);
+    expect(await ff({ 'income.0.base': '95000' })).toBe(true);
+  });
+  it('so does a Workshop board', async () => {
+    const save = (cards: unknown[]) => req('PUT', `/api/workshop/${contactId}`, { board: { x: 0, y: 0, z: 1, cards } });
+    const is = async () => (await req('GET', `/api/workshop/${contactId}/filled`)).json().filled;
+    const card = { id: 1, t: 'note', x: 0, y: 0, w: 200 };
+    expect((await save([{ ...card, body: '<p><br></p>' }])).statusCode).toBe(200);
+    expect(await is()).toBe(false);
+    expect((await save([{ ...card, body: '<p>Hi</p>' }])).statusCode).toBe(200);
+    expect(await is()).toBe(true);
+  });
+});
+
 describe("Source links the referrer's company", () => {
   it('links the company record when there is one, else keeps the Source as text', async () => {
     const coId = (await db(env.DATABASE_URL_CONTACTS, uid, `insert into contacts.contact (owner_id, first_name, last_name, business) values ($1, 'Test Realty', '', 'Test Realty') returning id`, [uid])).rows[0].id;

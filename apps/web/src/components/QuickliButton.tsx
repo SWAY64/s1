@@ -50,12 +50,12 @@ export function QuickliButton({ recs, label, icon }: { recs?: Rec[]; label: (r: 
 
   return (
     <span className="ql" ref={box}>
-      <button type="button" className={'btn sm' + (n === 1 ? ' ql-split' : '') + (menu ? ' on' : '')} onClick={main} aria-expanded={n === 1 ? undefined : menu}
+      <button type="button" className={'btn sm' + (n ? ' filled' : '') + (n === 1 ? ' ql-split' : '') + (menu ? ' on' : '')} onClick={main} aria-expanded={n === 1 ? undefined : menu}
         title={n === 1 ? `Open ${all[0].l.name} in Quickli` : undefined}>
         {icon}<span className="pf-tl">Quickli{n > 1 ? ` · ${n}` : ''}</span>
       </button>
       {n === 1 && (
-        <button type="button" className={'btn sm ql-caret' + (menu ? ' on' : '')} aria-label="Quickli links" aria-expanded={menu} onClick={() => { setMenu(!menu); setAdding(false); }}>
+        <button type="button" className={'btn sm filled ql-caret' + (menu ? ' on' : '')} aria-label="Quickli links" aria-expanded={menu} onClick={() => { setMenu(!menu); setAdding(false); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 9.5 5 5 5-5" /></svg>
         </button>
       )}

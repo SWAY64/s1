@@ -33,6 +33,17 @@ export const parseStored = (text: string): { doc: FfDoc | null; html: string } =
 export const storeDoc = (d: FfDoc) => JSON.stringify(cleanDoc(d));
 // Anything stored again from elsewhere (a backup being restored): a document stays one, a page is cleaned as notes.
 export const cleanStored = (text: string) => { const p = parseStored(text); return p.doc ? storeDoc(p.doc) : sanitizeNotes(p.html); };
+// Has anything been filled in? Not counted: the page's own bookkeeping (keys with #), the notes box's headings and
+// empty bullets, people's names that come from a linked contact, and, until something has been changed by hand
+// ('#saved'), what it starts with: the opportunity's Objective and Timeframe, and linked applicants' relationships.
+const hasText = (html: string) => /<img/i.test(html) || !!html.replace(/<b>\s*(Deal Summary|Goals (&amp;|&) Objectives|Call Notes|Objective|Timeframe|Property)\s*<\/b>/gi, '').replace(/<[^>]*>|&nbsp;|\s/g, '');
+const STARTS = /^(deal\.(obj|when)|app\.(status|joint|more\.\d+\.rel))$/;
+export const isFilled = (stored: string) => {
+  const p = parseStored(stored);
+  if (!p.doc) return hasText(p.html);
+  const v = p.doc.vals;
+  return Object.entries(v).some(([k, x]) => !k.includes('#') && !v[`${k}#id`] && (!!v['#saved'] || !STARTS.test(k)) && hasText(x));
+};
 // The notes box of a Fact Find: the Summary box ('deal.text') once it has been written in; it starts from the Call
 // Notes ('call.text'), which is the box until then (Dec 2026).
 const notesKey = (vals: Record<string, string>) => (vals['deal.text'] ? 'deal.text' : 'call.text');

@@ -445,6 +445,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   const [lastAt, setLastAt] = useState<Date | undefined>(undefined);
   const now = useRef({ v, added });
   now.current = { v, added };
+  const wasFilled = useRef<boolean | null>(null);
   const payload = () => ({
     ff: 2 as const,
     vals: Object.fromEntries(Object.entries({ ...now.current.v, '#added': [...now.current.added].join('|'), '#saved': st.current.saved }).filter(([, x]) => x !== '')),
@@ -458,12 +459,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     if (!auto) x.saved = new Date().toISOString();
     setSaveState({ s: 'saving' });
     try {
-      const r = await api<{ rev: number }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
+      const r = await api<{ rev: number; filled: boolean }>(url, { method: 'PUT', json: { doc: payload(), ...(force ? {} : { rev: x.rev }) } });
       x.rev = r.rev; x.conflict = false;
       setSaveState({ s: 'saved' });
       if (x.saved) setLastAt(new Date(x.saved));
       qc.invalidateQueries({ queryKey: ['contact', id] });
       qc.invalidateQueries({ queryKey: ['record', recId] });
+      // The Fact Find button shows whether there's anything in it: fetched again only when that changes.
+      if (r.filled !== wasFilled.current) { wasFilled.current = r.filled; qc.invalidateQueries({ queryKey: ['pipeline'] }); }
     } catch (e) {
       x.auto = auto && !x.dirty; x.dirty = true; x.saving = false; x.saved = was;   // an edit made meanwhile still counts
       if (e instanceof ApiError && e.status === 409) { x.conflict = true; setSaveState({ s: 'conflict' }); return; }

@@ -1240,6 +1240,11 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 
 /* On a contact page the Fact Find and Workshop buttons stay on top; the open one shows pressed.
    Saving and Copy for EFFI sit inside the open window. */
+/* A tool with something in it (Fact Find filled in, a link saved…): light blue, icon in blue. */
+.pf-work .btn.filled { background: #EAF2FE; border-color: #A9C7F5; }
+.pf-work .btn.filled:hover { background: #DCE9FD; }
+.pf-work .btn.filled svg { color: var(--action); }
+.pf-work .btn.on svg { color: inherit; }
 .pf-work .btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .pf-work .btn.on:hover { background: var(--ink); }
 .doc-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -6px -8px 10px 0; font-family: var(--font); }
@@ -2101,6 +2106,7 @@ a.s1-link { color: var(--action); text-decoration: underline; text-underline-off
 .menu .ql-add { width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--action); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .menu .ql-add:hover { background: var(--mist); }
 .ql-form { display: grid; gap: 8px; padding: 6px; }
+.menu .ql-actions .ql-remove { margin-right: auto; color: #B3261E; }
 .ql-bad { margin-top: -4px; font-size: 12px; color: #B3261E; }
 .ql-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .menu .ql-actions button { width: auto; display: inline-flex; padding: 0 12px; border-radius: var(--r-pill); font-size: 13px; }

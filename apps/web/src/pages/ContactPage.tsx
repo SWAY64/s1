@@ -11,6 +11,7 @@ import { latestFor } from '../latest';
 import { vcard, vcardName } from '../vcard';
 import { MeetingDialog, type Invitee } from '../components/MeetingDialog';
 import { NoteComposer } from '../components/NoteComposer';
+import { EffiButton } from '../components/EffiButton';
 import { QuickliButton } from '../components/QuickliButton';
 import { getNoteBackup } from '../noteBackup';
 import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/NoteForm';
@@ -151,6 +152,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const refActs = useQueries({ queries: (referred.data ?? []).map((r) => ({ queryKey: ['activity', r.id], queryFn: () => api<Activity[]>(`/api/pipeline/${r.id}/activity`) })) });
   const c = contact.data;
 
+  const [effiEdit, setEffiEdit] = useState(false);   // the Effi link being changed (cog → Effi Link…)
   const patch = async (fields: Record<string, unknown>, local: Partial<ContactDetail>, undoing = false) => {
     const was = undoing ? null : before(fields, qc.getQueryData<ContactDetail>(['contact', id]) as Record<string, unknown> | undefined);
     if (was) remember(`${was.what} change`, () => patch(was.fields, was.local as Partial<ContactDetail>, true));
@@ -159,6 +161,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     catch (e) { toast(e instanceof ApiError && e.status === 400 && 'email' in fields ? 'That doesn’t look like an email address. Nothing was changed.' : 'Couldn’t save that. Check your connection and try again.'); }
     for (const k of [['contact', id], ['contacts'], ['pipeline'], ['search'], ['dupes', id]]) qc.invalidateQueries({ queryKey: k });
   };
+  const effi = <EffiButton url={c?.effi_url ?? null} editing={effiEdit} onEdit={setEffiEdit} onSave={(u) => void patch({ effiUrl: u }, { effi_url: u })} onCopy={async (u) => { toast(await copy(u) ? 'Effi link copied' : 'Couldn’t copy. Try again.'); }} />;
   const field = (label: string, key: keyof ContactDetail, apiKey: string, kind?: 'tel' | 'email') => (
     <div><dt>{label}</dt><dd title={(c?.[key] as string | null) ?? undefined}><Editable className={kind === 'tel' ? 'num' : ''} kind={kind} label={label} value={(c?.[key] as string | null) ?? null}
       onSave={(v) => patch({ [apiKey]: v }, { [key]: v || null } as Partial<ContactDetail>)} /></dd></div>
@@ -366,6 +369,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); saveCard(); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Save to Contacts</button>
+                    {c.effi_url && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEffiEdit(true); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7" /><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17" /></svg>Effi Link…</button>}
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
                     <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
@@ -417,9 +422,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
-              top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
+              top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} effi={effi} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
         {wide && <aside className="pf-right">
@@ -1503,10 +1508,12 @@ function LoansSwitch({ id, recs, loan, stage, colour }: { id: string; recs?: Rec
 }
 
 // Top right of the middle column: their Fact Find and Workshop board (one of each per person).
-function WorkTools({ id, open, name = '', recs, label }: { id: string; open?: Tool; name?: string; recs?: Rec[]; label: (r: Rec) => string }) {
-  // The open one shows pressed; clicking it again closes it.
+function WorkTools({ id, open, name = '', recs, label, effi }: { effi: React.ReactNode; id: string; open?: Tool; name?: string; recs?: Rec[]; label: (r: Rec) => string }) {
+  // The open one shows pressed; clicking it again closes it. One with something in it is tinted (filled).
+  const board = useQuery({ queryKey: ['workshop-filled', id], queryFn: () => api<{ filled: boolean }>(`/api/workshop/${id}/filled`), staleTime: 60_000 });
+  const filled: Partial<Record<Tool, boolean>> = { call: recs?.some((r) => r.ff_filled), workshop: board.data?.filled };
   const tool = (k: Tool, icon: React.ReactNode) => (
-    <button key={k} className={'btn sm' + (open === k ? ' on' : '')} type="button" aria-pressed={open === k}
+    <button key={k} className={'btn sm' + (filled[k] ? ' filled' : '') + (open === k ? ' on' : '')} type="button" aria-pressed={open === k} title={filled[k] ? `${TOOL_NAMES[k]}: has info` : undefined}
       {...opens(k + '/' + id, () => swapTo((open === k ? 'contact/' : k + '/') + id))}>{icon}<span className="pf-tl">{TOOL_NAMES[k]}</span></button>
   );
   const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -1518,6 +1525,7 @@ function WorkTools({ id, open, name = '', recs, label }: { id: string; open?: To
       {tool('docs', svg(<><path d="M3 3.5h6.5l2 2.5H21v14.5H3z" /><path d="M12 9.5v7M9 13.5l3 3 3-3" /></>))}
       {tool('workshop', svg(<g transform="translate(0 -0.7)"><path d="m7.5 7.5 4.5-4.5 9 9-4.5 4.5z" /><path d="M11.8 11.8 3.6 20a1.4 1.4 0 0 0 2 2l8.2-8.2" /></g>))}
       <QuickliButton recs={recs} label={label} icon={svg(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></>)} />
+      {effi}
       {tool('scenario', svg(<g transform="translate(0 -1.5)"><path d="M20 11V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8" /><path d="m3 6 8.5 6L20 6" /><path d="m17.5 14.5 3 3L16 22h-3v-3z" /></g>))}
       </span>
     </div>

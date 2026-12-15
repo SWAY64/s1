@@ -212,6 +212,7 @@ export const pipelineModule: S1Module = {
         const r = await tx.execute(sql`
           select r.id, r.contact_id, r.grp, r.status, r.bucket, r.value, r.purpose, r.source, r.referrer_contact_id, r.referrer_text,
                  r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
+                 exists (select 1 from pipeline.fact_find f where f.record_id = r.id and f.filled is not false) as ff_filled,
                  coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids,
                  coalesce((select array_agg(x.contact_id order by x.added_at) from pipeline.guarantor x where x.record_id = r.id), '{}') as guar_ids
           from pipeline.record r join pipeline.grp g on g.key = r.grp
@@ -228,6 +229,7 @@ export const pipelineModule: S1Module = {
         const c = await tx.execute(sql`
           select r.id, r.contact_id, 'Lead' as grp, 'Qualified' as status, r.grp as now_grp, r.status as now_status, r.bucket, r.value, r.purpose, r.source,
                  r.referrer_contact_id, r.referrer_text, r.credit_analyst, r.loan_processor, r.received_on, r.call_attempts, r.next_step, r.quickli,
+                 exists (select 1 from pipeline.fact_find f where f.record_id = r.id and f.filled is not false) as ff_filled,
                  coalesce((select array_agg(a.contact_id order by a.added_at) from pipeline.co_applicant a where a.record_id = r.id), '{}') as co_ids,
                  coalesce((select array_agg(x.contact_id order by x.added_at) from pipeline.guarantor x where x.record_id = r.id), '{}') as guar_ids
           from pipeline.record r where r.grp <> 'Lead' and r.qualified_on is not null order by r.received_on desc limit 500`);

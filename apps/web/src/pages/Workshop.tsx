@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type ContactDetail, type Rec, type RecDetail } from '../api';
 import { latestFor } from '../latest';
 import { cleanHtml, pasteRich, tidyLists } from '../notes';
@@ -44,6 +44,7 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
     api<RecDetail>(`/api/pipeline/${id}`).then((r) => go('workshop/' + r.contact_id)).catch(() => {});
   }, [contact.isError, id]);
   const url = `/api/workshop/${id}`;
+  const qc = useQueryClient();
   useTitle(!embedded && name ? `${name} · Workshop` : null);
   const [board, setBoard] = useState<Board>(EMPTY);
   const [status, setStatus] = useState<Status>({ state: 'loading' });
@@ -63,8 +64,9 @@ export function WorkshopPage({ id, embedded, wide, onWide }: { id: string; embed
     c.saving = true; c.dirty = false;
     setStatus({ state: 'saving' });
     try {
-      const r = await api<{ rev: number }>(url, { method: 'PUT', json: { board: c.latest, ...(force ? {} : { rev: c.rev }) } });
+      const r = await api<{ rev: number; filled: boolean }>(url, { method: 'PUT', json: { board: c.latest, ...(force ? {} : { rev: c.rev }) } });
       c.rev = r.rev; c.conflict = false;
+      qc.setQueryData(['workshop-filled', id], { filled: r.filled });   // its button on the tools row
       setStatus({ state: 'saved', at: new Date() });
     } catch (e) {
       c.dirty = true; c.saving = false;

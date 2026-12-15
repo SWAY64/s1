@@ -7,7 +7,7 @@ import { requireUser } from '../../core/auth.js';
 import { call } from '../../core/services.js';
 import { seal, open } from '../../core/crypto.js';
 import { sanitizeNotes } from '../../core/sanitize.js';
-import { FfDoc, addNotes, notesOf, parseStored, storeDoc } from '../../core/factfindDoc.js';
+import { FfDoc, addNotes, isFilled, notesOf, parseStored, storeDoc } from '../../core/factfindDoc.js';
 
 // Fact Find: one document per opportunity, the same one whichever applicant it's opened from.
 // The primary applicant is always first. Stored encrypted; every read is written to the audit log.
@@ -32,8 +32,8 @@ const read = async (tx: Tx, id: string) =>
 export async function writeRecordFactFind(tx: Tx, id: string, text: string) {
   const s = await seal(text, bindRecordFactFind(id));
   const r = await tx.execute(sql`
-    insert into pipeline.fact_find (record_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
-    on conflict (record_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
+    insert into pipeline.fact_find (record_id, ciphertext, iv, tag, key_id, wrapped_key, filled) values (${id}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey}, ${isFilled(text)})
+    on conflict (record_id) do update set filled = excluded.filled, ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
       rev = pipeline.fact_find.rev + 1, updated_at = now()
     returning rev`);
   return (r.rows[0] as { rev: number }).rev;
@@ -102,7 +102,8 @@ export async function registerRecordFactFind(app: FastifyInstance) {
       await audit(tx, { userId: uid, module: 'pipeline', action: 'read_fact_find', entity: 'record', entityId: id, ip: req.ip });
       // rev: which save this is. The page sends it back when saving, so two devices can't overwrite each other unnoticed.
       // doc: the Fact Find's answers; html: an old page (not yet made into answers), or '' when there's nothing yet.
-      const p = parseStored(n ? await open(n, bindRecordFactFind(id)) : '');
+      const text = n ? await open(n, bindRecordFactFind(id)) : '', p = parseStored(text);
+      if (n) await tx.execute(sql`update pipeline.fact_find set filled = ${isFilled(text)} where record_id = ${id} and filled is null`);
       return { html: p.html, doc: p.doc, rev: n ? n.rev : 0 };
     });
   });
@@ -122,6 +123,6 @@ export async function registerRecordFactFind(app: FastifyInstance) {
     });
     if (res === 'missing') return reply.code(404).send({ error: 'not_found' });
     if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
-    return { ok: true, rev: res, savedAt: new Date().toISOString() };
+    return { ok: true, rev: res, filled: isFilled(storeDoc(b.doc)), savedAt: new Date().toISOString() };
   });
 }

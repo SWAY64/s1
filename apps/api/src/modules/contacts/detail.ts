@@ -37,6 +37,10 @@ const Patch = z.object({
   // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
   notes: z.string().trim().max(100000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
   inEffi: z.boolean(),
+  // Their record in Effi: https only, and only to Effi itself, so a pasted link can't send anyone somewhere else.
+  effiUrl: z.union([z.literal('').transform(() => null), z.string().trim().max(500).refine((v) => {
+    try { const u = new URL(v); return u.protocol === 'https:' && /(^|\.)effi\.com\.au$/i.test(u.hostname) && !u.username && !u.password; } catch { return false; }
+  }, 'not_effi')]).nullable(),
   // Spam Act: permission to send marketing email. Ticking it records when.
   emailConsent: z.boolean(),
 }).partial().strict().refine((o) => Object.keys(o).length > 0, 'nothing to change');
@@ -44,7 +48,7 @@ const Patch = z.object({
 export const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
-  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', position: 'position', businessType: 'business_type', website: 'website', city: 'city', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi',
+  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', position: 'position', businessType: 'business_type', website: 'website', city: 'city', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi', effiUrl: 'effi_url',
 };
 
 export async function registerContactDetail(app: FastifyInstance) {
@@ -54,7 +58,7 @@ export async function registerContactDetail(app: FastifyInstance) {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
                c.phone, c.suburb, c.state, c.industry, c.status, c.position, c.business_type, c.website, c.city, c.birthday, c.mobile_label, c.phone_label, c.email_label,
-               coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi,
+               coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi, c.effi_url,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
         from contacts.contact c where c.id = ${id}`)).rows[0] as any;

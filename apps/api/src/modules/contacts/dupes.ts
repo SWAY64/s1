@@ -143,7 +143,7 @@ export async function registerDuplicates(app: FastifyInstance) {
           category = coalesce(nullif(k.category, ''), d.category), location = coalesce(nullif(k.location, ''), d.location),
           suburb = coalesce(nullif(k.suburb, ''), d.suburb), state = coalesce(nullif(k.state, ''), d.state),
           industry = coalesce(nullif(k.industry, ''), d.industry), birthday = coalesce(k.birthday, d.birthday), status = coalesce(nullif(k.status, ''), d.status),
-          in_effi = k.in_effi or d.in_effi,
+          in_effi = k.in_effi or d.in_effi, effi_url = coalesce(k.effi_url, d.effi_url),
           notes = ${notes},
           email_consent = k.email_consent or d.email_consent,
           consent_at = case when k.email_consent then k.consent_at else d.consent_at end,

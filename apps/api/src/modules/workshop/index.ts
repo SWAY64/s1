@@ -40,6 +40,8 @@ type Board = z.infer<typeof Board>;
 const bind = (recordId: string) => `workshop:${recordId}`;
 // The same, for a person's board (the way boards are kept now).
 const bindPerson = (contactId: string) => `workshop:contact:${contactId}`;
+// Has anything been put on it? An empty note or tick list doesn't count.
+const isFilled = (b: Board) => b.cards.some((c) => (c.t === 'text' || c.t === 'note') ? /<img/i.test(c.body) || !!c.body.replace(/<[^>]*>|&nbsp;|\s/g, '') : c.t === 'check' ? c.items.some(([x]) => x.trim()) : true);
 type Tx = Parameters<Parameters<typeof asUser>[2]>[0];
 
 // Two boards become one: the second one's cards are placed below the first's, renumbered.
@@ -54,8 +56,8 @@ function joinBoards(a: Board | null, b: Board): Board {
 async function saveBoard(tx: Tx, uid: string, id: string, board: Board) {
   const s = await seal(JSON.stringify(board), bindPerson(id));
   const r = await tx.execute(sql`
-    insert into workshop.contact_board (contact_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key) values (${id}, ${uid}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey})
-    on conflict (contact_id) do update set ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
+    insert into workshop.contact_board (contact_id, owner_id, ciphertext, iv, tag, key_id, wrapped_key, filled) values (${id}, ${uid}, ${s.ciphertext}, ${s.iv}, ${s.tag}, ${s.keyId}, ${s.wrappedKey}, ${isFilled(board)})
+    on conflict (contact_id) do update set filled = excluded.filled, ciphertext = excluded.ciphertext, iv = excluded.iv, tag = excluded.tag, key_id = excluded.key_id, wrapped_key = excluded.wrapped_key,
       rev = workshop.contact_board.rev + 1, updated_at = now()
     returning rev`);
   return (r.rows[0] as { rev: number }).rev;
@@ -151,8 +153,20 @@ export const workshopModule: S1Module = {
         const b = (await tx.execute(sql`select ciphertext, iv, tag, wrapped_key as "wrappedKey", rev from workshop.contact_board where contact_id = ${id}`)).rows[0] as any;
         if (!b) return { board: null, rev: 0 };
         await audit(tx, { userId: uid, module: 'workshop', action: 'read_board', entity: 'contact', entityId: id, ip: req.ip });
-        return { board: JSON.parse(await open(b, bindPerson(id))) as Board, rev: b.rev as number };
+        const board = JSON.parse(await open(b, bindPerson(id))) as Board;
+        await tx.execute(sql`update workshop.contact_board set filled = ${isFilled(board)} where contact_id = ${id} and filled is null`);
+        return { board, rev: b.rev as number };
       });
+    });
+
+    // Whether there's anything on their board, for the tools row (nothing is opened). An old board not moved yet counts.
+    app.get('/api/workshop/:id/filled', { preHandler: requireUser }, async (req) => {
+      const id = Uuid.parse((req.params as any).id), uid = req.user!.id;
+      const recs = await call<string[]>('pipeline.recordIdsFor', uid, id, []);
+      return asUser(pool(), uid, async (tx) => ({
+        filled: !!(await tx.execute(sql`select 1 from workshop.contact_board where contact_id = ${id} and filled is not false`)).rows.length
+          || (recs.length > 0 && !!(await tx.execute(sql`select 1 from workshop.board where record_id in ${recs} limit 1`)).rows.length),
+      }));
     });
 
     app.put('/api/workshop/:id', { preHandler: requireUser, bodyLimit: 512 * 1024 }, async (req, reply) => {
@@ -172,7 +186,7 @@ export const workshopModule: S1Module = {
         return rev;
       });
       if (res === 'conflict') return reply.code(409).send({ error: 'conflict' });
-      return { ok: true, rev: res, savedAt: new Date().toISOString() };
+      return { ok: true, rev: res, filled: isFilled(board), savedAt: new Date().toISOString() };
     });
   },
 };
