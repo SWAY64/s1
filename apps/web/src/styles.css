@@ -1847,6 +1847,9 @@ input[list]::-webkit-list-button { display: none !important; }
 @media (hover: hover) { .ffm .ffm-hbtn:hover { background: #0A4CB6; } }
 .ffm .ffm-hbtn:focus-visible, .ffm .ffm-hbtn.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
+.ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { display: flex; gap: 8px; }   /* Income's two, with one applicant */
+.ffm-sec:has(.ffm-hadd > .ffm-hbtn + .ffm-hbtn) > .ffm-h { padding-right: 216px; }
+@media (max-width: 480px) { .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { gap: 6px; } .ffm .ffm-hadd > .ffm-hbtn:is(:has(+ .ffm-hbtn), .ffm-hbtn + .ffm-hbtn) { gap: 4px; padding: 0 8px 0 6px; } }   /* a phone: both fit beside Income */
 /* Connections tile spacing, measured on the letters themselves (not their boxes): 10px between the mobile and
    the email, about 11px under the name and above the link label, so the contact details read as one block.
    Their lines are only 11px tall, and the copy buttons are kept from making them taller. */
@@ -2285,6 +2288,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec-deal .ffm-objrow > .ffm-q > .ffm-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
+.ffm-card .ffm-sec-debt > .ffm-b:has(> .ffm-glines:only-child > .ffm-gperson:only-child:empty) { display: none; }   /* one applicant, no debts yet: the same */
 .ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }
 /* The Objective box: first in Summary, 280 at most, its Timeframe chips to its right, centred on it (they go under
    it when there's no room). The chosen one in the primary blue (Sam, 13 Dec). */

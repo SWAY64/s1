@@ -272,6 +272,8 @@ function dealFilled(html: string) {
   return body.innerHTML;
 }
 
+// "Daniel: " before what's theirs in a folded Income, Assets or Debts; nothing with one applicant (Sam, 16 Dec).
+const whose = (names: string[], j: number) => (names.length > 1 ? `${names[j].split(' ')[0] || `Applicant ${j + 1}`}: ` : '');
 const SECTIONS: Section[] = [
   // Summary: the Timeframe chips (the opportunity's bucket), then one box in their words, which starts with a
   // bold heading and an empty bullet for each part (DEAL_HEADS). The Objective is the Fact Find's title, above it all.
@@ -306,7 +308,7 @@ const SECTIONS: Section[] = [
   {
     k: 'emp', title: 'Income', each: true,
     summary: (g, names, slots) => join(
-      names.map((n, j) => { const i = slots[j]; return g(`${i}.type`) && `${n.split(' ')[0]}: ${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`) === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
+      names.map((_, j) => { const i = slots[j]; return g(`${i}.type`) && `${whose(names, j)}${join(tco(g(`${i}.type`) === 'PAYG' ? g(`${i}.basis`) || 'PAYG' : g(`${i}.type`) === 'Not working' ? g(`${i}.retire`) || g(`${i}.nw`) || 'Not working' : g(`${i}.type`)), (g(`${i}.base`) || g(`${i}.taxable`)) && money(g(`${i}.base`) || g(`${i}.taxable`)))}`; }).filter(Boolean).join('  ·  '),
       (() => { const n = slots.reduce((a, i) => a + Number(g(`${i}.src#`) || '0'), 0); return n > 0 && `+ ${n} other`; })()),
     qs: EMPLOYMENT,
   },
@@ -316,9 +318,9 @@ const SECTIONS: Section[] = [
     // and bin). Kept as asset.<slot>.own.N.kind / what / a / note; the old shared list goes to the primary on open.
     k: 'asset', title: 'Financial Assets',
     // Each applicant's Bank under their name, always there (Sam, 13 Dec; asset.<slot>.bank; the one shared Bank goes to the primary).
-    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
+    summary: (g, names, slots) => names.map((_, j) => { const n = Number(g(`${slots[j]}.own#`) || '0');
       const ks = [g(`${slots[j]}.bank`).trim(), ...Array.from({ length: n }, (_, i) => (g(`${slots[j]}.own.${i}.kind`) === 'Other' && g(`${slots[j]}.own.${i}.what`).trim()) || tco(g(`${slots[j]}.own.${i}.kind`)))].filter(Boolean);
-      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
+      return ks.length ? `${whose(names, j)}${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
     qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
   {
@@ -362,10 +364,10 @@ const SECTIONS: Section[] = [
     // Each applicant's own debts, like Income (Sam, 13 Dec): their first name with + Debt at the right, then a block per
     // debt (its kind as the heading, its amounts in labelled boxes; selected, its note and bin). Kept per person
     // (debt.<slot>.list.N.kind / a / b / note); the old shared list is moved to the primary when a Fact Find opens.
-    k: 'debt', title: 'Debts',
-    summary: (g, names, slots) => names.map((nm, j) => { const n = Number(g(`${slots[j]}.list#`) || '0');
+    k: 'debt', title: 'Debts & Liabilities',
+    summary: (g, names, slots) => names.map((_, j) => { const n = Number(g(`${slots[j]}.list#`) || '0');
       const ks = Array.from({ length: n }, (_, i) => tco(g(`${slots[j]}.list.${i}.kind`))).filter(Boolean);
-      return ks.length ? `${nm.split(' ')[0]}: ${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
+      return ks.length ? `${whose(names, j)}${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
     qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
 ];
@@ -762,6 +764,9 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // First name only ("Married to Chris", Income's headings; Sam 12 Dec), the full name when two share a first name.
   const firstOf = (x: { slot: number; name: string }) => { const f = x.name.trim().split(/\s+/)[0];
     return !f ? colName(x.slot) : cols.filter((y) => y.name.trim().split(/\s+/)[0] === f).length > 1 ? x.name.trim() : f; };
+  // One applicant: their name isn't repeated in Income, Assets and Debts, and those sections' + buttons sit on the
+  // section's bar, like Property and Person (Sam, 16 Dec).
+  const solo = cols.length === 1;
   const applicants = cols.filter((a) => a.name);
   const names = applicants.map((a) => a.name);
   const slots = applicants.map((a) => a.slot);
@@ -1877,6 +1882,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
       }
     };
+    const own = solo ? '' : '  ';   // each person's lines sit under their name, when there's a name
     for (const s of SECTIONS) {
       if (s.optional && !added.has(s.k)) continue;   // an extra section (Property, Assets…) only once it's been added
       const free = s.k === 'deal' ? dealFilled(dealHtml(v)) : v[`${s.k}.text`]?.trim();
@@ -1889,7 +1895,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       }
       const start = out.length;
       out.push(s.title + ':');
-      if (s.each) applicants.forEach(({ name: n, slot: i }) => { out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', '  '); });
+      if (s.each) applicants.forEach(({ name: n, slot: i }) => { if (!solo) out.push(`- ${n}`); walk(s.qs, `${s.k}.${i}`, (k) => v[`${s.k}.${i}.${k}`] ?? '', own); });
       else {
         // Applicants: each one, then what's known about them.
         if (s.k === 'app') cols.forEach((x) => {
@@ -1907,27 +1913,27 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         if (s.k === 'debt') applicants.forEach(({ name: n, slot: i }) => {
           const key = `debt.${i}.list`, m = Number(v[`${key}#`] ?? '0');
           if (!m) return;
-          out.push(`- ${n}`);
+          if (!solo) out.push(`- ${n}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '', [, a, b] = DEBTS.find((d) => d[0] === g('kind')) ?? ['', 'Owing'];
-            out.push(`  - ${[tco(g('kind')), g('a') && `${a} ${money(g('a'))}`, b && g('b') && `${b} ${money(g('b'))}${b === 'Repayment' ? ' p.m.' : ''}`].filter(Boolean).join(', ')}`);
-            if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
+            out.push(`${own}- ${[tco(g('kind')), g('a') && `${a} ${money(g('a'))}`, b && g('b') && `${b} ${money(g('b'))}${b === 'Repayment' ? ' p.m.' : ''}`].filter(Boolean).join(', ')}`);
+            if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + `|${own}  `); }
           }
         });
         if (s.k === 'asset') applicants.forEach(({ name: n, slot: i }) => {
           const key = `asset.${i}.own`, m = Number(v[`${key}#`] ?? '0'), bank = (v[`asset.${i}.bank`] ?? '').trim();
           if (!m && !bank) return;
-          out.push(`- ${n}`);
-          if (bank) out.push(`  - Current Banking: ${bank}`);
+          if (!solo) out.push(`- ${n}`);
+          if (bank) out.push(`${own}- Current Banking: ${bank}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '';
-            out.push(`  - ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a') && money(g('a'))].filter(Boolean).join(': ')}`);
-            if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
+            out.push(`${own}- ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a') && money(g('a'))].filter(Boolean).join(': ')}`);
+            if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + `|${own}  `); }
           }
         });
         walk(s.qs, s.store ?? s.k, (k) => v[`${s.store ?? s.k}.${k}`] ?? '');
       }
-      if (out.length === start + 1 || (s.each && out.length === start + 1 + names.length)) out.length = start; else out.push('');
+      if (out.length === start + 1 || (s.each && !solo && out.length === start + 1 + names.length)) out.length = start; else out.push('');
     }
     return out;
   };
@@ -2205,7 +2211,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   // Each person's first name heads their Income (Sam, 13 Dec), with "+ Job" and "+ Payment" (Other Income,
   // its kind picked before it's added) at the right (Sam, 13 Dec: shortened). They always show (Sam, 13 Dec).
-  const empHead = (x: { slot: number; name: string }, sc: string) => (
+  const empHead = (x: { slot: number; name: string }, sc: string) => solo ? null : (
     <div className="ffm-emphead">
       <b>{firstOf(x)}</b>
       <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
@@ -2259,19 +2265,19 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
   // Assets the same way (Sam, 13 Dec): + Asset, a block per asset with its value (Other's name typed in beside it).
   // One builder for both: where they're kept, the word on +, what + offers, and each block's boxes.
   const DEBT_PICK = DEBTS.map((d) => d[0]).filter((d) => d !== 'Rent');
+  const addOwn = (key: string, kind: string) => {
+    const n = Number(v[`${key}#`] ?? '0');
+    // its own id, kept as it moves up the list (the Net Position calculator remembers what's left out by it)
+    setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind, [`${key}.${n}.id`]: Math.random().toString(36).slice(2, 10) }));
+    showAdded(`${key}.${n}`);
+  };
   const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string, sb: string, gj: Get) => React.ReactNode, name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
-    const add = (slot: number, kind: string) => {
-      const key = keyOf(slot), n = Number(v[`${key}#`] ?? '0');
-      // its own id, kept as it moves up the list (the Net Position calculator remembers what's left out by it)
-      setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind, [`${key}.${n}.id`]: Math.random().toString(36).slice(2, 10) }));
-      showAdded(`${key}.${n}`);
-    };
-    const head = (x: { slot: number; name: string }) => (
+    const head = (x: { slot: number; name: string }) => solo ? null : (
       <div className="ffm-emphead">
         <b>{firstOf(x)}</b>
         <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s ${word.toLowerCase()}s`}>
-          <select className="ffm-bb-oi" value="" aria-label={`Add ${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word.toLowerCase()} for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); if (e.target.value) add(x.slot, e.target.value); }}>
+          <select className="ffm-bb-oi" value="" aria-label={`Add ${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word.toLowerCase()} for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); if (e.target.value) addOwn(keyOf(x.slot), e.target.value); }}>
             <option value="" hidden>+ {word}</option>
             {picks.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
           </select>
@@ -2304,6 +2310,18 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     {kind === 'Other' && field({ t: 'text', k: 'what', label: 'What', lead: true }, sb, gj)}
     {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
     (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Current Banking', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
+
+  // One applicant: what + adds to Income, Assets or Debts, on the section's bar.
+  const PLUS_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
+  const barPick = (k: string, word: string, options: [string, string][], pick: (kind: string) => void) => (
+    <span className="ffm-hbtn ffm-addpick">{PLUS_ICON}{word}
+      <select aria-label={`Add ${word.toLowerCase()}`} value="" onChange={(e) => { e.target.blur(); if (e.target.value) { unfold(k); pick(e.target.value); } }}>
+        <option value="" hidden />{options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></span>);
+  const soloAdd = (k: string) => !solo ? null : k === 'emp' ? <span className="ffm-hadd">
+      {v['emp.0.type'] !== 'Not working' && <button type="button" className="ffm-hbtn" aria-label="Add job" onClick={(e) => { e.currentTarget.blur(); unfold(k); empAdd('emp.0', 'src'); }}>{PLUS_ICON}Job</button>}
+      {barPick(k, 'Payment', OTHER_INC.map((o) => [o, oiName(o)]), (o) => empAdd('emp.0', 'other', o))}</span>
+    : k === 'asset' ? <span className="ffm-hadd">{barPick(k, 'Asset', ASSETS.map((o) => [o, tco(o)]), (o) => addOwn('asset.0.own', o))}</span>
+    : k === 'debt' ? <span className="ffm-hadd">{barPick(k, 'Debt', DEBT_PICK.map((o) => [o, tco(o)]), (o) => addOwn('debt.0.list', o))}</span> : null;
 
   // A section shown inside another (Money in the Summary, before its notes box).
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
@@ -2358,6 +2376,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
             {s.k === 'prop' && <span className="ffm-hadd"><button type="button" className="ffm-hbtn" onClick={() => { const key = 'asset.list', n = Number(v[`${key}#`] ?? '0'); unfold('prop');
                 setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.use`]: 'OO', [`${key}.${n}.lender#open`]: '1' })); showAdded(`${key}.${n}`); }}>
                 <svg viewBox="0 -0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M20.5 2v6M17.5 5h6" /></svg>Property</button></span>}
+            {soloAdd(s.k)}
             {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-hbtn ffm-addpick">
               <svg viewBox="0 0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M20.5 8v6M17.5 11h6" /></svg>Person
               <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
