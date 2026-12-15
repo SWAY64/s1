@@ -11,38 +11,40 @@ type Props = {
   placeholder?: string;
   kind?: 'text' | 'tel' | 'email' | 'money' | 'date';   // date: value is yyyy-mm-dd
   display?: (v: string) => string;   // how the saved value is shown
+  editText?: (v: string) => string;  // what the box holds when you start changing it (when that isn't the saved value)
   className?: string;
 };
 
-export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'text', display, className = '' }: Props) {
+export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'text', display, editText, className = '' }: Props) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value ?? '');
+  const shown = editText ? editText(value ?? '') : (value ?? '');   // unchanged from this, nothing is saved
+  const [draft, setDraft] = useState(shown);
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);
   const sent = useRef<string | null>(null);   // saved on leaving the window, so clicking away later doesn't send it twice
 
-  useEffect(() => { if (!editing) setDraft(value ?? ''); }, [value, editing]);
+  useEffect(() => { if (!editing) setDraft(shown); }, [shown, editing]);
   useEffect(() => { if (editing) { sent.current = null; input.current?.focus(); input.current?.select(); } }, [editing]);
   // Taken off the page while being typed in (a panel closing, another page): what's typed is saved, as on click-away.
-  const live = useRef({ editing, draft, value, onSave });
-  live.current = { editing, draft, value, onSave };
+  const live = useRef({ editing, draft, value: shown, onSave });
+  live.current = { editing, draft, value: shown, onSave };
   useEffect(() => () => {
     const l = live.current; if (!l.editing || cancelled.current) return;
     const next = kind === 'money' ? l.draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(l.draft.trim()) : l.draft.trim();
-    if (next !== (l.value ?? '') && next !== sent.current) void l.onSave(next);
+    if (next !== l.value && next !== sent.current) void l.onSave(next);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = () => {
     setEditing(false);
     if (cancelled.current) { cancelled.current = false; return; }
     const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(draft.trim()) : draft.trim();
-    if (next !== (value ?? '') && next !== sent.current) void onSave(next);
+    if (next !== shown && next !== sent.current) void onSave(next);
   };
   // Another tab or app: what's typed is saved, and the box stays open to carry on.
   const blur = (e: React.FocusEvent) => {
     if (!leftWindow(e)) { commit(); return; }
     const next = kind === 'money' ? draft.replace(/[^0-9.]/g, '') : kind === 'tel' ? spaceMobile(draft.trim()) : draft.trim();
-    if (!cancelled.current && next !== (value ?? '') && next !== sent.current) { sent.current = next; void onSave(next); }
+    if (!cancelled.current && next !== shown && next !== sent.current) { sent.current = next; void onSave(next); }
   };
 
   if (editing) {
@@ -57,7 +59,7 @@ export function Editable({ value, onSave, label, placeholder = 'Add', kind = 'te
     );
   }
   return (
-    <span role="button" tabIndex={0} className={'editable ' + className + (value ? '' : ' unset')} aria-label={`${label}: ${value || 'not set'}. Edit`}
+    <span role="button" tabIndex={0} className={'editable ' + className + (value ? '' : ' unset')} aria-label={`${label}: ${value ? (display ? display(value) : value) : 'not set'}. Edit`}
       onClick={() => setEditing(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(true); } }}>
       {value ? (display ? display(value) : value) : placeholder}
     </span>

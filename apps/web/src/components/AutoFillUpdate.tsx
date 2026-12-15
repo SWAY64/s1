@@ -4,13 +4,14 @@ import { api, type ContactDetail } from '../api';
 import { AutoFill } from './AutoFill';
 import type { Found } from '../autofill';
 import { toast } from '../toast';
+import { dobShow } from '../dob';
 
 // Auto-Fill on someone who's already in S1: paste a screenshot or message and
 // see what it would change (a new mobile, an email, their birthday…), each
 // against what's there now. Tick what to apply. Blanks are ticked to fill;
 // anything that would replace a detail starts unticked.
 type Change = { key: string; label: string; now: string; next: string; show?: (v: string) => string };
-const dateText = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateText = dobShow;
 
 export function AutoFillUpdate({ c, onClose }: { c: ContactDetail; onClose: () => void }) {
   const qc = useQueryClient();

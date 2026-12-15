@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { okDob } from './dob.js';
 import { config } from '../../config.js';
 import { asUser, poolFor, sql, type Tx } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
@@ -15,7 +16,7 @@ const MergeSet = z.object({
   mobile: text(30), phone: text(30),
   email: z.union([z.literal('').transform(() => null), z.string().trim().email().max(200)]).nullable(),
   business: text(120), category: text(80), industry: text(80), suburb: text(80), state: text(40), status: text(80),
-  birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).nullable(),
+  birthday: z.union([z.literal('').transform(() => null), z.string().refine(okDob, 'not a real birthday')]).nullable(),
 }).partial().strict();
 
 // Catching duplicate people.

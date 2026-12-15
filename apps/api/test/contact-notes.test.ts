@@ -123,6 +123,11 @@ describe('notes on a person', () => {
     expect((await req('GET', `/api/contacts/${id}`, a)).json().birthday).toBe('1988-07-14');
     expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: '14/07/1988' })).statusCode).toBe(400);
     expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: '2999-01-01' })).statusCode).toBe(400);
+    for (const ok of ['1988', '1988-07', '34y@2026-12', '18m@2026-12']) {
+      expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: ok })).statusCode).toBe(200);
+      expect((await req('GET', `/api/contacts/${id}`, a)).json().birthday).toBe(ok);
+    }
+    for (const bad of ['1988-13', '34', '1988-02-30']) expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: bad })).statusCode).toBe(400);
     expect((await req('PATCH', `/api/contacts/${id}`, a, { birthday: null })).statusCode).toBe(200);
   });
 

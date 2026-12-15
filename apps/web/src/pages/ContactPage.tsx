@@ -17,6 +17,7 @@ import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/
 import type { NoteType } from '../noteDrafts';
 import { DeleteNote, NoteEdit, setNotePin, setNoteType, type NoteRef } from '../components/NoteActions';
 import { toast } from '../toast';
+import { dobEdit, dobOf, dobShow } from '../dob';
 import { copyNote, offsetAt, splitTags, type AtOpt } from '../notes';
 import { before, remember } from '../undo';
 import { WorkshopPage } from './Workshop';
@@ -37,11 +38,11 @@ import { ContactTypeChips } from '../components/ContactTypeChips';
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '$0');
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-// "12 Mar 1985 · 41" (age at their next birthday shown as their current age).
-export const bday = (d: string) => {
-  const b = new Date(d + 'T00:00:00'), now = new Date();
-  const age = now.getFullYear() - b.getFullYear() - (now < new Date(now.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0);
-  return `${b.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })} · ${age}`;
+// DOB: a date, month and year, year or an age can be typed; the other half works itself out (dob.ts, Sam 15 Dec).
+const saveDob = (v: string, put: (d: string | null) => void) => {
+  const d = v.trim() ? dobOf(v) : '';
+  if (v.trim() && !d) { toast('Type a date (14/07/1988), a year (1988) or an age (34)'); return; }
+  put(d || null);
 };
 const initials = (n: string) => n.replace('&', ' ').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 // How someone is linked, as seen from this person's page ("Grace: Accountant").
@@ -319,7 +320,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             { k: 'suburb', label: 'Suburb', empty: !c.suburb, node: field('Suburb', 'suburb', 'suburb') },
             { k: 'state', label: 'State', empty: !c.state, node: field('State', 'state', 'state') },
             // (No Status row: it only held the WORKFLOW sheet's referrer status; kept in the data, not shown. Sam, 3 Dec 2026.)
-            { k: 'birthday', label: 'DOB', empty: !c.birthday, node: <div><dt>DOB</dt><dd><Editable className="num" kind="date" label="DOB" placeholder="Add" value={c.birthday} display={bday} onSave={(v) => patch({ birthday: v || null }, { birthday: v || null })} /></dd></div> },
+            { k: 'birthday', label: 'DOB', empty: !c.birthday, node: <div><dt>DOB</dt><dd><Editable className="num" label="DOB" placeholder="Add" value={c.birthday} display={dobShow} editText={dobEdit} onSave={(v) => saveDob(v, (d) => patch({ birthday: d }, { birthday: d }))} /></dd></div> },
             { k: 'consent', label: 'OK to email', empty: !c.email_consent, node: <div><dt>OK to email</dt><dd>
                 <button type="button" className="toggle" role="switch" aria-checked={c.email_consent} aria-label="OK to send marketing email" onClick={() => patch({ emailConsent: !c.email_consent }, { email_consent: !c.email_consent })}><i /></button>
                 <span className="toggle-text">{c.email_consent ? `Yes${c.consent_at ? ', since ' + day(c.consent_at) : ''}` : 'No'}</span></dd></div> },

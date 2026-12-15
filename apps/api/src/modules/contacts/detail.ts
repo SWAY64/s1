@@ -5,6 +5,7 @@ import { asUser, poolFor, sql } from '../../core/db.js';
 import { audit } from '../../core/audit.js';
 import { requireUser } from '../../core/auth.js';
 import { cleanContactNotes } from '../../core/sanitize.js';
+import { okDob } from './dob.js';
 import { PARTNER, setBadge } from './import.js';
 
 // One contact: details, badges, referral terms, and who they're linked to.
@@ -32,7 +33,7 @@ const Patch = z.object({
   mobileLabel: z.enum(['Mobile', 'Work', 'Personal', 'Home', 'Other']).nullable(),
   phoneLabel: z.enum(['Mobile', 'Work', 'Personal', 'Home', 'Other']).nullable(),
   emailLabel: z.enum(['Work', 'Personal', 'Other']).nullable(),
-  birthday: z.union([z.literal('').transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && d >= '1900-01-01' && d <= new Date().toISOString().slice(0, 10), 'not a real birthday')]).nullable(),
+  birthday: z.union([z.literal('').transform(() => null), z.string().refine(okDob, 'not a real birthday')]).nullable(),
   // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
   notes: z.string().trim().max(100000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
   inEffi: z.boolean(),
@@ -52,7 +53,7 @@ export async function registerContactDetail(app: FastifyInstance) {
     const out = await asUser(pool(), req.user!.id, async (tx) => {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
-               c.phone, c.suburb, c.state, c.industry, c.status, c.position, c.business_type, c.website, c.city, to_char(c.birthday, 'YYYY-MM-DD') as birthday, c.mobile_label, c.phone_label, c.email_label,
+               c.phone, c.suburb, c.state, c.industry, c.status, c.position, c.business_type, c.website, c.city, c.birthday, c.mobile_label, c.phone_label, c.email_label,
                coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges

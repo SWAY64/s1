@@ -6,6 +6,7 @@ import { go } from '../router';
 import { toast } from '../toast';
 import { notesText } from '../notes';
 import { badgeName } from '../badges';
+import { dobShow } from '../dob';
 
 // Merging two contacts, laid out so you can see what you'll end up with:
 // the two records side by side (pick which one stays), a choice for each
@@ -115,7 +116,7 @@ export function MergeBox({ id, withId, onClose }: { id: string; withId?: string;
                         return (
                           <label key={s} className={'mg-opt' + (on ? ' on' : '')}>
                             <input type="radio" name={'mg-' + key} checked={on} disabled={isSame} onChange={() => setPick({ ...pick, [key]: s })} />
-                            <span><small>{label}{isSame && s === 'b' ? <em className="mg-same">Same</em> : null}</small>{val(rec(s), col) || <span className="muted">Blank</span>}</span>
+                            <span><small>{label}{isSame && s === 'b' ? <em className="mg-same">Same</em> : null}</small>{(col === 'birthday' ? dobShow(val(rec(s), col)) : val(rec(s), col)) || <span className="muted">Blank</span>}</span>
                           </label>
                         );
                       })}
