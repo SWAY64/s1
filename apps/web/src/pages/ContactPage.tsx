@@ -659,10 +659,18 @@ const typeOf = (badges: string[], company: boolean, client: string) => company ?
 type AllSettings = Record<string, DSettings | undefined>;
 // A type's settings: its own once saved; until then the card as it was before types (plain Contacts leave out
 // Category and Industry, which are for businesses).
+// Effi Email starts ticked for an Opportunity or client and unticked for everyone else (Sam, 16 Dec), until that type's
+// properties are saved with it in the list.
 const settingsFor = (all: AllSettings | undefined, t: string): { set: DSettings; custom: boolean } => {
+  const { set, custom } = savedFor(all, t);
+  if (custom && set.order.includes('effiEmail')) return { set, custom };
+  const rest = set.hidden.filter((k) => k !== 'effiEmail');
+  return { set: { ...set, hidden: CLIENT.has(t) ? rest : [...rest, 'effiEmail'] }, custom };
+};
+const savedFor = (all: AllSettings | undefined, t: string): { set: DSettings; custom: boolean } => {
   const own = all?.[`details-${t}`];
   if (own) return { set: own, custom: true };
-  if (CLIENT.has(t)) return { set: settingsFor(all, 'contact').set, custom: false };   // until set up, as plain Contacts are
+  if (CLIENT.has(t)) return { set: savedFor(all, 'contact').set, custom: false };   // until set up, as plain Contacts are
   const base = all?.details ?? STANDARD;
   return { set: t === 'contact' ? { ...base, hidden: [...new Set([...base.hidden, 'category', 'industry'])] } : base, custom: false };
 };
