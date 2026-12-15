@@ -4,7 +4,7 @@ import { go, opens } from '../router';
 import type { Sel } from '../wheel';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
-const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '');
+const short = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '');
 
 // Kanban view of Pipeline. On a stage, one column per status; on All Stages,
 // one column per stage. Drag a card to another column to move it (with Undo,

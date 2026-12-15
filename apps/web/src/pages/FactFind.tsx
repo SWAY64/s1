@@ -201,8 +201,8 @@ const dollarsIn = (t: string) => {
   }
   return sum;
 };
-// Short form for the tally: $15k, $1.25m, $10m (trailing zeros after the point dropped, never the 0 in 10).
-const dollarsShort = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
+// Short form for the tally: $15k, $1.25M, $10M (trailing zeros after the point dropped, never the 0 in 10).
+const dollarsShort = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}M` : n >= 1e3 ? `$${Math.round(n / 1e3).toLocaleString('en-AU')}k` : `$${Math.round(n)}`);
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
 // A $ goes in front of a figure only: "Not too sure" stays words.
 const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim());

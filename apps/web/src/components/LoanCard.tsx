@@ -18,7 +18,7 @@ import { LoansLine, loansFor } from './Loans';
 // Workshop sit on the contact's page; calls are logged against the contact. Edits save as you go.
 // If the person has more than one loan, the tabs across the top switch between them.
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
-const short = (v: string | null) => { const n = Number(v); return !v ? '' : n >= 1e6 ? `$${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n}`; };
+const short = (v: string | null) => { const n = Number(v); return !v ? '' : n >= 999_500 ? `$${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n}`; };
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 const LODGED_ON = ['Lodged', 'Settled', 'Client', 'Discharged'];
 const SETTLED_ON = ['Settled', 'Client', 'Discharged'];
