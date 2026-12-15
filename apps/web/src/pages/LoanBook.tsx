@@ -83,7 +83,7 @@ export function LoanBook() {
       <div className="tablewrap lb-wrap">
         {tab === 'qualified' && (
           <table className="lb">
-            <thead><tr><th>Qualified</th><th>Client</th><th className="r">Value</th><th>Now At</th></tr></thead>
+            <thead><tr><th>Qualified</th><th>Client</th><th>Value</th><th>Now At</th></tr></thead>
             <tbody>
               {qualified.map((x) => (
                 <tr key={x.id} {...row(x.id)}>
@@ -98,7 +98,7 @@ export function LoanBook() {
         )}
         {tab === 'lodgements' && (
           <table className="lb">
-            <thead><tr><th>Lodged</th><th>Client</th><th>Lender</th><th>Status</th><th className="r">Lodged For</th><th className="r">Approved</th><th>Settled</th></tr></thead>
+            <thead><tr><th>Lodged</th><th>Client</th><th>Lender</th><th>Status</th><th>Lodged For</th><th>Approved</th><th>Settled</th></tr></thead>
             <tbody>
               {lodgements.map((x) => {
                 const many = x.splits.length > 1, shown = many && open.has(x.id);
@@ -139,7 +139,7 @@ export function LoanBook() {
         )}
         {tab === 'settlements' && (
           <table className="lb">
-            <thead><tr><th>Settled</th><th>Client</th><th>Lender</th><th>Split</th><th>Borrowers</th><th className="r">Settled Amount</th></tr></thead>
+            <thead><tr><th>Settled</th><th>Client</th><th>Lender</th><th>Split</th><th>Borrowers</th><th>Settled Amount</th></tr></thead>
             <tbody>
               {settlements.map((x) => (
                 <tr key={x.id} {...row(x.recordId)}>
