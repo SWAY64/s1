@@ -262,7 +262,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
 
   // The cards down the side, in the order saved for contacts (company pages keep the standard order).
   const linked = <SideCards fixed={isCompanyRecord} items={[
-    { k: 'loans', node: <Box k="loans" title="Opportunities" start count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
+    { k: 'loans', node: <Box k="loans" title="Opportunities" count={own.data?.length} add={{ label: 'New lead', on: () => startCreate('lead', { person: { id, name } }) }}>
             {own.data?.length ? (
               <div className="pf-loans">{own.data.map((r) => {
                 const isOpen = openOpps.has(r.id);
@@ -285,8 +285,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               </div>
             ) : <p className="pf-empty">{own.isLoading ? 'Loading…' : 'No opportunities yet.'}</p>}
           </Box> },
-    ...((isReferrer || !!referred.data?.length) ? [{ k: 'refs', node: <Box k="refs" title="Referrals" count={referred.data?.length}>
-              {!!referred.data?.length && (
+    ...((isReferrer || !!referred.data?.length) ? [{ k: 'refs', node: <Box k="refs" title="Referrals" condenses={!!referred.data?.length} count={referred.data?.length}>{(min) => <>
+              {/* Condensed: just who was referred and where they're up to; no totals or amounts (Sam, 16 Dec). */}
+              {!min && !!referred.data?.length && (
                 <div className="pf-stats">
                   <div><b className="num">{referred.data.length}</b><span>referred</span></div>
                   <div><b className="num">{refSettled.length}</b><span>settled</span></div>
@@ -298,13 +299,13 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 <ul className="rows pf-rows">{referred.data.map((r) => (
                   <li key={r.id}><button type="button" {...openRecord(r.id)}>
                     <span className="pf-rw"><b>{r.name}</b><span className="chip"><i className="dot" style={{ background: colour(r.grp, r.status) }} />{stage(r.grp)} · {r.status}</span></span>
-                    <span className="num end">{money(r.value)}</span>
+                    {!min && <span className="num end">{money(r.value)}</span>}
                   </button></li>))}
                 </ul>
               ) : <p className="pf-empty">Nobody referred yet.</p>}
-            </Box> }] : []),
+            </>}</Box> }] : []),
     { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} patch={patch} /> },
-    { k: 'links', node: <Connections id={id} first={c.first_name} name={name} links={links} recs={own.data} people={everyone.data} openPerson={openPerson} stage={stage} /> },
+    { k: 'links', node: <Connections loading={rels.isLoading} id={id} first={c.first_name} name={name} links={links} recs={own.data} people={everyone.data} openPerson={openPerson} stage={stage} /> },
   ]} />;
   const about = (<>
           <DetailsCard rows={[
@@ -635,7 +636,7 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 }
 
 // The Details card. The eye shows or hides empty fields; the cog opens Edit
-// properties (which properties show, and in what order). Saved to the account, so
+// properties (which properties show, and in what order), saved to the account, so
 // every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
@@ -683,26 +684,18 @@ const ordered = (order: string[]) => { const at = (k: string) => { const i = ord
 function DetailsCard({ rows, type }: { rows: Row[]; type: string }) {
   const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<AllSettings>('/api/contacts/card-settings'), staleTime: 60_000 });
   const { set } = settingsFor(q.data, type);
-  const key = `details-${type}`;
   const [editing, setEditing] = useState(false);
-  const qc = useQueryClient();
-  // The eye: show or hide empty fields on every contact's card (saved with the other card settings).
-  const toggleEmpty = async () => {
-    const next = { ...set, hideEmpty: !set.hideEmpty };
-    remember(next.hideEmpty ? 'hiding empty fields' : 'showing empty fields', () => api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: set }).then(() => qc.invalidateQueries({ queryKey: ['card-settings'] })));
-    qc.setQueryData(['card-settings'], (old: AllSettings | undefined) => ({ ...old, [key]: next }));
-    try { await api(`/api/contacts/card-settings/${key}`, { method: 'PUT', json: next }); }
-    catch { toast('Couldn’t save that. Try again.'); qc.invalidateQueries({ queryKey: ['card-settings'] }); }
-  };
+  // The eye. Empty fields are hidden each time a contact's page opens; shown, they stay while you're on it (Sam, 16 Dec).
+  const [hideEmpty, setHideEmpty] = useState(true);
   const menu = useMenu();
   const byKey = new Map(rows.map((r) => [r.k, r]));
   const chosen = ordered(set.order).map(([k]) => byKey.get(k)).filter((r): r is Row => !!r && !set.hidden.includes(r.k));
-  const shown = set.hideEmpty ? chosen.filter((r) => !r.empty) : chosen;
+  const shown = hideEmpty ? chosen.filter((r) => !r.empty) : chosen;
   const blanks = chosen.filter((r) => r.empty).length;
   const tools = (
     <div className="menubox pf-toolset" ref={menu.box}>
-      <button type="button" className={'pf-cog sm' + (set.hideEmpty ? ' on' : '')} aria-pressed={set.hideEmpty} aria-label={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} title={set.hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} onClick={() => void toggleEmpty()}>
-        {set.hideEmpty
+      <button type="button" className={'pf-cog sm' + (hideEmpty ? ' on' : '')} aria-pressed={hideEmpty} aria-label={hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} title={hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} onClick={() => setHideEmpty(!hideEmpty)}>
+        {hideEmpty
           ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" /></svg>
           : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
       </button>
@@ -735,7 +728,7 @@ function EditProperties({ all, startType, onClose }: { all: AllSettings | undefi
   const [list, setList] = useState(() => listOf(current));
   const pickType = (t: string) => { setType(t); setList(listOf(settingsFor(all, t).set)); };
   const key = `details-${type}`;
-  const hideEmpty = current.hideEmpty;   // set with the eye on the card
+  const hideEmpty = current.hideEmpty;   // kept as saved, but no longer read: the eye starts afresh on each visit
   const [drag, setDrag] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const ul = useRef<HTMLUListElement>(null);
@@ -908,19 +901,16 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
   );
 }
 
-// A card whose body folds away. Which ones are folded is remembered on this device.
+// A card whose body folds away. Every card is open (condensed, if it can be) each time a contact's page opens: what's
+// folded or opened up lasts only while you're on that page (Sam, 16 Dec).
 // FoldCtx: true while the page lends its right panel to a wide Fact Find (every card starts closed then).
 const FoldCtx = createContext(false);
-const FOLD = 's1.pf.closed';
-const folded = (): string[] => { try { return JSON.parse(localStorage.getItem(FOLD) ?? '[]'); } catch { return []; } };
-// condenses: a click on the title goes round three: closed, open in full, condensed (Connections; Sam, 16 Dec). The
-// content is then given whether it's condensed.
-function Box({ k, title, count, add, tools, start, condenses, children }: { k: string; title: string; count?: number; start?: boolean; condenses?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode | ((min: boolean) => React.ReactNode) }) {
+// condenses: a click on the title goes round three: closed, open in full, condensed (Connections, Referrals; Sam, 16 Dec).
+// The content is then given whether it's condensed.
+function Box({ k, title, count, add, tools, condenses, children }: { k: string; title: string; count?: number; condenses?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode | ((min: boolean) => React.ReactNode) }) {
   const grip = useContext(GripCtx)?.(k, title);
-  // start: open or closed whenever the page opens, whatever was last chosen (Opportunities: always open, Sam,
-  // with every opportunity folded to its summary, unless you came from the Loan Book or a lead just made).
-  const [kept, setOpen] = useState(() => start ?? !folded().includes(k));
-  const [small, setSmall] = useState(() => folded().includes(k + ':min'));
+  const [kept, setOpen] = useState(true);
+  const [small, setSmall] = useState(true);
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
   const formOpen = !!useCreate().kind || useContext(FoldCtx);
@@ -931,7 +921,6 @@ function Box({ k, title, count, add, tools, start, condenses, children }: { k: s
   const flip = () => {
     if (formOpen) { setPeek(!peek); return; }
     const toMin = !!condenses && kept && !min, next = toMin || !kept; setOpen(next); setSmall(toMin);
-    try { const s = new Set(folded()); if (next) s.delete(k); else s.add(k); if (toMin) s.add(k + ':min'); else s.delete(k + ':min'); localStorage.setItem(FOLD, JSON.stringify([...s])); } catch { /* not remembered */ }
   };
   return (
     <section className={'pf-card pf-box' + (open ? '' : ' shut') + (min ? ' min' : '')}>
@@ -1161,7 +1150,7 @@ const when = (d: string) => {
 
 // Who they're linked to: people and firms, with the link in words, plus anyone
 // else at the same company. Links can be added and removed here.
-function Connections({ id, first, name, links: linked, recs, people, openPerson, stage }: {
+function Connections({ loading, id, first, name, links: linked, recs, people, openPerson, stage }: { loading: boolean;
   id: string; first: string; name: string; links: Relationship[]; recs?: Rec[]; people?: Contact[]; openPerson: (cid: string) => ReturnType<typeof opens>; stage: (g: string) => string;
 }) {
   // Linking a co-applicant or primary applicant: offer to put the co-applicant on the primary's opportunities.
@@ -1335,8 +1324,9 @@ function Connections({ id, first, name, links: linked, recs, people, openPerson,
   // Each group's links, gathered per person (in the order they first appear).
   const byPerson = (rs: Relationship[]) => [...rs.reduce((m, r) => m.set(r.contact_id, [...(m.get(r.contact_id) ?? []), r]), new Map<string, Relationship[]>()).values()];
   return (
-    <Box k="links" title="Connections" condenses={links.length > 0} count={new Set(links.map((x) => x.contact_id)).size}>{(min) => <>
+    <Box k="links" title="Connections" condenses count={new Set(links.map((x) => x.contact_id)).size}>{(min) => <>
       {offer && createPortal(<ShareOpportunities co={offer.co} primary={offer.primary} stage={stage} onClose={() => setOffer(null)} />, document.body)}
+      {min && !links.length && <p className="pf-empty">{loading ? 'Loading…' : 'No connections yet.'}</p>}
       {LINK_GROUPS.map((g) => {
         const mine = byPerson(links.filter((x) => (x.id.startsWith('opp:') ? 'rel' : groupOf(seenAs(x, first))) === g.k));
         // Relationships: applicants first (primary, then co-applicants), then guarantors, then everyone else (order kept).
