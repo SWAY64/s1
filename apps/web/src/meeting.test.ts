@@ -68,13 +68,3 @@ describe('docs back by', () => {
     expect(shortWhen('2026-12-15')).toBe('Tue 15/12/26');
   });
 });
-
-describe('time dropdown', () => {
-  it('goes to and from the 12-hour clock', async () => {
-    const { CLOCKS, clock12, clock24, repick } = await import('./meeting');
-    expect([repick('', '2:15'), repick('10:30', '2:15'), repick('19:00', '7:30'), repick('14:15', '9:00')]).toEqual(['14:15', '14:15', '19:30', '09:00']);
-    expect([CLOCKS.length, new Set(CLOCKS).size, CLOCKS[0], CLOCKS[20], CLOCKS[47]]).toEqual([48, 48, '7:00', '12:00', '6:45']);
-    for (const t of ['00:15', '07:00', '11:45', '12:00', '14:30', '23:45']) { const c = clock12(t); expect(clock24(c.clock, c.pm)).toBe(t); }
-    expect(['7:00', '11:45', '12:00', '2:30', '6:45'].map((c) => clock24(c))).toEqual(['07:00', '11:45', '12:00', '14:30', '18:45']);
-  });
-});

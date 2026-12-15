@@ -2727,23 +2727,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-meethint { color: var(--muted); }
 .ffm-card .ffm-meet .ffm-boxsep { margin: 0 8px 0 0; }
 .ffm-card .ffm-meetdocs > output { font-weight: 600; }
-.ffm-card .ffm-meettime { field-sizing: content; width: auto; height: 30px; padding: 0 20px 0 0; border: 0; outline: none; background-color: transparent; background-position: right 4px center; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
-.ffm-card .ffm-meettime:has(option:checked[value=""]) { color: var(--muted); }
-.ffm-ampm { display: inline-flex; align-self: center; flex: none; margin: 0 4px 0 0; padding: 2px; border-radius: 6px; background: var(--mist); }
-.ffm-ampm > button { height: 20px; padding: 0 5px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 12px; font-weight: 600; line-height: 1; color: var(--muted); cursor: pointer; }
-.ffm-ampm > button[aria-pressed='true'] { background: var(--action); color: #fff; }
-.ffm-ampm > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* × asks "Remove" over the box's end, the × keeping its room: the box stays as wide, so nothing moves. */
 .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 27px; }
 .ffm-card .ffm-meet > .ffm-propbit > .pf-rmconfirm { position: absolute; top: 2px; right: 3px; }
-.ffm-meet .ffm-propbit:has(> .pf-rmconfirm) > .ffm-ampm { visibility: hidden; }   /* under "Remove" */
 @container (max-width: 400px) {   /* a phone: each label on its own line above its answer */
-  .ffm-meet .ffm-propbit:has(> .pf-rmconfirm) > .ffm-ampm { visibility: visible; }
   .ffm-card .ffm-meet > .ffm-propbit { flex-wrap: wrap; height: auto; padding-right: 0; }
   .ffm-card .ffm-meet > .ffm-propbit > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
   .ffm-card .ffm-meet > .ffm-propbit > :is(.ffm-propx, .pf-rmconfirm) { position: absolute; top: 3px; right: 3px; }   /* on the label's line */
   .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 0; }
-  .ffm-ampm { margin: 0 4px 0 auto; }
 }
 
 /* Income's blocks (Sam, 13 Dec): a job, a 2nd job, an Other Income group. Hover: a faint tint and edge around it; clicked

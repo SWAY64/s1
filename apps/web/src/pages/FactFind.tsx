@@ -12,7 +12,7 @@ import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
 import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
-import { CLOCKS, clock12, clock24, docsBackBy, repick, shortWhen } from '../meeting';
+import { USUAL, docsBackBy, shortWhen } from '../meeting';
 import { AGE, ageIn, dobOf, dobCalc, bornYear, dobBits, ageOf, yrs, DATE_SHOW, dateOf } from '../dob';
 
 // The Fact Find. Free-text call notes at the top; below, short sections that stay closed until
@@ -2407,7 +2407,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
           </section>
         );
       })}
-      <MeetRow date={v['meet.date'] ?? ''} time={v['meet.time'] ?? ''} onDate={(d) => set('meet.date', d)} onTime={(t) => set('meet.time', t)} onClear={() => {
+      <MeetRow date={v['meet.date'] ?? ''} time={v['meet.time'] ?? ''} onDate={(d) => setV((o) => ({ ...o, 'meet.date': d, 'meet.time': o['meet.time'] || USUAL }))} onTime={(t) => set('meet.time', t)} onClear={() => {
         const was = { 'meet.date': v['meet.date'] ?? '', 'meet.time': v['meet.time'] ?? '' };
         setV((o) => ({ ...o, 'meet.date': '', 'meet.time': '' }));
         toast('Meeting removed', () => setV((o) => ({ ...o, ...was })));
@@ -2440,24 +2440,17 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
 // due back, worked out (48 hours before).
 function MeetRow({ date, time, onDate, onTime, onClear }: { date: string; time: string; onDate: (d: string) => void; onTime: (t: string) => void; onClear: () => void }) {
   const pick = useRef<HTMLInputElement>(null);
-  const at = time ? clock12(time) : null;
   return (
     <div className="ffm-meet" role="group" aria-label="Meeting Booked">
       <span className="ffm-in ffm-propbit"><span className="ffm-boxlead">Meeting Booked</span>
         <button type="button" className="ffm-meetday" title={date ? 'Change the date' : undefined} aria-label={date ? `Meeting date: ${shortWhen(date)}` : 'Pick the meeting date'} onClick={() => { const p = pick.current; if (!p) return; p.value = date; try { p.showPicker(); } catch { p.focus(); } }}>
-          {date ? shortWhen(date) : <><span className="ffm-meethint">Date</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg></>}
+          {date ? shortWhen(date) : <span className="ffm-meethint">Date</span>}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
         </button>
         <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) onDate(e.target.value); }} />
         {date && <><span className="ffm-boxsep" aria-hidden="true" />
-          {/* Picked, never typed (Sam, 16 Dec): the time, then am or pm (the likely one to start with). A time saved off the quarter hour stays in the list. */}
-          <select className="ffm-meettime" aria-label="Meeting time" value={at?.clock ?? ''} onChange={(e) => { e.target.blur(); onTime(repick(time, e.target.value)); }}>
-            <option value="" hidden>Time</option>
-            {at && !CLOCKS.includes(at.clock) && <option value={at.clock}>{at.clock}</option>}
-            {CLOCKS.map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
-          {at && <span className="ffm-ampm" role="group" aria-label="am or pm">{[false, true].map((pm) =>
-            <button key={String(pm)} type="button" aria-pressed={at.pm === pm} onClick={() => onTime(clock24(at.clock, pm))}>{pm ? 'pm' : 'am'}</button>)}</span>}
+          {/* The Meeting pop-up's time box; 10:00 am once a date is picked (Sam, 16 Dec). */}
+          <input type="time" step={900} value={time} aria-label="Meeting time" onChange={(e) => onTime(e.target.value)} />
           <ConfirmX className="ffm-propx" label="Remove the meeting" confirm="Remove" onConfirm={onClear} /></>}
       </span>
       {date && <span className="ffm-in ffm-propbit ffm-meetdocs" title="48 hours before the meeting"><span className="ffm-boxlead">Docs Back By</span>

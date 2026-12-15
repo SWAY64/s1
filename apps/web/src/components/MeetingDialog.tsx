@@ -4,7 +4,7 @@ import { api } from '../api';
 import { withTags } from '../notes';
 import { toast } from '../toast';
 import { PersonPicker } from './PersonPicker';
-import { HOME, LENGTHS, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, noteDay, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
+import { HOME, LENGTHS, USUAL, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, noteDay, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
 // ticked applicants invited. Nothing is sent until you send it in Outlook. Back in S1 the pop-up asks if it was
@@ -20,7 +20,7 @@ export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: 
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(() => meetingTitle(people.map((p) => p.name)));
   const [date, setDate] = useState(nextWorkday);
-  const [time, setTime] = useState('10:00');
+  const [time, setTime] = useState(USUAL);
   const [mins, setMins] = useState(30);
   const [note, setNote] = useState('Meeting Link below – Looking forward to it!');
   const [on, setOn] = useState<Set<string>>(() => new Set(people.filter((p) => p.email).map((p) => p.id)));
