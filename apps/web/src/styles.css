@@ -2727,11 +2727,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-meethint { color: var(--muted); }
 .ffm-card .ffm-meet .ffm-boxsep { margin: 0 8px 0 0; }
 .ffm-card .ffm-meetdocs > output { font-weight: 600; }
+@container (min-width: 401px) and (max-width: 820px) { .ffm .ffm-sched { justify-content: center; width: 32px; padding: 0; } .ffm-sched > span, .ffm-meet:has(.ffm-sched) .ffm-meetday > svg { display: none; } }   /* beside both boxes with just its icon; the date's own icon makes room for it */
 /* × asks "Remove" over the box's end, the × keeping its room: the box stays as wide, so nothing moves. */
 .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 27px; }
 .ffm-card .ffm-meet > .ffm-propbit > .pf-rmconfirm { position: absolute; top: 2px; right: 3px; }
 @container (max-width: 400px) {   /* a phone: each label on its own line above its answer */
   .ffm-card .ffm-meet > .ffm-propbit { flex-wrap: wrap; height: auto; padding-right: 0; }
+  .ffm .ffm-sched { flex: 1 1 100%; justify-content: center; }
   .ffm-card .ffm-meet > .ffm-propbit > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
   .ffm-card .ffm-meet > .ffm-propbit > :is(.ffm-propx, .pf-rmconfirm) { position: absolute; top: 3px; right: 3px; }   /* on the label's line */
   .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 0; }

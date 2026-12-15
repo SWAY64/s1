@@ -11,16 +11,20 @@ import { HOME, LENGTHS, USUAL, ZONES, clockIn, dayLabel, esc, lenLabel, meetingT
 // booked: yes adds a Meeting note on the person (tagging the other applicants invited, so it shows on their pages too).
 export type Invitee = { id: string; name: string; email: string | null; role?: string };   // role: Guarantor, Wife… (people suggested, not on the deal)
 
+// Opened from a Fact Find (its Schedule Meeting button): that opportunity, when the meeting is, and its applicants, those
+// not linked to a contact too (id "ff:…": invited like anyone, but there's no contact to tag).
+export type FromFactFind = { rec: string; date: string; time: string; people: Invitee[] };
+
 // The deal's applicants start ticked. Under them, guarantors and their connections, unticked (one tick adds them),
 // and a search to add anyone else.
-export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: string; people: Invitee[]; extra?: Invitee[]; state?: string | null; onClose: () => void }) {
+export function MeetingDialog({ id, people, extra = [], state, when, onClose }: { when?: { date: string; time: string }; id: string; people: Invitee[]; extra?: Invitee[]; state?: string | null; onClose: () => void }) {
   const [zone, setZone] = useState(() => zoneOf(state));
   const qc = useQueryClient();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(() => meetingTitle(people.map((p) => p.name)));
-  const [date, setDate] = useState(nextWorkday);
-  const [time, setTime] = useState(USUAL);
+  const [date, setDate] = useState(() => when?.date || nextWorkday());
+  const [time, setTime] = useState(when?.time || USUAL);
   const [mins, setMins] = useState(30);
   const [note, setNote] = useState('Meeting Link below – Looking forward to it!');
   const [on, setOn] = useState<Set<string>>(() => new Set(people.filter((p) => p.email).map((p) => p.id)));
@@ -53,7 +57,7 @@ export function MeetingDialog({ id, people, extra = [], state, onClose }: { id: 
   };
   const book = async () => {
     setBusy(true);
-    const others = invited.filter((p) => p.id !== id).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
+    const others = invited.filter((p) => p.id !== id && !p.id.startsWith('ff:')).map((p) => ({ kind: 'c' as const, id: p.id, label: p.name }));
     // The header reads "Meeting Booked" (its note type). Then the title in bold, the day and time, and who was invited,
     // a blank line between each: "Tuesday - 15 Dec 26 @ 10am (30mins)".
     const when = `${noteDay(date)} @ ${timeLabel(time)}${zone !== HOME ? ` ${zone}` + (home ? ` (${home} ${HOME})` : '') : ''} (${lenLabel(mins)})`;

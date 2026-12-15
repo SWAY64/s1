@@ -9,7 +9,7 @@ import { cameFrom, go, goBack, opens, opensUnfolded, swapTo, unfoldUsed, useTitl
 import { startCreate, useCreate } from '../create';
 import { latestFor } from '../latest';
 import { vcard, vcardName } from '../vcard';
-import { MeetingDialog, type Invitee } from '../components/MeetingDialog';
+import { MeetingDialog, type FromFactFind, type Invitee } from '../components/MeetingDialog';
 import { NoteComposer } from '../components/NoteComposer';
 import { EffiButton } from '../components/EffiButton';
 import { QuickliButton } from '../components/QuickliButton';
@@ -119,6 +119,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [writing, setWriting] = useState(() => !!resume);
   const menu = useMenu();
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | 'meeting' | null>(null);
+  const [fromFf, setFromFf] = useState<FromFactFind | null>(null);   // the Meeting pop-up opened from the Fact Find, with its answers
   const [editName, setEditName] = useState(false);
   // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
   const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
@@ -222,8 +223,10 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   // the one you came from, else their latest (never the referrer or guarantors).
   const onDeal = (own.data ?? []).filter((r) => r.contact_id === id || r.co?.some((p) => p.id === id));
   const deal = onDeal.find((r) => r.id === loan) ?? latestFor(onDeal, id);
-  const meetIds = deal ? [deal.contact_id!, ...(deal.co ?? []).map((p) => p.id)] : [id];
-  const meetPeople: Invitee[] = meetIds.map((cid) => {
+  const closeMeeting = () => { setDialog(null); setFromFf(null); };
+  const meetDeal = (fromFf && own.data?.find((r) => r.id === fromFf.rec)) || deal;
+  const meetIds = fromFf ? fromFf.people.map((p) => p.id) : deal ? [deal.contact_id!, ...(deal.co ?? []).map((p) => p.id)] : [id];
+  const meetPeople: Invitee[] = fromFf ? fromFf.people : meetIds.map((cid) => {
     const p = cid === id ? c : everyone.data?.find((x) => x.id === cid);
     const nm = p ? `${p.first_name} ${p.last_name}`.trim() : [deal?.applicant, ...(deal?.co ?? []).map((x) => x.name)][meetIds.indexOf(cid)] ?? '';
     return { id: cid, name: nm, email: p?.email?.trim() || null };
@@ -234,7 +237,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const isRef = (cid: string) => refIds.has(cid) || !!everyone.data?.find((x) => x.id === cid)?.badges.some((b) => b === 'Referrer' || b === 'JV');
   const mailFor = (cid: string, given?: string | null) => (given ?? everyone.data?.find((x) => x.id === cid)?.email)?.trim() || null;
   const meetExtra: Invitee[] = [
-    ...(deal?.guar ?? []).map((g) => ({ id: g.id, name: g.name, email: mailFor(g.id), role: 'Guarantor' })),
+    ...(meetDeal?.guar ?? []).map((g) => ({ id: g.id, name: g.name, email: mailFor(g.id), role: 'Guarantor' })),
     ...links.filter((x) => !/^referr/i.test(x.label)).map((x) => ({ id: x.contact_id, name: x.name, email: mailFor(x.contact_id, x.email), role: x.label })),
   ].filter((x, i, arr) => !meetIds.includes(x.id) && !isRef(x.id) && arr.findIndex((y) => y.id === x.id) === i);
 
@@ -345,7 +348,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     <div className="profile">
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
       {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
       <FoldCtx.Provider value={ffWide}>
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
@@ -405,7 +408,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               </div>
             )}
             <div className="pf-actions">
-              <button type="button" className="pf-act" onClick={() => setDialog('meeting')} title="Set up a meeting in Outlook with everyone on the deal">
+              <button type="button" className="pf-act" onClick={() => { setFromFf(null); setDialog('meeting'); }} title="Set up a meeting in Outlook with everyone on the deal">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></i>Meeting</button>
               <a className={'pf-act' + (c.mobile && CALLS_ON ? '' : ' off')} href={c.mobile && CALLS_ON ? `tel:${tel}` : undefined} aria-disabled={!c.mobile || !CALLS_ON} title={!CALLS_ON ? 'Calls from S1 are off for now' : c.mobile ?? 'No mobile yet'}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg></i>Call</a>
@@ -423,7 +426,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         </aside>
 
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
-        {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
+        {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}><WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} onMeet={(m) => { setFromFf(m); setDialog('meeting'); }} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
               top={<><WorkTools id={id} name={name} recs={own.data} label={oppLabel} effi={effi} />{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
@@ -1483,7 +1486,7 @@ function CompanyPicker({ everyone, self, onPick }: { everyone: Contact[]; self: 
 // The Fact Find, in the middle column. It belongs to an opportunity (the same one from every applicant's
 // page), so it opens on this person's latest; on several, the chips above say which one is showing.
 // With none yet, it offers a New Lead.
-function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: string; name: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string; onCols?: (n: number) => void }) {
+function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols, onMeet }: { onMeet: (m: FromFactFind) => void; id: string; name: string; recs?: Rec[]; loan?: string; stage: (g: string) => string; colour: (g: string, s: string) => string; onCols?: (n: number) => void }) {
   const [pick, setPick] = useState<string | null>(null);
   if (!recs) return null;
   if (!recs.length) return (
@@ -1503,7 +1506,7 @@ function FactFindSwitch({ id, name, recs, loan, stage, colour, onCols }: { id: s
         ))}
       </div>
     )}
-    <FactFind key={shown.id} rec={shown.id} onCols={onCols} />
+    <FactFind key={shown.id} rec={shown.id} onCols={onCols} onMeet={onMeet} />
   </>);
 }
 

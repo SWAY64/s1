@@ -12,6 +12,7 @@ import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
 import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
+import type { FromFactFind } from '../components/MeetingDialog';
 import { USUAL, docsBackBy, shortWhen } from '../meeting';
 import { AGE, ageIn, dobOf, dobCalc, bornYear, dobBits, ageOf, yrs, DATE_SHOW, dateOf } from '../dob';
 
@@ -407,14 +408,14 @@ const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minu
 
 // The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
 // reads the same from every applicant's page.
-export function FactFind({ rec, onCols }: { rec: string; onCols?: (n: number) => void }) {
+export function FactFind({ rec, onCols, onMeet }: { onMeet: (m: FromFactFind) => void; rec: string; onCols?: (n: number) => void }) {
   const r = useQuery({ queryKey: ['record', rec], queryFn: () => api<RecDetail>(`/api/pipeline/${rec}`), retry: false });
   if (r.error) return <div className="pf-card pf-soon"><p className="pf-empty">Couldn’t load this opportunity’s Fact Find.</p></div>;
   if (!r.data) return null;
-  return <FactFindDoc key={r.data.contact_id} id={r.data.contact_id} recId={rec} onCols={onCols} />;
+  return <FactFindDoc key={r.data.contact_id} id={r.data.contact_id} recId={rec} onCols={onCols} onMeet={onMeet} />;
 }
 
-function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?: (n: number) => void }) {
+function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) => void; id: string; recId: string; onCols?: (n: number) => void }) {
   const qc = useQueryClient();
   const contact = useQuery({ queryKey: ['contact', id], queryFn: () => api<ContactDetail>(`/api/contacts/${id}`) });
   const everyone = useQuery({ queryKey: ['contacts', null], queryFn: () => api<Contact[]>('/api/contacts'), staleTime: 60_000 });
@@ -2411,7 +2412,10 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
         const was = { 'meet.date': v['meet.date'] ?? '', 'meet.time': v['meet.time'] ?? '' };
         setV((o) => ({ ...o, 'meet.date': '', 'meet.time': '' }));
         toast('Meeting removed', () => setV((o) => ({ ...o, ...was })));
-      }} />
+      }} onSchedule={() => onMeet({ rec: recId, date: v['meet.date'] ?? '', time: v['meet.time'] ?? '', people: applicants.map((x) => {
+        const typed = x.slot === 1 ? v['app.p_email'] : v[`app.more.${x.slot - 2}.email`];
+        return { id: linkedId(x.slot) || `ff:${x.slot}`, name: x.name, email: (linkedId(x.slot) ? personOf(x.slot)?.email : typed)?.trim() || null };
+      }) })} />
       {SECTIONS.some((s) => s.optional && !added.has(s.k)) && (
         <div className="ffm-addrow">
           {SECTIONS.filter((s) => s.optional && !added.has(s.k)).map((s) => <button key={s.k} type="button" className="ffm-chip ffm-addchip" onClick={() => add(s.k)}>+ {s.title}</button>)}
@@ -2438,7 +2442,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
 
 // The last row, under the sections and never folded (Sam, 16 Dec): when the meeting is, and beside it when the docs are
 // due back, worked out (48 hours before).
-function MeetRow({ date, time, onDate, onTime, onClear }: { date: string; time: string; onDate: (d: string) => void; onTime: (t: string) => void; onClear: () => void }) {
+function MeetRow({ date, time, onDate, onTime, onClear, onSchedule }: { onSchedule: () => void; date: string; time: string; onDate: (d: string) => void; onTime: (t: string) => void; onClear: () => void }) {
   const pick = useRef<HTMLInputElement>(null);
   return (
     <div className="ffm-meet" role="group" aria-label="Meeting Booked">
@@ -2455,6 +2459,9 @@ function MeetRow({ date, time, onDate, onTime, onClear }: { date: string; time: 
       </span>
       {date && <span className="ffm-in ffm-propbit ffm-meetdocs" title="48 hours before the meeting"><span className="ffm-boxlead">Docs Back By</span>
         <output aria-label="Docs back by">{shortWhen(docsBackBy(date), time)}</output></span>}
+      {/* The Meeting pop-up, with this date, time and the applicants in it already. Less room: just its icon (styles.css). */}
+      {date && <button type="button" className="ffm-hbtn ffm-sched" aria-label="Schedule Meeting" title="Schedule Meeting" onClick={onSchedule}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M12 12.8v5.4M9.3 15.5h5.4" /></svg><span>Schedule Meeting</span></button>}
     </div>
   );
 }
