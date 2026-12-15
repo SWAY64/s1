@@ -13,6 +13,7 @@ import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../f
 import { badgeName } from '../badges';
 import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
 import type { FromFactFind } from '../components/MeetingDialog';
+import { TimePick } from '../components/TimePick';
 import { USUAL, docsBackBy, shortWhen } from '../meeting';
 import { AGE, ageIn, dobOf, dobCalc, bornYear, dobBits, ageOf, yrs, DATE_SHOW, dateOf } from '../dob';
 
@@ -2453,8 +2454,8 @@ function MeetRow({ date, time, onDate, onTime, onClear, onSchedule }: { onSchedu
         </button>
         <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) onDate(e.target.value); }} />
         {date && <><span className="ffm-boxsep" aria-hidden="true" />
-          {/* The Meeting pop-up's time box; 10:00 am once a date is picked (Sam, 16 Dec). */}
-          <input type="time" step={900} value={time} aria-label="Meeting time" onChange={(e) => onTime(e.target.value)} />
+          {/* 10:00 am once a date is picked (Sam, 16 Dec). */}
+          <TimePick value={time} label="Meeting time" onChange={onTime} />
           <ConfirmX className="ffm-propx" label="Remove the meeting" confirm="Remove" onConfirm={onClear} /></>}
       </span>
       {date && <span className="ffm-in ffm-propbit ffm-meetdocs" title="48 hours before the meeting"><span className="ffm-boxlead">Docs Back By</span>

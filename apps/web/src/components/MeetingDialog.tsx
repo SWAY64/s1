@@ -4,6 +4,7 @@ import { api } from '../api';
 import { withTags } from '../notes';
 import { toast } from '../toast';
 import { PersonPicker } from './PersonPicker';
+import { TimePick } from './TimePick';
 import { HOME, LENGTHS, USUAL, ZONES, clockIn, dayLabel, esc, lenLabel, meetingTitle, nextWorkday, noteDay, outlookUrl, startIn, timeLabel, zoneOf } from '../meeting';
 
 // Meeting: set the title, time and note here, then open it as a new event in Outlook (Microsoft 365) with the
@@ -100,7 +101,7 @@ export function MeetingDialog({ id, people, extra = [], state, when, onClose }: 
             </button>
             <input ref={pick} type="date" className="ffm-calpick" tabIndex={-1} aria-hidden="true" onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
           </div>
-          <label className="field"><span>Start</span><input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} /></label>
+          <div className="field mt-start"><span>Start</span><TimePick value={time} label="Start" onChange={setTime} /></div>
           <label className="field"><span>Length</span>
             <select value={mins} onChange={(e) => setMins(Number(e.target.value))}>{LENGTHS.map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select></label>
           <label className="field"><span>Time zone</span>

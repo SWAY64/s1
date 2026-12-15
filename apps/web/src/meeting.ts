@@ -69,3 +69,16 @@ export const shortWhen = (d: string, t = '') => {
 export const docsBackBy = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return ymd(new Date(y, m - 1, dd - 2)); };
 // The time a meeting starts with, in the pop-up and the Fact Find.
 export const USUAL = '10:00';
+// The time dropdowns: hours from 7 round to 6 (the working day first), and the quarter hours.
+export const HOURS = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+export const MINS = [0, 15, 30, 45];
+// "14:30" as the dropdowns show it: 2, 30, pm. And back.
+export const clock12 = (t: string) => { const [h, m] = t.split(':').map(Number); return { h: h % 12 || 12, m, pm: h >= 12 }; };
+export const clock24 = (h: number, m: number, pm: boolean) => `${pad((h % 12) + (pm ? 12 : 0))}:${pad(m)}`;
+// A new hour, the minutes kept (00 to start). It takes the likely half of the day (7 to 11 am, 12 to 6 pm), unless am or pm
+// was changed from the likely one: 10 am to 2 becomes 2 pm; 7 pm to 8 stays pm.
+const likelyPm = (h: number) => h === 12 || h < 7;
+export const repick = (was: string, h: number) => {
+  const o = was ? clock12(was) : null;
+  return clock24(h, o?.m ?? 0, o && o.pm !== likelyPm(o.h) ? o.pm : likelyPm(h));
+};

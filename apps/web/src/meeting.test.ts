@@ -68,3 +68,19 @@ describe('docs back by', () => {
     expect(shortWhen('2026-12-15')).toBe('Tue 15/12/26');
   });
 });
+
+describe('time dropdowns', () => {
+  it('reads and writes a 24-hour time', async () => {
+    const { clock12, clock24 } = await import('./meeting');
+    expect(clock12('14:30')).toEqual({ h: 2, m: 30, pm: true });
+    expect(clock12('00:15')).toEqual({ h: 12, m: 15, pm: false });
+    for (const t of ['00:00', '07:45', '10:00', '12:00', '12:30', '23:15']) { const c = clock12(t); expect(clock24(c.h, c.m, c.pm)).toBe(t); }
+  });
+  it('picks the likely am or pm with the hour, and keeps a changed one', async () => {
+    const { repick } = await import('./meeting');
+    expect(repick('', 10)).toBe('10:00');
+    expect(repick('10:15', 2)).toBe('14:15');
+    expect(repick('14:00', 9)).toBe('09:00');
+    expect(repick('19:00', 8)).toBe('20:00');
+  });
+});
