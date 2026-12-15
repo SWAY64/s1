@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 // Effi on the tools row: the person's record in Effi, one link with no name (Sam, 16 Dec 2026). No link: the button asks
 // for one. With one: the button opens it and the right half copies it. Changed or removed from the contact's cog.
-const okUrl = (v: string) => {   // same rule as the API
-  try { const u = new URL(v.trim()); return u.protocol === 'https:' && /(^|\.)effi\.com\.au$/i.test(u.hostname) && !u.username && !u.password; } catch { return false; }
+const okUrl = (v: string) => {   // same rule as the API: Sam's Effi runs on Azura's address
+  try { const u = new URL(v.trim()); return u.protocol === 'https:' && /^(broker\.azurafinancial\.com\.au|(.+\.)?effi\.com\.au)$/i.test(u.hostname) && !u.username && !u.password; } catch { return false; }
 };
 
 export function EffiButton({ url, editing, onEdit, onSave, onCopy }: {
@@ -43,7 +43,7 @@ function EffiForm({ start, onSave, onCancel }: { start: string | null; onSave: (
         <label className="field"><span>Effi Link</span>
           <input autoFocus value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} placeholder="Paste their Effi link" inputMode="url" aria-invalid={bad} />
         </label>
-        {bad && <small className="ql-bad">Only https links to effi.com.au.</small>}
+        {bad && <small className="ql-bad">Only links to Effi (broker.azurafinancial.com.au).</small>}
         <div className="ql-actions">
           {start && <button type="button" className="btn sm ql-remove" onClick={() => onSave(null)}>Remove</button>}
           <button type="button" className="btn sm" onClick={onCancel}>Cancel</button>
