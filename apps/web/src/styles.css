@@ -2730,7 +2730,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    measured by fitBlks; blocks sharing a column split the space between them). Its heading (a person's name) shows
    through: the tint is behind it. */
 .ffm-card .ffm-side > .ffm-gperson:has(+ .ffm-gperson) .ffm-blk::after { right: -17px; }   /* over the next person's line (16px out, 1px wide) */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border: 1px dotted var(--action); }   /* hover: a dotted outline, no shading; selected: the same line, solid (Sam, 14 Dec) */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover:not(.on) { z-index: 1; }   /* above the line between people, which hid the left person's right side (Sam, 16 Dec) */
+/* hover: a dotted outline, no shading; selected: the same line, solid (Sam, 14 Dec). White behind the dots down both
+   sides, so the grey line between people doesn't fill the gaps. */
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:hover::after { border: 1px dotted var(--action);
+  background: linear-gradient(var(--raised), var(--raised)) left / 1px 100% no-repeat border-box, linear-gradient(var(--raised), var(--raised)) right / 1px 100% no-repeat border-box; }
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on::after { border: 1px solid var(--action); }
 .ffm-card .ffm-ppl .ffm-emphead { position: relative; z-index: 6; }   /* above a selected or tinted block's area */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk:is(:hover, .on) .ffm-incpill { background-color: transparent; }   /* on the tint: no white behind the heading (Sam, 13 Dec) */
