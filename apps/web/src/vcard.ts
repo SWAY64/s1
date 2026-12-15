@@ -21,6 +21,16 @@ export function vCompany(ref: VReferrer, own?: string | null) {
   return own?.trim() || '';
 }
 
+// An Australian mobile in both forms, "0412 345 678" and "+61 412 345 678", so it matches calls and
+// messages either way (Sam, 15 Dec 2026). Anything that isn't an AU mobile comes back as it was.
+export function auMobiles(raw: string): string[] {
+  const s = raw.trim(), d = s.replace(/\D/g, '');
+  const n = /^04\d{8}$/.test(d) ? d.slice(1) : /^614\d{8}$/.test(d) ? d.slice(2) : '';
+  if (!n) return s ? [s] : [];
+  const sp = `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+  return [`0${sp}`, `+61 ${sp}`];
+}
+
 export function vcard(p: VPerson, ref: VReferrer) {
   const first = [p.first.trim(), HOME_EMOJI].filter(Boolean).join(' ');
   const last = p.last.trim();
@@ -31,13 +41,15 @@ export function vcard(p: VPerson, ref: VReferrer) {
   const seen = new Set<string>();
   const add = (line: string, key: string) => { if (!seen.has(key)) { seen.add(key); lines.push(line); } };
   const digits = (s: string) => s.replace(/[^\d+]/g, '');
-  if (p.mobile?.trim()) add(`TEL;TYPE=CELL:${v(p.mobile.trim())}`, 't' + digits(p.mobile));
+  const cell = (m: string) => { for (const n of auMobiles(m)) add(`TEL;TYPE=CELL:${v(n)}`, 't' + digits(n)); };
+  if (p.mobile?.trim()) cell(p.mobile);
   if (p.phone?.trim()) add(`TEL;TYPE=VOICE:${v(p.phone.trim())}`, 't' + digits(p.phone));
   if (p.email?.trim()) add(`EMAIL;TYPE=INTERNET:${v(p.email.trim())}`, 'e' + p.email.trim().toLowerCase());
   for (const x of p.extra ?? []) {
     const val = x.value.trim();
     if (!val) continue;
     if (x.kind === 'email') add(`EMAIL;TYPE=INTERNET:${v(val)}`, 'e' + val.toLowerCase());
+    else if (auMobiles(val).length > 1) cell(val);
     else add(`TEL;TYPE=VOICE:${v(val)}`, 't' + digits(val));
   }
   if (p.suburb?.trim() || p.state?.trim()) lines.push(`ADR;TYPE=HOME:;;;${v(p.suburb?.trim() ?? '')};${v(p.state?.trim() ?? '')};;Australia`);

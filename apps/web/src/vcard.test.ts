@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vCompany, vcard, vcardName } from './vcard';
+import { auMobiles, vCompany, vcard, vcardName } from './vcard';
 
 describe('vcard', () => {
   it('puts the house after the first name', () => {
@@ -19,10 +19,17 @@ describe('vcard', () => {
   it('carries phones, emails, place and birthday without repeats', () => {
     const out = vcard({ first: 'A', last: 'B', mobile: '0412 345 678', email: 'a@b.com', birthday: '1990-05-02',
       suburb: 'Paddington', state: 'QLD', extra: [{ kind: 'phone', value: '0412345678' }, { kind: 'email', value: 'A@B.com' }, { kind: 'email', value: 'work@b.com' }] }, null);
-    expect(out.match(/^TEL/gm)).toHaveLength(1);
+    expect(out.match(/^TEL/gm)).toHaveLength(2);
+    expect(out).toContain('TEL;TYPE=CELL:0412 345 678\r\nTEL;TYPE=CELL:+61 412 345 678\r\n');
     expect(out.match(/^EMAIL/gm)).toHaveLength(2);
     expect(out).toContain('ADR;TYPE=HOME:;;;Paddington;QLD;;Australia');
     expect(out).toContain('BDAY:1990-05-02');
+  });
+  it('gives an AU mobile in both forms', () => {
+    expect(auMobiles('0412345678')).toEqual(['0412 345 678', '+61 412 345 678']);
+    expect(auMobiles('+61 412 345 678')).toEqual(['0412 345 678', '+61 412 345 678']);
+    expect(auMobiles('(07) 3123 4567')).toEqual(['(07) 3123 4567']);
+    expect(auMobiles(' ')).toEqual([]);
   });
   it('names the file after the person', () => {
     expect(vcardName('Belinda', 'Condon')).toBe('Belinda Condon.vcf');
