@@ -35,6 +35,6 @@ export function before(fields: Record<string, unknown>, old: Record<string, unkn
   if (!old) return null;
   const f: Record<string, unknown> = {}, l: Record<string, unknown> = {};
   for (const k of Object.keys(fields)) { const v = old[snake(k)] ?? null; f[k] = v; l[snake(k)] = v; }
-  const what = Object.keys(fields).map((k) => snake(k).replace(/_label$/, ' label').replace(/_/g, ' ')).join(', ').replace('business', 'company').replace('email consent', 'OK to email').replace('in effi', 'In EFFI').replace('effi url', 'Effi link');
+  const what = Object.keys(fields).map((k) => snake(k).replace(/_label$/, ' label').replace(/_/g, ' ')).join(', ').replace('business', 'company').replace('email consent', 'OK to email').replace('in effi', 'In EFFI').replace('effi url', 'Effi link').replace('effi email', 'Effi Email');
   return { fields: f, local: l, what };
 }

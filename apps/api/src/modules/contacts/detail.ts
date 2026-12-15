@@ -36,6 +36,7 @@ const Patch = z.object({
   birthday: z.union([z.literal('').transform(() => null), z.string().refine(okDob, 'not a real birthday')]).nullable(),
   // Plain or rich text (rich is cleaned like any note), so it has room for its formatting.
   notes: z.string().trim().max(100000).transform((v) => (v ? cleanContactNotes(v) : null)).nullable(),
+  effiEmail: z.union([z.literal('').transform(() => null), z.string().trim().email().max(200)]).nullable(),
   inEffi: z.boolean(),
   // Their record in Effi: any web address (http or https, so never something that runs in the page).
   effiUrl: z.union([z.literal('').transform(() => null), z.string().trim().max(2000).refine((v) => {
@@ -48,7 +49,7 @@ const Patch = z.object({
 export const COLUMN: Record<string, string> = {
   firstName: 'first_name', lastName: 'last_name', mobile: 'mobile', email: 'email',
   business: 'business', category: 'category', location: 'location',
-  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', position: 'position', businessType: 'business_type', website: 'website', city: 'city', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi', effiUrl: 'effi_url',
+  phone: 'phone', suburb: 'suburb', state: 'state', industry: 'industry', status: 'status', position: 'position', businessType: 'business_type', website: 'website', city: 'city', birthday: 'birthday', mobileLabel: 'mobile_label', phoneLabel: 'phone_label', emailLabel: 'email_label', notes: 'notes', inEffi: 'in_effi', effiUrl: 'effi_url', effiEmail: 'effi_email',
 };
 
 export async function registerContactDetail(app: FastifyInstance) {
@@ -58,7 +59,7 @@ export async function registerContactDetail(app: FastifyInstance) {
       const c = (await tx.execute(sql`
         select c.id, c.first_name, c.last_name, c.mobile, c.email, c.business, c.category, c.location,
                c.phone, c.suburb, c.state, c.industry, c.status, c.position, c.business_type, c.website, c.city, c.birthday, c.mobile_label, c.phone_label, c.email_label,
-               coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi, c.effi_url,
+               coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'label', m.label, 'value', m.value) order by m.kind, m.created_at) from contacts.method m where m.contact_id = c.id), '[]') as methods, c.notes, c.in_effi, c.effi_url, c.effi_email,
                c.email_consent, c.consent_at, c.consent_source,
                coalesce((select array_agg(b.badge order by b.badge) from contacts.badge b where b.contact_id = c.id), '{}') as badges
         from contacts.contact c where c.id = ${id}`)).rows[0] as any;

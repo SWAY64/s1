@@ -1032,6 +1032,8 @@ a.btn { text-decoration: none; }
 .pf-more { margin: 10px 0 0; font-size: 12px; }
 .pf-kv dd { min-width: 0; }
 .pf-kv dd > .editable { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-kv dd:has(> .pf-copy) { display: flex; align-items: center; gap: 4px; }   /* a copy button beside the value, without making the row taller */
+.pf-kv dd > .pf-copy { margin: -2px 0; }
 .pf-card:has(.menu) { position: relative; z-index: 6; }
 .pf-tools .menu { font-weight: 400; min-width: 180px; }
 .ep { width: min(420px, 100%); }

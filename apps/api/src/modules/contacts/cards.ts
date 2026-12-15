@@ -9,7 +9,7 @@ import { requireUser } from '../../core/auth.js';
 // card shows, in what order, and whether empty ones are hidden. Saved to the
 // account, so every contact's card (on any device) follows them.
 const pool = () => poolFor('contacts', config.DATABASE_URL_CONTACTS);
-export const PROPS = ['mobile', 'phone', 'email', 'business', 'category', 'industry', 'position', 'businessType', 'website', 'city', 'type', 'tags', 'suburb', 'state', 'status', 'birthday', 'consent', 'effi', 'fee'] as const;
+export const PROPS = ['mobile', 'phone', 'email', 'business', 'category', 'industry', 'position', 'businessType', 'website', 'city', 'type', 'tags', 'suburb', 'state', 'status', 'birthday', 'consent', 'effi', 'fee', 'effiEmail'] as const;
 const Prop = z.enum(PROPS);
 const unique = (a: string[]) => new Set(a).size === a.length;
 const Details = z.object({
@@ -22,7 +22,8 @@ export const SIDE = ['loans', 'refs', 'company', 'links'] as const;
 const Side = z.object({ order: z.array(z.enum(SIDE)).max(SIDE.length).refine(unique, 'repeated card') }).strict();
 // Details settings can differ by contact type ("details-referrer" and so on); plain "details" is the card from
 // before types, which a type with no settings of its own starts from.
-export const TYPES = ['contact', 'personal', 'business', 'target', 'referrer', 'jv', 'network', 'service', 'company'] as const;   // same list as the web's Details types (personal was missing: its eye and cog couldn't save, Sam 15 Dec)
+// (prospect, active, past: clients, by how far their opportunities have got.)
+export const TYPES = ['contact', 'prospect', 'active', 'past', 'personal', 'business', 'target', 'referrer', 'jv', 'network', 'service', 'company'] as const;   // same list as the web's Details types (personal was missing: its eye and cog couldn't save, Sam 15 Dec)
 const Key = z.enum(['details', 'side', ...TYPES.map((t) => `details-${t}` as const)]);
 const schemaFor = (key: string) => (key === 'side' ? Side : Details);
 

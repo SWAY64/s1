@@ -158,13 +158,13 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     if (was) remember(`${was.what} change`, () => patch(was.fields, was.local as Partial<ContactDetail>, true));
     qc.setQueryData<ContactDetail>(['contact', id], (old) => (old ? { ...old, ...local } : old));
     try { await api(`/api/contacts/${id}`, { method: 'PATCH', json: fields }); }
-    catch (e) { toast(e instanceof ApiError && e.status === 400 && 'email' in fields ? 'That doesn’t look like an email address. Nothing was changed.' : 'Couldn’t save that. Check your connection and try again.'); }
+    catch (e) { toast(e instanceof ApiError && e.status === 400 && ('email' in fields || 'effiEmail' in fields) ? 'That doesn’t look like an email address. Nothing was changed.' : 'Couldn’t save that. Check your connection and try again.'); }
     for (const k of [['contact', id], ['contacts'], ['pipeline'], ['search'], ['dupes', id]]) qc.invalidateQueries({ queryKey: k });
   };
   const effi = <EffiButton url={c?.effi_url ?? null} editing={effiEdit} onEdit={setEffiEdit} onSave={(u) => void patch({ effiUrl: u }, { effi_url: u })} onCopy={async (u) => { toast(await copy(u) ? 'Effi link copied' : 'Couldn’t copy. Try again.'); }} />;
-  const field = (label: string, key: keyof ContactDetail, apiKey: string, kind?: 'tel' | 'email') => (
+  const field = (label: string, key: keyof ContactDetail, apiKey: string, kind?: 'tel' | 'email', copies = false) => (
     <div><dt>{label}</dt><dd title={(c?.[key] as string | null) ?? undefined}><Editable className={kind === 'tel' ? 'num' : ''} kind={kind} label={label} value={(c?.[key] as string | null) ?? null}
-      onSave={(v) => patch({ [apiKey]: v }, { [key]: v || null } as Partial<ContactDetail>)} /></dd></div>
+      onSave={(v) => patch({ [apiKey]: v }, { [key]: v || null } as Partial<ContactDetail>)} />{copies && c?.[key] ? <CopyBtn text={String(c[key])} what={label} /> : null}</dd></div>
   );
   // They Are A (the partner ladder) and the Network / Service tags, with undo.
   const setBadges = async (add: string[], remove: string[], undo?: string) => {
@@ -307,6 +307,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           <DetailsCard rows={[
             // (Mobile and Email are edited with the name, at the top: Sam, 4 Dec 2026.)
             { k: 'phone', label: 'Phone', empty: !c.phone, node: <Ways c={c} kind="phone" main="phone" patch={patch} /> },
+            { k: 'effiEmail', label: 'Effi Email', empty: !c.effi_email, node: field('Effi Email', 'effi_email', 'effiEmail', 'email', true) },
             // (No Company row: the Company card shows and links it. Sam, 3 Dec 2026.)
             { k: 'category', label: 'Category', empty: !c.category, node: field('Category', 'category' as keyof ContactDetail, 'category') },
             { k: 'industry', label: 'Industry', empty: !c.industry, node: field('Industry', 'industry', 'industry') },
@@ -333,7 +334,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div> },
               { k: 'fee', label: 'Referral fee', empty: !terms, node: <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div> },
             ] : []),
-          ]} type={typeOf(c.badges, isCompanyRecord)} />
+          ]} type={typeOf(c.badges, isCompanyRecord, clientType(own.data, id, c.badges))} />
 
           <Box k="notes" title="Notes">
             <RichNotes placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
@@ -635,23 +636,33 @@ function Ways({ c, kind, main, patch }: { c: ContactDetail; kind: 'email' | 'pho
 // every contact's card follows the same settings, on any device.
 type Row = { k: string; label: string; empty: boolean; node: React.ReactNode };
 type DSettings = { order: string[]; hidden: string[]; hideEmpty: boolean };
-const PROPS: [string, string][] = [['phone', 'Phone'], ['category', 'Category'], ['industry', 'Industry'],
+const PROPS: [string, string][] = [['phone', 'Phone'], ['effiEmail', 'Effi Email'], ['category', 'Category'], ['industry', 'Industry'],
   ['position', 'Job Title'], ['businessType', 'What They Do'], ['website', 'Website'], ['city', 'City'], ['type', 'Contact Type'],
   ['suburb', 'Suburb'], ['state', 'State'], ['birthday', 'DOB'], ['consent', 'OK to email'], ['effi', 'In EFFI'], ['fee', 'Referral fee']];
 const REFERRER_ONLY = new Set(['effi', 'fee']);
 const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpty: false };
 // The Details card can be set up differently for each type of contact. A contact's type is their "They Are A"
-// stage, then their tags (Service, Network), else a plain Contact; a company page is a Company.
-const TYPES: [string, string][] = [['contact', 'Contact'], ['personal', 'Personal'], ['business', 'Industry'], ['network', 'Network'], ['service', 'Service'],
+// stage, then where they're up to as a client, then their tags (Service, Network…), else a plain Contact; a company
+// page is a Company. The client ones are never picked: they follow the person's opportunities (Sam, 16 Dec).
+const TYPES: [string, string][] = [['contact', 'Contact'], ['prospect', 'Prospective Client'], ['active', 'Active Client'], ['past', 'Past Client'], ['personal', 'Personal'], ['business', 'Industry'], ['network', 'Network'], ['service', 'Service'],
   ['target', 'Target Partner'], ['referrer', 'Referral Partner'], ['jv', 'JV Partner'], ['company', 'Company']];
-const typeOf = (badges: string[], company: boolean) => company ? 'company' : badges.includes('JV') ? 'jv' : badges.includes('Referrer') ? 'referrer' : badges.includes('Target') ? 'target'
-  : badges.includes('Business') ? 'business' : badges.includes('Service') ? 'service' : badges.includes('Network') ? 'network' : badges.includes('Personal') ? 'personal' : 'contact';
+const CLIENT = new Set(['prospect', 'active', 'past']);
+// Active: a loan has settled with us and is still going. Prospective: nothing settled, but a lead or deal under way.
+// Past: only discharged loans. A guarantor isn't a client. While their opportunities load, their label at the top says.
+const clientType = (recs: Rec[] | undefined, id: string, badges: string[]) => {
+  if (!recs) return badges.includes('Client') ? 'active' : badges.includes('Lead') || badges.includes('Deal') ? 'prospect' : '';
+  const at = recs.filter((r) => !(r.guar ?? []).some((p) => p.id === id)).map((r) => r.grp);
+  return at.some((g) => g === 'Settled' || g === 'Client') ? 'active' : at.some((g) => g !== 'Discharged') ? 'prospect' : at.length ? 'past' : '';
+};
+const typeOf = (badges: string[], company: boolean, client: string) => company ? 'company' : badges.includes('JV') ? 'jv' : badges.includes('Referrer') ? 'referrer' : badges.includes('Target') ? 'target'
+  : client ? client : badges.includes('Business') ? 'business' : badges.includes('Service') ? 'service' : badges.includes('Network') ? 'network' : badges.includes('Personal') ? 'personal' : 'contact';
 type AllSettings = Record<string, DSettings | undefined>;
 // A type's settings: its own once saved; until then the card as it was before types (plain Contacts leave out
 // Category and Industry, which are for businesses).
 const settingsFor = (all: AllSettings | undefined, t: string): { set: DSettings; custom: boolean } => {
   const own = all?.[`details-${t}`];
   if (own) return { set: own, custom: true };
+  if (CLIENT.has(t)) return { set: settingsFor(all, 'contact').set, custom: false };   // until set up, as plain Contacts are
   const base = all?.details ?? STANDARD;
   return { set: t === 'contact' ? { ...base, hidden: [...new Set([...base.hidden, 'category', 'industry'])] } : base, custom: false };
 };

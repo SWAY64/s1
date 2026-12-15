@@ -241,6 +241,18 @@ describe('effi link', () => {
   });
 });
 
+describe('effi email', () => {
+  it('is kept apart from their own email', async () => {
+    const put = (effiEmail: unknown) => req('PATCH', `/api/contacts/${contactId}`, { effiEmail });
+    const before = (await req('GET', `/api/contacts/${contactId}`)).json().email;
+    expect((await put('x1@mail.example.com')).statusCode).toBe(200);
+    const c = (await req('GET', `/api/contacts/${contactId}`)).json();
+    expect([c.effi_email, c.email]).toEqual(['x1@mail.example.com', before]);
+    expect((await put('nope')).statusCode).toBe(400);
+    expect((await put('')).statusCode).toBe(200);
+  });
+});
+
 describe('has something in it', () => {
   const ff = async (vals: Record<string, string>) => {
     expect((await req('PUT', `/api/pipeline/${recordId}/fact-find`, { doc: { ff: 2, vals } })).statusCode).toBe(200);

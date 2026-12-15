@@ -138,6 +138,10 @@ describe('notes on a person', () => {
     expect((await req('GET', '/api/contacts/card-settings', a)).json().details).toEqual(details);
     expect((await req('GET', '/api/contacts/card-settings', b)).json().details).toBeUndefined();
     expect((await req('PUT', '/api/contacts/card-settings/details', a, { ...details, order: ['password'] })).statusCode).toBe(400);
+    for (const t of ['prospect', 'active', 'past']) {
+      expect((await req('PUT', `/api/contacts/card-settings/details-${t}`, a, { ...details, order: ['effiEmail', 'birthday'] })).statusCode).toBe(200);
+      expect((await req('DELETE', `/api/contacts/card-settings/details-${t}`, a)).statusCode).toBe(200);
+    }
     expect((await req('PUT', '/api/contacts/card-settings/other', a, details)).statusCode).toBe(400);
     expect((await req('DELETE', '/api/contacts/card-settings/details', a)).statusCode).toBe(200);
     expect((await req('GET', '/api/contacts/card-settings', a)).json().details).toBeUndefined();
