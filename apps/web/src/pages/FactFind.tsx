@@ -2214,13 +2214,14 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     : q.t === 'money' || q.t === 'text' ? { ...q, opens: undefined, lead: true } : q;
   // Each person's first name heads their Income (Sam, 13 Dec), with "+ Job" and "+ Payment" (Other Income,
   // its kind picked before it's added) at the right (Sam, 13 Dec: shortened). They always show (Sam, 13 Dec).
+  const JOB_ICON = <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>;
   const empHead = (x: { slot: number; name: string }, sc: string) => solo ? null : (
     <div className="ffm-emphead">
       <b>{firstOf(x)}</b>
       <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s income`}>
         {/* Not working: no 2nd job */}
         {(v[`${sc}.type`] ?? '') !== 'Not working' && <button type="button" className="ffm-bb-job" onClick={(e) => { e.currentTarget.blur(); empAdd(sc, 'src'); }}>
-          <svg viewBox="0 -0.5 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></svg>+ Job</button>}
+          {JOB_ICON}+ Job</button>}
         <select className="ffm-bb-oi" value="" aria-label={`Add other payments for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); empAdd(sc, 'other', e.target.value); }}>   {/* blur: nothing held once it's added (Sam, 13 Dec) */}
           <option value="" hidden>+ Payment</option>
           {OTHER_INC.map((k) => <option key={k} value={k}>{oiName(k)}</option>)}
@@ -2314,15 +2315,16 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
     {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
     (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Current Banking', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
 
-  // One applicant: what + adds to Income, Assets or Debts, on the section's bar.
+  // One applicant: what + adds to Income, Assets or Debts, on the section's bar. Income's are Job (solid) and Payment
+  // (second: outlined, with a dropdown arrow), as beside a name (Sam, 16 Dec).
   const PLUS_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
-  const barPick = (k: string, word: string, options: [string, string][], pick: (kind: string) => void) => (
-    <span className="ffm-hbtn ffm-addpick">{PLUS_ICON}{word}
+  const barPick = (k: string, word: string, options: [string, string][], pick: (kind: string) => void, second = false) => (
+    <span className={'ffm-hbtn ffm-addpick' + (second ? ' second' : '')}>{second ? <>+ {word}<svg className="ffm-hcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></> : <>{PLUS_ICON}{word}</>}
       <select aria-label={`Add ${word.toLowerCase()}`} value="" onChange={(e) => { e.target.blur(); if (e.target.value) { unfold(k); pick(e.target.value); } }}>
         <option value="" hidden />{options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></span>);
   const soloAdd = (k: string) => !solo ? null : k === 'emp' ? <span className="ffm-hadd">
-      {v['emp.0.type'] !== 'Not working' && <button type="button" className="ffm-hbtn" aria-label="Add job" onClick={(e) => { e.currentTarget.blur(); unfold(k); empAdd('emp.0', 'src'); }}>{PLUS_ICON}Job</button>}
-      {barPick(k, 'Payment', OTHER_INC.map((o) => [o, oiName(o)]), (o) => empAdd('emp.0', 'other', o))}</span>
+      {v['emp.0.type'] !== 'Not working' && <button type="button" className="ffm-hbtn" aria-label="Add job" onClick={(e) => { e.currentTarget.blur(); unfold(k); empAdd('emp.0', 'src'); }}>{JOB_ICON}+ Job</button>}
+      {barPick(k, 'Payment', OTHER_INC.map((o) => [o, oiName(o)]), (o) => empAdd('emp.0', 'other', o), true)}</span>
     : k === 'asset' ? <span className="ffm-hadd">{barPick(k, 'Asset', ASSETS.map((o) => [o, tco(o)]), (o) => addOwn('asset.0.own', o))}</span>
     : k === 'debt' ? <span className="ffm-hadd">{barPick(k, 'Debt', DEBT_PICK.map((o) => [o, tco(o)]), (o) => addOwn('debt.0.list', o))}</span> : null;
 

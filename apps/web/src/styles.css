@@ -1843,11 +1843,14 @@ input[list]::-webkit-list-button { display: none !important; }
 .ffm .ffm-hbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: 8px; background: var(--action); color: #fff; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ffm .ffm-hbtn > svg { flex: none; width: 19px; height: 18px; }   /* the + 1.5 further from the drawing (Sam, 13 Dec): 25.5 × 24 */
 @media (hover: hover) { .ffm .ffm-hbtn:hover { background: #0A4CB6; } }
+.ffm .ffm-hbtn.second { padding: 0 10px 0 12px; border: 1px solid var(--action); background: var(--raised); color: var(--action); }   /* Income's Payment: outlined, with its arrow */
+.ffm .ffm-hbtn > .ffm-hcaret { width: 14px; height: 14px; }
+@media (hover: hover) { .ffm .ffm-hbtn.second:hover { background: #EEF4FB; } }
 .ffm .ffm-hbtn:focus-visible, .ffm .ffm-hbtn.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
 .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { display: flex; gap: 8px; }   /* Income's two, with one applicant */
-.ffm-sec:has(.ffm-hadd > .ffm-hbtn + .ffm-hbtn) > .ffm-h { padding-right: 216px; }
-@media (max-width: 480px) { .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { gap: 6px; } .ffm .ffm-hadd > .ffm-hbtn:is(:has(+ .ffm-hbtn), .ffm-hbtn + .ffm-hbtn) { gap: 4px; padding: 0 8px 0 6px; } }   /* a phone: both fit beside Income */
+.ffm-sec:has(.ffm-hadd > .ffm-hbtn + .ffm-hbtn) > .ffm-h { padding-right: 227px; }
+@media (max-width: 480px) { .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { gap: 6px; } .ffm .ffm-hadd > .ffm-hbtn:is(:has(+ .ffm-hbtn), .ffm-hbtn + .ffm-hbtn) { gap: 4px; padding: 0 8px; } .ffm-hbtn:has(+ .ffm-hbtn) > svg { display: none; } }   /* a phone: both fit beside Income */
 /* Connections tile spacing, measured on the letters themselves (not their boxes): 10px between the mobile and
    the email, about 11px under the name and above the link label, so the contact details read as one block.
    Their lines are only 11px tall, and the copy buttons are kept from making them taller. */
