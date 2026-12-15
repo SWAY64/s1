@@ -749,7 +749,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 @keyframes afdrop { from { transform: scale(.6) translateY(-6px); opacity: 0; } }
 @keyframes afpop { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
 /* Fields Auto-Fill just filled glow for a moment. */
-.field input.glow, .field textarea.glow, .field select.glow, .field.glowwrap .pickedchip { animation: fieldglow 1.8s ease-out; }
+.field input.glow, .field textarea.glow, .field select.glow, .field .ffm-rich.glow, .field.glowwrap .pickedchip { animation: fieldglow 1.8s ease-out; }
 @keyframes fieldglow { 0%, 25% { background: #E3F4EA; border-color: #5FB98A; box-shadow: 0 0 0 3px rgba(95, 185, 138, .22); } }
 @media (prefers-reduced-motion: reduce) { .autofill, .af-ic, .af-thumb, .af-tick, .af-scan, .field .glow { animation: none !important; } }
 .saved.draftstate { color: var(--muted); }
@@ -1465,6 +1465,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-rich { min-height: 32px; padding: 6px 9px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 19px; color: var(--ink); outline: none; overflow-wrap: anywhere; cursor: text; }
 .ffm-rich.big { min-height: 88px; }
 .ffm-rich.free { min-height: 72px; }
+/* In a New Lead / Contact / Company panel: the size and type of the boxes around it. */
+.field .ffm-rich { padding: 8px 10px; font-size: 14px; line-height: 20px; }
+.field .ffm-rich:focus { padding: 7px 9px; }
 .ffm-rich:focus { border: 2px solid var(--focus); padding: 5px 8px; }
 .ffm-rich:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
 .ffm-rich ul, .ffm-rich ol { margin: 2px 0; padding-left: 22px; }

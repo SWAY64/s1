@@ -11,20 +11,15 @@ import type { Found } from '../autofill';
 import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { go, goUnfolded } from '../router';
 import { toast } from '../toast';
-import { RICH, asRichNotes } from '../notes';
+import { asRichNotes, hasNotes, joinNotes } from '../notes';
+import { FieldNotes } from './FieldNotes';
 import { badgeName } from '../badges';
 
 // New lead: the person and their lead. Saves itself once there's a first name
 // (or someone already in S1 is picked); every change after that saves as you type.
 type F = { firstName: string; lastName: string; mobile: string; email: string; source: string; note: string; existing: Picked | null; referrer: Picked | null; confirmNew?: boolean };
 // base: the Notes the person already had (someone already in S1), kept above what's typed here.
-// Their Notes box: what was there, a blank line, then this note (cut to the box's 4,000 characters).
-// The note goes after what's in their Notes box already (as a new paragraph when the box is rich text).
-const joinNotes = (base: string, note: string) => {
-  const b = base.trim(), n = note.trim();
-  if (!b || !n) return b || n;
-  return RICH.test(b) ? b + asRichNotes(n) : `${b}\n\n${n}`;
-};
+// note is rich text; it goes after what's in their Notes box already, as a new paragraph (joinNotes).
 type Ids = { recordId: string; contactId: string; noteId?: string; base?: string; sent: Partial<F> };
 const INIT: F = { firstName: '', lastName: '', mobile: '', email: '', source: '', note: '', existing: null, referrer: null };
 
@@ -43,7 +38,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
     if (!ids) {
       if (!f.existing && !f.firstName.trim()) return 'draft';
       if (!f.existing && !finishing.current && !f.lastName.trim() && !f.mobile.trim() && !f.email.trim()) return 'draft';   // a first name alone waits (or Done)
-      if (f.existing && !finishing.current && !f.source.trim() && !f.note.trim() && !f.referrer) return 'draft';            // someone already in S1: waits for Done, or a source, referrer or note
+      if (f.existing && !finishing.current && !f.source.trim() && !hasNotes(f.note) && !f.referrer) return 'draft';            // someone already in S1: waits for Done, or a source, referrer or note
       if (!looksLikeEmail(f.email)) throw new ApiError(400, 'email');
       let r: { id: string; contactId: string };
       try {
@@ -54,7 +49,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
       setDupes(null);
       // The Note goes in the Notes box on their page (under anything already there for someone in S1).
       const base = f.existing ? ((await api<{ notes: string | null }>(`/api/contacts/${r.contactId}`).catch(() => null))?.notes ?? '').trim() : '';
-      if (f.note.trim()) await api(`/api/contacts/${r.contactId}`, { method: 'PATCH', json: { notes: joinNotes(base, f.note) } });
+      if (hasNotes(f.note)) await api(`/api/contacts/${r.contactId}`, { method: 'PATCH', json: { notes: joinNotes(base, f.note) } });
       made.current = { recordId: r.id, contactId: r.contactId, base, sent: { ...f } };
       d.setIds(made.current);
       refresh();
@@ -71,7 +66,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
     if (Object.keys(rec).length) await api(`/api/pipeline/${ids.recordId}`, { method: 'PATCH', json: rec });
     if (f.note !== was.note) {
       // A draft saved the old way (a note on the opportunity) keeps that note up to date; otherwise it's their Notes box.
-      const body = f.note.trim();
+      const body = hasNotes(f.note) ? f.note.trim() : '';
       if (ids.noteId && body) await api(`/api/pipeline/${ids.recordId}/activity/${ids.noteId}`, { method: 'PATCH', json: { body } });
       else if (ids.noteId) { await api(`/api/pipeline/${ids.recordId}/activity/${ids.noteId}`, { method: 'DELETE' }); now.noteId = undefined; }
       else await api(`/api/contacts/${ids.contactId}`, { method: 'PATCH', json: { notes: joinNotes(ids.base ?? '', f.note) || null } });
@@ -116,7 +111,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
     const next = { ...f }, got: string[] = [], keys: string[] = [];
     if (!f.existing) for (const [k, label] of [['firstName', 'first name'], ['lastName', 'last name'], ['mobile', 'mobile'], ['email', 'email']] as const)
       if (x[k] && !f[k].trim()) { next[k] = x[k]; got.push(label); keys.push(k); }
-    if (x.note) { next.note = f.note.trim() ? `${f.note.trim()}\n\n${x.note}` : x.note; got.push('the note'); keys.push('note'); }
+    if (x.note) { next.note = hasNotes(f.note) ? asRichNotes(f.note.trim()) + asRichNotes(x.note) : asRichNotes(x.note); got.push('the note'); keys.push('note'); }
     d.setF(next);
     flash(keys);
     return filledMsg(got);
@@ -159,7 +154,7 @@ export function NewLead({ onClose, preset }: { onClose: () => void; preset?: Pre
         </div>
         <label className="field"><span>Source</span><input className={g('source')} value={f.source} onChange={set('source')} maxLength={80} placeholder={f.referrer ? 'Referral' : ''} autoComplete="off" /></label>
       </div>
-      <label className="field"><span>Notes</span><textarea rows={4} className={g('note')} value={f.note} onChange={set('note')} maxLength={4000} placeholder="Anything worth remembering from the first contact" /></label>
+      <FieldNotes value={f.note} onChange={(h) => d.setF({ ...f, note: h })} glow={g('note')} placeholder="Anything worth remembering from the first contact" />
     </CreatePanel>
   );
 }

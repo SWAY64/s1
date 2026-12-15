@@ -459,6 +459,14 @@ const escText = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': 
 export const asRichNotes = (t: string) => (RICH.test(t) ? t : t.split('\n').map((l) => `<p>${escText(l) || '<br>'}</p>`).join(''));
 // Notes as words only (for a short preview).
 export const notesText = (t: string) => (RICH.test(t) ? toPlainText(new DOMParser().parseFromString(t, 'text/html').body).trim() : t);
+export const hasNotes = (t: string) => !!notesText(t).trim();
+// A note from a New Lead / Contact / Company panel, added under what's already in their Notes box (as a new paragraph).
+export const joinNotes = (base: string, note: string) => {
+  const b = base.trim();
+  if (!hasNotes(note)) return b;
+  const n = asRichNotes(note.trim());
+  return b ? asRichNotes(b) + n : n;
+};
 
 // ---- Notes on the activity: editing where you clicked, and copying with formatting.
 // Characters before a point on screen, inside a note (line breaks not counted, so the same place can be found in the

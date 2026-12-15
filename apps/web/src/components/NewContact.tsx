@@ -11,6 +11,8 @@ import { useAutoSave, useDraft, looksLikeEmail } from '../draft';
 import { openContact } from '../sheet';
 import { badgeName, PARTNER, PROPERTY_INDUSTRIES } from '../badges';
 import { ContactTypeChips } from './ContactTypeChips';
+import { FieldNotes } from './FieldNotes';
+import { hasNotes, joinNotes } from '../notes';
 
 // New contact (a person) or new company. Saves itself once there's a name and one more detail;
 // every change after that saves as you type.
@@ -33,7 +35,7 @@ export const INDUSTRIES: Record<string, string[]> = {
 const POSITIONS = ['Director', 'Associate Director', 'Principal', 'Employee', 'Contractor'];
 
 type F = { firstName: string; lastName: string; business: string; mobile: string; email: string; position: string; industry: string; role: string; roleOther: boolean;
-  website: string; city: string; types?: string[]; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string; confirmNew?: boolean };
+  website: string; city: string; note?: string; types?: string[]; stage: string; network: boolean; service: boolean; linkCo: boolean; coGuess: string; coSite: string; confirmNew?: boolean };
 type Ids = { id: string; sent: F };
 const INIT: F = { firstName: '', lastName: '', business: '', mobile: '', email: '', position: '', industry: '', role: '', roleOther: false, website: '', city: '', stage: '',
   network: false, service: false, linkCo: true, coGuess: '', coSite: '' };
@@ -75,6 +77,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
           badges: badgesOf(f), ...(f.confirmNew ? { confirmNew: true } : {}) } });
       } catch (e) { const m = dupesFrom(e); if (m) { setDupes(m); return 'draft'; } throw e; }
       setDupes(null);
+      if (hasNotes(f.note ?? '')) await api(`/api/contacts/${r.id}`, { method: 'PATCH', json: { notes: joinNotes('', f.note ?? '') } });
       made.current = r.id;
       d.setIds({ id: r.id, sent: { ...f } });
     } else {
@@ -84,6 +87,8 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
         ? [['business', 'business'], ['mobile', 'mobile'], ['email', 'email'], ['industry', 'industry'], ['role', 'businessType'], ['website', 'website'], ['city', 'city']]
         : [['lastName', 'lastName'], ['business', 'business'], ['mobile', 'mobile'], ['email', 'email'], ['position', 'position']];
       for (const [k, to] of keys) if (f[k] !== was[k]) patch[to] = String(f[k]).trim();
+      const notesNow = (f.note ?? '') !== (was.note ?? '');
+      if (notesNow) await api(`/api/contacts/${ids.id}`, { method: 'PATCH', json: { notes: joinNotes('', f.note ?? '') || null } });
       if (Object.keys(patch).length) await api(`/api/contacts/${ids.id}`, { method: 'PATCH', json: patch });
       const now = badgesOf(f), before = badgesOf(was);
       const add = now.filter((b) => !before.includes(b)), remove = before.filter((b) => !now.includes(b));
@@ -125,6 +130,10 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       await fillInto(m, company ? { firstName: f.business, mobile: f.mobile, email: f.email, business: f.business }
         : { firstName: f.firstName, lastName: f.lastName, mobile: f.mobile, email: f.email, business: f.business }, ids?.id);
       const add = badgesOf(f).filter((b) => !m.badges.includes(b));
+      if (hasNotes(f.note ?? '') && !ids) {
+        const base = (await api<{ notes: string | null }>(`/api/contacts/${m.id}`).catch(() => null))?.notes ?? '';
+        await api(`/api/contacts/${m.id}`, { method: 'PATCH', json: { notes: joinNotes(base, f.note ?? '') } });
+      }
       if (add.length) await api(`/api/contacts/${m.id}/badges`, { method: 'POST', json: { add, remove: [] } });
       toast(`Merged into ${m.why.includes('name') ? m.name : (company ? f.business : `${f.firstName} ${f.lastName}`).trim()}`);
     } catch { toast('Couldn’t merge. Try again.'); return; }
@@ -228,6 +237,7 @@ export function NewContact({ company, onClose }: { company: boolean; onClose: ()
       <div className={'field ' + g('types')}><span>Contact Type</span>
         <ContactTypeChips badges={badgesOf(f)} company={company}
           onToggle={(b, on) => d.setF({ ...f, stage: '', network: false, service: false, types: on ? [...badgesOf(f).filter((x) => !(isP(b) && isP(x))), b] : badgesOf(f).filter((x) => x !== b) })} /></div>
+      <FieldNotes value={f.note ?? ''} onChange={(h) => d.setF({ ...f, note: h })} placeholder={company ? 'Anything worth remembering about them' : 'Anything worth remembering from the first contact'} />
       <label className="field"><span>Owner</span>
         <select value="me" onChange={() => {}}><option value="me">{me.data?.name ?? 'You'}</option></select></label>
     </CreatePanel>
