@@ -2720,7 +2720,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 }
 
 /* The last row (Sam, 16 Dec): Meeting Booked and Docs Back By, the same boxes on plain white under the sections; no heading, outline or fold. */
-.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; }
+.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px 0; }
 .ffm-card .ffm-meet > .ffm-propbit { position: relative; background: var(--raised); }
 .ffm-meetday { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; cursor: pointer; }
 .ffm-meetday > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
