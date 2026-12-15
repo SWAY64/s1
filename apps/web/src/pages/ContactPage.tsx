@@ -37,7 +37,8 @@ import { ContactTypeChips } from '../components/ContactTypeChips';
 // people around them, plus what's happened lately across all of it.
 // Everything editable saves as you go.
 const money = (v: string | number | null) => (v == null || v === '' ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
-const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}m` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '$0');
+// "$1.82M", "$785k", as Reports writes them (Sam, 16 Dec). From 999,500 it's "$1.00M", never "$1000k".
+const short = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '$0');
 const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 // DOB: a date, month and year, year or an age can be typed; the other half works itself out (dob.ts, Sam 15 Dec).
 const saveDob = (v: string, put: (d: string | null) => void) => {
