@@ -2720,13 +2720,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 }
 
 /* The last row (Sam, 16 Dec): Meeting Booked and Docs Back By, the same boxes on plain white under the sections; no heading, outline or fold. */
-.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px 0; }
+.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 16px; padding: 24px 0 12px; }
 .ffm-card .ffm-meet > .ffm-propbit { position: relative; background: var(--raised); }
 .ffm-meetday { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; cursor: pointer; }
 .ffm-meetday > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
 .ffm-meethint { color: var(--muted); }
 .ffm-card .ffm-meet .ffm-boxsep { margin: 0 8px 0 0; }
-@container (min-width: 401px) and (max-width: 820px) { .ffm .ffm-sched { justify-content: center; width: 32px; padding: 0; } .ffm-sched > span, .ffm-meet:has(.ffm-sched) .ffm-meetday > svg { display: none; } }   /* beside both boxes with just its icon; the date's own icon makes room for it */
+@container (min-width: 401px) and (max-width: 836px) { .ffm .ffm-sched { justify-content: center; width: 32px; padding: 0; } .ffm-sched > span, .ffm-meet:has(.ffm-sched) .ffm-meetday > svg { display: none; } }   /* beside both boxes with just its icon; the date's own icon makes room for it */
 /* × asks "Remove" over the box's end, the × keeping its room: the box stays as wide, so nothing moves. */
 .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 27px; }
 .ffm-card .ffm-meet > .ffm-propbit > .pf-rmconfirm { position: absolute; top: 2px; right: 3px; }
