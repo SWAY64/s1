@@ -905,8 +905,8 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
 // folded or opened up lasts only while you're on that page (Sam, 16 Dec).
 // FoldCtx: true while the page lends its right panel to a wide Fact Find (every card starts closed then).
 const FoldCtx = createContext(false);
-// condenses: a click on the title goes round three: closed, open in full, condensed (Connections, Referrals; Sam, 16 Dec).
-// The content is then given whether it's condensed.
+// condenses: a click on the title goes between condensed and open in full, never closed (Connections, Referrals; Sam,
+// 16 Dec). The content is then given whether it's condensed.
 function Box({ k, title, count, add, tools, condenses, children }: { k: string; title: string; count?: number; condenses?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode | ((min: boolean) => React.ReactNode) }) {
   const grip = useContext(GripCtx)?.(k, title);
   const [kept, setOpen] = useState(true);
@@ -920,13 +920,13 @@ function Box({ k, title, count, add, tools, condenses, children }: { k: string; 
   const min = !!condenses && open && small && !formOpen;
   const flip = () => {
     if (formOpen) { setPeek(!peek); return; }
-    const toMin = !!condenses && kept && !min, next = toMin || !kept; setOpen(next); setSmall(toMin);
+    if (condenses) { setOpen(true); setSmall(!min); } else setOpen(!kept);
   };
   return (
     <section className={'pf-card pf-box' + (open ? '' : ' shut') + (min ? ' min' : '')}>
       <h2 className="pf-h">
         {grip}
-        <button type="button" className="pf-fold" aria-expanded={open} title={condenses ? (!open ? 'Open' : min ? 'Close' : 'Condense') : undefined} onClick={flip}>
+        <button type="button" className="pf-fold" aria-expanded={open && !min} title={condenses ? (!open || min ? 'Open' : formOpen ? 'Close' : 'Condense') : undefined} onClick={flip}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           {title}{count ? <span className="num">{count}</span> : null}
         </button>

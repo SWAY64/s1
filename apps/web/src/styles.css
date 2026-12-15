@@ -631,7 +631,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-box.shut .pf-h { margin-bottom: 0; }
 .pf-fold { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .pf-fold svg { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
-.pf-box.shut .pf-fold svg { transform: rotate(-90deg); }
+.pf-box:is(.shut, .min) .pf-fold svg { transform: rotate(-90deg); }   /* there's more to open */
 .pf-fold .num { font-size: 12px; color: var(--muted); font-weight: 600; }
 .pf-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .pf-acts { display: grid; padding: 0; }
@@ -2360,7 +2360,6 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .pf-tile:has(.pf-rowacts.on) .pf-cname { max-width: calc(100% - 64px); }
 /* Connections condensed (Sam, 16 Dec): a short row per person: picture, name (company under it), badges at the right, or
    under the name when there's no room. Their mobile, email and × are in the full view. */
-.pf-box.min .pf-fold svg { transform: rotate(180deg); }
 .pf-box.min .pf-rw { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 8px; }   /* Referrals: their name, then their stage at the right, or under it when there's no room */
 .pf-box.min .pf-rw b { flex: 1 1 auto; }
 .pf-box.min .pf-people { gap: 6px; }
