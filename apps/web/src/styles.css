@@ -1063,11 +1063,12 @@ select:disabled { cursor: default; opacity: .6; }
 /* Small pill dropdowns (Bucket, Financial year, import mapping). */
 select.edit-select, .imp select.pick { background-position: right 9px center !important; background-size: 13px !important; padding-right: 31px !important; }
 select.edit-select:focus, .imp select.pick:focus { background-position: right 8px center !important; padding-right: 30px !important; }
-/* The time picker: hour : minutes am/pm, three small dropdowns in one box (a Fact Find box, or .mt-start's own). */
+/* The time picker: hour : minutes am/pm, three small dropdowns in one box (a Fact Find box, or .mt-start's own).
+   No arrows: the numbers are the buttons (Sam, 16 Dec), tinted on hover. */
 .timepick { display: inline-flex; flex: none; align-items: center; }
-.timepick > b { font-weight: 400; margin: 0 1px 0 2px; }
-.timepick > select.tp, .timepick > select.tp:focus { field-sizing: content; width: auto; height: 24px; padding: 0 14px 0 3px !important; border: 0; border-radius: 4px; outline: none; background-color: transparent; background-position: right 2px center !important; background-size: 11px !important; font: inherit; color: var(--ink); }
-.timepick > select.tp:focus-visible { background-color: var(--mist); }
+.timepick > b { font-weight: 400; }
+.timepick > select.tp, .timepick > select.tp:focus { field-sizing: content; width: auto; height: 24px; padding: 0 3px !important; border: 0; border-radius: 4px; outline: none; background: none !important; font: inherit; color: var(--ink); }
+.timepick > select.tp:is(:hover, :focus-visible) { background: var(--mist) !important; }
 .field select, .pf-link select { padding-left: 10px; }
 .field select:focus, .pf-link select:focus { padding-left: 9px; }
 /* Labelled emails and phones on the Details card: the label sits under the
