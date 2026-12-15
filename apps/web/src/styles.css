@@ -1256,7 +1256,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 
 /* ---- Fact Find mock (preview only) ---- */
 .ffm { display: grid; gap: 8px; padding-bottom: 160px; }   /* room under the last section, so it isn't squeezed against the screen's foot (Sam, 13 Dec) */
-.ffm-card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); }
 .ffm-call { padding: 12px 16px 14px; }
 .ffm-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
 .ffm-bar .muted { font-size: 12px; }
@@ -1299,8 +1298,9 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-preview pre { max-height: 50vh; overflow: auto; margin: 0 0 12px; padding: 12px; background: var(--mist); border-radius: 8px; font: 13px/19px Arial, sans-serif; white-space: pre-wrap; }
 /* Mock, condensed: one card, sections divided by lines, labels on the left, answers on the right. */
 .ffm { gap: 8px; }
-.ffm-card { overflow: hidden; }
-.ffm-sec { border: 0; border-radius: 0; }
+.ffm-sec { border: solid var(--line); border-width: 0 1px; border-radius: 0; background: var(--raised); }
+.ffm-sec-deal { border-top-width: 1px; }
+.ffm-sec-debt { border-bottom: 1px solid var(--ink); }
 .ffm-sec + .ffm-sec { border-top: 1px solid var(--line-soft); }
 .ffm-h { min-height: 44px; }
 .ffm-date { font-size: 12px; font-weight: 400; }
@@ -1391,8 +1391,10 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-addr-list li.pp-new { flex-direction: row; align-items: center; }
 .ffm-addr-list li.ffm-esri { flex-direction: row; justify-content: flex-end; align-items: center; }
 /* Let the address suggestions hang over the sections below (no clipping); keep the card's rounded corners on hover. */
-.ffm-card, .ffm-sec { overflow: visible; }
-.ffm-sec:first-child .ffm-h { border-radius: var(--r-md) var(--r-md) 0 0; }
+/* The sections draw the card's outline themselves: rounded at the top, ending under the last one in a black line with
+   square corners. The Meeting Booked row below has no outline (Sam, 16 Dec). */
+.ffm-sec-deal { border-radius: var(--r-md) var(--r-md) 0 0; }
+.ffm-sec-deal > .ffm-h { border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0; }
 .ffm-sec:has(:is(.ffm-look-list, .ffm-srcpop)) { z-index: 10; }   /* a section with a list or pop-up open sits above the next ones (their names are at 6) */
 /* The Google search button sits just right of the address box: bordered, with an "opens elsewhere" arrow. */
 .ffm-addr { display: flex; align-items: center; gap: 8px; }
@@ -1460,7 +1462,7 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-note.big .ffm-l { font-weight: 700; color: var(--ink); }
 /* Close-all eye and Copy for EFFI, top right of the Fact Find card, level with the first section title. */
 .ffm-card { position: relative; }
-.ffm-tools { position: absolute; top: 12px; right: 10px; z-index: 2; display: flex; gap: 2px; }   /* centred on Summary's bar */
+.ffm-tools { position: absolute; top: 13px; right: 11px; z-index: 2; display: flex; gap: 2px; }   /* centred on Summary's bar */
 /* The Objective: its own text box, half the row. */
 .ffm-title { min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--raised); font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-title::placeholder { color: var(--muted); font-weight: 500; }
@@ -1690,13 +1692,14 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm .ffm-inrow:has(.ffm-srcbtn) > .ffm-in { flex: 1 1 0; min-width: 120px; }
 /* Fact Find: how saving is going (beside the tools), opening, and the "changed on another device" note. */
 .ffm-tools { align-items: center; }
+@container (max-width: 320px) { .ffm-save.saved { display: none; } }   /* a phone: no room beside Summary; Saving and Not saved still show */
 .ffm-save { margin-right: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ffm-save.error, .ffm-save.conflict { color: #B42318; }
 .ffm-save.saved { color: #1E7B4F; }   /* "Saved Tuesday, 6:12pm" in the "✓ Linked" green (Sam, 13 Dec) */
 .ffm-save-s { display: none; }
 @container (max-width: 520px) { .ffm-save-l { display: none; } .ffm-save-s { display: inline; } }   /* narrow: "Saved 6pm", "Saved Tue" */
 .ffm-opening { margin: 16px; font-size: 13px; color: var(--muted); }
-.ffm-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 16px 0; }
+.ffm-conflict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .ffm, .ffm-card { min-width: 0; max-width: 100%; }
 /* Pasted pictures: in notes (fit the box) and as Workshop cards. */
 .note-rich img, .ffm-rich img, .pf-note img, .ws-text img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 6px; border: 1px solid var(--line-soft); }
@@ -2290,7 +2293,7 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-card .ffm-sec > .ffm-b { padding: 14px 16px 16px; }
 .ffm-card .ffm-sec-prop > .ffm-b:not(:has(.ffm-row)) { display: none; }   /* no properties yet: just the bar */
 .ffm-card .ffm-sec-debt > .ffm-b:has(> .ffm-glines:only-child > .ffm-gperson:only-child:empty) { display: none; }   /* one applicant, no debts yet: the same */
-.ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h { border-bottom: 0; }
+.ffm-card .ffm-sec-prop.open:not(:has(.ffm-row)) > .ffm-h, .ffm-card .ffm-sec-debt.open:has(> .ffm-b > .ffm-glines:only-child > .ffm-gperson:only-child:empty) > .ffm-h { border-bottom: 0; }
 /* The Objective box: first in Summary, 280 at most, its Timeframe chips to its right, centred on it (they go under
    it when there's no room). The chosen one in the primary blue (Sam, 13 Dec). */
 .ffm-objrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; flex: 1 1 100%; }   /* the usual 8 to the next line */
@@ -2704,8 +2707,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }
 
-/* The last row (Sam, 16 Dec): Meeting Booked and Docs Back By, the same boxes on light blue; no heading, never folded. */
-.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 8px 12px 16px; border-top: 1px solid #C9DDF5; border-radius: 0 0 var(--r-md) var(--r-md); background: #EAF2FC; }
+/* The last row (Sam, 16 Dec): Meeting Booked and Docs Back By, the same boxes on plain white under the sections; no heading, outline or fold. */
+.ffm-card .ffm-meet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; }
 .ffm-card .ffm-meet > .ffm-propbit { position: relative; background: var(--raised); }
 .ffm-meetday { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); white-space: nowrap; cursor: pointer; }
 .ffm-meetday > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
@@ -2723,7 +2726,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-meet > .ffm-propbit > .pf-rmconfirm { position: absolute; top: 2px; right: 3px; }
 .ffm-meet .ffm-propbit:has(> .pf-rmconfirm) > .ffm-ampm { visibility: hidden; }   /* under "Remove" */
 @container (max-width: 400px) {   /* a phone: each label on its own line above its answer */
-  .ffm-card .ffm-meet { padding-right: 16px; }
   .ffm-meet .ffm-propbit:has(> .pf-rmconfirm) > .ffm-ampm { visibility: visible; }
   .ffm-card .ffm-meet > .ffm-propbit { flex-wrap: wrap; height: auto; padding-right: 0; }
   .ffm-card .ffm-meet > .ffm-propbit > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }

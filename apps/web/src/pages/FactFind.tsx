@@ -1213,7 +1213,7 @@ function FactFindDoc({ id, recId, onCols }: { id: string; recId: string; onCols?
       const blks = [...sec.querySelectorAll<HTMLElement>('.ffm-blk[data-blk]')];
       if (!blks.length) continue;
       const bar = sec.querySelector(':scope > .ffm-h')!.getBoundingClientRect(), sr = sec.getBoundingClientRect();
-      const lines: { y: number; l: number; r: number }[] = [{ y: bar.bottom, l: sr.left, r: sr.right }, { y: sr.bottom, l: sr.left, r: sr.right }];
+      const lines: { y: number; l: number; r: number }[] = [{ y: bar.bottom, l: sr.left, r: sr.right }, { y: sr.bottom - parseFloat(getComputedStyle(sec).borderBottomWidth), l: sr.left, r: sr.right }];   // above the last section's black line
       for (const el of sec.querySelectorAll<HTMLElement>('.ffm-gperson, .ffm-rows, .ffm-row')) {
         if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) { const r = el.getBoundingClientRect(); lines.push({ y: r.top, l: r.left, r: r.right }); }
       }
