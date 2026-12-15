@@ -644,10 +644,10 @@ const STANDARD: DSettings = { order: PROPS.map(([k]) => k), hidden: [], hideEmpt
 // The Details card can be set up differently for each type of contact. A contact's type is their "They Are A"
 // stage, then where they're up to as a client, then their tags (Service, Network…), else a plain Contact; a company
 // page is a Company. The client ones are never picked: they follow the person's opportunities (Sam, 16 Dec).
-const TYPES: [string, string][] = [['contact', 'Contact'], ['prospect', 'Prospective Client'], ['active', 'Active Client'], ['past', 'Past Client'], ['personal', 'Personal'], ['business', 'Industry'], ['network', 'Network'], ['service', 'Service'],
+const TYPES: [string, string][] = [['contact', 'Contact'], ['prospect', 'Opportunity'], ['active', 'Active Client'], ['past', 'Past Client'], ['personal', 'Personal'], ['business', 'Industry'], ['network', 'Network'], ['service', 'Service'],
   ['target', 'Target Partner'], ['referrer', 'Referral Partner'], ['jv', 'JV Partner'], ['company', 'Company']];
 const CLIENT = new Set(['prospect', 'active', 'past']);
-// Active: a loan has settled with us and is still going. Prospective: nothing settled, but a lead or deal under way.
+// Active: a loan has settled with us and is still going. Opportunity (prospect): nothing settled, but a lead or deal, whatever its status.
 // Past: only discharged loans. A guarantor isn't a client. While their opportunities load, their label at the top says.
 const clientType = (recs: Rec[] | undefined, id: string, badges: string[]) => {
   if (!recs) return badges.includes('Client') ? 'active' : badges.includes('Lead') || badges.includes('Deal') ? 'prospect' : '';
