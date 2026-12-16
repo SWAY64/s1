@@ -1177,9 +1177,12 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     document.addEventListener('mousedown', down, true);
     return () => document.removeEventListener('mousedown', down, true);
   }, []);
-  // A press on a selected block's white space de-selects it (Sam, 16 Dec); on anything in it, it stays selected.
+  // A click on a selected block's white space de-selects it (Sam, 16 Dec); on anything in it, it stays selected. On the
+  // release, like a click outside; not after dragging over words to select them.
+  const whiteAt = useRef('');   // the selected block whose white space was pressed
   const blk = (id: string) => ({ 'data-blk': id, onFocus: () => setBlkOn(id),
-    onMouseDown: (e: React.MouseEvent<HTMLElement>) => setBlkOn(blkOn === id && e.button === 0 && whiteSpace(e.target as Element, e.currentTarget) ? '' : id) });
+    onMouseDown: (e: React.MouseEvent<HTMLElement>) => { whiteAt.current = blkOn === id && whiteSpace(e.target as Element, e.currentTarget) ? id : ''; setBlkOn(id); },
+    onClick: () => { if (whiteAt.current === id && getSelection()?.isCollapsed !== false) setBlkOn(''); whiteAt.current = ''; } });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
   const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" icon="trash" label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
