@@ -11,7 +11,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint } from './factfindVals';
+import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint, amountOf, hasPeriod } from './factfindVals';
 import type { FromFactFind } from '../components/MeetingDialog';
 import { TimePick } from '../components/TimePick';
 import { USUAL, docsBackBy, shortWhen } from '../meeting';
@@ -206,6 +206,7 @@ const dollarsShort = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(2).rep
 // A $ box's answer with its $ in front (it's shown in the box, not typed).
 // A $ goes in front of a figure only: "Not too sure" stays words.
 const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim());
+const asTyped = (t: string) => withDollar(commasIn(t));   // a $ box anything can go in: "591.17 /f" → "$591.17 /f"
 const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
 // [kind, first amount's label, second's]. Rent isn't offered any more (Sam, 13 Dec); one already there keeps its labels.
 const NO_DEBTS = 'No Debts/Liabilities';   // last in + Debt: a label, kept in debt.<slot>.none until a debt is added (Sam, 16 Dec)
@@ -1288,7 +1289,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   const sumPop = (key: string) => {
     const open = !!v[key + '#calc'], close = () => set(key + '#calc', '');
     const items = cols.flatMap((x) => Array.from({ length: Number(v[`asset.${x.slot}.own#`] ?? '0') }, (_, j) => {
-      const sb = `asset.${x.slot}.own.${j}`, kind = v[`${sb}.kind`] ?? '', amt = Number((v[`${sb}.a`] ?? '').replace(/[^\d.]/g, '')) || 0;
+      const sb = `asset.${x.slot}.own.${j}`, kind = v[`${sb}.kind`] ?? '', typed = v[`${sb}.a`] ?? '', amt = amountOf(typed) ?? dollarsIn(typed);
       return { id: v[`${sb}.id`] || `${x.slot}.${j}`, who: firstOf(x), what: (kind === 'Other' && (v[`${sb}.what`] ?? '').trim()) || tco(kind), amt };
     })).filter((it) => it.amt > 0);
     const out = (v[key + '#out'] ?? '').split('|').filter(Boolean);
@@ -1926,7 +1927,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (none) out.push(`${own}- ${NO_DEBTS}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '', [, a, b] = DEBTS.find((d) => d[0] === g('kind')) ?? ['', 'Owing'];
-            out.push(`${own}- ${[tco(g('kind')), g('lender').trim(), ...[[a, g('a')], [b, g('b')]].map(([l, x]) => l && x && `${l} ${money(x)}${PM.includes(l) ? ' p.m.' : ''}`)].filter(Boolean).join(', ')}`);
+            out.push(`${own}- ${[tco(g('kind')), g('lender').trim(), ...[[a, g('a')], [b, g('b')]].map(([l, x]) => l && x?.trim() && (!hasPeriod(x) ? `${l} ${asTyped(x)}${PM.includes(l) ? ' p.m.' : ''}` : /ly$/.test(l) ? asTyped(x) : `${l} ${asTyped(x)}`))].filter(Boolean).join(', ')}`);
             if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + `|${own}  `); }
           }
         });
@@ -1937,7 +1938,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (bank) out.push(`${own}- Current Banking: ${bank}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '';
-            out.push(`${own}- ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a') && money(g('a'))].filter(Boolean).join(': ')}`);
+            out.push(`${own}- ${[(g('kind') === 'Other' && g('what').trim()) || tco(g('kind')), g('a').trim() && asTyped(g('a'))].filter(Boolean).join(': ')}`);
             if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + `|${own}  `); }
           }
         });
@@ -2288,13 +2289,14 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   const addDebt = (slot: number, kind: string) => { if (kind === NO_DEBTS) set(`debt.${slot}.none`, 'Yes'); else { addOwn(`debt.${slot}.list`, kind); set(`debt.${slot}.none`, ''); } };
   const noDebtsOpt = (slot: number) => <><hr /><option value={NO_DEBTS} disabled={Number(v[`debt.${slot}.list#`] ?? '0') > 0}>{NO_DEBTS}</option></>;
   // A debt or asset is one box (Sam, 16 Dec): each part its grey label, then its words or $ amount; its note joins on below.
+  // Anything can go in a $ ("591.17 /f"), numbers get their commas; with how often typed in, the p.m. after it goes.
   type Part = { k: string; label: string; words?: boolean; suffix?: string };
   const oneBox = (parts: Part[], sb: string, gj: Get, of: string) => (
     <div className="ffm-in ffm-propbit ffm-onebox">{parts.map((x) => (
       <label key={x.k} className={x.words ? 'words' : undefined}><span className="ffm-boxlead">{x.label}</span>
         {!x.words && <i>$</i>}
-        <input value={gj(x.k)} autoComplete="off" inputMode={x.words ? undefined : 'decimal'} aria-label={`${of}: ${x.label}`} onChange={(e) => set(`${sb}.${x.k}`, x.words ? e.target.value : commas(e.target.value))} />
-        {x.suffix && <i className="sfx">{x.suffix}</i>}</label>))}</div>);
+        <input value={gj(x.k)} autoComplete="off" aria-label={`${of}: ${x.label}`} onChange={(e) => set(`${sb}.${x.k}`, x.words ? e.target.value : commasIn(e.target.value.replace(/^\s*\$\s*/, '')))} />
+        {x.suffix && !hasPeriod(gj(x.k)) && <i className="sfx">{x.suffix}</i>}</label>))}</div>);
   const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string) => Part[], name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
     const head = (x: { slot: number; name: string }) => solo ? null : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint, rentPerYear, rentalYield } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint, rentPerYear, rentalYield, hasPeriod } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -93,6 +93,13 @@ describe('withoutRow', () => {
     expect(usableEquity('$750,000', '$400,000')).toBe(200000);
     expect(usableEquity('500k', '450k')).toBe(-50000);
     expect(usableEquity('$750,000', '')).toBeNull();
+  });
+});
+
+describe('hasPeriod', () => {
+  it('knows an amount typed with how often', () => {
+    for (const t of ['591.17 /f', '591/w', '1,200 /m', '600pw', '600 p.w.', '300 f', '500 fortnightly', '2,000 per term', '8k pa']) expect(hasPeriod(t), t).toBe(true);
+    for (const t of ['591.17', '15,000', '5k', '1.2m', 'approx 600', '80k + 20k', '']) expect(hasPeriod(t), t).toBe(false);
   });
 });
 

@@ -109,6 +109,9 @@ export const rentalYield = (value: string, inc: string): number | null => {
   return v && r !== null ? Math.round((r / v) * 10000) / 100 : null;
 };
 
+// An amount typed with how often it's paid: "591.17 /f", "600pw", "2,000 per term" (a plain "5k" or "1.2m" isn't).
+export const hasPeriod = (t: string) => /\/|(?<![a-z])(?:p\.?[wfma]|pcm|per|w|f|y|fn|wks?|mths?|yrs?|week(?:ly)?|fortnight(?:ly)?|month(?:ly)?|quarter(?:ly)?|term|year(?:ly)?|annum|annual(?:ly)?)(?![a-z])/i.test(t);
+
 // When a role started, from what was typed in Tenure (Sam, 12 Dec): "15/03/2024", "15/3/24", "3/2024", "11/26",
 // "Nov 26", "November 2026", "2024". Two-digit years are 2000s. null when it isn't a date.
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
