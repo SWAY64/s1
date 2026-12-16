@@ -1670,11 +1670,12 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-sum-app { padding-left: 12px; }
 .ffm-h .ffm-sum-inc { flex: 1 1 0; min-width: 0; }
 .ffm-sum-app .ffm-inc-p { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
-/* Net profit's year: typed in the label style, starts "FY". */
-.ffm .ffm-kindtag.ffm-fy { min-width: 0; }
-.ffm-inrow:has(.ffm-fy) { flex-wrap: wrap; row-gap: 6px; }
-.ffm .ffm-inrow .ffm-fy + .ffm-in { min-width: 120px; }
-.ffm .ffm-inrow:has(.ffm-calcbtn) .ffm-fy .ffm-grow { min-width: 2.5ch; }
+/* Trading's GST Rego, after a line in its box: kept together, so it moves to a second line whole. */
+.ffm-gst { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.ffm-card .ffm-in-lead:has(> .ffm-gst) > .ffm-grow.wrap { min-width: 0; }   /* as wide as its words, so the box stays the usual width */
+.ffm-gst > .ffm-boxsep { margin-right: 2px; }
+.ffm-gst > .ffm-grow { min-width: 2.5ch; }
+.ffm-gst input { padding: 0; border: 0; outline: none; background: none; font: inherit; font-weight: 400; color: var(--ink); }
 /* Employment in one line: choices made are labels (click to change), next choices beside them. */
 .ffm-chain { flex-wrap: wrap; row-gap: 6px; }
 .ffm .ffm-chaintag { height: 28px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
@@ -2503,8 +2504,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-datebox.bare > input { color: #B4BDC7; -webkit-text-fill-color: #B4BDC7; cursor: default; pointer-events: none; }
 /* The box and, beside it, a column of unlinks: one slot per line (30px, 1px line between, 1px box edge above). */
 /* A couple's children together, then (apart) any unlinked from the partner: one box under the other. */
-.ffm-card .ffm-sec-app .ffm-kidsets { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; }
-.ffm-card .ffm-sec-app .ffm-kidswrap { flex: 0 1 auto; display: flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-kidsets { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; }
+.ffm-card .ffm-sec-app .ffm-kidswrap { flex: 0 1 auto; display: flex; align-items: flex-start; gap: 4px; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; }
 .ffm-card .ffm-sec-app .ffm-kidswrap > .ffm-kidsbox { min-width: min(var(--ffm-boxw, 0px), 100%); }
 .ffm-card .ffm-sec-app .ffm-kidlinks { flex: none; display: flex; flex-direction: column; gap: 1px; padding-top: 1px; }
 .ffm-card .ffm-sec-app .ffm-kidlink { position: relative; display: grid; place-items: center; width: 30px; height: 30px; }
@@ -2576,7 +2577,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
   background: repeating-linear-gradient(to right, #CDD4DC 0 1px, transparent 1px 8px) top left / 100% 1px no-repeat; }   /* its own box: a dotted line right across above it, its name under it (Sam, 13 Dec) */
 .ffm-in.ffm-in-lead, .ffm-in.ffm-in-lead:focus-within { padding-left: 0; }
 /* Sized by what's in it (label + answer), not the usual fixed box widths; the white part starts ~"Australian" wide. */
-.ffm-card .ffm-ppl .ffm-in.ffm-in-lead { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+/* All start at one width, the same as Applicants' (--ffm-boxmin, measured), and grow with longer answers (Sam, 16 Dec). */
+.ffm-card .ffm-b .ffm-gperson .ffm-in.ffm-in-lead:not(.w-xs) { width: auto; min-width: var(--ffm-boxmin, 200px); max-width: 100%; flex: 0 1 auto; }
 .ffm-in-lead > .ffm-grow { flex: 0 1 auto; min-width: 72px; }
 .ffm-in-lead > .ffm-grow:not(.wrap) { min-width: 7ch; }   /* amounts: "$ 95,000 /annum" without a gap */
 /* A words box's own textarea would make it ~20 characters wide: its width comes from the text instead. */
@@ -2597,14 +2599,26 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
    names stay, to tell whose is whose. */
 .ffm-card .ffm-ppl .ffm-gline > .ffm-pinc { display: contents; }   /* they flow on with the other answers */
 .ffm-card .ffm-ppl .ffm-pinc-lead { display: inline-flex; align-items: center; gap: 4px; }
-.ffm-card .ffm-ppl .ffm-pinc-lead > .ffm-in-lead { width: auto; min-width: 0; max-width: 100%; height: auto; min-height: 32px; padding-right: 3px; }   /* its × 3px in, as in a property's boxes */
+.ffm-card .ffm-ppl .ffm-pinc-lead > .ffm-in-lead { width: auto; max-width: 100%; height: auto; min-height: 32px; padding-right: 3px; }   /* its × 3px in, as in a property's boxes */
 .ffm-card .ffm-ppl .ffm-pinc-lead > .ffm-in-lead:focus-within { padding-right: 2px; }   /* the 2px focus border: the × stays put */
 /* Benefits / Deductions: what it is, a grey dropdown (sized to the picked word); Other's own name typed beside it. */
 .ffm-in-lead > select.ffm-lead { height: auto; min-height: 30px; margin: 0 4px 0 0; border-top: 0; border-bottom: 0; border-left: 0; outline: none; font-family: inherit; field-sizing: content; width: auto; cursor: pointer; }
 .ffm-card .ffm-in-lead > .ffm-grow.ffm-kindx { flex: 0 1 auto; min-width: 9ch; margin-right: 8px; border-right: 1px solid var(--ffm-box, var(--line-control)); font-weight: 600; }
 .ffm-in-lead > .ffm-kindx input { padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }   /* exactly as wide as the words */
 .ffm-in-lead > .ffm-kindx::after { padding-right: 8px; }   /* room for the caret, so typing never scrolls the words */
-/* Narrow cards: an answer's extras (+ Super, Calc, FY, Tax Return) wrap under it instead of running off the card;
+/* A company's name: too long for the line beside its label, it goes under it, so it's never cut. */
+.ffm-card .ffm-in-lead.ffm-in-link { flex-wrap: wrap; gap: 0; height: auto; min-height: 32px; padding: 0; }
+.ffm-card .ffm-in-link > .ffm-lead { flex: 1 0 auto; min-height: 30px; margin: 0; border-right: 0; }
+.ffm-card .ffm-in-link > .ffm-grow { flex: 9999 0 auto; align-items: center; max-width: 100%; min-height: 30px; padding: 0 8px; box-shadow: -1px 0 0 var(--ffm-box, var(--line-control)), 0 -1px 0 var(--ffm-box, var(--line-control)); }   /* the line at its left, or above it */
+.ffm-card .ffm-in-link > .ffm-grow > input { padding: 0 2px; border: 0; outline: none; background: none; }
+.ffm-card .ffm-in-lead.ffm-in-link:focus-within { border-width: 1px; padding: 0; }   /* the focus border drawn inside, as a property's box: nothing moves */
+.ffm-card .ffm-in-link:focus-within::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
+.ffm-card .ffm-in-link:focus-within > .ffm-lead { padding-left: 10px; }
+/* Benefits and Deductions: the × at the box's right end, however wide it is. */
+.ffm-card .ffm-pinc-lead > .ffm-in-lead > :is(.ffm-propx, .pf-rmconfirm, .ffm-notex):last-child { margin-left: auto; }
+/* Net profit's year, in its box between the label and the $ (starts "FY"). */
+.ffm-card .ffm-in-lead > .ffm-grow.ffm-fy { flex: none; max-width: 14ch; min-width: 4ch; align-self: stretch; align-items: center; margin: 0 2px 0 0; padding-right: 2px; }
+/* Narrow cards: an answer's extras (+ Super, Calc, ABN Lookup) wrap under it instead of running off the card;
    a note takes the full width (its prompts wrap). */
 .ffm-card .ffm-ppl .ffm-gline .ffm-inrow { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-q { max-width: 100%; }
@@ -2651,13 +2665,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-mailbad b { color: inherit; }
 .ffm-mailfix:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
 /* People and Income: every box on its own line under the name, one applicant or more (Sam, 12 Dec): nothing sits beside
-   another just because there's room. A box's own add-ons (+ Super, Calc, FY, Tax Return) stay with it. */
+   another just because there's room. A box's own add-ons (+ Super, Calc, ABN Lookup) stay with it. */
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline, .ffm-card .ffm-ppl .ffm-gline.ffm-gafter { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > *, .ffm-card .ffm-ppl .ffm-gafter > * { flex: none; max-width: 100%; }   /* each as tall as what's in it: a note's "100%" was the whole column's height, squashing the others (Sam, 16 Dec) */
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows), .ffm-card .ffm-ppl .ffm-gafter > .ffm-rows { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-boxw, 0px), 100%); }
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare { min-width: min(var(--ffm-boxw, 0px), 100%); }
 /* Relationship Status and Related How: exactly that wide (a longer choice wraps inside the box rather than resizing it). */
 .ffm-card .ffm-sec-app .ffm-gperson .ffm-q-bare .ffm-selbox { width: fit-content; min-width: min(var(--ffm-boxw, 0px), 100%); max-width: 100%; }   /* as wide as its answer (never squeezed onto 2 lines while there's room; Sam, 15 Dec), at least the person's widest box */
 .ffm-card .ffm-sec-app .ffm-pchip-lead > .ffm-leadfit { flex: 1 1 auto; }
@@ -2677,8 +2692,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* The call notes box: a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* Current Living Situation, added to an applicant: its grey label (and ×) on top, a note box without its own edge under
-   it. As wide as a note's least, growing with the words up to the column (Sam, 16 Dec). No style panel (Sam, 16 Dec). */
-.ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 0 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; min-width: min(260px, 100%); max-width: 100%; height: auto; padding: 0; }
+   it. As wide as the person's other boxes, growing with the words up to the column (Sam, 16 Dec). No style panel (Sam, 16 Dec). */
+.ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 0 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; min-width: min(var(--ffm-boxw, 260px), 100%); max-width: 100%; height: auto; padding: 0; }
 .ffm-card .ffm-in.ffm-leadbox.ffm-living:focus-within { padding: 0; }
 .ffm-card .ffm-living > .ffm-boxlead { padding-right: 34px; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
 .ffm-card .ffm-living > :is(.ffm-propx, .pf-rmconfirm) { position: absolute; top: 3px; right: 3px; }
@@ -2732,7 +2747,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-leadbox > .ffm-proptype { flex: none; field-sizing: content; min-width: 2ch; margin-left: 8px; font-weight: 600; }   /* the type (OO, INV) bold (Sam, 12 Dec); grows with whatever's typed, no cap (14 Dec) */
 .ffm-card .ffm-leadbox > .ffm-boxsep { align-self: center; margin: 0 8px; }
 /* Income: how they earn, two dropdowns in one box (grey part, white part), sized to the picked words. */
-.ffm-card .ffm-in.ffm-empbox { width: auto; max-width: 100%; height: auto; padding: 0; flex-wrap: wrap; }
+.ffm-card .ffm-in.ffm-empbox { width: auto; min-width: var(--ffm-boxmin, 200px); max-width: 100%; height: auto; padding: 0; flex-wrap: wrap; }
 /* Too narrow for both on one line: the white part goes under, full width, with a line between (its shadow, hidden
    above the box while they share a line). Each part fills its line only then: the box is otherwise just wide enough. */
 .ffm-card .ffm-empbox > select { flex: 1 0 auto; }

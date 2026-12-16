@@ -51,6 +51,18 @@ export const withoutRow = (o: Vals, key: string, i: number): Vals => {
   return next;
 };
 
+// The ticked Tax Return pills as words, one line per job ("Chris, tax return done: FY25, FY24"), for the notes.
+export const taxReturnsText = (o: Vals, nameOf: (slot: number) => string): string[] => {
+  const jobs = new Map<string, string[]>();
+  for (const k of Object.keys(o).sort()) {   // taxable before taxable2: this year, then the one before
+    const m = k.match(/^(emp\.\d+(?:\.src\.\d+)?)\.(taxable2?)#tr$/);
+    if (!m || !o[k]) continue;
+    const fy = (o[`${m[1]}.${m[2]}#fy`] ?? '').trim();
+    jobs.set(m[1], [...(jobs.get(m[1]) ?? []), fy && fy !== 'FY' ? fy : m[2] === 'taxable' ? 'latest year' : 'previous year']);
+  }
+  return [...jobs].map(([job, years]) => `${nameOf(Number(job.split('.')[1]))}, tax return done: ${years.join(', ')}`);
+};
+
 // A property's details became free text, each in a box with its label (Sam, 12 Dec). Older answers are written out
 // once ('#proptext'): Loan as lender | balance, Title from the picked split, Income from its lines
 // (Notes stay as they are: a note box, as before). nameOf(place) gives an applicant's first name for "100% Chris".

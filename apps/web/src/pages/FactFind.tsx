@@ -11,7 +11,7 @@ import { forget, isLatest, remember } from '../undo';
 import { RichBox } from '../components/RichBox';
 import { addOldApplicants, applicantsFrom, mapLegacy, oldApplicants } from '../ffLegacy';
 import { badgeName } from '../badges';
-import { colSlots, isFhb, propsAsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint, amountOf, hasPeriod } from './factfindVals';
+import { colSlots, isFhb, propsAsText, taxReturnsText, usableEquity, rentalYield, withoutCol, withoutRow, type Vals, tenureMonths, isStartDate, emailHint, amountOf, hasPeriod } from './factfindVals';
 import type { FromFactFind } from '../components/MeetingDialog';
 import { TimePick } from '../components/TimePick';
 import { USUAL, docsBackBy, shortWhen } from '../meeting';
@@ -29,8 +29,9 @@ import { AGE, ageIn, dobOf, dobCalc, bornYear, dobBits, ageOf, yrs, DATE_SHOW, d
 type Get = (k: string) => string;
 type Q =
   | { t: 'chips' | 'multi'; k: string; label: string; options: string[]; when?: (g: Get) => boolean; alone?: string[]; extra?: string[]; fx?: string; chain?: string[]; inChain?: boolean; add?: string }   // extra: shown as a dashed "+ …" add-on until picked; add (multi): only what's picked shows, the rest in a "+ …" list
+  // name: its label when that depends on another answer (Net Profit, or NPBT for a company).
   // opens: + buttons beside it that each add another question (when it applies); quiet: added only from such a button.
-  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; taxret?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
+  | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; fy?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; name?: (g: Get) => string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
   | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
@@ -89,6 +90,7 @@ const JOB_KINDS: Record<string, [string, string][]> = {
   'Not working': [['Retired|', 'Retired'], ['Retired|Age Pension', 'Age Pension'], ['Retired|Self-funded', 'Self-Funded'], ['Unemployed|', 'Unemployed']],   // Age Pension and Self-Funded are retired too
 };
 const isSE = (g: Get) => g('type') === 'Self-employed';
+const isCo = (g: Get) => isSE(g) && has(g('structure'), 'Company');   // a company, on its own or with a trust
 // Base pay Calc: how they gave it. Turned into a year's base salary (before tax, plus super), which goes into Base.
 // Calc: an amount per hour, week, fortnight, month or year, and (one or neither) After Tax or Including Super.
 const PAY_PER: [string, string, number][] = [['hour', '/hour', 0], ['wk', '/week', 52], ['fn', '/fortnight', 26], ['mo', '/month', 12], ['yr', '/annum', 1]];   // /annum: a year's package incl. super, or after tax (Sam, 12 Dec)
@@ -134,6 +136,8 @@ const EMPLOYMENT: Q[] = [
   { t: 'multi', k: 'structure', label: 'Structure', options: ['Sole trader', 'Company', 'Trust'], alone: ['Sole trader'], extra: ['Trust'], inChain: true, when: (g) => g('type') === 'Self-employed' },
   { t: 'chips', k: 'nw', label: 'Situation', options: ['Retired', 'Unemployed'], inChain: true, when: (g) => g('type') === 'Not working' },
   { t: 'chips', k: 'retire', label: 'Retirement income', options: ['Age Pension', 'Self-funded'], inChain: true, when: (g) => g('type') === 'Not working' && g('nw') === 'Retired' },
+  // A company's name (Sam, 16 Dec), with ABN Lookup beside it searching companies; linked to S1 like an employer. (coname: as before 3 Dec, so older answers show again.)
+  { t: 'text', k: 'coname', label: 'Company Name', link: 'company', when: isCo },
   { t: 'text', k: 'job', label: 'Occupation', opens: [['employer', 'Employer', isPAYG]], when: (g) => !!g('type') && g('type') !== 'Not working' },
   // Employer only when asked for (the "+ Employer" button beside Occupation).
   { t: 'text', k: 'employer', label: 'Employer', link: 'company', addable: 'Add employer', quiet: true, when: isPAYG },
@@ -146,11 +150,11 @@ const EMPLOYMENT: Q[] = [
   { t: 'text', k: 'years', label: 'Tenure', hint: '2yrs or start date', opens: [['itenure', 'Industry Tenure']], when: isPAYG },
   // Industry tenure only when asked for (the button beside Time in Role), as lenders sometimes want it.
   { t: 'text', k: 'itenure', label: 'Industry Tenure', hint: 'e.g. 8 years', addable: 'Add tenure', quiet: true, when: isPAYG },
-  // (Business, company and trust names aren't asked: Sam doesn't need them in the Fact Find, 3 Dec 2026.)
-  { t: 'text', k: 'trading', label: 'Trading', hint: 'e.g. 3 years', when: (g) => g('type') === 'Self-employed' },
-  // Net profit, then which year (typed, starts "FY") and a Tax Return toggle (done or not); "+ Previous Year" adds the year before.
-  { t: 'money', k: 'taxable', label: 'Net profit', taxret: true, opens: [['taxable2', 'Previous year']], when: isSE },
-  { t: 'money', k: 'taxable2', label: 'Previous year', taxret: true, addable: 'Add previous year', quiet: true, when: isSE },
+  // (Trust names aren't asked: Sam, 3 Dec 2026.) GST Rego, Y or N, is typed at the end of Trading's box (Sam, 16 Dec).
+  { t: 'text', k: 'trading', label: 'Trading', hint: '3yrs', when: (g) => g('type') === 'Self-employed' },
+  // Net profit (a company's is NPBT): its box has the year, typed (starts "FY"), then the figure; "+ Previous Year" adds the year before.
+  { t: 'money', k: 'taxable', label: 'Net profit', name: (g) => (isCo(g) ? 'NPBT' : 'Net profit'), fy: true, opens: [['taxable2', 'Previous year']], when: isSE },
+  { t: 'money', k: 'taxable2', label: 'Previous year', name: () => 'Prev. year', fy: true, addable: 'Add previous year', quiet: true, when: isSE },
   // Last in each job (Sam, 12 Dec): what to ask on the call, depending on how they earn (Sam's own prompts).
   { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
     const t = g('type'), st = g('structure');
@@ -600,11 +604,19 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       made = true;
     }
     // A property's details are free text now (Sam, 12 Dec): older answers written out once.
+    const firstAt = (n: number) => ((n === 0 ? contact.data?.first_name : n === 1 ? rest['app.p_name'] : rest[`app.more.${n - 2}.name`]) ?? '').trim().split(/\s+/)[0] || 'Applicant';
     if (!rest['#proptext'] && rest['asset.list#']) {
-      const first = (t?: string) => (t ?? '').trim().split(/\s+/)[0] || 'Applicant';
-      const pt = propsAsText(rest, (n) => first(n === 0 ? contact.data?.first_name : n === 1 ? rest['app.p_name'] : rest[`app.more.${n - 2}.name`]));
+      const pt = propsAsText(rest, firstAt);
       for (const k of Object.keys(rest)) if (!(k in pt)) delete rest[k];
       Object.assign(rest, pt);
+      made = true;
+    }
+    // The self-employed's Tax Return pill is gone (Sam, 16 Dec): the ones ticked are written into the notes.
+    const trs = Object.keys(rest).filter((k) => k.endsWith('#tr'));
+    if (trs.length) {
+      const add = taxReturnsText(rest, firstAt).map((l) => `<p>${escHtml(l)}</p>`).join('');
+      if (add) { const to = rest['deal.text'] ? 'deal.text' : 'call.text'; rest[to] = (rest[to] ?? '') + add; }
+      for (const k of trs) delete rest[k];
       made = true;
     }
     // Applicants became columns (Dec 2026): Status, "Spouse applying?" and the spouse's name became each applicant's
@@ -1192,7 +1204,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   const selRefocus = useRef('');   // which of them to put the cursor back on once it's made afresh
   // People widths, measured (again whenever the section changes size):
   //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Relation, Citizen, dependants)
-  //   or their name, whichever is wider. Every box takes that width, the name chip too (--ffm-namew).
+  //   or their name, whichever is wider, and never under --ffm-boxmin. Every box takes that width, the name chip too (--ffm-namew).
+  //   --ffm-boxmin on the card: the one width boxes start at, in Applicants and Income (Sam, 16 Dec): 264px, or what the
+  //   narrowest column has beside a box's own button (ABN Lookup, Calc: 44px). Longer answers still grow; the name stops
+  //   short of + Add Detail.
   const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
     if (!sec) return;
@@ -1200,12 +1215,16 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     const people = [...sec.querySelectorAll<HTMLElement>('.ffm-gperson')];
     // Natural sizes first (without the widths set last time), all read before any is set again.
     people.forEach((p) => { p.style.removeProperty('--ffm-boxw'); p.style.removeProperty('--ffm-namew'); });
+    const card = sec.closest<HTMLElement>('.ffm-card');
+    const rooms = [...(card?.querySelectorAll('.ffm-sec:is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson') ?? [])].map((p) => p.querySelector('.ffm-gline')?.getBoundingClientRect().width ?? 0).filter((w) => w > 0);
+    const least = rooms.length ? Math.max(0, Math.min(264, Math.floor(Math.min(...rooms)) - 44)) : 0;
+    if (card && least) put(card, '--ffm-boxmin', least);   // both folded: as it was
     const sizes = people.map((p) => {
       const line = p.querySelector('.ffm-gline'), chip = line?.querySelector<HTMLElement>(':scope > .ffm-gh .ffm-pchip');
       if (!line || !chip) return null;
       const left = line.getBoundingClientRect().left, room = line.getBoundingClientRect().right - left;
       const boxes = [...p.querySelectorAll<HTMLElement>('.ffm-pcontact > .ffm-pchip, .ffm-q-bare .ffm-selbox, .ffm-pchip-lead, .ffm-kidsbox')].map((b) => b.getBoundingClientRect().right - left);
-      const w = Math.max(chip.getBoundingClientRect().right - left, ...boxes);
+      const w = Math.max(least, chip.getBoundingClientRect().right - left, ...boxes);
       return { w, name: Math.min(w, room) };
     });
     people.forEach((p, n) => { const z = sizes[n]; if (z) { put(p, '--ffm-boxw', z.w); put(p, '--ffm-namew', z.name); } });
@@ -1362,8 +1381,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     );
   };
   const field = (q: Q, scope: string, g: Get): React.ReactNode => fieldInner(q, scope, g);
-  // Net profit's financial year, typed in the label style (starts "FY").
-  const fyTag = (key: string) => <span className="ffm-kindtag ffm-kindedit ffm-fy"><span className="ffm-grow" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span></span>;
+  // Net profit's financial year, typed between its label and the $ (starts "FY").
+  const fyPart = (key: string) => <span className="ffm-grow ffm-kindx ffm-fy" data-v={v[key + '#fy'] ?? 'FY'}><input size={1} aria-label="Financial year" value={v[key + '#fy'] ?? 'FY'} onChange={(e) => set(key + '#fy', e.target.value)} /></span>;
   const fieldInner = (q: Q, scope: string, g: Get): React.ReactNode => {
     if (q.when && !q.when(g)) return null;
     const key = `${scope}.${q.k}`;
@@ -1792,28 +1811,31 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           : <span className="ffm-boxlead">{f.areas && val.trim() ? 'Area' : tc(q.label)}</span>} />
       </div>
     );
+    const label = tc(f.name?.(g) ?? f.label), boxId = f.fy || q.k === 'trading' ? `ff-${key}` : undefined;   // boxId: a click on the label goes to the main answer, not the year or GST
     return (
-      <label key={key} className={'ffm-q' + (f.wide ? ' wide' : '') + (q.k === 'years' && !val.trim() ? ' ffm-q-noten' : '')}>
-        {!f.lead && <span className="ffm-l">{tc(q.label)}</span>}
+      <label key={key} htmlFor={boxId} className={'ffm-q' + (f.wide ? ' wide' : '') + (q.k === 'years' && !val.trim() ? ' ffm-q-noten' : '')}>
+        {!f.lead && <span className="ffm-l">{label}</span>}
         <span className="ffm-inrow">
-        {/* Net profit: the financial year first, typed in the label style (starts "FY"); the Tax Return toggle comes after the amount.
-            With the label inside the box (Income), the year comes after the box instead. */}
-        {f.taxret && !f.lead && fyTag(key)}
-        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '')
+        <span className={'ffm-in ' + fit(f) + (f.t === 'text' && !f.link ? ' wrap' : '') + (f.lead ? ' ffm-in-lead' : '') + (f.lead && f.link ? ' ffm-in-link' : '')
           + (q.k === 'years' && !isStartDate(val) && tenureMonths(val) !== null ? (tenureMonths(val)! >= 6 ? ' ffm-ten-ok' : ' ffm-ten-short') : '')}>
-          {f.lead && <span className="ffm-lead" aria-hidden="true">{tc(q.label)}</span>}
+          {f.lead && <span className="ffm-lead" aria-hidden="true">{label}</span>}
+          {f.fy && fyPart(key)}
           {(f.t === 'money' || f.dollar) && <i>$</i>}
           {/* The box grows with what's typed (past its usual size, up to the full width). */}
           {f.link ? <LinkSearch autoFocus={!!f.addable && !val} kind={f.link} value={val} hint={f.hint} done={v[key + '#ok'] === val.trim()} people={people} self={id}
             onChange={(x) => set(key, x)} onPick={(nm, there, who) => linkIt(f, key, nm, there, who)} />
           // Words: past the full width they carry on to a new line and the box gets taller; Enter starts a new line.
-          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea rows={1} data-oneline autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
+          : f.t === 'text' ? <span className="ffm-grow wrap" data-v={val || f.hint || ''}><textarea id={boxId} rows={1} data-oneline autoFocus={!!f.addable && !val} placeholder={f.hint} value={val}
               onChange={(e) => set(key, f.dollar ? commasIn(e.target.value) : e.target.value)} /></span>
-          : <span className="ffm-grow" data-v={val || f.hint || ''}><input size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
+          : <span className="ffm-grow" data-v={val || f.hint || ''}><input id={boxId} size={1} autoFocus={!!f.addable && !val} className={f.t === 'date' && !val ? 'ffm-noday' : undefined} type={f.t === 'date' ? 'date' : 'text'} placeholder={f.hint} inputMode={f.t === 'money' || f.t === 'number' ? 'decimal' : undefined} value={val} onChange={(e) => set(key, f.t === 'money' ? commas(e.target.value) : e.target.value)} /></span>}
           {/* Tenure typed as a start date: how long that is, worked out beside it. */}
           {/* Separated by a line, as a dependant's age is (Sam, 12 Dec); green at 6 months or more, red under. */}
           {q.k === 'years' && isStartDate(val) && tenureMonths(val) !== null && <><span className="ffm-boxsep" aria-hidden="true" />
             <span className={'ffm-tenure ' + (tenureMonths(val)! >= 6 ? 'ok' : 'short')} title="Time in the role, from the start date">{tenureText(tenureMonths(val)!)}</span></>}
+          {/* Trading: registered for GST, Y or N, typed (Sam, 16 Dec); a lone y or n goes in as a capital. */}
+          {q.k === 'trading' && <span className="ffm-gst"><span className="ffm-boxsep" aria-hidden="true" /><span aria-hidden="true">GST Rego:</span>
+            <span className="ffm-grow" data-v={v[key + '#gst'] || 'Y/N'}><input size={1} autoComplete="off" aria-label="GST Rego, Y or N" placeholder="Y/N" value={v[key + '#gst'] ?? ''}
+              onChange={(e) => set(key + '#gst', /^[yn]$/.test(e.target.value) ? e.target.value.toUpperCase() : e.target.value)} /></span></span>}
           {f.units
             ? <select className="ffm-unit" aria-label={`${tc(f.label)} in`} value={v[key + '#u'] || 'years'} onChange={(e) => set(key + '#u', e.target.value)}>{f.units.map((u) => <option key={u}>{u}</option>)}</select>
             : f.suffix && <i className="sfx">{f.suffix}</i>}
@@ -1835,10 +1857,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
               <ul><li>Industry Tenure and;</li><li>Probation</li></ul>
             </Pop>
           </span>)}
-        {f.taxret && <>
-          {f.lead && fyTag(key)}
-          <button type="button" className={'ffm-chip' + (v[key + '#tr'] ? ' on' : '')} aria-pressed={!!v[key + '#tr']} onClick={(e) => { e.preventDefault(); set(key + '#tr', v[key + '#tr'] ? '' : 'Yes'); }}>Tax Return</button>
-        </>}
+        {/* A company's: ABN Lookup by its name, companies only. */}
+        {q.k === 'coname' && abnBtn(val, true)}
         {f.opens?.map(([k, l, when]) => {
           const ok = `${key.slice(0, key.lastIndexOf('.'))}.${k}`;
           return !v[ok] && !v[ok + '#open'] && (when?.(g) ?? true) && <button key={k} type="button" className="ffm-calcbtn" onClick={(e) => { e.preventDefault(); set(ok + '#open', '1'); }}>{plus(l)}</button>;
@@ -1897,7 +1917,9 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (yearly && worth) out.push(`${pad}- Gross yield: ${((yearly / worth) * 100).toFixed(1)}%`);
           continue;
         }
-        const val = v[key];
+        // Trading with its GST Rego, which can be there on its own.
+        const gst = key.endsWith('.trading') ? (v[key + '#gst'] ?? '').trim() : '';
+        const val = v[key] || (gst && '-');
         if (!val) continue;
         if (q.t === 'note') {
           const t = plain(val);
@@ -1910,8 +1932,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
         if ((q as Input).pay) { out.push(`${pad}- ${tc(q.label)}: ${money(val)}/annum + Super`); continue; }
         const sfx = q.t === 'money' || q.t === 'number' ? ((q as Input).units ? g(q.k + '#u') || 'years' : (q as Input).suffix) : undefined;
         if ((q as Input).dollar) { out.push(`${pad}- ${tc(q.label)}: ${withDollar(val)}`); continue; }
-        const fy = (q as Input).taxret ? join(g(q.k + '#fy').trim() !== 'FY' && g(q.k + '#fy').trim(), g(q.k + '#tr') ? 'tax return done' : 'no tax return yet') : '';
-        out.push(`${pad}- ${tc(q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${fy ? ` (${fy})` : ''}`);
+        const yr = (q as Input).fy ? g(q.k + '#fy').trim() : '', extra = gst ? `GST Rego: ${gst}` : yr !== 'FY' ? yr : '';
+        out.push(`${pad}- ${tc((q as Input).name?.(g) ?? q.label)}: ${q.t === 'money' ? money(val) : val.split('|').map(q.t === 'chips' || q.t === 'multi' ? tco : (x: string) => x).join(', ')}${sfx ? ' ' + sfx : ''}${extra ? ` (${extra})` : ''}`);
       }
     };
     const own = solo ? '' : '  ';   // each person's lines sit under their name, when there's a name
@@ -2250,16 +2272,20 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       {end}
     </div>
   );
-  // Self-employed: their name on ABN Lookup in a new tab (Sam, 12 Dec), as a sole trader's ABN is in their own name.
-  // A search link only, like the address's; nothing is fetched or kept.
-  const abnLink = (x: { slot: number }, sc: string) => {
-    if ((v[`${sc}.type`] ?? '') !== 'Self-employed') return null;
-    const nm = (cols.find((c) => c.slot === x.slot)?.name ?? '').trim();
+  // ABN Lookup in a new tab (Sam, 12 Dec): a search link only, like the address's; nothing is fetched or kept.
+  // company: only the names companies are registered under, not business or trading names (Sam, 16 Dec).
+  const abnBtn = (name: string, company = false) => {
+    const nm = name.trim(), what = company ? 'the company' : 'their name';
     return (
-      <a key="abn" className={'ffm-web' + (nm ? '' : ' off')} href={nm ? 'https://abr.business.gov.au/Search/ResultsActive?SearchText=' + encodeURIComponent(nm) : undefined}
-        target="_blank" rel="noopener noreferrer" aria-label={`Search ${nm || 'their name'} on ABN Lookup (new tab)`} title="ABN Lookup (new tab)" aria-disabled={!nm}>
+      <a key="abn" className={'ffm-web' + (nm ? '' : ' off')} href={nm ? 'https://abr.business.gov.au/Search/ResultsActive?SearchText=' + encodeURIComponent(nm) + (company ? '&EntityName=True' : '') : undefined}
+        target="_blank" rel="noopener noreferrer" aria-label={`Search ${nm || what} on ABN Lookup (new tab)`} title="ABN Lookup (new tab)" aria-disabled={!nm}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
       </a>);
+  };
+  // Self-employed: by their own name, beside how they earn, as a sole trader's ABN is in it. A company's is beside its name instead.
+  const abnLink = (x: { slot: number }, sc: string) => {
+    const g: Get = (k) => v[`${sc}.${k}`] ?? '';
+    return isSE(g) && !isCo(g) ? abnBtn(cols.find((c) => c.slot === x.slot)?.name ?? '') : null;
   };
   // In Income, the block's buttons do the adding: no buttons of their own beside the answers.
   const empQ = (q: Q): Q => q.t === 'pinc' ? { ...q, quietAdd: true, lead: true } : q.t === 'rows' ? { ...q, noAdd: true }

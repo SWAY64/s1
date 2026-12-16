@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint, rentPerYear, rentalYield, hasPeriod } from './factfindVals';
+import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, taxReturnsText, amountOf, usableEquity, tenureMonths, isStartDate, emailHint, rentPerYear, rentalYield, hasPeriod } from './factfindVals';
 
 // Primary (0) + two more applicants (2, 3), each with an answer of their own.
 const three: Vals = {
@@ -184,4 +184,13 @@ describe('rental yield', () => {
     expect(rentalYield('', '650/w')).toBeNull();
     expect(rentalYield('1.2m', 'tbc')).toBeNull();
   });
+});
+
+describe('taxReturnsText (the old Tax Return pills, for the notes)', () => {
+  const name = (n: number) => ['Gypsy', 'Faith', 'Chris'][n];
+  it('one line per job, with its years', () => {
+    expect(taxReturnsText({ 'emp.0.taxable#tr': 'Yes', 'emp.0.taxable#fy': 'FY25', 'emp.0.taxable2#tr': 'Yes', 'emp.2.src.0.taxable#tr': 'Yes', 'emp.2.src.0.taxable#fy': 'FY' }, name))
+      .toEqual(['Gypsy, tax return done: FY25, previous year', 'Chris, tax return done: latest year']);
+  });
+  it('nothing ticked, nothing written', () => expect(taxReturnsText({ 'emp.0.taxable#tr': '', 'emp.0.taxable': '95,000' }, name)).toEqual([]));
 });
