@@ -2157,7 +2157,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       { k: 'brk2', label: '', cells: cols.map((x) => livOn(x.slot) || pnOn(x.slot)
         ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
       { k: 'living', label: LIVING, cells: cols.map((x) => livOn(x.slot) ? <div key="living" className="ffm-in ffm-leadbox ffm-living"><span className="ffm-boxlead">{LIVING}</span>
-        <RichBox tools autoFocus={livNew.current === x.slot} value={v[`app.living.${x.slot}`] ?? ''} label={`${colName(x.slot)}: ${LIVING}`} placeholder="Renting, own home, with family…" onChange={(h) => set(`app.living.${x.slot}`, h)} />
+        <RichBox autoFocus={livNew.current === x.slot} value={v[`app.living.${x.slot}`] ?? ''} label={`${colName(x.slot)}: ${LIVING}`} placeholder="Renting, own home, with family…" onChange={(h) => set(`app.living.${x.slot}`, h)} />
         <ConfirmX className="ffm-propx" label={`Remove ${colName(x.slot)}’s current living situation`} confirm="Remove" onConfirm={() => {
           const was = v[`app.living.${x.slot}`] ?? '';
           setV((o) => { const n = { ...o }; delete n[`app.living.${x.slot}`]; delete n[`app.livingopen.${x.slot}`]; return n; });

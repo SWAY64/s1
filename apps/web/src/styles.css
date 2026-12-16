@@ -2645,7 +2645,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* People and Income: every box on its own line under the name, one applicant or more (Sam, 12 Dec): nothing sits beside
    another just because there's room. A box's own add-ons (+ Super, Calc, FY, Tax Return) stay with it. */
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline, .ffm-card .ffm-ppl .ffm-gline.ffm-gafter { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
-.ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > *, .ffm-card .ffm-ppl .ffm-gafter > * { max-width: 100%; }
+.ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > *, .ffm-card .ffm-ppl .ffm-gafter > * { flex: none; max-width: 100%; }   /* each as tall as what's in it: a note's "100%" was the whole column's height, squashing the others (Sam, 16 Dec) */
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows), .ffm-card .ffm-ppl .ffm-gafter > .ffm-rows { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
@@ -2669,16 +2669,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* The call notes box: a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* Current Living Situation, added to an applicant: its grey label (and ×) on top, a note box without its own edge under
-   it. As wide as a note's least, growing with the words up to the column (Sam, 16 Dec). The style bar shows only while
-   you're in the box. */
+   it. As wide as a note's least, growing with the words up to the column (Sam, 16 Dec). No style panel (Sam, 16 Dec). */
 .ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 0 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; min-width: min(260px, 100%); max-width: 100%; height: auto; padding: 0; }
 .ffm-card .ffm-in.ffm-leadbox.ffm-living:focus-within { padding: 0; }
 .ffm-card .ffm-living > .ffm-boxlead { padding-right: 34px; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
 .ffm-card .ffm-living > :is(.ffm-propx, .pf-rmconfirm) { position: absolute; top: 3px; right: 3px; }
-.ffm-card .ffm-living .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty)) { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 0; background: none; }
-.ffm-card .ffm-living .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty))::before { float: none; width: auto; height: auto; margin: 0; }
-.ffm-card .ffm-living:focus-within .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty)) { padding-top: 28px; }
-.ffm-card .ffm-living:not(:focus-within) .rb-tools { display: none; }
+.ffm-card .ffm-living > .ffm-rich:is(:empty, :not(:empty)) { min-height: 30px; height: auto; max-height: none; padding: 5px 10px; border: 0; border-radius: 0; outline: none; box-shadow: none; background: none; overflow: visible; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
