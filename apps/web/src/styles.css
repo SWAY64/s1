@@ -2840,6 +2840,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* Side-by-side applicants, or a phone: the parts stack, so their labels are the same width. */
 .ffm-card .ffm-side .ffm-onebox > label:not(:only-child) > .ffm-boxlead { min-width: 90px; }
 @container (max-width: 400px) { .ffm-card .ffm-onebox > label:not(:only-child) > .ffm-boxlead { min-width: 90px; } }
+.ffm-card .ffm-onecard > .ffm-note.tucked:focus-within { position: relative; z-index: 1; }   /* its outline's top edge over the box above */
 .ffm-card .ffm-onecard.noted > .ffm-onebox { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* Meeting pop-up: the date (with its day) on its own row, start and length below; the invite list is the share list made compact. */
 .mt { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
