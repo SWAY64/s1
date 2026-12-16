@@ -2665,24 +2665,17 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* The call notes box: a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
-/* Current Living Situation, on each applicant: its grey label, then a note box without its own edge. */
-.ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 1 1 100%; width: 100%; max-width: none; height: auto; padding: 0; }
+/* Current Living Situation, added to an applicant: its grey label (and ×) on top, a note box without its own edge under
+   it. As wide as a note's least, growing with the words up to the column (Sam, 16 Dec). The style bar shows only while
+   you're in the box. */
+.ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 0 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); width: max-content; min-width: min(260px, 100%); max-width: 100%; height: auto; padding: 0; }
 .ffm-card .ffm-in.ffm-leadbox.ffm-living:focus-within { padding: 0; }
-.ffm-card .ffm-living > .rb-wrap { flex: 1 1 auto; min-width: 0; }
-.ffm-card .ffm-living .ffm-rich, .ffm-card .ffm-living .ffm-rich:focus { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 0; background: none; }
-/* Side-by-side applicants, or a phone: the label on top, across; the style bar only while you're in the box. */
-.ffm-card .ffm-side .ffm-living > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
-.ffm-card .ffm-side .ffm-living { flex-wrap: wrap; }
-.ffm-card .ffm-side .ffm-living:not(:focus-within) .rb-tools { display: none; }
-.ffm-card .ffm-side .ffm-living .ffm-rich.tooled:empty { padding-right: 10px; }
-.ffm-card .ffm-side .ffm-living .ffm-rich.tooled::before { float: none; width: auto; height: auto; margin: 0; }
-.ffm-card .ffm-side .ffm-living:focus-within .ffm-rich { padding-top: 28px; }
-@container (max-width: 520px) {
-  .ffm-card .ffm-living > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
-  .ffm-card .ffm-living:not(:focus-within) .rb-tools { display: none; }
-  .ffm-card .rb-wrap:not(.sticky) > .ffm-living .ffm-rich, .ffm-card .ffm-living .rb-wrap > .ffm-rich.tooled { padding-top: 5px; }
-  .ffm-card .ffm-living:focus-within .rb-wrap > .ffm-rich.tooled { padding-top: 28px; }
-}
+.ffm-card .ffm-living > .ffm-boxlead { padding-right: 34px; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
+.ffm-card .ffm-living > :is(.ffm-propx, .pf-rmconfirm) { position: absolute; top: 3px; right: 3px; }
+.ffm-card .ffm-living .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty)) { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 0; background: none; }
+.ffm-card .ffm-living .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty))::before { float: none; width: auto; height: auto; margin: 0; }
+.ffm-card .ffm-living:focus-within .rb-wrap > .ffm-rich.tooled:is(:empty, :not(:empty)) { padding-top: 28px; }
+.ffm-card .ffm-living:not(:focus-within) .rb-tools { display: none; }
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
@@ -2801,7 +2794,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-blkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }   /* Sam, 13 Dec: 6 was too close */
 /* The buttons sit 16px under the answers (their middle 28.5px down), 8px clear of anything below. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: calc(-0.5 * var(--bb, 57px)); transform: translateY(50%); z-index: 1; }   /* the exact middle of the white space under it, down to the box's edge (Sam, 13 Dec) */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { margin-bottom: 58px; }
+.ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { margin-bottom: calc(32px + var(--barh, 26px)); }   /* --barh: the buttons' height, measured (fitBlks) */
 /* No buttons or bin along its bottom: no extra room. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 8px; }
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--action); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
@@ -2836,11 +2829,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B57D0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
 .ffm-emphead > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
 .ffm-emphead > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* A block's buttons stay on one line (a second line would sit off its edge): in a narrow column they tighten up. */
-.ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blk > .ffm-blkbar { flex-wrap: nowrap; }
+/* A block's buttons never go past its edges: what doesn't fit goes on a second line (Sam, 16 Dec), the room under the
+   block growing with it (--barh). In a narrow column they tighten up first. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blkmain { container: blk / inline-size; }
 @container blk (max-width: 340px) { .ffm-blkbar { gap: 8px; } .ffm-blkbar > button { padding: 0 7px; } }
-/* A phone's person: four buttons don't fit with room between them, so Note is just its icon (Sam, 13 Dec: spaced out). */
 
 /* Debts (Sam, 13 Dec): laid out like Income (.ffm-ppl: a person's name line, then their blocks). A debt's amounts sit side by side. */
 .ffm-card .ffm-bankrow { display: flex; }   /* each applicant's Bank, under their name, always there */

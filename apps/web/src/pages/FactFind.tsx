@@ -1083,6 +1083,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // The person whose Citizenship was just added from + (its box takes the cursor once, not on every later load).
   const citNew = useRef(-1);
   const pnNew = useRef(-1);   // the same for a person's note (else an empty one, shown as People opens, took the cursor and the selection; Sam 13 Dec)
+  const livNew = useRef(-1);   // whose Current Living was just added, to type in
   // Sections folded by a click on their bar. Every one starts folded each time the Fact Find opens (Sam, 13 Dec).
   const [shut, setShut] = useState<Set<string>>(() => new Set(SECTIONS.map((x) => x.k)));
   // One at a time (Sam, 13 Dec): switched on by the icon beside Copy for EFFI (remembered on this device), opening a
@@ -1219,6 +1220,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // section's bar, its end, the line between stacked people, the line above guarantors. Blocks sharing a column split the
   // space between them halfway. Set as --bt / --bb (px past its own top and bottom); measured after every render.
   const fitBlks = () => {
+    // First each button row's height: its block leaves that much room for it, however many lines it wraps to.
+    document.querySelectorAll<HTMLElement>('.ffm-card .ffm-blk > .ffm-blkbar').forEach((b) => b.parentElement!.style.setProperty('--barh', `${b.offsetHeight}px`));
     for (const sec of document.querySelectorAll<HTMLElement>('.ffm-card .ffm-sec.open:is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop)')) {
       const blks = [...sec.querySelectorAll<HTMLElement>('.ffm-blk[data-blk]')];
       if (!blks.length) continue;
@@ -1258,14 +1261,14 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   useEffect(() => {
     const sec = document.querySelector('.ffm-sec-app');
     if (!showing || !sec || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => sizePeople());
+    const ro = new ResizeObserver(() => { sizePeople(); fitBlks(); });
     ro.observe(sec);
     const mo = new MutationObserver(() => sizePeople());
     mo.observe(sec, { childList: true, characterData: true, subtree: true });
     void document.fonts?.ready.then(sizePeople);
     return () => { ro.disconnect(); mo.disconnect(); };
   }, [showing]);
-  useEffect(() => { citNew.current = -1; pnNew.current = -1; });
+  useEffect(() => { citNew.current = -1; pnNew.current = -1; livNew.current = -1; });
   const addKid = (slot: number) => setV((o) => { const n = Number(o['app.kids#'] ?? '0'); return { ...o, [`app.kids.${n}.of`]: String(slot), [`app.kids.${n}.hh`]: o[`app.hh.${slot}`] || '1', 'app.kids#': String(n + 1) }; });
 
   const effect = (q: Input, val: string, key: string) => {
@@ -2024,6 +2027,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     const isOpen = (slot: number) => blkOn === pid0(slot);
     // A person's note: folded, only once something's written in it (Sam, 13 Dec).
     const pnOn = (slot: number) => !!(v[`app.pn.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.pnopen.${slot}`] || v[`app.pn.${slot}`]));
+    const livOn = (slot: number) => !!(v[`app.living.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.livingopen.${slot}`] || v[`app.living.${slot}`]));
     // Editing a name is two clicks (Sam, 12 Dec): shut, a click on a name chip opens that person (no typing yet); the next
     // click goes in to edit. Its FHB tag works as usual.
     const peek = (slot: number) => (e: React.MouseEvent) => { if (isOpen(slot) || (e.target as Element).closest('button')) return; e.preventDefault(); setBlkOn(pid0(slot)); };
@@ -2134,10 +2138,16 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
               setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
               if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
             }} />} /> : null) },
-      // How they live now, always there (Sam, 16 Dec); it and the note each on a line of their own.
-      { k: 'brk2', label: '', cells: cols.map(() => <span key="brk2" className="ffm-gbreak" aria-hidden="true" />) },
-      { k: 'living', label: LIVING, cells: cols.map((x) => <div key="living" className="ffm-in ffm-leadbox ffm-living"><span className="ffm-boxlead">{LIVING}</span>
-        <RichBox tools value={v[`app.living.${x.slot}`] ?? ''} label={`${colName(x.slot)}: ${LIVING}`} placeholder="Renting, own home, with family…" onChange={(h) => set(`app.living.${x.slot}`, h)} /></div>) },
+      // How they live now, and a note, each added from + (Sam, 16 Dec) and on a line of its own; × takes it off, with Undo.
+      { k: 'brk2', label: '', cells: cols.map((x) => livOn(x.slot) || pnOn(x.slot)
+        ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
+      { k: 'living', label: LIVING, cells: cols.map((x) => livOn(x.slot) ? <div key="living" className="ffm-in ffm-leadbox ffm-living"><span className="ffm-boxlead">{LIVING}</span>
+        <RichBox tools autoFocus={livNew.current === x.slot} value={v[`app.living.${x.slot}`] ?? ''} label={`${colName(x.slot)}: ${LIVING}`} placeholder="Renting, own home, with family…" onChange={(h) => set(`app.living.${x.slot}`, h)} />
+        <ConfirmX className="ffm-propx" label={`Remove ${colName(x.slot)}’s current living situation`} confirm="Remove" onConfirm={() => {
+          const was = v[`app.living.${x.slot}`] ?? '';
+          setV((o) => { const n = { ...o }; delete n[`app.living.${x.slot}`]; delete n[`app.livingopen.${x.slot}`]; return n; });
+          if (plain(was)) toast('Current living removed', () => setV((o) => ({ ...o, [`app.living.${x.slot}`]: was, [`app.livingopen.${x.slot}`]: '1' })));
+        }} /></div> : null) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => pnOn(x.slot) ? <div key="note" className="ffm-q wide ffm-pnote">
         <RichBox autoFocus={pnNew.current === x.slot} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
@@ -2152,12 +2162,14 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
       ...(!v[`app.citopen.${x.slot}`] && !v[`app.cit.${x.slot}`] ? [['cit', 'Citizen'] as [string, string]] : []),
       ['kid', 'Dependant'] as [string, string],
+      ...(!v[`app.livingopen.${x.slot}`] && !v[`app.living.${x.slot}`] ? [['living', 'Current Living'] as [string, string]] : []),
       ...(!v[`app.pnopen.${x.slot}`] && !v[`app.pn.${x.slot}`] ? [['note', 'Note'] as [string, string]] : []),
     ];
     const add = (x: { slot: number; name: string }, k: string) => {
       if (k === 'fhb') flipFhb(x.name);
       else if (k === 'cit') { citNew.current = x.slot; set(`app.citopen.${x.slot}`, '1'); }   // shown, to type in
       else if (k === 'kid') addKid(x.slot);
+      else if (k === 'living') { livNew.current = x.slot; set(`app.livingopen.${x.slot}`, '1'); }
       else if (k === 'note') { pnNew.current = x.slot; set(`app.pnopen.${x.slot}`, '1'); }
     };
     // applicants are added from the circle under APPLICANTS
