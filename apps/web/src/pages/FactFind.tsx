@@ -287,7 +287,7 @@ const SECTIONS: Section[] = [
   {
     // Each applicant is a column (drawn as a grid: Name, Mobile, Email, Household, Relationship, FHB,
     // Dependants), Applicant 1 always the primary. Each dependant's name and date of birth, then guarantors, underneath.
-    k: 'app', title: 'Applicants',
+    k: 'app', title: 'Applicants & Dependants',
     summary: (g, names) => { const kids = Number(g('kids#') || '0');
       const gs = Array.from({ length: Number(g('guar#') || '0') }, (_, i) => g(`guar.${i}.name`).trim()).filter(Boolean);
       return join(names.join(' & '), gs.length > 0 && `guarantor: ${gs.join(', ')}`, kids > 0 && `${kids} dependant${kids === 1 ? '' : 's'}`); },
@@ -2391,7 +2391,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
                 <svg viewBox="0 -0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 13 10 6l8 7" /><path d="M4 12v9h12v-9" /><path d="M8.5 21v-4.5h3V21" /><path d="M20.5 2v6M17.5 5h6" /></svg>Property</button></span>}
             {soloAdd(s.k)}
             {s.k === 'app' && <span className="ffm-hadd"><span className="ffm-hbtn ffm-addpick">
-              <svg viewBox="0 0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M20.5 8v6M17.5 11h6" /></svg>Person
+              <svg viewBox="0 0.5 25.5 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5" /><path d="M20.5 8v6M17.5 11h6" /></svg><span>Person</span>
               <select aria-label="Add an applicant or a guarantor" value="" onChange={(e) => {
                 e.target.blur(); unfold('app');
                 if (e.target.value === 'app') addCol();

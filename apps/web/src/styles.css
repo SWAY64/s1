@@ -1865,6 +1865,7 @@ input[list]::-webkit-list-button { display: none !important; }
 @media (hover: hover) { .ffm .ffm-hbtn.second:hover { background: #EEF4FB; } }
 .ffm .ffm-hbtn:focus-visible, .ffm .ffm-hbtn.ffm-addpick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ffm-sec:has(.ffm-hadd) > .ffm-h { padding-right: 124px; }
+@container (max-width: 400px) { .ffm .ffm-sec-app .ffm-hadd > .ffm-hbtn { justify-content: center; width: 40px; padding: 0; } .ffm-sec-app :is(.ffm-hbtn > span, .ffm-sum) { display: none; } .ffm-sec.ffm-sec-app > .ffm-h { padding-right: 60px; } }   /* a phone: "Applicants & Dependants" needs the room, so its button is just the icon */
 .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { display: flex; gap: 8px; }   /* Income's two, with one applicant */
 .ffm-sec:has(.ffm-hadd > .ffm-hbtn + .ffm-hbtn) > .ffm-h { padding-right: 227px; }
 @media (max-width: 480px) { .ffm-hadd:has(> .ffm-hbtn + .ffm-hbtn) { gap: 6px; } .ffm .ffm-hadd > .ffm-hbtn:is(:has(+ .ffm-hbtn), .ffm-hbtn + .ffm-hbtn) { gap: 4px; padding: 0 8px; } .ffm-hbtn:has(+ .ffm-hbtn) > svg { display: none; } }   /* a phone: both fit beside Income */
