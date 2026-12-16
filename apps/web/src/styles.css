@@ -2495,8 +2495,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kidx { position: absolute; top: 3px; right: 0; width: 24px; height: 24px; }
 /* A partner's dependant (read only): greyed, like a disabled box; only its unlink works. */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { background: #F6F8FA; color: var(--muted); }
-/* ×s on a person (dependants, citizenship, note) only while they're the selected one (Sam, 13 Dec). */
-.ffm-card .ffm-sec-app .ffm-blk:not(.on) :is(.ffm-kidx, .ffm-citx, .ffm-notex) { display: none; }
+/* ×s only while their tile is being edited (selected): people, jobs, payments, properties, guarantors (Sam, 13 and 16 Dec).
+   In a Benefits, Deductions or payment box the × keeps its room, so the words in it never re-wrap. */
+.ffm-card .ffm-blk:not(.on) :is(.ffm-kidx, .ffm-citx, .ffm-notex, .ffm-propx) { display: none; }
+.ffm-card .ffm-blk:not(.on) :is(.ffm-pinc-lead, .ffm-othbox) .ffm-propx { display: grid; visibility: hidden; }
 .ffm-card .ffm-sec-app .ffm-blk:not(.on) .ffm-kidsbox .ffm-kid:not(.ffm-kid-shared) { padding-right: 8px; }
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared { margin-right: -3px; padding-right: 11px; }   /* no × inside; its fill runs over the box's 3px right padding to the edge */
 .ffm-card .ffm-sec-app .ffm-kidsbox .ffm-kid-shared .ffm-boxlead { color: #9AA5B1; }
@@ -2668,7 +2670,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    another just because there's room. A box's own add-ons (+ Super, Calc, ABN Lookup) stay with it. */
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline, .ffm-card .ffm-ppl .ffm-gline.ffm-gafter { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > *, .ffm-card .ffm-ppl .ffm-gafter > * { flex: none; max-width: 100%; }   /* each as tall as what's in it: a note's "100%" was the whole column's height, squashing the others (Sam, 16 Dec) */
-.ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .wide, .ffm-rows), .ffm-card .ffm-ppl .ffm-gafter > .ffm-rows { align-self: stretch; }
+.ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > :is(.ffm-pnote, .ffm-note, .wide, .ffm-rows), .ffm-card .ffm-ppl .ffm-gafter > .ffm-rows { align-self: stretch; }
 .ffm-card :is(.ffm-sec-app, .ffm-ppl) :is(.ffm-gperson, .ffm-blk) > .ffm-gline + .ffm-gline > .ffm-gbreak { display: none; }
 /* People: Mobile and Citizen reach the right edge of the person's + (--ffm-boxw, measured), longer text still grows them. */
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip, .ffm-card .ffm-sec-app .ffm-pchip.ffm-pchip-lead { min-width: min(var(--ffm-boxw, 0px), 100%); }
@@ -2735,8 +2737,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A property's details: free text, each a box with its grey label (the dependant's look), in a wrapping row after the +
    (Sam, 12 Dec). Each box fits what's typed (or its hint), 8px after it; Notes is the applicants' note box, on its own line. The text 8px in from both sides (5 + the box's 3px). Loan, Income and Notes come from the + (the applicants' square). */
 .ffm-card .ffm-propbits { position: relative; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }   /* left-aligned with the property box, out to the search button's edge (Sam, 13 Dec) */
-/* ×s on a property (Income, Notes…) only while it's the selected one, as on applicants (Sam, 13 Dec). */
-.ffm-card .ffm-row-blk.ffm-blk:not(.on) :is(.ffm-propx, .ffm-notex) { display: none; }
 .ffm-card .ffm-in.ffm-propbit { flex: 0 1 auto; width: auto; --w: auto; min-width: 0; max-width: 100%; }
 .ffm-card .ffm-propbit > input { flex: none; field-sizing: content; min-width: 3ch; max-width: 100%; height: 30px; margin: 0 5px 0 8px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ffm-card .ffm-propbit > .ffm-boxsep { align-self: center; margin: 0 8px 0 3px; }   /* Loan: lender | balance, 8px each side of the line */
@@ -2783,6 +2783,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-meet .ffm-boxsep { margin: 0 5px 0 0; }
 .ffm-meet .timepick { height: 30px; margin-right: 2px; font-size: 13px; }
 @container (min-width: 401px) and (max-width: 836px) { .ffm-card .ffm-meet { column-gap: 12px; } .ffm .ffm-sched { justify-content: center; width: 32px; padding: 0; } .ffm-sched > span, .ffm-meet:has(.ffm-sched) .ffm-meetday > svg { display: none; } }   /* beside both boxes with just its icon; the date's own icon makes room for it */
+/* Its × only while it's pointed at or in use (Sam, 16 Dec); a touch screen can't point, so it stays there. */
+@media (hover: hover) { .ffm-card .ffm-meet > .ffm-propbit:not(:hover, :focus-within) > .ffm-propx { visibility: hidden; } }
 /* × asks "Remove" over the box's end, the × keeping its room: the box stays as wide, so nothing moves. */
 .ffm-card .ffm-meet > .ffm-propbit:has(> .pf-rmconfirm) { padding-right: 27px; }
 .ffm-card .ffm-meet > .ffm-propbit > .pf-rmconfirm { position: absolute; top: 2px; right: 3px; }
