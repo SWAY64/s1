@@ -2435,7 +2435,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // purchase fields (Property, Desired Purchase, Deposit), leaving Net Position, and shows them again from beside it. What's in
   // them is kept, and they come back if the Objective no longer says Refi.
   const refi = /\brefi/i.test(v['deal.obj'] ?? ''), noBuy = refi && v['deal.nobuy'] === '1';
-  const buyLink = refi && <button key="buy" type="button" className="ffm-buylink" onClick={() => set('deal.nobuy', noBuy ? '' : '1')}>{noBuy ? 'Show' : 'Hide'} Purchase Fields</button>;
+  const buyLink = refi && <button key="buy" type="button" className="ffm-buylink" onClick={() => set('deal.nobuy', noBuy ? '' : '1')}>{noBuy ? 'Show' : 'Hide'} purchase fields</button>;
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
     return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.filter((q) => !(noBuy && x.k === 'snap') || q.k === 'cash').map((q) => field(q, xp, xg))}{noBuy && x.k === 'snap' && buyLink}</div>; });
   if (!c) return null;
