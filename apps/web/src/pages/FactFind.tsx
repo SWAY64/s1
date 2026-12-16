@@ -2431,8 +2431,13 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     : k === 'debt' ? <span className="ffm-hadd">{barPick(k, 'Debt', DEBT_PICK.map((o) => [o, tco(o)]), (o) => addDebt(0, o), false, noDebtsOpt(0))}</span> : null;
 
   // A section shown inside another (Money in the Summary, before its notes box).
+  // A refinance (Sam, 16 Dec): with "Refi" in the Objective, a quiet link after the address's search button hides the
+  // purchase fields (Property, Desired Purchase, Deposit), leaving Net Position, and shows them again from beside it. What's in
+  // them is kept, and they come back if the Objective no longer says Refi.
+  const refi = /\brefi/i.test(v['deal.obj'] ?? ''), noBuy = refi && v['deal.nobuy'] === '1';
+  const buyLink = refi && <button key="buy" type="button" className="ffm-buylink" onClick={() => set('deal.nobuy', noBuy ? '' : '1')}>{noBuy ? 'Show' : 'Hide'} Purchase Fields</button>;
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
-    return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.map((q) => field(q, xp, xg))}</div>; });
+    return <div key={x.k} className={`ffm-sumpart ffm-sumpart-${x.k}`} role="group" aria-label={x.title}>{x.qs.filter((q) => !(noBuy && x.k === 'snap') || q.k === 'cash').map((q) => field(q, xp, xg))}{noBuy && x.k === 'snap' && buyLink}</div>; });
   if (!c) return null;
   if (saveState.s === 'loading') return <div className="ffm"><p className="ffm-opening">Opening the Fact Find…</p></div>;
   const today = new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\//g, '.');
@@ -2504,7 +2509,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
                 <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
                 {s.qs.filter((q) => q.k === 'when').map((q) => field(q, pre, g))}
               </div>}
-              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
+              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || (q.k !== 'when' && !(noBuy && q.k === 'address'))).map((q) => field(q, pre, g))}{s.k === 'deal' && !noBuy && buyLink}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'asset' ? <>{assetGrid()}{plain(v['asset.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>

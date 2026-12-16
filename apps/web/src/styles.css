@@ -2696,6 +2696,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* Money, shown inside Assets: full width, its boxes in a wrapping row. */
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* A refinance: Hide / Show Purchase Fields, quiet. */
+.ffm-buylink { flex: none; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.ffm-buylink:hover { color: var(--action); text-decoration: underline; text-underline-offset: 2px; }
+.ffm-buylink:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 /* The call notes box: a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
 /* Current Living Situation, added to an applicant: its grey label (and ×) on top, a note box without its own edge under
