@@ -413,6 +413,16 @@ const isStreet = (x: string) => /^\s*(?:(?:unit|u|lot|shop|apt|level|suite)\s*)?
 const ddmmyy = (d: Date) => [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('.');
 const clock = (d: Date) => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
 
+// Is this spot in a block its bare white space? Not a button, a box (anything with a fill or side borders), words, or a pop-up.
+const whiteSpace = (at: Element, block: Element) => {
+  if ([...at.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) return false;
+  for (let el: Element | null = at; el && el !== block; el = el.parentElement) {
+    const c = getComputedStyle(el);
+    if (el.matches('button, input, select, textarea, label, a, svg, [contenteditable], [role]') || c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderLeftWidth) > 0) return false;
+  }
+  return true;
+};
+
 // The opportunity's Fact Find. Written from the primary applicant's side (they're place 0), so it
 // reads the same from every applicant's page.
 export function FactFind({ rec, onCols, onMeet }: { onMeet: (m: FromFactFind) => void; rec: string; onCols?: (n: number) => void }) {
@@ -1167,7 +1177,9 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     document.addEventListener('mousedown', down, true);
     return () => document.removeEventListener('mousedown', down, true);
   }, []);
-  const blk = (id: string) => ({ 'data-blk': id, onMouseDown: () => setBlkOn(id), onFocus: () => setBlkOn(id) });
+  // A press on a selected block's white space de-selects it (Sam, 16 Dec); on anything in it, it stays selected.
+  const blk = (id: string) => ({ 'data-blk': id, onFocus: () => setBlkOn(id),
+    onMouseDown: (e: React.MouseEvent<HTMLElement>) => setBlkOn(blkOn === id && e.button === 0 && whiteSpace(e.target as Element, e.currentTarget) ? '' : id) });
   // Selected, a red × at the block's top right removes the whole block (Sam, 13 Dec), asking first; Undo brings it back.
   // The ×s inside boxes still take off single lines.
   const blkX = (label: string, onConfirm: () => void) => <span className="ffm-blkx"><ConfirmX className="ffm-blkxb" icon="trash" label={label} confirm="Remove" onConfirm={() => { setBlkOn(''); onConfirm(); }} /></span>;
