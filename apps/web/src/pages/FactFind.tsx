@@ -2157,7 +2157,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (was.trim()) toast('Note removed', () => setV((o) => ({ ...o, [`app.pn.${x.slot}`]: was, [`app.pnopen.${x.slot}`]: '1' })));
         }} /></div> : null) },
     ];
-    // What can still go on a person (Sam, 13 Dec: the + beside the name became the selected block's buttons, Income's way).
+    // What can still go on a person: the list under + Add Detail, right of their name, as + Debt's (Sam, 16 Dec).
     const adds = (x: { slot: number; name: string }): [string, string][] => [
       ...(x.name && !fhbOn(x.name) ? [['fhb', 'FHB'] as [string, string]] : []),
       ...(!v[`app.citopen.${x.slot}`] && !v[`app.cit.${x.slot}`] ? [['cit', 'Citizen'] as [string, string]] : []),
@@ -2172,18 +2172,21 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       else if (k === 'living') { livNew.current = x.slot; set(`app.livingopen.${x.slot}`, '1'); }
       else if (k === 'note') { pnNew.current = x.slot; set(`app.pnopen.${x.slot}`, '1'); }
     };
+    // Pressing it doesn't select the person (nothing moves as the list opens); picking from it does, to type in.
+    const still = (e: React.SyntheticEvent) => e.stopPropagation();
+    const addTo = (x: { slot: number; name: string }) => <div className="ffm-blkbar" onMouseDown={still} onFocus={still}>
+      <select className="ffm-bb-oi" value="" aria-label={`Add a detail for ${colName(x.slot)}`} onChange={(e) => { const k = e.target.value; e.target.blur(); if (k) { setBlkOn(pid0(x.slot)); add(x, k); } }}>
+        <option value="" hidden>+ Add Detail</option>
+        {adds(x).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select></div>;
     // applicants are added from the circle under APPLICANTS
-    return grid('app', heads, rows, undefined, {
+    return grid('app', heads.map((h, j) => <Fragment key={j}>{h}{addTo(cols[j])}</Fragment>), rows, undefined, {
       after: '',
-      // Each person a block: hover, click to select (their details open), buttons on its bottom edge, a bin to take them
-      // off (not Applicant 1).
+      // Each person a block: hover, click to select (their details open), a bin on its bottom edge to take them off (not
+      // Applicant 1).
       wrap: (j, main) => { const x = cols[j], id = pid0(x.slot), on = blkOn === id; return (
         <div className={'ffm-blk ffm-blkmain' + (on ? ' on' : '')} {...blk(id)}>{main}
-          {on && <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}`}>
-            {adds(x).map(([k, l]) => <button key={k} type="button" className={'ffm-bb-' + k} aria-label={k === 'note' ? `Add a note for ${colName(x.slot)}` : undefined} onClick={() => add(x, k)}>
-              {`+ ${l}`}</button>)}
-            {x.slot > 0 && blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}
-          </div>}
+          {on && x.slot > 0 && <div className="ffm-blkbar">{blkX(`Remove ${colName(x.slot)}`, () => removeCol(x.slot))}</div>}
         </div>); },
     });
   };

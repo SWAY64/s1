@@ -2357,7 +2357,9 @@ dd > .pf-tags.ct-chips, .field > .pf-tags.ct-chips { display: flex; flex-wrap: w
 .ffm-pchip-look > .ffm-look { flex: none; }
 .ffm-pchip-look .ffm-look::after { font-size: 12px; }
 .ffm-pchip-look .ffm-look > input { font-size: 12px; border: 0; outline: none; background: none; padding: 0; }
-.ffm-card .ffm-sec-app .ffm-gh { min-width: 0; width: auto; }
+.ffm-card .ffm-sec-app .ffm-gh { flex-wrap: wrap; gap: 8px; align-self: stretch; width: 100%; min-width: 0; }   /* the name, + Add Detail at the right (under a long name), then Link / Create */
+.ffm-card .ffm-sec-app .ffm-gh > :not(.ffm-pchip, .ffm-blkbar) { order: 2; margin-top: -8px; }
+.ffm-card .ffm-sec-app .ffm-gh:has(> :not(.ffm-pchip, .ffm-blkbar))::after { content: ''; order: 1; flex: 0 0 100%; }   /* Link / Create start a new line */
 /* People chips: rectangles with the 8px corners of the boxes beside them (not pills). */
 .ffm-pchip { border-radius: 8px; }
 /* A connection's "Unlink": while it shows, the name wraps short of it (never underneath). */
@@ -2655,10 +2657,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sec-app .ffm-pcontact .ffm-pchip[data-w]::after { content: attr(data-v) ' '; }
 /* Each person: every box as wide as their widest (--ffm-boxw); the name chip stretches (--ffm-namew) so the + ends on
    that same edge. The ▾ sits at the chip's right end, as far from it as the name is from the left. */
-.ffm-card .ffm-sec-app .ffm-gperson .ffm-gh > .ffm-pchip { min-width: var(--ffm-namew, 0px); grid-template-columns: 1fr auto; }
+.ffm-card .ffm-sec-app .ffm-gperson .ffm-gh > .ffm-pchip { min-width: min(var(--ffm-namew, 0px), 100% - 117px); max-width: 100%; grid-template-columns: 1fr auto; }
 .ffm-card .ffm-sec-app .ffm-pchip-tags { justify-self: end; }
 /* The FHB tag always at the name chip's right end, linked (grid) or not yet linked (flex). */
-.ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; }
+.ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip-look > .ffm-look { flex: 1 1 auto; min-width: 0; }
+.ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip input { text-overflow: ellipsis; }   /* only a name longer than the whole column */
 .ffm-card .ffm-sec-app .ffm-gh > .ffm-pchip .ffm-pchip-tags { margin-left: auto; }
 /* Money, shown inside Assets: full width, its boxes in a wrapping row. */
 .ffm-card .ffm-sumpart { flex: 1 1 100%; min-width: 0; }
@@ -2795,6 +2798,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* The buttons sit 16px under the answers (their middle 28.5px down), 8px clear of anything below. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk > .ffm-blkbar { position: absolute; left: -8px; right: -8px; bottom: calc(-0.5 * var(--bb, 57px)); transform: translateY(50%); z-index: 1; }   /* the exact middle of the white space under it, down to the box's edge (Sam, 13 Dec) */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on { margin-bottom: calc(32px + var(--barh, 26px)); }   /* --barh: the buttons' height, measured (fitBlks) */
+.ffm-card .ffm-sec-app .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 0; }   /* Applicant 1: no bin, so no room for one */
 /* No buttons or bin along its bottom: no extra room. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app, .ffm-sec-prop) .ffm-blk.on:not(:has(> .ffm-blkbar)) { margin-bottom: 8px; }
 .ffm-blkbar > button { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--action); border-radius: 13px; background: var(--raised); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); white-space: nowrap; cursor: pointer; }
@@ -2820,15 +2824,15 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
    narrow for both after the name: they wrap under it, still at the right. */
 .ffm-emphead { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 8px 16px; margin-bottom: 8px; }   /* + the column's 8px gap: 8px clear of a selected job's edge */
 .ffm-emphead > b { font-size: 15px; font-weight: 600; line-height: 26px; color: var(--ink); }   /* the buttons' height: a name on its own line sits where the others do */
-.ffm-emphead > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
-.ffm-emphead > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+:is(.ffm-emphead, .ffm-gh) > .ffm-blkbar { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+:is(.ffm-emphead, .ffm-gh) > .ffm-blkbar > :is(button, select) { height: 26px; border: 1px solid var(--action); border-radius: 13px; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ffm-emphead > .ffm-blkbar > button { display: inline-flex; align-items: center; padding: 0 10px; background-color: var(--action); color: #fff; }
 .ffm-emphead > .ffm-blkbar > button > svg { width: 13px; height: 13px; margin-right: 5px; }
 .ffm-emphead > .ffm-blkbar > button:hover { background-color: #0A4CB6; border-color: #0A4CB6; }
-.ffm-emphead > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
+:is(.ffm-emphead, .ffm-gh) > .ffm-blkbar > select { padding: 0 26px 0 10px !important; field-sizing: content; width: auto; outline: none; background-color: var(--raised); color: var(--action); background-position: right 9px center !important; background-size: 12px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B57D0' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; }
-.ffm-emphead > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
-.ffm-emphead > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.ffm-emphead, .ffm-gh) > .ffm-blkbar > select:hover { background-color: #EEF4FB; }
+:is(.ffm-emphead, .ffm-gh) > .ffm-blkbar > :is(button, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A block's buttons never go past its edges: what doesn't fit goes on a second line (Sam, 16 Dec), the room under the
    block growing with it (--barh). In a narrow column they tighten up first. */
 .ffm-card :is(.ffm-ppl, .ffm-sec-app) .ffm-blkmain { container: blk / inline-size; }
