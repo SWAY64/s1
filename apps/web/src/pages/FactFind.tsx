@@ -1123,6 +1123,9 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // leaving it. Not in a note (Enter is a new line), on a button or dropdown, or when a list took the Enter to pick.
   // A one-line answer that wraps (a textarea marked data-oneline) leaves too, without the new line.
   const [blkOn, setBlkOn] = useState('');
+  // The applicant whose name is open to edit, with their Mobile and Email (Sam, 16 Dec); shut once they're not selected.
+  const [nameOn, setNameOn] = useState('');
+  useEffect(() => { setNameOn((o) => (o === blkOn ? o : '')); }, [blkOn]);
   useEffect(() => {
     if (!blkOn) return;
     // On the click, not the press (Sam, 13 Dec): a block shrinks as it lets go, and letting go on the press moved what
@@ -2043,9 +2046,15 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     // A person's note: folded, only once something's written in it (Sam, 13 Dec).
     const pnOn = (slot: number) => !!(v[`app.pn.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.pnopen.${slot}`] || v[`app.pn.${slot}`]));
     const livOn = (slot: number) => !!(v[`app.living.${slot}`] ?? '').replace(/<[^>]*>|&nbsp;/g, '').trim() || (isOpen(slot) && !!(v[`app.livingopen.${slot}`] || v[`app.living.${slot}`]));
-    // Editing a name is two clicks (Sam, 12 Dec): shut, a click on a name chip opens that person (no typing yet); the next
-    // click goes in to edit. Its FHB tag works as usual.
-    const peek = (slot: number) => (e: React.MouseEvent) => { if (isOpen(slot) || (e.target as Element).closest('button')) return; e.preventDefault(); setBlkOn(pid0(slot)); };
+    // Mobile and Email stay tucked away until the name is clicked, anywhere on its box or its arrow (Sam, 16 Dec): then
+    // all three can be edited (that first click only opens; the next goes in to type). The arrow shuts them again.
+    const isNamed = (slot: number) => isOpen(slot) && nameOn === pid0(slot);
+    const openName = (slot: number) => { setBlkOn(pid0(slot)); setNameOn(pid0(slot)); };
+    const peek = (slot: number) => (e: React.MouseEvent) => { if (isNamed(slot) || (e.target as Element).closest('button')) return; e.preventDefault(); openName(slot); };
+    const peekKey = (slot: number) => (e: React.FocusEvent) => { if (e.target instanceof HTMLInputElement && !isNamed(slot)) openName(slot); };   // reached with Tab
+    const arrow = (slot: number) => <button type="button" className={'ffm-pchip-arrow' + (isNamed(slot) ? ' up' : '')} aria-expanded={isNamed(slot)} aria-label={`${colName(slot)}: name, mobile and email`}
+      onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!isNamed(slot)) { openName(slot); return; } (document.activeElement as HTMLElement | null)?.blur(); setNameOn(''); }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>;
     // Saved by full name (two people can share a first name); taking it off clears an older first-name entry too.
     const flipFhb = (n: string) => { const f = n.split(' ')[0], cur = (v['app.fhb'] ?? '').split('|').filter(Boolean); set('app.fhb', (isFhb(v, n) ? cur.filter((x) => x !== n && x !== f) : [...cur, n]).join('|')); };
     // Each person's line starts with their name as a chip (typed in place). Applicant 1 is this contact, filled in already.
@@ -2054,8 +2063,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       const pid = linkedId(x.slot), nm = x.slot === 0 ? name : x.name;
       // FHB: a tag inside their name chip once added from + (click it to take it off).
       const fhb = fhbOn(x.name) && <button type="button" className="ffm-pchip-tag" title="Take off FHB" aria-label={`FHB: take off for ${colName(x.slot)}`} onClick={() => flipFhb(x.name)}>FHB</button>;
-      const tags = <span className="ffm-pchip-tags">{fhb}</span>;
-      if (pid) return <ChipBox name tag={tags} onPress={peek(x.slot)} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
+      const tags = <span className="ffm-pchip-tags">{fhb}{arrow(x.slot)}</span>;
+      if (pid) return <ChipBox name tag={tags} shut={!isNamed(x.slot)} onPress={peek(x.slot)} onFocusChip={peekKey(x.slot)} label={`Name of applicant ${k + 1}`} hint={`Applicant ${k + 1}`} editHint="Name" value={nm} onSave={(t) => {
         if (t === nm.trim()) return;
         // Keep their first / last split where it still fits ("Zz Dad" + "Family" → "Zz Dad" + "Smith"); else first word / the rest.
         const was = namesOf(x.slot), w = t.split(/\s+/);
@@ -2066,13 +2075,13 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       }} />;
       // Not linked yet: the name looks up S1's contacts as it's typed, then Link / + Create contact beside it.
       const [q, sc] = colQ(COL_NAME, x.slot), key = `${sc}.${q.k}`, val = v[key] ?? '';
-      return <><span className="ffm-pchip ffm-pchip-look ffm-pchip-name" onMouseDown={peek(x.slot)}><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} editHint="Name" done={v[key + '#ok'] === val.trim()} people={people} self={id}
+      return <><span className={'ffm-pchip ffm-pchip-look ffm-pchip-name' + (isNamed(x.slot) ? '' : ' shut')} onMouseDown={peek(x.slot)} onFocus={peekKey(x.slot)}><LinkSearch kind="person" value={val} hint={`Applicant ${k + 1}`} editHint="Name" done={v[key + '#ok'] === val.trim()} people={people} self={id}
         onChange={(t) => set(key, t)} onPick={(n2, there, who) => linkIt(q, key, n2, there, who)} />{tags}</span>{effect(q, val, key)}</>;
     });
     const rows: GridRow[] = [
       // Mobile, then Email under it, on their own lines under the name (Sam, 12 Dec); none while folded under the name chip.
       { k: 'contact', label: 'Mobile and email', cells: cols.map((x) => {
-        if (!isOpen(x.slot)) return null;
+        if (!isNamed(x.slot)) return null;
         const chip = (f: 'mobile' | 'email') => {
           const pid = linkedId(x.slot), who = x.slot === 0 ? name : x.name, label = f === 'mobile' ? 'Mobile' : 'Email';
           const [q, sc] = colQ(f === 'mobile' ? COL_MOBILE : COL_EMAIL, x.slot), key = `${sc}.${q.k}`;
@@ -2628,7 +2637,7 @@ function MailCheck({ email, fix, onFix, dismissed, onDismiss }: { email: string;
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>;
 }
 
-function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, lead, end, onFocusIn, onFocusOut, onPress }: { onPress?: (e: React.MouseEvent) => void; label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode }) {
+function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocus, name, tag, lead, end, onFocusIn, onFocusOut, onPress, onFocusChip, shut }: { onPress?: (e: React.MouseEvent) => void; onFocusChip?: (e: React.FocusEvent) => void; shut?: boolean; label: string; hint: string; editHint?: string; onEmpty?: () => void; autoFocus?: boolean; lead?: string; end?: React.ReactNode; onFocusIn?: (el: HTMLElement) => void; onFocusOut?: (el: HTMLElement) => void; kind?: 'tel' | 'email'; value: string; onSave: (v: string) => void; name?: boolean; tag?: React.ReactNode }) {
   const [t, setT] = useState(value);
   const [typing, setTyping] = useState(false);
   useEffect(() => { setT(value); }, [value]);
@@ -2645,7 +2654,7 @@ function ChipBox({ label, hint, editHint, kind, value, onSave, onEmpty, autoFocu
   return (
     // A mobile chip is as wide as a whole number from the start (it doesn't grow as it's typed). An email chip is as
     // wide as a typical address (data-w, 20 characters) where the card has room for it (styles.css), growing for a longer one.
-    <span onMouseDown={onPress} className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (tag ? ' tagged' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
+    <span onMouseDown={onPress} onFocus={onFocusChip} className={'ffm-pchip' + (name ? ' ffm-pchip-name' : '') + (shut ? ' shut' : '') + (tag ? ' tagged' : '')} data-w={kind === 'email' ? 'jane.smith@gmail.com' : undefined} data-v={kind === 'tel' && t.length <= 12 ? '0400 000 000' : t || hint}>
       {input}
       {tag}
     </span>
