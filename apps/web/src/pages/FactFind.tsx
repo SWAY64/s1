@@ -1901,9 +1901,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
         const t = plain(free ?? ''), head = s.k === 'deal' ? [v['deal.obj']?.trim() && `- Objective: ${v['deal.obj'].trim()}`, v['deal.when'] && `- Timeframe: ${tco(v['deal.when'])}`, v['deal.address']?.trim() && `- Property: ${v['deal.address'].trim()}`].filter(Boolean) as string[] : [];
         if (t || head.length) out.push(`${s.title}: ${made}`, ...head);
         if (t) { notesHtml.push(free!); out.push(NOTE + (notesHtml.length - 1) + '|'); }
-        const living = s.k === 'deal' ? v['deal.living'] ?? '' : '';
-        if (plain(living)) { if (!t && !head.length) out.push(`${s.title}: ${made}`); out.push(`- ${LIVING}:`); notesHtml.push(living); out.push(NOTE + (notesHtml.length - 1) + '|  '); }
-        if (t || head.length || plain(living)) out.push('');
+        if (t || head.length) out.push('');
         continue;
       }
       const start = out.length;
@@ -1920,7 +1918,8 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
             isFhb(v, x.name) && 'FHB', mob?.trim() && `Mobile: ${mob.trim()}`, em?.trim() && `Email: ${em.trim()}`, v[`app.cit.${x.slot}`]?.trim() && `Citizenship: ${v[`app.cit.${x.slot}`]!.trim()}`,             ...kidsOf(x.slot).map((i, n) => { const nm = (v[`app.kids.${i}.name`] ?? '').trim(), dob = v[`app.kids.${i}.dob`] ?? '', age = ageOf(dob);
               return `Dependant: ${[nm || `Dependant ${n + 1}`, ...dobBits(dob)].join(', ')}`; })].filter(Boolean).map((l) => `  - ${l}`));
           // Their note, with its formatting (bold, bullets) kept, like the section notes.
-          const pn = v[`app.pn.${x.slot}`] ?? '';
+          const lv = v[`app.living.${x.slot}`] ?? '', pn = v[`app.pn.${x.slot}`] ?? '';
+          if (plain(lv)) { out.push(`  - ${LIVING}:`); notesHtml.push(lv); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
           if (plain(pn)) { out.push('  - Note:'); notesHtml.push(pn); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
         });
         if (s.k === 'debt') applicants.forEach(({ name: n, slot: i }) => {
@@ -2135,9 +2134,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
               setV((o) => { const n = { ...o }; delete n[`app.cit.${x.slot}`]; delete n[`app.citopen.${x.slot}`]; return n; });
               if (was.trim()) toast('Citizenship removed', () => setV((o) => ({ ...o, [`app.cit.${x.slot}`]: was, [`app.citopen.${x.slot}`]: '1' })));
             }} />} /> : null) },
-      // A note goes on a line of its own.
-      { k: 'brk2', label: '', cells: cols.map((x) => pnOn(x.slot)
-        ? <span key="brk2" className="ffm-gbreak" aria-hidden="true" /> : null) },
+      // How they live now, always there (Sam, 16 Dec); it and the note each on a line of their own.
+      { k: 'brk2', label: '', cells: cols.map(() => <span key="brk2" className="ffm-gbreak" aria-hidden="true" />) },
+      { k: 'living', label: LIVING, cells: cols.map((x) => <div key="living" className="ffm-in ffm-leadbox ffm-living"><span className="ffm-boxlead">{LIVING}</span>
+        <RichBox tools value={v[`app.living.${x.slot}`] ?? ''} label={`${colName(x.slot)}: ${LIVING}`} placeholder="Renting, own home, with family…" onChange={(h) => set(`app.living.${x.slot}`, h)} /></div>) },
       // A note about this person, added from + (× takes it off, with Undo).
       { k: 'note', label: 'Note', cells: cols.map((x) => pnOn(x.slot) ? <div key="note" className="ffm-q wide ffm-pnote">
         <RichBox autoFocus={pnNew.current === x.slot} value={v[`app.pn.${x.slot}`] ?? ''} label={`Note about ${colName(x.slot)}`} placeholder="Note" onChange={(h) => set(`app.pn.${x.slot}`, h)} />
@@ -2431,9 +2431,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
                 <input className="ffm-title" value={v['deal.obj'] ?? ''} placeholder="Objective" aria-label="Objective" onChange={(e) => set('deal.obj', e.target.value)} />
                 {s.qs.filter((q) => q.k === 'when').map((q) => field(q, pre, g))}
               </div>}
-              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} />
-                {/* Under the notes: how they live now (Sam, 16 Dec). */}
-                {s.k === 'deal' && <div className="ffm-in ffm-leadbox ffm-living"><span className="ffm-boxlead">{LIVING}</span><RichBox tools value={v['deal.living'] ?? ''} label={LIVING} placeholder="Renting, own home, with family…" onChange={(x) => set('deal.living', x)} /></div>}</>
+              {s.free ? <>{s.qs.filter((q) => s.k !== 'deal' || q.k !== 'when').map((q) => field(q, pre, g))}{inside(s.k)}<RichBox free tools keepEmpty value={dealHtml(v)} label="Summary" placeholder={`Anything ${c.first_name} says, in any order.`} onChange={(x) => set('deal.text', x)} /></>
               : s.each ? empGrid(s)
               : s.k === 'debt' ? <>{debtGrid()}{plain(v['debt.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>
               : s.k === 'asset' ? <>{assetGrid()}{plain(v['asset.note'] ?? '') && s.qs.map((q) => field(q, pre, g))}</>

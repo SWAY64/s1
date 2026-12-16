@@ -5,7 +5,7 @@ import { colSlots, withoutCol, withoutRow, type Vals, propsAsText, amountOf, usa
 const three: Vals = {
   'app.name': 'Gypsy', 'app.more#': '2',
   'app.more.0.name': 'Chris', 'app.more.1.name': 'Alex',
-  'app.rs.0': 'Married:2', 'app.rs.2': 'Married:0', 'app.cit.3': 'NZ citizen',
+  'app.rs.0': 'Married:2', 'app.rs.2': 'Married:0', 'app.cit.3': 'NZ citizen', 'app.living.2': 'Renting', 'app.living.3': 'Own home',
   'emp.0.type': 'PAYG', 'emp.2.type': 'Self-employed', 'emp.3.type': 'Not working',
   'app.kids#': '0', 'deal.text': '<p>note</p>',
 };
@@ -17,6 +17,8 @@ describe('withoutCol (removing an applicant)', () => {
     expect(r['app.more.0.name']).toBe('Alex');
     expect(r['app.more.1.name']).toBeUndefined();
     expect(r['app.cit.2']).toBe('NZ citizen');
+    expect(r['app.living.2']).toBe('Own home');
+    expect(r['app.living.3']).toBeUndefined();
     expect(r['emp.2.type']).toBe('Not working');
     expect(r['emp.0.type']).toBe('PAYG');
     expect(r['app.rs.0']).toBe('Married:out');
