@@ -208,6 +208,7 @@ const dollarsShort = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(2).rep
 const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim());
 const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
 // [kind, first amount's label, second's]. Rent isn't offered any more (Sam, 13 Dec); one already there keeps its labels.
+const NO_DEBTS = 'No Debts/Liabilities';   // last in + Debt: a label, kept in debt.<slot>.none until a debt is added (Sam, 16 Dec)
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
   ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
@@ -370,6 +371,7 @@ const SECTIONS: Section[] = [
     k: 'debt', title: 'Debts & Liabilities',
     summary: (g, names, slots) => names.map((_, j) => { const n = Number(g(`${slots[j]}.list#`) || '0');
       const ks = Array.from({ length: n }, (_, i) => tco(g(`${slots[j]}.list.${i}.kind`))).filter(Boolean);
+      if (!n && g(`${slots[j]}.none`)) ks.push(NO_DEBTS);
       return ks.length ? `${whose(names, j)}${ks.join(', ')}` : ''; }).filter(Boolean).join('  ·  '),
     qs: [{ t: 'note', k: 'note', label: 'Notes', tucked: true }],   // the old shared note, shown only if it has words
   },
@@ -1197,9 +1199,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     });
     // Income and Debts side by side: a long name puts that person's + Job / + Payment on a second line; everyone's name
     // line is then as tall, so their jobs still start level (Sam, 13 Dec).
+    // Cleared on every one first: once they stack (a narrower window) the row isn't side by side, and its height must go too.
+    document.querySelectorAll<HTMLElement>('.ffm-ppl .ffm-emphead').forEach((h) => h.style.removeProperty('min-height'));
     document.querySelectorAll<HTMLElement>('.ffm-ppl .ffm-side').forEach((row) => {
       const heads = [...row.querySelectorAll<HTMLElement>(':scope > .ffm-gperson > .ffm-emphead')];
-      heads.forEach((h) => h.style.removeProperty('min-height'));
       const max = Math.max(...heads.map((h) => h.getBoundingClientRect().height));
       heads.forEach((h) => { if (max - h.getBoundingClientRect().height > 0.5) h.style.minHeight = `${max}px`; });
     });
@@ -1915,9 +1918,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (plain(pn)) { out.push('  - Note:'); notesHtml.push(pn); out.push(NOTE + (notesHtml.length - 1) + '|    '); }
         });
         if (s.k === 'debt') applicants.forEach(({ name: n, slot: i }) => {
-          const key = `debt.${i}.list`, m = Number(v[`${key}#`] ?? '0');
-          if (!m) return;
+          const key = `debt.${i}.list`, m = Number(v[`${key}#`] ?? '0'), none = !m && !!v[`debt.${i}.none`];
+          if (!m && !none) return;
           if (!solo) out.push(`- ${n}`);
+          if (none) out.push(`${own}- ${NO_DEBTS}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '', [, a, b] = DEBTS.find((d) => d[0] === g('kind')) ?? ['', 'Owing'];
             out.push(`${own}- ${[tco(g('kind')), g('a') && `${a} ${money(g('a'))}`, b && g('b') && `${b} ${money(g('b'))}${b === 'Repayment' ? ' p.m.' : ''}`].filter(Boolean).join(', ')}`);
@@ -2278,15 +2282,18 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     setV((o) => ({ ...o, [`${key}#`]: String(n + 1), [`${key}.${n}.kind`]: kind, [`${key}.${n}.id`]: Math.random().toString(36).slice(2, 10) }));
     showAdded(`${key}.${n}`);
   };
+  // + Debt: its kinds, then under a line "No Debts/Liabilities" (off while they have a debt; adding one clears it).
+  const addDebt = (slot: number, kind: string) => { if (kind === NO_DEBTS) set(`debt.${slot}.none`, 'Yes'); else { addOwn(`debt.${slot}.list`, kind); set(`debt.${slot}.none`, ''); } };
+  const noDebtsOpt = (slot: number) => <><hr /><option value={NO_DEBTS} disabled={Number(v[`debt.${slot}.list#`] ?? '0') > 0}>{NO_DEBTS}</option></>;
   const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string, sb: string, gj: Get) => React.ReactNode, name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
     const head = (x: { slot: number; name: string }) => solo ? null : (
       <div className="ffm-emphead">
         <b>{firstOf(x)}</b>
         <div className="ffm-blkbar" aria-label={`Add to ${colName(x.slot)}’s ${word.toLowerCase()}s`}>
-          <select className="ffm-bb-oi" value="" aria-label={`Add ${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word.toLowerCase()} for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); if (e.target.value) addOwn(keyOf(x.slot), e.target.value); }}>
+          <select className="ffm-bb-oi" value="" aria-label={`Add ${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word.toLowerCase()} for ${colName(x.slot)}`} onChange={(e) => { e.target.blur(); if (e.target.value) (sec === 'debt' ? addDebt(x.slot, e.target.value) : addOwn(keyOf(x.slot), e.target.value)); }}>
             <option value="" hidden>+ {word}</option>
-            {picks.map((k) => <option key={k} value={k}>{tco(k)}</option>)}
+            {picks.map((k) => <option key={k} value={k}>{tco(k)}</option>)}{sec === 'debt' && noDebtsOpt(x.slot)}
           </select>
         </div>
       </div>);
@@ -2294,6 +2301,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       { k: 'brk', label: '', cells: cols.map(() => null) },
       { k: 'list', label: '', cells: cols.map((x) => {
         const key = keyOf(x.slot), n = Number(v[`${key}#`] ?? '0');
+        if (!n && sec === 'debt' && v[`debt.${x.slot}.none`]) return (
+          <span key="list" className="ffm-kindtag ffm-nodebt">{NO_DEBTS}
+            <button type="button" className="pf-copy" aria-label={`Remove ${NO_DEBTS}`} title="Remove" onClick={() => set(`debt.${x.slot}.none`, '')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></span>);
         if (!n && !first) return null;
         return <div key="list" className="ffm-rows">{first?.(x.slot)}{Array.from({ length: n }, (_, j) => {
           const sb = `${key}.${j}`, gj: Get = (k) => v[`${sb}.${k}`] ?? '', kind = gj('kind'), on = blkOn === sb;
@@ -2321,15 +2332,15 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // One applicant: what + adds to Income, Assets or Debts, on the section's bar. Income's are Job (solid) and Payment
   // (second: outlined, with a dropdown arrow), as beside a name (Sam, 16 Dec).
   const PLUS_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
-  const barPick = (k: string, word: string, options: [string, string][], pick: (kind: string) => void, second = false) => (
+  const barPick = (k: string, word: string, options: [string, string][], pick: (kind: string) => void, second = false, last?: React.ReactNode) => (
     <span className={'ffm-hbtn ffm-addpick' + (second ? ' second' : '')}>{second ? <>+ {word}<svg className="ffm-hcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></> : <>{PLUS_ICON}{word}</>}
       <select aria-label={`Add ${word.toLowerCase()}`} value="" onChange={(e) => { e.target.blur(); if (e.target.value) { unfold(k); pick(e.target.value); } }}>
-        <option value="" hidden />{options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></span>);
+        <option value="" hidden />{options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}{last}</select></span>);
   const soloAdd = (k: string) => !solo ? null : k === 'emp' ? <span className="ffm-hadd">
       {v['emp.0.type'] !== 'Not working' && <button type="button" className="ffm-hbtn" aria-label="Add job" onClick={(e) => { e.currentTarget.blur(); unfold(k); empAdd('emp.0', 'src'); }}>{JOB_ICON}+ Job</button>}
       {barPick(k, 'Payment', OTHER_INC.map((o) => [o, oiName(o)]), (o) => empAdd('emp.0', 'other', o), true)}</span>
     : k === 'asset' ? <span className="ffm-hadd">{barPick(k, 'Asset', ASSETS.map((o) => [o, tco(o)]), (o) => addOwn('asset.0.own', o))}</span>
-    : k === 'debt' ? <span className="ffm-hadd">{barPick(k, 'Debt', DEBT_PICK.map((o) => [o, tco(o)]), (o) => addOwn('debt.0.list', o))}</span> : null;
+    : k === 'debt' ? <span className="ffm-hadd">{barPick(k, 'Debt', DEBT_PICK.map((o) => [o, tco(o)]), (o) => addDebt(0, o), false, noDebtsOpt(0))}</span> : null;
 
   // A section shown inside another (Money in the Summary, before its notes box).
   const inside = (k: string) => SECTIONS.filter((x) => x.inside === k).map((x) => { const xp = x.store ?? x.k, xg: Get = (kk) => v[`${xp}.${kk}`] ?? '';
@@ -2375,7 +2386,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
         const sum = open ? '' : s.summary(g, cols.map((x) => x.name), cols.map((x) => x.slot));
         // Nothing added yet. Properties, and one applicant's Debts, then have nothing else to show, so they say so.
         const n = (k: string) => Number(v[`${k}#`] ?? '0');
-        const bare = s.k === 'prop' ? !n('asset.list') : s.k === 'debt' ? !cols.some((x) => n(`debt.${x.slot}.list`)) && !plain(v['debt.note'] ?? '')
+        const bare = s.k === 'prop' ? !n('asset.list') : s.k === 'debt' ? !cols.some((x) => n(`debt.${x.slot}.list`) || v[`debt.${x.slot}.none`]) && !plain(v['debt.note'] ?? '')
           : s.k === 'asset' && !cols.some((x) => n(`asset.${x.slot}.own`));
         const none = !bare ? '' : s.k === 'prop' ? 'No properties yet' : s.k === 'debt' && solo ? 'No debts yet' : '';
         const flip = () => { setNudge(!open && bare ? s.k : ''); if (open) setShut((o) => new Set(o).add(s.k)); else unfold(s.k); };
