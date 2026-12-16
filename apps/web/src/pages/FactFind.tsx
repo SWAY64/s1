@@ -209,9 +209,11 @@ const withDollar = (t: string) => (/^\s*\d/.test(t) ? '$' + t.trim() : t.trim())
 const isFigure = (t: string) => /^\s*\$?\s*\d/.test(t);
 // [kind, first amount's label, second's]. Rent isn't offered any more (Sam, 13 Dec); one already there keeps its labels.
 const NO_DEBTS = 'No Debts/Liabilities';   // last in + Debt: a label, kept in debt.<slot>.none until a debt is added (Sam, 16 Dec)
+const PM = ['Repayment', 'Maintenance'];   // monthly: "p.m." after the amount
+const LENT = ['Car loan', 'Credit card', 'Personal loan', 'Buy now pay later'];   // these start with their Lender (Sam, 16 Dec)
 const DEBTS: [string, string, string?][] = [
   ['Car loan', 'Owing', 'Repayment'], ['Credit card', 'Limit', 'Balance'], ['Personal loan', 'Owing', 'Repayment'], ['HECS', 'Balance'],
-  ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Paid p.m.'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
+  ['Tax debt', 'Owing'], ['Buy now pay later', 'Limit'], ['Rent', 'Weekly'], ['Child support', 'Maintenance'], ['School fees', 'Yearly'], ['Private health', 'Monthly'],
 ];
 
 // The objective is one line in Sam's shorthand ("OO Buy (FHB) + GTR", "INV REFI + CO").
@@ -1924,7 +1926,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           if (none) out.push(`${own}- ${NO_DEBTS}`);
           for (let j = 0; j < m; j++) {
             const g: Get = (k) => v[`${key}.${j}.${k}`] ?? '', [, a, b] = DEBTS.find((d) => d[0] === g('kind')) ?? ['', 'Owing'];
-            out.push(`${own}- ${[tco(g('kind')), g('a') && `${a} ${money(g('a'))}`, b && g('b') && `${b} ${money(g('b'))}${b === 'Repayment' ? ' p.m.' : ''}`].filter(Boolean).join(', ')}`);
+            out.push(`${own}- ${[tco(g('kind')), g('lender').trim(), ...[[a, g('a')], [b, g('b')]].map(([l, x]) => l && x && `${l} ${money(x)}${PM.includes(l) ? ' p.m.' : ''}`)].filter(Boolean).join(', ')}`);
             if (plain(g('note'))) { notesHtml.push(g('note')); out.push(NOTE + (notesHtml.length - 1) + `|${own}  `); }
           }
         });
@@ -2285,7 +2287,15 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // + Debt: its kinds, then under a line "No Debts/Liabilities" (off while they have a debt; adding one clears it).
   const addDebt = (slot: number, kind: string) => { if (kind === NO_DEBTS) set(`debt.${slot}.none`, 'Yes'); else { addOwn(`debt.${slot}.list`, kind); set(`debt.${slot}.none`, ''); } };
   const noDebtsOpt = (slot: number) => <><hr /><option value={NO_DEBTS} disabled={Number(v[`debt.${slot}.list#`] ?? '0') > 0}>{NO_DEBTS}</option></>;
-  const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string, sb: string, gj: Get) => React.ReactNode, name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
+  // A debt or asset is one box (Sam, 16 Dec): each part its grey label, then its words or $ amount; its note joins on below.
+  type Part = { k: string; label: string; words?: boolean; suffix?: string };
+  const oneBox = (parts: Part[], sb: string, gj: Get, of: string) => (
+    <div className="ffm-in ffm-propbit ffm-onebox">{parts.map((x) => (
+      <label key={x.k} className={x.words ? 'words' : undefined}><span className="ffm-boxlead">{x.label}</span>
+        {!x.words && <i>$</i>}
+        <input value={gj(x.k)} autoComplete="off" inputMode={x.words ? undefined : 'decimal'} aria-label={`${of}: ${x.label}`} onChange={(e) => set(`${sb}.${x.k}`, x.words ? e.target.value : commas(e.target.value))} />
+        {x.suffix && <i className="sfx">{x.suffix}</i>}</label>))}</div>);
+  const perPerson = (sec: 'debt' | 'asset', list: string, word: string, picks: string[], boxes: (kind: string) => Part[], name: (kind: string, gj: Get) => string, first?: (slot: number) => React.ReactNode) => {
     const keyOf = (slot: number) => `${sec}.${slot}.${list}`;
     const head = (x: { slot: number; name: string }) => solo ? null : (
       <div className="ffm-emphead">
@@ -2313,20 +2323,20 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           return (
             <div key={j} className={'ffm-gline ffm-job2 ffm-debt ffm-blk' + (on ? ' on' : '')} {...blk(sb)}>
               <b className="ffm-job2h">{tco(kind)}</b>
-              <div className="ffm-debtboxes">{boxes(kind, sb, gj)}</div>
-              {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
+              <div className={'ffm-othcard ffm-onecard' + (noteOn ? ' noted' : '')}>
+                {oneBox(boxes(kind), sb, gj, tco(kind))}
+                {noteOn && field({ t: 'note', k: 'note', label: 'Notes', tucked: true, still: true }, sb, gj)}
+              </div>
               {on && <div className="ffm-blkbar">{blkX(`Remove ${name(kind, gj)}`, () => { setBlkOn(''); dropRow(key, j, n, name(kind, gj)); })}</div>}
             </div>);
         })}</div>;
       }) },
     ], undefined, { after: 'list', wrap: (j, _main, after) => <>{head(cols[j])}{after}</> });
   };
-  const debtGrid = () => perPerson('debt', 'list', 'Debt', DEBT_PICK, (kind, sb, gj) => { const [, a, b] = DEBTS.find((d) => d[0] === kind) ?? ['', 'Owing'];
-    return <>{field({ t: 'money', k: 'a', label: a, lead: true }, sb, gj)}
-      {b && field({ t: 'money', k: 'b', label: b, lead: true, suffix: b === 'Repayment' ? 'p.m.' : undefined }, sb, gj)}</>; }, (kind) => tco(kind));
-  const assetGrid = () => perPerson('asset', 'own', 'Asset', ASSETS, (kind, sb, gj) => <>
-    {kind === 'Other' && field({ t: 'text', k: 'what', label: 'What', lead: true }, sb, gj)}
-    {field({ t: 'money', k: 'a', label: 'Value', lead: true }, sb, gj)}</>, (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
+  const debtGrid = () => perPerson('debt', 'list', 'Debt', DEBT_PICK, (kind) => { const [, a, b] = DEBTS.find((d) => d[0] === kind) ?? ['', 'Owing'];
+    return [...(LENT.includes(kind) ? [{ k: 'lender', label: 'Lender', words: true }] : []), ...[['a', a], ['b', b]].flatMap(([k, l]) => (k && l ? [{ k, label: l, suffix: PM.includes(l) ? 'p.m.' : undefined }] : []))]; }, (kind) => tco(kind));
+  const assetGrid = () => perPerson('asset', 'own', 'Asset', ASSETS, (kind) => [...(kind === 'Other' ? [{ k: 'what', label: 'What', words: true }] : []), { k: 'a', label: 'Value' }],
+    (kind, gj) => (kind === 'Other' && gj('what').trim()) || tco(kind),
     (slot) => <div className="ffm-bankrow">{field({ t: 'text', k: 'bank', label: 'Current Banking', lead: true }, `asset.${slot}`, (k) => v[`asset.${slot}.${k}`] ?? '')}</div>);
 
   // One applicant: what + adds to Income, Assets or Debts, on the section's bar. Income's are Job (solid) and Payment
