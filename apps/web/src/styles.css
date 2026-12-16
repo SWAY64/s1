@@ -2433,11 +2433,14 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 @container (max-width: 520px) { .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled { padding-top: 28px; padding-right: 9px; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled::before { display: none; } .ffm-card .rb-wrap:not(.sticky) > .ffm-rich.tooled:empty::before { display: inline; } }
 /* + and the remove × side by side: the × ink a little further off than the other gaps (18 vs 12; its button has 10px round the icon). */
 /* Every Fact Find note added by choice (+ Note in Income, Assets and Debts; a person's or a property's note) looks the
-   same (Sam, 12 Dec): no heading, the box half the line wide (never under 260px unless the line is), growing with what's
-   typed or pasted out to the line's width, × just after it; two lines deep while typing, then fits what's in it. */
+   same (Sam, 12 Dec): no heading, the box as wide as the ones above it (Sam, 16 Dec: --ffm-notew, a property's or
+   guarantor's box; else a person's boxes; else the width every box starts at), growing with what's typed or pasted out
+   to the line's width, × inside its top right corner; two lines deep while typing, then fits what's in it. */
 .ffm-card :is(.ffm-b .ffm-note.tucked, :is(.ffm-gline, .ffm-propbits) > .ffm-pnote) { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; }
-.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-rich { flex: 0 1 auto; width: max-content; min-width: max(50%, min(100% - 32px, 260px)); max-width: calc(100% - 32px); }
-.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-notex { margin-top: 4px; }
+.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-rich { flex: 0 1 auto; width: max-content; min-width: min(var(--ffm-notew, var(--ffm-boxw, var(--ffm-boxmin, 260px))), 100%); max-width: 100%; }
+.ffm-card :not(.ffm-othcard) > :is(.ffm-note.tucked, .ffm-pnote) > .ffm-rich { padding-right: 32px; }
+.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-notex { position: relative; z-index: 1; margin: 3px 3px 0 -35px; }   /* -35: the 6px gap, its own 26, 3 from the edge */
+.ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .pf-rmconfirm { position: relative; z-index: 1; width: 68px; padding: 0; margin: 3px 3px 0 -77px; }   /* in the ×'s place, so nothing moves */
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich:focus { min-height: 52px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich { height: auto; max-height: none; overflow: visible; }
 /* Fact Find rows: the two-step "Remove" takes the ×'s place at the row's top right (not the start of the row). */
@@ -2527,7 +2530,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-srcbtn .ffm-srcpop.ffm-warnpop { min-width: 0; width: max-content; padding: 10px 14px 10px 12px; font-size: 13px; color: var(--ink); }
 .ffm-warnpop ul { margin: 0; padding-left: 18px; }
 /* What to ask for this job (Sam, 16 Dec): an (i) at the right end of its box, its pop-up over the page, so nothing moves. */
-.ffm-card .ffm-in.ffm-empbox:has(> .ffm-asks) { padding-right: 28px; overflow: visible; }
+.ffm-card .ffm-in.ffm-empbox:has(> .ffm-asks):is(*, :focus-within) { padding-right: 28px; overflow: visible; }
 .ffm-card .ffm-empbox:has(> .ffm-asks) > .ffm-emptype { border-radius: 7px 0 0 7px; }
 .ffm-card .ffm-nwcard.noted .ffm-empbox > .ffm-emptype { border-radius: 7px 0 0 0; }
 .ffm-asks { position: absolute; top: 3px; right: 3px; display: grid; }
@@ -2779,7 +2782,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .ffm-card .ffm-leadbox > .ffm-proptype { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > .ffm-boxsep { display: none; }
   .ffm-card .ffm-in.ffm-propbit { flex: 1 1 100%; }   /* one under another, all as wide as the property box */
-  .ffm-card .ffm-propbits { padding: 0 64px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8, nor the 24 kept clear of the bin) */
+  .ffm-card .ffm-row-prop > .ffm-propbits { padding: 0 64px 0 0; }   /* the boxes as wide as the property box (not its search button, 32 + 8, nor the 24 kept clear of the bin) */
   .ffm-card .ffm-propbit > input { flex: 1 1 auto; }
   .ffm-card .ffm-leadbox > input:not(.ffm-proptype) { order: 5; flex: 1 0 100%; height: 30px; padding: 0 10px; border-top: 1px solid var(--line); }
 }
@@ -2873,7 +2876,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-bankrow { display: flex; }   /* each applicant's Bank, under their name, always there */
 /* One box per debt or asset, its note joined on below (Sam, 16 Dec). Parts that don't fit go to a second line in the box;
    each draws the line on its left and top, and the box clips the outermost ones. */
-.ffm-card .ffm-onecard { width: max-content; }
+.ffm-card .ffm-onecard { width: max-content; min-width: min(var(--ffm-boxmin, 200px), 100%); }
 .ffm-card .ffm-in.ffm-onebox { flex-wrap: wrap; width: 100%; height: auto; min-height: 32px; padding: 0; }
 .ffm-card .ffm-in.ffm-onebox:focus-within { padding: 0; }
 .ffm-card .ffm-onebox > label { flex: 1 0 auto; display: flex; align-items: stretch; max-width: 100%; min-height: 30px; box-shadow: -1px 0 0 var(--ffm-box, var(--line-control)), 0 -1px 0 var(--ffm-box, var(--line-control)); cursor: text; }

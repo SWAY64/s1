@@ -1207,9 +1207,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
   // People widths, measured (again whenever the section changes size):
   //   --ffm-boxw on each person: their widest box (Mobile, Email, Relationship Status, Relation, Citizen, dependants)
   //   or their name, whichever is wider, and never under --ffm-boxmin. Every box takes that width, the name chip too (--ffm-namew).
-  //   --ffm-boxmin on the card: the one width boxes start at, in Applicants and Income (Sam, 16 Dec): 264px, or what the
+  //   --ffm-boxmin on the card: the one width boxes start at, for everything kept per person (Sam, 16 Dec): 264px, or what the
   //   narrowest column has beside a box's own button (ABN Lookup, Calc: 44px). Longer answers still grow; the name stops
   //   short of + Add Detail.
+  //   --ffm-notew on each property and guarantor: their box's width, for the note under it.
   const sizePeople = () => {
     const sec = document.querySelector<HTMLElement>('.ffm-sec-app');
     if (!sec) return;
@@ -1218,9 +1219,10 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     // Natural sizes first (without the widths set last time), all read before any is set again.
     people.forEach((p) => { p.style.removeProperty('--ffm-boxw'); p.style.removeProperty('--ffm-namew'); });
     const card = sec.closest<HTMLElement>('.ffm-card');
-    const rooms = [...(card?.querySelectorAll('.ffm-sec:is(.ffm-sec-app, .ffm-sec-emp) .ffm-gperson') ?? [])].map((p) => p.querySelector('.ffm-gline')?.getBoundingClientRect().width ?? 0).filter((w) => w > 0);
+    const rooms = [...(card?.querySelectorAll('.ffm-gperson') ?? [])].map((p) => p.querySelector('.ffm-gline')?.getBoundingClientRect().width ?? 0).filter((w) => w > 0);
     const least = rooms.length ? Math.max(0, Math.min(264, Math.floor(Math.min(...rooms)) - 44)) : 0;
     if (card && least) put(card, '--ffm-boxmin', least);   // both folded: as it was
+    card?.querySelectorAll<HTMLElement>('.ffm-row-blk').forEach((b) => put(b, '--ffm-notew', b.querySelector('.ffm-leadbox')?.getBoundingClientRect().width ?? 0));
     const sizes = people.map((p) => {
       const line = p.querySelector('.ffm-gline'), chip = line?.querySelector<HTMLElement>(':scope > .ffm-gh .ffm-pchip');
       if (!line || !chip) return null;
