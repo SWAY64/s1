@@ -2665,6 +2665,15 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .ffm-card .ffm-sumpart-snap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* The call notes box: a blank line's room under the last bullet. */
 .ffm-card .ffm-sec-deal .ffm-rich.free { padding-top: 12px; padding-bottom: 11px; padding-left: 12px; }   /* 6px more above "Deal Summary", 6 less below: the same size; as much on the left as on top (Sam, 13 Dec) */
+/* Current Living Situation, under the Summary's notes: its grey label, then a note box without its own edge. */
+.ffm-card .ffm-in.ffm-leadbox.ffm-living { flex: 1 1 100%; width: 100%; max-width: none; height: auto; padding: 0; }
+.ffm-card .ffm-in.ffm-leadbox.ffm-living:focus-within { padding: 0; }
+.ffm-card .ffm-living > .rb-wrap { flex: 1 1 auto; min-width: 0; }
+.ffm-card .ffm-living .ffm-rich, .ffm-card .ffm-living .ffm-rich:focus { min-height: 30px; padding: 5px 10px; border: 0; border-radius: 0; background: none; }
+@container (max-width: 520px) {   /* a phone: the label on top, across */
+  .ffm-card .ffm-living > .ffm-boxlead { flex: 1 0 100%; border-right: 0; border-bottom: 1px solid var(--ffm-box, var(--line-control)); }
+  .ffm-card .ffm-living .ffm-rich, .ffm-card .ffm-living .ffm-rich:focus { padding-top: 28px; }
+}
 /* A property's first line: grey "Property 1" | its type (as wide as typed) | a line | the address | copy | ×. */
 .ffm-card .ffm-in:is(.ffm-leadbox, .ffm-propbit) { align-items: stretch; gap: 0; padding: 0 3px 0 0; overflow: hidden; }
 .ffm-card .ffm-leadbox > .ffm-boxlead + input { padding-left: 10px; }
