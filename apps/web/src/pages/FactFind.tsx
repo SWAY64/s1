@@ -1841,7 +1841,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
           {q.k === 'years' && isStartDate(val) && tenureMonths(val) !== null && <><span className="ffm-boxsep" aria-hidden="true" />
             <span className={'ffm-tenure ' + (tenureMonths(val)! >= 6 ? 'ok' : 'short')} title="Time in the role, from the start date">{tenureText(tenureMonths(val)!)}</span></>}
           {/* Trading: registered for GST, Y or N, typed (Sam, 16 Dec); a lone y or n goes in as a capital. */}
-          {q.k === 'trading' && <span className="ffm-gst"><span className="ffm-boxsep" aria-hidden="true" /><span aria-hidden="true">GST Rego:</span>
+          {q.k === 'trading' && <span className="ffm-gst"><span className="ffm-lead" aria-hidden="true">GST Rego</span>
             <span className="ffm-grow" data-v={v[key + '#gst'] || 'Y/N'}><input size={1} autoComplete="off" aria-label="GST Rego, Y or N" placeholder="Y/N" value={v[key + '#gst'] ?? ''}
               onChange={(e) => set(key + '#gst', /^[yn]$/.test(e.target.value) ? e.target.value.toUpperCase() : e.target.value)} /></span></span>}
           {f.units

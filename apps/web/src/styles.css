@@ -1664,12 +1664,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-sum-app { padding-left: 12px; }
 .ffm-h .ffm-sum-inc { flex: 1 1 0; min-width: 0; }
 .ffm-sum-app .ffm-inc-p { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
-/* Trading's GST Rego, after a line in its box: kept together, so it moves to a second line whole. */
-.ffm-gst { flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.ffm-card .ffm-in-lead:has(> .ffm-gst) > .ffm-grow.wrap { min-width: 0; }   /* as wide as its words, so the box stays the usual width */
-.ffm-gst > .ffm-boxsep { margin-right: 2px; }
-.ffm-gst > .ffm-grow { min-width: 2.5ch; }
-.ffm-gst input { padding: 0; border: 0; outline: none; background: none; font: inherit; font-weight: 400; color: var(--ink); }
 /* Employment in one line: choices made are labels (click to change), next choices beside them. */
 .ffm-chain { flex-wrap: wrap; row-gap: 6px; }
 .ffm .ffm-chaintag { height: 28px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
@@ -2536,7 +2530,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-in.ffm-empbox:has(> .ffm-asks) { padding-right: 28px; overflow: visible; }
 .ffm-card .ffm-empbox:has(> .ffm-asks) > .ffm-emptype { border-radius: 7px 0 0 7px; }
 .ffm-card .ffm-nwcard.noted .ffm-empbox > .ffm-emptype { border-radius: 7px 0 0 0; }
-.ffm-asks { position: absolute; top: 3px; right: 3px; }
+.ffm-asks { position: absolute; top: 3px; right: 3px; display: grid; }
 .ffm-askbtn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .ffm-askbtn svg { width: 16px; height: 16px; }
 .ffm-askbtn:hover, .ffm-askbtn[aria-expanded='true'] { background: #EEF4FB; color: var(--action); }
@@ -2595,6 +2589,13 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-in-lead > .ffm-lead { flex: none; align-self: stretch; display: inline-flex; align-items: center; margin-right: 4px; padding: 0 9px 0 10px;
   border-right: 1px solid var(--ffm-box, var(--line-control)); border-radius: 7px 0 0 7px; background: var(--mist);
   font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: default; user-select: none; }
+/* Trading's GST Rego: a second grey label and white part in the same box (Sam, 16 Dec). */
+.ffm-card .ffm-in-lead:has(> .ffm-gst) > .ffm-grow.wrap { min-width: 0; }   /* as wide as its words, so the box stays the usual width */
+.ffm-gst { flex: none; display: inline-flex; align-items: center; align-self: stretch; margin-left: auto; font-size: 13px; }
+.ffm-gst > .ffm-lead { align-self: stretch; display: inline-flex; align-items: center; margin-right: 8px; padding: 0 9px; border: solid var(--ffm-box, var(--line-control)); border-width: 0 1px; background: var(--mist); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ffm-gst > .ffm-grow { min-width: 2.5ch; }
+.ffm-gst input { padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--ink); }
+@container (max-width: 400px) { .ffm-gst > .ffm-lead { margin-right: 6px; padding: 0 6px; } .ffm-gst > .ffm-grow { min-width: 2ch; } }   /* a phone: "3 years" stays on one line */
 /* Focused, the border's 2px: the label steps in by 1px so nothing moves. */
 .ffm-in-lead:focus-within > .ffm-lead { padding-left: 9px; border-radius: 6px 0 0 6px; }
 /* Words boxes grow taller as they wrap: the grey label stays full height, the words keep their own padding. */
@@ -2618,7 +2619,7 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* A company's name: too long for the line beside its label, it goes under it, so it's never cut. */
 .ffm-card .ffm-in-lead.ffm-in-link { flex-wrap: wrap; gap: 0; height: auto; min-height: 32px; padding: 0; }
 .ffm-card .ffm-in-link > .ffm-lead { flex: 1 0 auto; min-height: 30px; margin: 0; border-right: 0; }
-.ffm-card .ffm-in-link > .ffm-grow { flex: 9999 0 auto; align-items: center; max-width: 100%; min-height: 30px; padding: 0 8px; box-shadow: -1px 0 0 var(--ffm-box, var(--line-control)), 0 -1px 0 var(--ffm-box, var(--line-control)); }   /* the line at its left, or above it */
+.ffm-card .ffm-in-link > .ffm-grow { flex: 9999 0 auto; align-items: center; max-width: 100%; min-height: 30px; padding: 0 8px; border-radius: 0 7px 7px 0; box-shadow: -1px 0 0 var(--ffm-box, var(--line-control)), 0 -1px 0 var(--ffm-box, var(--line-control)); }   /* the line at its left, or above it */
 .ffm-card .ffm-in-link > .ffm-grow > input { padding: 0 2px; border: 0; outline: none; background: none; }
 .ffm-card .ffm-in-lead.ffm-in-link:focus-within { border-width: 1px; padding: 0; }   /* the focus border drawn inside, as a property's box: nothing moves */
 .ffm-card .ffm-in-link:focus-within::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--focus); border-radius: 7px; pointer-events: none; }
