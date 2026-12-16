@@ -34,7 +34,7 @@ type Q =
   | { t: 'money' | 'text' | 'date' | 'number'; k: string; label: string; when?: (g: Get) => boolean; suffix?: string; units?: string[]; pay?: boolean; dollar?: boolean; sum?: boolean; fy?: boolean; tally?: (g: Get) => React.ReactNode; opens?: [string, string, ((g: Get) => boolean)?][]; quiet?: boolean; addable?: string; name?: (g: Get) => string; to?: 'contact'; link?: 'company' | 'person'; wide?: boolean; hint?: string; fx?: string; addr?: boolean; areas?: boolean; lead?: boolean; also?: { k: string; label: string; hint?: string; dollar?: boolean } }   // also: a second answer in the same box, after a line (a property's Loan: lender | balance). lead: its label inside the box, grey, before the white part (Income)
   | { t: 'rows'; k: string; label: string; add: string; qs: Q[]; when?: (g: Get) => boolean; title: (g: Get, i: number) => string; named?: boolean; zero?: boolean; noAdd?: boolean }   // noAdd: the count is set elsewhere (Dependants, in the Applicants grid)
   | { t: 'hh'; k: string; label: string; when?: (g: Get) => boolean }   // which household (shown once there's more than one)
-  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; ask?: (g: Get) => string[]; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
+  | { t: 'note'; k: string; label: string; when?: (g: Get) => boolean; big?: boolean; tucked?: boolean; still?: boolean }   // still: doesn't take the cursor when it appears
   | { t: 'pinc'; k: string; label: string; when?: (g: Get) => boolean; kinds?: string[]; noAmt?: boolean; noPer?: boolean; quietAdd?: boolean; add?: string; lead?: boolean }   // lead (Income): what it is sits inside its notes box, grey. noAmt: just what it is and a note (Benefits, Deductions)
   | { t: 'tick'; k: string; label: string; text: string; when?: (g: Get) => boolean }
   | { t: 'whose'; k: string; label: string; when?: (g: Get) => boolean; always?: boolean }   // always: show even for one applicant
@@ -127,6 +127,26 @@ const labelWidth = (t: string) => {
   return measureCtx.measureText(t).width;
 };
 const kindName = (kind: string, typed: string, label: string, first: string) => kind === FREE ? typed.trim() || FREE : tco(kind || first);
+// What to ask on the call, depending on how they earn (Sam's own prompts): behind the (i) in the job's box, so showing them
+// moves nothing (Sam, 16 Dec).
+const jobAsks = (g: Get): string[] => {
+  const t = g('type'), st = g('structure');
+  if (t === 'PAYG') return ['Anything interesting about the payslip? Deductions or allowances?', ...(g('basis') === 'Casual' ? ['How long casual? Regular hours?'] : [])];
+  if (t === 'Self-employed' && !st) return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
+  if (t === 'Self-employed') return [
+    ...(has(st, 'Sole trader') ? ['Tax returns & NOA (last 2 years)'] : []),
+    ...(has(st, 'Company') ? ['Company: ITR, CTR, financials (P&L, balance sheet, depreciation schedule)?'] : []),
+    ...(has(st, 'Trust') ? ['Trust: deed, trust tax returns, financials? Who are the beneficiaries?'] : []),
+    'Liabilities?',
+  ];
+  if (t === 'Not working') {
+    const nw = g('nw'), r = g('retire');
+    if (nw === 'Retired') return [r === 'Self-funded' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
+    if (nw === 'Unemployed') return ['How are they supported? Any job starting soon (contract signed)?'];
+    return ['How are they supported? Any income starting soon?'];
+  }
+  return [];
+};
 const EMPLOYMENT: Q[] = [
   // One line: pick how they earn and it's set as a label, then the next choices appear beside it (and so on).
   { t: 'chips', k: 'type', label: 'Employment', options: ['PAYG', 'Self-employed', 'Not working'], chain: ['basis', 'structure', 'nw', 'retire'] },
@@ -155,25 +175,7 @@ const EMPLOYMENT: Q[] = [
   // Net profit (a company's is NPBT): its box has the year, typed (starts "FY"), then the figure; "+ Previous Year" adds the year before.
   { t: 'money', k: 'taxable', label: 'Net profit', name: (g) => (isCo(g) ? 'NPBT' : 'Net profit'), fy: true, opens: [['taxable2', 'Previous year']], when: isSE },
   { t: 'money', k: 'taxable2', label: 'Previous year', name: () => 'Prev. year', fy: true, addable: 'Add previous year', quiet: true, when: isSE },
-  // Last in each job (Sam, 12 Dec): what to ask on the call, depending on how they earn (Sam's own prompts).
-  { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type'), ask: (g) => {
-    const t = g('type'), st = g('structure');
-    if (t === 'PAYG') return ['Anything interesting about the payslip? Deductions or allowances?', ...(g('basis') === 'Casual' ? ['How long casual? Regular hours?'] : [])];
-    if (t === 'Self-employed' && !st) return ['Sole trader: tax returns & NOA', 'Company: ITR, CTR, financials', 'Any trust structures? Liabilities?'];
-    if (t === 'Self-employed') return [
-      ...(has(st, 'Sole trader') ? ['Tax returns & NOA (last 2 years)'] : []),
-      ...(has(st, 'Company') ? ['Company: ITR, CTR, financials (P&L, balance sheet, depreciation schedule)?'] : []),
-      ...(has(st, 'Trust') ? ['Trust: deed, trust tax returns, financials? Who are the beneficiaries?'] : []),
-      'Liabilities?',
-    ];
-    if (t === 'Not working') {
-      const nw = g('nw'), r = g('retire');
-      if (nw === 'Retired') return [r === 'Self-funded' ? 'Super balance, drawdowns, investment income?' : 'Pension amount (Centrelink statement)?', 'Age and loan term: exit strategy?'];
-      if (nw === 'Unemployed') return ['How are they supported? Any job starting soon (contract signed)?'];
-      return ['How are they supported? Any income starting soon?'];
-    }
-    return [];
-  } },
+  { t: 'note', k: 'note', label: 'Notes', tucked: true, when: (g) => !!g('type') },   // last in each job (Sam, 12 Dec)
   // Anything beyond their job, for this applicant: added one at a time. (Rent goes with the property in Property.)
       { t: 'rows', k: 'src', label: 'Other income', add: 'Add income source', zero: true, title: (g, i) => (g(`src.${i}.kind`) === 'Other' && g(`src.${i}.kindx`)) || g(`src.${i}.kind`) || `Income Source ${i + 1}`, qs: [
         { t: 'chips', k: 'kind', label: 'Type', options: ['Second job', ...OTHER_INC, 'Government', 'Trust distribution'] },   // government, trust distribution: older ones only
@@ -1127,7 +1129,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     setShut(new Set());
   };
   const propNew = useRef('');   // a property's Income or Notes just added from its +: the cursor goes in
-  const [warnAt, setWarnAt] = useState('');   // which Tenure warning has its pop-up open
+  const [warnAt, setWarnAt] = useState('');   // which Tenure warning, or job's (i), has its pop-up open
   const [selOpen, setSelOpen] = useState('');   // the How they earn dropdown that's open (its list says Self-Employed in full)
   const [selGen, setSelGen] = useState(0);
   // Income's blocks (a job, a 2nd job, an Other Income group): the one that's selected shows its buttons along its bottom
@@ -1393,7 +1395,7 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
       // Not Working, the white part what kind (Full-Time…, Sole Trader / Company / Trust, Retired / Age Pension / Self-Funded /
       // Unemployed). Age Pension and Company + Trust are one choice each, kept in the same keys as before (nw + retire, structure "Company|Trust").
       const scope = key.slice(0, key.lastIndexOf('.')), k2 = (x: string) => `${scope}.${x}`;
-      const kinds = JOB_KINDS;
+      const kinds = JOB_KINDS, asks = jobAsks((x) => v[k2(x)] ?? '');
       const sub = val === 'PAYG' ? v[k2('basis')] ?? '' : val === 'Self-employed' ? (/Company/.test(v[k2('structure')] ?? '') && /Trust/.test(v[k2('structure')] ?? '') ? 'Company|Trust' : v[k2('structure')] ?? '') : val === 'Not working' ? (v[k2('nw')] ? `${v[k2('nw')]}|${v[k2('retire')] ?? ''}` : '') : '';
       const pickType = (t: string) => setV((o) => { const n = { ...o }; for (const x of ['basis', 'structure', 'nw', 'retire']) delete n[k2(x)]; if (t) n[key] = t; else delete n[key]; return n; });
       const pickSub = (x: string) => setV((o) => {
@@ -1423,6 +1425,13 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
               <option value="" hidden />
               {kinds[val]?.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
+            {asks.length > 0 && <span className="ffm-asks">
+              <Pop open={warnAt === key} onClose={() => setWarnAt('')} label="What to ask" className="ffm-warnpop ffm-askpop"
+                button={<button type="button" className="ffm-askbtn" aria-expanded={warnAt === key} aria-label="What to ask" title="What to ask" onClick={() => setWarnAt(warnAt === key ? '' : key)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5h.01" /></svg></button>}>
+                <b>Ask:</b>
+                <ul>{asks.map((l) => <li key={l}>{l}</li>)}</ul>
+              </Pop></span>}
           </span>
         </div>
       );
@@ -1566,7 +1575,6 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
     // An added note (tucked) has no heading and says "Note", like a person's (Sam, 12 Dec).
     if (q.t === 'note') return (
       <div key={key} className={'ffm-q ffm-note' + (q.big ? ' big' : '') + (q.tucked ? ' tucked' : '')}>{!q.tucked && <span className="ffm-l">{tc(q.label)}</span>}
-        {!!q.ask?.(g).length && <span className="ffm-ask">{q.ask(g).map((l) => <i key={l}>{l}</i>)}</span>}
         <RichBox autoFocus={!!q.tucked && !q.still && !val} big={q.big} value={val} label={tc(q.label)} placeholder={q.big ? 'What they want to achieve and why. This is what the CA / LP reads first.' : q.tucked ? 'Note' : 'Anything else…'} onChange={(x) => set(key, x)} />
         {/* An added note can be taken off again (with undo). */}
         {q.tucked && <ConfirmX className="ffm-notex" label="Remove this note" confirm="Remove" onConfirm={() => {
@@ -2315,9 +2323,9 @@ function FactFindDoc({ id, recId, onCols, onMeet }: { onMeet: (m: FromFactFind) 
         // selected or the note has words.
         if (g('type') === 'Not working') {
           const nq = s.qs.find((y) => y.k === 'note')!, noteOn = blkOn === sc || !!g('note');
-          const nn = nq as Extract<Q, { t: 'note' }>, ask = nn.ask?.(g) ?? [];
-          if (q.k === 'note') return ask.length ? <span key="ask" className="ffm-ask">{ask.map((l) => <i key={l}>{l}</i>)}</span> : null;   // its reminders, under the card
-          if (q.k === 'type') return <div key="type" className={'ffm-othcard ffm-nwcard' + (noteOn ? ' noted' : '')}>{field(empQ(q), sc, g)}{noteOn && field({ ...nn, ask: undefined, still: true }, sc, g)}</div>;
+          const nn = nq as Extract<Q, { t: 'note' }>;
+          if (q.k === 'note') return null;   // in the card
+          if (q.k === 'type') return <div key="type" className={'ffm-othcard ffm-nwcard' + (noteOn ? ' noted' : '')}>{field(empQ(q), sc, g)}{noteOn && field({ ...nn, still: true }, sc, g)}</div>;
         }
         if (q.t === 'note' && q.tucked && !v[key] && !v[key + '#open']) return null;   // added from +
         return field(empQ(q), sc, g);

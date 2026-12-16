@@ -1383,11 +1383,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre; overflow: hidden; height: 0; padding: 0 2px; font: inherit; font-size: 13px; }   /* 2px: the input's own side padding, so bold words aren't a pixel short (Sam, 13 Dec: "Dividends" lost its s) */
 .ffm-grow > input, .ffm-grow::after { grid-area: 1 / 1; }
 .ffm-grow > input { width: 100%; min-width: 0; }
-/* Prompts for the call (what to ask), above the notes box; they change with the answers. */
-.ffm-ask { grid-column: 2; display: grid; gap: 1px; margin-bottom: 2px; font-size: 12px; line-height: 17px; color: var(--muted); }
-.ffm-ask i::before { content: '* '; font-style: normal; }
-.ffm-note:has(.ffm-ask) { align-items: start; }
-.ffm-note:has(.ffm-ask) textarea { grid-column: 2; }
 /* Whose income this is: initials and name, clearly the heading of the block. */
 .ffm-whoname { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
 .ffm-whoname i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #E3EEF4; color: var(--action); font-style: normal; font-size: 11px; font-weight: 700; }
@@ -1495,7 +1490,6 @@ select.edit-select:focus, .imp select.pick:focus { background-position: right 8p
 .ffm-rich:empty::before { content: attr(data-ph); color: var(--muted); pointer-events: none; }
 .ffm-rich ul, .ffm-rich ol { margin: 2px 0; padding-left: 22px; }
 .ffm-rich p { margin: 0; }
-.ffm-note:has(.ffm-ask) .ffm-rich { grid-column: 2; }
 /* Applicants header: a small count, and names as pills with the relationship quieter beside them. */
 .ffm-count { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); }
 .ffm-sum-app { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -2448,7 +2442,6 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
    same (Sam, 12 Dec): no heading, the box half the line wide (never under 260px unless the line is), growing with what's
    typed or pasted out to the line's width, × just after it; two lines deep while typing, then fits what's in it. */
 .ffm-card :is(.ffm-b .ffm-note.tucked, :is(.ffm-gline, .ffm-propbits) > .ffm-pnote) { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; }
-.ffm-card .ffm-b .ffm-note.tucked > .ffm-ask { flex: 1 1 100%; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-rich { flex: 0 1 auto; width: max-content; min-width: max(50%, min(100% - 32px, 260px)); max-width: calc(100% - 32px); }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) > .ffm-notex { margin-top: 4px; }
 .ffm-card :is(.ffm-note.tucked, .ffm-pnote) .ffm-rich:focus { min-height: 52px; }
@@ -2539,6 +2532,20 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-warnbtn svg { width: 20px; height: 20px; }
 .ffm-srcbtn .ffm-srcpop.ffm-warnpop { min-width: 0; width: max-content; padding: 10px 14px 10px 12px; font-size: 13px; color: var(--ink); }
 .ffm-warnpop ul { margin: 0; padding-left: 18px; }
+/* What to ask for this job (Sam, 16 Dec): an (i) at the right end of its box, its pop-up over the page, so nothing moves. */
+.ffm-card .ffm-in.ffm-empbox:has(> .ffm-asks) { padding-right: 28px; overflow: visible; }
+.ffm-card .ffm-empbox:has(> .ffm-asks) > .ffm-emptype { border-radius: 7px 0 0 7px; }
+.ffm-card .ffm-nwcard.noted .ffm-empbox > .ffm-emptype { border-radius: 7px 0 0 0; }
+.ffm-asks { position: absolute; top: 3px; right: 3px; }
+.ffm-askbtn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.ffm-askbtn svg { width: 16px; height: 16px; }
+.ffm-askbtn:hover, .ffm-askbtn[aria-expanded='true'] { background: #EEF4FB; color: var(--action); }
+.ffm-askbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+.ffm-srcbtn .ffm-srcpop.ffm-askpop { max-width: min(300px, 100cqw - 16px); line-height: 18px; white-space: normal; }
+.ffm-askpop li + li { margin-top: 4px; }
+@container (max-width: 400px) {   /* a phone: grey behind the (i), so a box on two lines has its whole top line grey */
+  .ffm-asks { top: 0; right: 0; width: 28px; padding: 3px 3px 3px 0; border-left: 1px solid var(--ffm-box, var(--line-control)); border-radius: 0 7px 7px 0; background: var(--mist); }
+}
 /* An additional job starts at the left edge like the main job, below a dotted line (Sam, 12 Dec). */
 .ffm-card .ffm-ppl .ffm-job2 > .ffm-note { flex: none; align-self: stretch; }   /* its note: under the job, the column's width */
 .ffm-card .ffm-ppl .ffm-job2top { display: flex; align-items: center; gap: 8px; }   /* how they earn, +, × */
@@ -2621,12 +2628,10 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Net profit's year, in its box between the label and the $ (starts "FY"). */
 .ffm-card .ffm-in-lead > .ffm-grow.ffm-fy { flex: none; max-width: 14ch; min-width: 4ch; align-self: stretch; align-items: center; margin: 0 2px 0 0; padding-right: 2px; }
 /* Narrow cards: an answer's extras (+ Super, Calc, ABN Lookup) wrap under it instead of running off the card;
-   a note takes the full width (its prompts wrap). */
+   a note takes the full width. */
 .ffm-card .ffm-ppl .ffm-gline .ffm-inrow { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-q { max-width: 100%; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-note { flex: 1 1 100%; min-width: 0; }
-.ffm-card .ffm-ppl .ffm-gline > .ffm-note .ffm-ask { white-space: normal; }
-.ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-ask { display: none; }   /* the reminders only while its block is selected (Sam, 13 Dec) */
 .ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-q-noten { display: none; }   /* an empty Tenure only on the selected job; filled, it stays (Sam, 16 Dec) */
 
 /* People and Income side by side (ffm-side, set where the card has room for everyone in one row): a thin line between
