@@ -2608,8 +2608,8 @@ button.ffm-websm { padding: 0; border: 0; background: none; cursor: pointer; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-q { max-width: 100%; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-note { flex: 1 1 100%; min-width: 0; }
 .ffm-card .ffm-ppl .ffm-gline > .ffm-note .ffm-ask { white-space: normal; }
-.ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-ask { display: none; }
-.ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-q-ten:not(:has(.ffm-warn)) { display: none; }   /* Tenure only on the selected job, or with its warning (Sam, 13 Dec) */   /* the reminders only while its block is selected (Sam, 13 Dec) */
+.ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-ask { display: none; }   /* the reminders only while its block is selected (Sam, 13 Dec) */
+.ffm-card .ffm-ppl .ffm-blk:not(.on) .ffm-q-noten { display: none; }   /* an empty Tenure only on the selected job; filled, it stays (Sam, 16 Dec) */
 
 /* People and Income side by side (ffm-side, set where the card has room for everyone in one row): a thin line between
    the columns, name lines and the rest lined up across (subgrid). */
