@@ -3024,6 +3024,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* A person's activity (or open Fact Find…) straight under their card, above the boxes (Sam, 18 Dec). */
   /* Activity search: a magnifier at the end of the tabs; tap it and the box drops down under them (Sam, 18 Dec). */
   .pf-acts { grid-template-columns: minmax(0, 1fr) auto; }
+  .pf-mid > .pf-acts { margin: 0 -16px; background: none; border: 0; border-radius: 0; }   /* no card: the bar and its grey line run to the screen edges (Sam, 18 Dec) */
+  .pf-mid > .pf-acts .pf-findbtn { width: 48px; padding-right: 8px; }   /* its glass 16px from the edge, like the tab words on the left */
   .pf-findbtn { display: grid !important; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--muted); cursor: pointer; }
   .pf-findbtn svg { width: 19px; height: 19px; }
   .pf-acts.finding .pf-findbtn { color: var(--action); }
