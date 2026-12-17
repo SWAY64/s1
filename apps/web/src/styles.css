@@ -2961,7 +2961,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .mebtn:hover, .mebtn[aria-expanded="true"] { background: var(--mist); }
   .mebtn .face { box-shadow: 0 0 0 1px var(--line); }
   .addbtn:focus-visible, .topicon:focus-visible, .mebtn:focus-visible { outline-color: var(--focus); }
-  .searchbox { position: fixed; z-index: 48; top: 6px; left: 12px; right: 12px; padding: 0; opacity: 0; pointer-events: none; }
+  .searchbox { position: fixed; z-index: 48; top: 10px; left: 12px; right: 12px; padding: 0; opacity: 0; pointer-events: none; }
   .searchbox:focus-within { opacity: 1; pointer-events: auto; }
   .searchbox .results { left: 0; }
   .searchbox .search { background-color: #fff; }
@@ -2975,7 +2975,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .tabbar > button[aria-current="page"] { background: rgba(11, 27, 46, .09); }
   .tabbar > button[aria-current="page"] svg { stroke-width: 2.2; }
   .tabbar > button:focus { outline: none; }   /* a tap leaves no ring; the grey pill shows where you are */
-  .app { grid-template-rows: 48px minmax(0, 1fr); }   /* less room above the page */
+  .app { grid-template-rows: 56px minmax(0, 1fr); }   /* the top bar: a little taller than desktop's (Sam, 18 Dec) */
   .view { padding: 4px 16px calc(16px + 76px + env(safe-area-inset-bottom, 0px)); }   /* the page scrolls clear of the bar */
   /* Pipeline: its card runs to the screen's left, right and bottom edges, the list scrolling clear of the bar. */
   .view.soft { padding: 0; }
@@ -3001,14 +3001,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }   /* chosen: a dark outline, nothing more */
 
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
-  .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
+  .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 56px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
   /* Pull to refresh (Sam, 18 Dec): a round spinner that drops in under the top bar. */
-  .pullr { position: fixed; z-index: 49; top: 52px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 2px 10px rgba(11, 27, 46, .14); pointer-events: none; }
+  .pullr { position: fixed; z-index: 49; top: 60px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 2px 10px rgba(11, 27, 46, .14); pointer-events: none; }
   .pullr svg { width: 18px; height: 18px; }
   .pullr.ready, .pullr.busy { color: var(--action); }
   .pullr.busy svg { animation: pullspin .8s linear infinite; }
   @keyframes pullspin { to { transform: rotate(360deg); } }
-  .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 48px; margin: 0; padding-bottom: 1px; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and +, its capitals centred on their line (Sam, 18 Dec) */
+  .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 56px; margin: 0; padding-bottom: 1px; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and +, its capitals centred on their line (Sam, 18 Dec) */
   :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
   .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
   .pf-topname h1 > button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
@@ -3053,7 +3053,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-head.showwho:not(:has(.pf-sub, .pf-nameedit, .pf-reach)) { padding-top: 44px; }   /* nothing at all: just room for the cog */
   .pf-id .pf-avatar, .pf-id .pf-name { display: none; }
   /* …and its back / pencil / settings row folded into the top bar too: back after the ☰, pencil and settings before the +. */
-  .pf-bar { position: fixed; z-index: 47; top: 0; left: 0; right: 0; height: 48px; margin: 0; padding: 0 48px 0 44px; border: 0; gap: 0; pointer-events: none; }
+  .pf-bar { position: fixed; z-index: 47; top: 0; left: 0; right: 0; height: 56px; margin: 0; padding: 0 48px 0 44px; border: 0; gap: 0; pointer-events: none; }
   .pf-bar > * { pointer-events: auto; }
   .pf-bar .pf-backpill { width: 36px; height: 36px; padding: 0; justify-content: center; border: 0; background: none; }
   .pf-bar .pf-backpill > span { display: none; }
@@ -3103,7 +3103,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .contacts .tablewrap thead th { position: sticky; top: 0; z-index: 2; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* headings stay, with their grey line (Sam, 18 Dec) */
   .pcard-h > .vswitch { display: none; }
   /* List / Kanban: one bare grey icon in the top bar, just left of the + (Sam, 18 Dec); the + box spans 349–389 at 393 wide, centred 24px down. */
-  .vtoggle { position: fixed; z-index: 47; top: 8px; right: 62px; display: grid !important; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+  .vtoggle { position: fixed; z-index: 47; top: 12px; right: 62px; display: grid !important; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
   .vtoggle:active { color: var(--ink); }
   .vtoggle svg { width: 20px; height: 20px; }
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
