@@ -3054,17 +3054,19 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-id:not(:has(.pf-who > *)) { display: none; }
   /* Contacts, like the Pipeline (Sam, 18 Dec): the filters one swipeable row on the grey, with counts; the list a white card to both edges. */
   .view:has(> .contacts) { padding: 0; overflow: hidden; }
+  /* Reports (Sam, 18 Dec): no Expand / Collapse all on a phone; the totals hide behind an (i) at the left of the
+     year's line, which stays put while the report scrolls, flush to the top bar so nothing shows through above. */
   .rpt-tools > .rpt-folds { display: none; }
   .reports:not(.stats-on) > .rgrid { display: none; }
-  .reports > .rpt-head { gap: 8px; position: sticky; top: 0; z-index: 5; margin: -4px -16px 0; padding: 6px 16px; background: var(--mist); }   /* (i), both buttons and the year fit one line at 375, and stay put while the report scrolls (Sam, 18 Dec) */   /* the totals show on a tap of the (i), far left */
-  .reports > .rpt-head > .spacer { display: none; }   /* its two gaps would push the year past the edge at 375 */
-  .reports > .rpt-head > select { margin-left: auto; }
+  .reports > .rpt-head { gap: 8px; position: sticky; top: -4px; z-index: 5; margin: -8px -16px 0; padding: 10px 16px 6px; background: var(--mist); }
   .rpt-info { display: grid !important; place-items: center; flex: none; width: 32px; height: 32px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .rpt-info svg { width: 21px; height: 21px; }
-  .rpt-info[aria-pressed="true"] { color: var(--action); }   /* Reports: Expand / Collapse all sit on the year's line instead (Sam, 18 Dec) */
+  .rpt-info[aria-pressed="true"] { color: var(--action); }
   /* Loan Book: the year, months, tabs and total stay put; only the list scrolls, in its card (Sam, 18 Dec). */
   .view:has(> .loanbook) { overflow: hidden; padding-bottom: 10px; }   /* the card runs to the foot of the screen, inset like the Pipeline's (Sam, 18 Dec) */
   .loanbook { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); }
+  .lb-head > .spacer { display: none; }   /* Loan Book: the year at the left, All months at the right (Sam, 18 Dec) */
+  .lb-head > select[aria-label="Month"] { margin-left: auto; }
   .loanbook > .lb-wrap { order: 1; min-height: 0; scrollbar-width: none; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }   /* last rows scroll clear of the bar */
   .loanbook:has(> .lb-note) { grid-template-rows: auto auto auto minmax(0, 1fr); }   /* the * note sits above the card, not under the bar */
   .loanbook > .lb-wrap::-webkit-scrollbar { display: none; }

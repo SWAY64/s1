@@ -66,19 +66,13 @@ export function Reports() {
   };
   const settledN = sum(r.rows.settlements), settledV = sum(r.rows.settledVolume), leadsN = sum(r.rows.leads);
 
-  const folds = <>
-    <button type="button" className="btn sm" onClick={() => setOpen(new Set([0, 1, 2, 3]))}>Expand all</button>
-    <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
-  </>;
   return (
     <div className={'reports' + (stats ? ' stats-on' : '')}>
       <div className="rpt-head">
         <h1>Reports</h1>
-        {/* A phone (Sam, 18 Dec): Expand / Collapse all up here, on the year's line. */}
         <button type="button" className="rpt-info phone-only" aria-pressed={stats} aria-label={stats ? 'Hide the totals' : 'Show the totals'} onClick={() => setStats(!stats)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5" /><path d="M12 7.6h.01" strokeWidth="2.6" /></svg>
         </button>
-        <span className="rpt-folds phone-only">{folds}</span>
         <span className="spacer" />
         <select className="edit-select tall" aria-label="Financial year" value={r.fy} onChange={(e) => { setFy(Number(e.target.value)); setOpen(null); }}>
           {[...new Set([r.fy, ...r.years])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>FY {y}–{String(y + 1).slice(2)}</option>)}
@@ -93,7 +87,10 @@ export function Reports() {
 
       <div className="rpt-tools">
         <span className="label">Month by month</span><span className="spacer" />
-        <span className="rpt-folds">{folds}</span>
+        <span className="rpt-folds">
+          <button type="button" className="btn sm" onClick={() => setOpen(new Set([0, 1, 2, 3]))}>Expand all</button>
+          <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
+        </span>
       </div>
       <div className="tablewrap rpt-wrap">
         <table className="rpt">
