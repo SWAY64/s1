@@ -186,6 +186,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const openRecord = (rid: string) => opens('record/' + rid, () => go('record/' + rid));
   const openPerson = (cid: string) => opens('contact/' + cid, () => go('contact/' + cid));
 
+  const phone = useSyncExternalStore(onPhoneChange, isPhone);   // before the early returns: hooks run in the same order every time
   if (contact.isError) return <div className="profile"><p className="empty">That person isn’t here.</p></div>;
   if (!c) return <div className="profile" />;
 
@@ -346,7 +347,6 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           </Box>
   </>);
 
-  const phone = useSyncExternalStore(onPhoneChange, isPhone);
   // The settings cog: in the card's top row, or on a phone (Sam, 18 Dec) at the top right of the name editor, opened by tapping the name.
   const cogMenu = (
               <div className="menubox" ref={menu.box}>
