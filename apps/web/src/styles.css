@@ -3042,7 +3042,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .profile:not(.boxes-on) > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { display: none; }
   .profile.boxes-on > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { order: 1; }   /* under the activity bar and tool row (Sam, 18 Dec) */
   .profile.boxes-on > .pf-cols.c1 > .pf-left > [data-box="details"] { order: 0; }   /* Details first */
-  .profile.boxes-on > .pf-cols.c1 > .pf-mid:not(.pf-ff) > .pf-work ~ * { display: none; }   /* the activity list steps aside; its bar and the tool row stay (Sam, 18 Dec) */
+  .profile.boxes-on > .pf-cols.c1 > .pf-mid:not(.pf-ff) > .pf-work ~ * { display: none; }
+  .view:has(> .profile) { scrollbar-gutter: stable both-edges; }   /* the page getting shorter or longer (Details on / off) never shifts the row sideways where a scroll bar takes room */   /* the activity list steps aside; its bar and the tool row stay (Sam, 18 Dec) */
   .pf-cols.c1 > .pf-mid { order: -1; }   /* …and no helper text in boxes */
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
