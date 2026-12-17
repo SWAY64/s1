@@ -2970,7 +2970,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Pipeline: its card runs to the screen's left, right and bottom edges, the list scrolling clear of the bar. */
   .view.soft { padding: 0; }
   .view.soft > .pcard { border: 0; border-radius: 0; background: none; box-shadow: none; }   /* the stage pills sit on the grey, the list's white card under them */
-  .pcard-f { background: var(--raised); padding-bottom: calc(12px + 66px + env(safe-area-inset-bottom, 0px)); }
+  .pcard-f { display: none; }   /* no record count (Sam, 18 Dec): the room goes to the list */
+  .pipe .tablewrap { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }   /* its last rows scroll clear of the bar */
+  .pipe.kanv { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .chat { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: min(520px, calc(100dvh - 148px)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
