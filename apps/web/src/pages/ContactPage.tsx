@@ -1,4 +1,4 @@
-import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
@@ -13,6 +13,7 @@ import { MeetingDialog, type FromFactFind, type Invitee } from '../components/Me
 import { NoteComposer } from '../components/NoteComposer';
 import { EffiButton } from '../components/EffiButton';
 import { QuickliButton } from '../components/QuickliButton';
+import { isPhone, usePhone } from '../phone';
 import { getNoteBackup } from '../noteBackup';
 import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/NoteForm';
 import type { NoteType } from '../noteDrafts';
@@ -188,7 +189,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const openRecord = (rid: string) => opens('record/' + rid, () => go('record/' + rid));
   const openPerson = (cid: string) => opens('contact/' + cid, () => go('contact/' + cid));
 
-  const phone = useSyncExternalStore(onPhoneChange, isPhone);   // before the early returns: hooks run in the same order every time
+  const phone = usePhone();   // before the early returns: hooks run in the same order every time
   if (contact.isError) return <div className="profile"><p className="empty">That person isn’t here.</p></div>;
   if (!c) return <div className="profile" />;
 
@@ -509,9 +510,6 @@ function NameEdit({ company, first, last, mobile, email, onSave, onCancel }: { c
     </div>
   );
 }
-const PHONE = typeof matchMedia === 'function' ? matchMedia('(max-width: 767px)') : null;
-const isPhone = () => !!PHONE?.matches;
-const onPhoneChange = (f: () => void) => { PHONE?.addEventListener('change', f); return () => PHONE?.removeEventListener('change', f); };
 // Calls off the site are switched off for now (Sam, 3 Dec 2026): mobile numbers are plain text (copy still
 // works) and the Call button is greyed out. Set to true to make numbers tap-to-call again.
 const CALLS_ON = false;
@@ -1438,7 +1436,7 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
   patch: (fields: Record<string, unknown>, local: Partial<ContactDetail>) => Promise<void>;
 }) {
   const qc = useQueryClient();
-  const phone = useSyncExternalStore(onPhoneChange, isPhone);
+  const phone = usePhone();
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const company = c.business?.trim() ?? '';

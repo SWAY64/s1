@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePhone } from '../phone';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';
@@ -58,9 +59,12 @@ export function Pipeline({ group }: { group?: string }) {
   const total = groups.data?.reduce((a, g) => a + g.statuses.reduce((b, s) => b + s.n - (s.copies ?? 0), 0), 0) ?? 0;   // each opportunity once
   const all = sel.grp === null;
   const qc = useQueryClient();
-  const layoutKey = sel.grp ?? 'all';
+  // A phone keeps its own column layouts ("m-" keys), so sizing columns there leaves the desktop alone (Sam, 18 Dec).
+  // Until a phone layout is saved, it starts from the desktop one.
+  const phone = usePhone();
+  const layoutKey = (phone ? 'm-' : '') + (sel.grp ?? 'all');
   const layouts = useQuery({ queryKey: ['layouts'], queryFn: () => api<Record<string, Layout>>('/api/pipeline/layouts'), staleTime: 60_000 });
-  const saved = layouts.data?.[layoutKey];
+  const saved = layouts.data?.[layoutKey] ?? (phone ? layouts.data?.[sel.grp ?? 'all'] : undefined);
   const order = fullOrder(saved?.order);
   const width = (c: ColKey) => saved?.widths[c] ?? (c === 'status' && all ? 200 : COLS[c].w);
   const saveLayout = async (next: Layout | null) => {
