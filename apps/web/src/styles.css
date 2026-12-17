@@ -3008,7 +3008,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-topname p { margin: 0; font-size: 11px; line-height: 13px; color: var(--muted); }   /* badges as words, not pills (Sam, 18 Dec) */
   .pf-id .pf-badges { display: none; }
   .pf-fold .num.zero { display: inline; }   /* a phone: a box's count shows 0 too (Sam, 18 Dec) */
-  .pf-box .pf-empty { display: none; }   /* …and no helper text in boxes */
+  .pf-box .pf-empty { display: none; }
+  /* A person's activity (or open Fact Find…) straight under their card, above the boxes (Sam, 18 Dec). */
+  .pf-cols.c1 > .pf-left { display: contents; }
+  .pf-cols.c1 > .pf-left > .pf-head { order: -2; }
+  .pf-cols.c1 > .pf-mid { order: -1; }   /* …and no helper text in boxes */
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
