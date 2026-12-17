@@ -122,6 +122,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | 'meeting' | null>(null);
   const [fromFf, setFromFf] = useState<FromFactFind | null>(null);   // the Meeting pop-up opened from the Fact Find, with its answers
   const [editName, setEditName] = useState(false);
+  const [showWho, setShowWho] = useState(false);   // a phone: the details (job, place, mobile, email) show on a tap of the name (Sam, 18 Dec)
   // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
   const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
   useLayoutEffect(() => { if (!editName && avRef.current) avTop.current = avRef.current.getBoundingClientRect().top - avRef.current.parentElement!.getBoundingClientRect().top; });
@@ -347,7 +348,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           </Box>
   </>);
 
-  // The settings cog: in the card's top row, or on a phone (Sam, 18 Dec) at the top right of the name editor, opened by tapping the name.
+  // The settings cog: in the card's top row, or on a phone (Sam, 18 Dec) at the top right of the details a tap of the name shows, with Edit in its menu.
   const cogMenu = (
               <div className="menubox" ref={menu.box}>
                 <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
@@ -355,6 +356,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 </button>
                 {menu.open && (
                   <div className="menu" role="menu" aria-label="Contact settings">
+                    {phone && !editName && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEditName(true); }}>
+                      <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg>Edit</button>}
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
                     <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); void copyContact(name, c.mobile, c.email); }}>
@@ -374,7 +377,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   return (
     <div className="profile">
       {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
-      <div className="pf-topname phone-only"><h1><button type="button" aria-label={`${name}: edit`} onClick={() => setEditName(true)}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
+      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { if (showWho || editName) { setShowWho(false); setEditName(false); } else setShowWho(true); }}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
@@ -383,8 +386,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
-          <header className="pf-card pf-head">
-            {phone && editName && <div className="pf-editcog">{cogMenu}</div>}
+          <header className={'pf-card pf-head' + (showWho || editName ? ' showwho' : '')}>
+            {phone && (showWho || editName) && <div className="pf-editcog">{cogMenu}</div>}
             <div className="pf-bar">
               <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
