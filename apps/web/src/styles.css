@@ -762,6 +762,9 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .contacts { display: grid; gap: 10px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filters .count { margin-left: 6px; font-size: 12px; }
+.seg .n { margin-left: 5px; color: var(--muted); font-size: 11px; }   /* how many under each filter */
+.seg[aria-pressed="true"] .n { color: rgba(255, 255, 255, .7); }
+.seg.warn .n { color: inherit; opacity: .75; }
 
 /* ---- Import ---- */
 .imp { max-width: 1120px; display: grid; gap: 10px; }
@@ -2989,6 +2992,21 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
   .stpills > button .n { color: var(--muted); font-size: 11px; font-weight: 400; }   /* the count smaller than the name */
   .stpills > button[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }   /* chosen: a dark outline, nothing more */
+
+  /* Contacts, like the Pipeline (Sam, 18 Dec): the filters one swipeable row on the grey, with counts; the list a white card to both edges. */
+  .app:has(> .main > .view > .contacts) { background: var(--mist); }
+  .view:has(> .contacts) { padding: 0; }
+  .contacts { min-height: 100%; grid-template-rows: auto 1fr; gap: 0; }
+  .contacts .filters { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px 12px; }
+  .contacts .filters::-webkit-scrollbar { display: none; }
+  .contacts .filters .seg { flex: none; border-color: var(--line); }
+  .contacts .filters .seg[aria-pressed="true"] { background: var(--raised); color: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }
+  .contacts .filters .seg[aria-pressed="true"] .n { color: var(--muted); }
+  .contacts .filters .seg.warn[aria-pressed="true"] { background: #FFF6E5; color: #6B4300; border-color: #6B4300; box-shadow: inset 0 0 0 .5px #6B4300; }
+  .contacts .filters .seg.warn[aria-pressed="true"] .n { color: inherit; }
+  .contacts .filters .count { display: none; }
+  .contacts .tablewrap { border-width: 1px 0 0; border-radius: 16px 16px 0 0; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .contacts .tablewrap::-webkit-scrollbar { display: none; }
   .pcard-h > .vswitch { display: none; }
   /* List / Kanban: one bare grey icon at the end of the pills' line (Sam, 18 Dec). */
   .vtoggle { flex: none; display: grid !important; place-items: center; width: 28px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }

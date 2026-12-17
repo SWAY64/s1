@@ -17,13 +17,16 @@ export function Contacts() {
   const q = useQuery({ queryKey: ['contacts', dupes ? null : badge], queryFn: () => api<Contact[]>(`/api/contacts${badge && !dupes ? `?badge=${badge}` : ''}`) });
   // People who look like someone else in S1 (same name, mobile or email).
   const dupeIds = useQuery({ queryKey: ['dupe-ids'], queryFn: () => api<string[]>('/api/contacts/duplicates') });
+  // How many under each filter, shown on its pill.
+  const counts = useQuery({ queryKey: ['contacts', 'counts'], queryFn: () => api<{ total: number; badges: Record<string, number> }>('/api/contacts/counts') });
+  const n = (v: number | undefined) => v === undefined ? null : <span className="n num">{v}</span>;
   const rows = dupes ? q.data?.filter((c) => dupeIds.data?.includes(c.id)).sort((a, b) => `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`)) : q.data;
   return (
     <div className="contacts">
       <div className="filters" role="group" aria-label="Show">
-        <button type="button" className="seg" aria-pressed={badge === null} onClick={() => setBadge(null)}>Everyone</button>
-        {BADGES.map(([b, label]) => <button key={b} type="button" className="seg" aria-pressed={badge === b} onClick={() => setBadge(b)}>{label}</button>)}
-        {!!dupeIds.data?.length && <button type="button" className="seg warn" aria-pressed={dupes} onClick={() => setBadge('dupes')}>Duplicates <span className="num">{dupeIds.data.length}</span></button>}
+        <button type="button" className="seg" aria-pressed={badge === null} onClick={() => setBadge(null)}>Everyone{n(counts.data?.total)}</button>
+        {BADGES.map(([b, label]) => <button key={b} type="button" className="seg" aria-pressed={badge === b} onClick={() => setBadge(b)}>{label}{n(counts.data ? counts.data.badges[b] ?? 0 : undefined)}</button>)}
+        {!!dupeIds.data?.length && <button type="button" className="seg warn" aria-pressed={dupes} onClick={() => setBadge('dupes')}>Duplicates{n(dupeIds.data.length)}</button>}
         <span className="muted num count">{rows ? `${rows.length}${rows.length === 500 ? '+' : ''}` : ''}</span>
       </div>
       <div className="tablewrap">

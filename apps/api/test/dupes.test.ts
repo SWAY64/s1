@@ -52,6 +52,16 @@ describe('catching duplicates', () => {
     expect((await req('POST', '/api/contacts', { firstName: 'Tqdup', lastName: 'Person', confirmNew: true })).statusCode).toBe(201);
   });
 
+  it('counts everyone and each badge for the Contacts filters', async () => {
+    await wipe();
+    await req('POST', '/api/contacts', { firstName: 'Tqcount', lastName: 'One', badges: ['Referrer', 'Personal'], confirmNew: true });
+    await req('POST', '/api/contacts', { firstName: 'Tqcount', lastName: 'Two', badges: ['Referrer'], confirmNew: true });
+    await req('POST', '/api/contacts', { firstName: 'Tqcount', lastName: 'Three', confirmNew: true });
+    const r = await req('GET', '/api/contacts/counts');
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ total: 3, badges: { Referrer: 2, Personal: 1 } });
+  });
+
   it('stops a new lead for someone already in S1, unless confirmed or picked', async () => {
     await req('POST', '/api/contacts', { firstName: 'Tqlead', lastName: 'Same' });
     const r = await req('POST', '/api/pipeline/leads', { firstName: 'Tqlead', lastName: 'Same' });

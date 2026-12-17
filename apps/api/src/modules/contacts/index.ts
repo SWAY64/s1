@@ -202,6 +202,14 @@ export const contactsModule: S1Module = {
       });
     });
 
+    // How many people sit under each filter on the Contacts page (Everyone + each badge).
+    app.get('/api/contacts/counts', { preHandler: requireUser }, async (req) =>
+      asUser(pool(), req.user!.id, async (tx) => {
+        const total = (await tx.execute(sql`select count(*)::int as n from contacts.contact`)).rows[0] as { n: number };
+        const r = await tx.execute(sql`select b.badge, count(distinct b.contact_id)::int as n from contacts.badge b join contacts.contact c on c.id = b.contact_id group by b.badge`);
+        return { total: total.n, badges: Object.fromEntries((r.rows as { badge: string; n: number }[]).map((x) => [x.badge, x.n])) };
+      }));
+
     app.post('/api/contacts', { preHandler: requireUser }, async (req, reply) => {
       const b = NewContact.parse(req.body);
       const uid = req.user!.id;
