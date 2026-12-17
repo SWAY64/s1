@@ -2918,7 +2918,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A phone (Sam, 18 Dec): no left panel; the page is the full width under the top bar, and a slim bar floats along the
    bottom, Instagram-style (Pipeline, Contacts, Loan Book, Reports, Search). Search hides from the top bar until its
    button is tapped; it then lies over the top bar, focused. Larger screens keep the left panel. (Last in the file, so it wins over the frame's own rules.) */
-.tabbar, .phone-only, .stpills { display: none !important; }
+.tabbar, .phone-only, .stpills, .vtoggle { display: none !important; }
 @media (max-width: 767px) {
   .app, .app.collapsed { --railw: 0px; grid-template-columns: minmax(0, 1fr) var(--panew); }
   .rail, .railtog { display: none; }
@@ -2987,8 +2987,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button .n { color: var(--muted); font-weight: 400; }
   .stpills > button[aria-current="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
   .stpills > button[aria-current="true"] .n { color: rgba(255, 255, 255, .7); }
-  .vswitch { flex: none; padding: 2px; }
-  .vswitch .thumb { top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); }
-  .vswitch button { height: 26px; padding: 0 8px; font-size: 0; gap: 0; }   /* icons only */
+  .pcard-h > .vswitch { display: none; }
+  .vtoggle { flex: none; display: grid !important; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); cursor: pointer; }
+  .vtoggle svg { width: 17px; height: 17px; }
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
 }

@@ -209,6 +209,10 @@ export function NowAt({ r, groups }: { r: Rec; groups?: Group[] }) {
   );
 }
 
+const ICONS = {
+  list: <><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
+  kanban: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>,
+};
 // The List / Kanban slider in the header.
 function ViewSwitch({ mode, onChange }: { mode: 'list' | 'kanban'; onChange: (m: 'list' | 'kanban') => void }) {
   const opt = (m: 'list' | 'kanban', label: string, icon: React.ReactNode) => (
@@ -218,13 +222,18 @@ function ViewSwitch({ mode, onChange }: { mode: 'list' | 'kanban'; onChange: (m:
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>{label}
     </button>
   );
-  return (
+  const other = mode === 'list' ? 'kanban' : 'list';
+  return (<>
+    {/* A phone (Sam, 18 Dec): one small button, showing the view it switches to. */}
+    <button type="button" className="vtoggle" aria-label={other === 'kanban' ? 'Show as Kanban' : 'Show as list'} onClick={() => onChange(other)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[other]}</svg>
+    </button>
     <div className={'vswitch on-' + mode} role="radiogroup" aria-label="View">
       <span className="thumb" aria-hidden="true" />
-      {opt('list', 'List', <><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>)}
-      {opt('kanban', 'Kanban', <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>)}
+      {opt('list', 'List', ICONS.list)}
+      {opt('kanban', 'Kanban', ICONS.kanban)}
     </div>
-  );
+  </>);
 }
 
 // Column headings: drag one sideways to move it; drag its right edge to resize.
