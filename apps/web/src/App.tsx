@@ -31,7 +31,7 @@ const NAV = [
 ] as const;
 
 // A phone (Sam, 18 Dec): a slim bar along the bottom, Instagram-style, in place of the left panel. Import and
-// Recently deleted are under Settings there.
+// Recently deleted are in its ☰ menu (top left), with the assistant and account.
 const TABS = ['pipeline', 'contacts', 'loanbook', 'reports'] as const;
 
 // Menu icons, one per module.

@@ -2929,8 +2929,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
   .topacts { grid-column: 1; padding: 0; }
-  .topacts > .menubox:first-child { order: -1; margin-right: auto; }
-  .topacts > .menubox:first-child > .menu { right: auto; left: 0; }
+  /* ☰ at the top left (the assistant, settings and account inside it), + at the top right (Sam, 18 Dec). */
+  .topacts { justify-content: space-between; }
+  .topacts > .burgerbox { order: -1; }
+  .topacts > .burgerbox > .menu { right: auto; left: 0; }
+  .topacts > :not(.menubox:first-child, .burgerbox) { display: none; }
   .topicon { color: var(--muted); }
   .topicon:hover, .topicon[aria-expanded="true"], .topicon[aria-pressed="true"] { background: var(--mist); color: var(--ink); }
   .topsep { margin: 0 4px 0 6px; background: var(--line); }

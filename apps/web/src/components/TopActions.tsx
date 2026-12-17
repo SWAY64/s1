@@ -45,9 +45,10 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
   const notes = useNoteDrafts();
   const set = useMenu();
   const me = useMenu();
+  const burger = useMenu();   // a phone's menu, in place of the assistant, settings and account (Sam, 18 Dec)
   const [photo, setPhoto] = useState(true);            // falls back to initials if there is no picture
   const initials = name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  const only = (m: { setOpen: (o: boolean) => void; open: boolean }) => { for (const x of [add, set, me]) if (x !== m) x.setOpen(false); m.setOpen(!m.open); };
+  const only = (m: { setOpen: (o: boolean) => void; open: boolean }) => { for (const x of [add, set, me, burger]) if (x !== m) x.setOpen(false); m.setOpen(!m.open); };
   return (
     <div className="topacts">
       <div className="menubox" ref={add.box}>
@@ -69,6 +70,25 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
           </div>
         )}
       </div>
+      {/* A phone: one menu (☰, top left) holds the assistant, settings and account; the buttons after it are hidden there. */}
+      <div className="menubox burgerbox phone-only" ref={burger.box}>
+        <button type="button" className="topicon" aria-haspopup="menu" aria-expanded={burger.open} aria-label="Menu" onClick={() => only(burger)}>
+          <I><path d="M4 7h16M4 12h16M4 17h16" /></I>
+        </button>
+        {burger.open && (
+          <div className="menu" role="menu" aria-label="Menu">
+            <div className="menu-who"><b>{name}</b><span>{email}</span></div>
+            <button type="button" role="menuitem" onClick={() => { burger.setOpen(false); onChat(); }}>
+              <I vb="0.3 0.45 24 24"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I><b>{chatOpen ? 'Close assistant' : 'Assistant'}</b></button>
+            <button type="button" role="menuitem" onClick={() => { burger.setOpen(false); go('import'); }}>
+              <I><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></I><b>Import</b></button>
+            <button type="button" role="menuitem" onClick={() => { burger.setOpen(false); go('bin'); }}>
+              <I><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></I><b>Recently deleted</b></button>
+            <button type="button" role="menuitem" onClick={() => { burger.setOpen(false); onSignOut(); }}>
+              <I><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" /></I><b>Sign out</b></button>
+          </div>
+        )}
+      </div>
       <button type="button" className="topicon chat-ic" aria-pressed={chatOpen} aria-label="Assistant" title="Assistant" onClick={onChat}>
         <I vb="0.3 0.45 24 24"><path d="M20 12a7.5 7.5 0 0 1-11 6.6L4.5 20l1.3-4.2A7.5 7.5 0 1 1 20 12Z" /><path d="M9.5 11h5M9.5 14h3" /></I>
       </button>
@@ -79,8 +99,6 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
         {set.open && (
           <div className="menu" role="menu" aria-label="Settings">
             <div className="menu-h label">Settings</div>
-            <button type="button" role="menuitem" className="phone-only" onClick={() => { set.setOpen(false); go('import'); }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>Import</button>
             <button type="button" role="menuitem" onClick={() => { set.setOpen(false); go('bin'); }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Recently deleted</button>
             <p className="menu-note">Statuses, team and the rest will live here.</p>
