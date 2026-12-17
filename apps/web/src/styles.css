@@ -2969,7 +2969,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .tabbar { --tabh: 56px; display: flex !important; position: fixed; z-index: 42; left: 50%; translate: -50% 0; bottom: 20px; width: calc(100vw - 40px);   /* full width, 20px clear of the sides and the foot alike (Sam, 18 Dec): the phone's home-bar inset isn't added on top */
   height: var(--tabh); align-items: center; justify-content: space-between; padding: 0 6px;
     border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: rgba(244, 246, 248, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
-    box-shadow: 0 8px 28px rgba(11, 27, 46, .18), inset 0 1px 0 rgba(255, 255, 255, .8); }
+    box-shadow: 0 8px 28px rgba(11, 27, 46, .26), inset 0 1px 0 rgba(255, 255, 255, .8); }   /* shadow a bit darker (Sam, 18 Dec) */
   .tabbar > button { flex: 1 1 0; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tabbar > button svg { width: 24px; height: 24px; }
   .tabbar > button[aria-current="page"] { background: rgba(11, 27, 46, .09); }
