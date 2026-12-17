@@ -3001,7 +3001,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }   /* chosen: a dark outline, nothing more */
 
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
-  .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 68px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
+  .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 68px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--raised); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
   /* Pull to refresh (Sam, 18 Dec): a round spinner that drops in under the top bar. */
   .pullr { position: fixed; z-index: 49; top: 72px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 2px 10px rgba(11, 27, 46, .14); pointer-events: none; }
   .pullr svg { width: 18px; height: 18px; }
@@ -3024,7 +3024,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* A person's activity (or open Fact Find…) straight under their card, above the boxes (Sam, 18 Dec). */
   /* Activity search: a magnifier at the end of the tabs; tap it and the box drops down under them (Sam, 18 Dec). */
   .pf-acts { grid-template-columns: minmax(0, 1fr) auto; }
-  .pf-mid > .pf-acts { margin: 0 -16px; background: none; border: 0; border-radius: 0; }   /* no card: the bar and its grey line run to the screen edges (Sam, 18 Dec) */
+  .pf-mid > .pf-acts { margin: 0 -16px; background: var(--raised); border: 0; border-radius: 0; }
+  /* A person's page (Sam, 18 Dec): white from the top bar down to the activity bar's line, grey below it. */
+  body:has(.profile), .app:has(.profile) { background: var(--raised); }   /* no card: the bar and its grey line run to the screen edges (Sam, 18 Dec) */
   .pf-mid > .pf-acts .pf-findbtn { width: 48px; height: 49px; padding-right: 8px; }
   .pf-mid > .pf-acts > :is(.pf-tabs, .pf-findbtn) { border-bottom: 1px solid var(--line-control); }   /* on the grey the soft line all but vanished (Sam, 18 Dec) */   /* its glass 16px from the edge, like the tab words on the left */
   .pf-findbtn { display: grid !important; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--muted); cursor: pointer; }
@@ -3044,12 +3046,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
-  .pf-head:not(.showwho) { background: none; border-color: transparent; padding: 0; margin-bottom: -6px; }   /* snug under the name, and the activity bar 10px below (Sam, 18 Dec) */   /* just the action row: no white card behind it (Sam, 18 Dec) */
+  .pf-head:not(.showwho) { background: var(--raised); border: 0; border-radius: 0; margin: -4px -16px var(--pfh-pull, -16px); padding: 5px 16px 14px; }   /* snug under the name; white, joined to the activity bar below (Sam, 18 Dec) */   /* just the action row: no white card behind it (Sam, 18 Dec) */
   .pf-act { gap: 3px; }
-  .pf-head:not(.showwho) .pf-actions { padding-left: 48px; padding-right: 48px; }   /* the five closer together (Sam, 18 Dec) */
+  .pf-head:not(.showwho) .pf-actions { padding-left: 52px; padding-right: 52px; gap: 8px; }   /* the five bunched in the middle (Sam, 18 Dec) */
   .pf-head:not(.showwho) .pf-act { font-size: 11px; }
-  .pf-head:not(.showwho) .pf-act i { width: 34px; height: 34px; }
-  .pf-head:not(.showwho) .pf-act svg { width: 16px; height: 16px; }   /* the words a little closer to their circles */
+  .pf-head:not(.showwho) .pf-act i { width: 44px; height: 44px; }
+  .pf-head:not(.showwho) .pf-act svg { width: 20px; height: 20px; }   /* the words a little closer to their circles */
   :is(.pf-left, .pf-mid) > .pf-work { position: relative; min-width: 0; margin: 0 -16px; order: -2; }
   .pf-mid > .pf-work { order: 0; }   /* in the activity column: just under the activity bar (Sam, 18 Dec) */   /* off the card, to both screen edges, right under it */   /* menus (Quickli) hang from this, outside the scroller, so never clipped */
   :is(.pf-left, .pf-mid) > .pf-work .pf-work-btns { position: static; flex-wrap: nowrap; justify-content: flex-start; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }

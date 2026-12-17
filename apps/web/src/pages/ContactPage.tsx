@@ -190,6 +190,13 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const openPerson = (cid: string) => opens('contact/' + cid, () => go('contact/' + cid));
 
   const phone = usePhone();   // before the early returns: hooks run in the same order every time
+  // A phone: this page's top is white, so Safari's own bar above it goes white too, and back to grey on leaving (Sam, 18 Dec).
+  useEffect(() => {
+    const m = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!phone || !m) return;
+    const was = m.content; m.content = '#FFFFFF';
+    return () => { m.content = was; };
+  }, [phone]);
   if (contact.isError) return <div className="profile"><p className="empty">That person isn’t here.</p></div>;
   if (!c) return <div className="profile" />;
 
