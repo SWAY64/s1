@@ -2964,14 +2964,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .tabbar > button svg { width: 24px; height: 24px; }
   .tabbar > button[aria-current="page"] { background: rgba(11, 27, 46, .09); }
   .tabbar > button[aria-current="page"] svg { stroke-width: 2.2; }
-  .tabbar > button:focus { outline: none; }
-  /* Scrolling down, it shrinks to a slimmer, narrower pill (still every button); back up, it's full size again. */
-  .tabbar { transition: width .2s cubic-bezier(.2, 0, .2, 1), height .2s cubic-bezier(.2, 0, .2, 1), bottom .2s cubic-bezier(.2, 0, .2, 1); }
-  .tabbar > button, .tabbar > button svg { transition: height .2s, width .2s; }
-  .tabbar.min { --tabh: 50px; width: calc((100vw - 40px) * .9); bottom: 23px; }   /* 10% smaller all round (Sam, 18 Dec) */   /* a little higher than full size, so it floats clear of the edge */
-  .tabbar.min > button { height: 40px; }
-  .tabbar.min > button svg { width: 22px; height: 22px; }
-  @media (prefers-reduced-motion: reduce) { .tabbar, .tabbar > button, .tabbar > button svg { transition: none; } }   /* a tap leaves no ring; the grey pill shows where you are */
+  .tabbar > button:focus { outline: none; }   /* a tap leaves no ring; the grey pill shows where you are */
   .app { grid-template-rows: 48px minmax(0, 1fr); }   /* less room above the page */
   .view { padding: 4px 16px calc(16px + 76px + env(safe-area-inset-bottom, 0px)); }   /* the page scrolls clear of the bar */
   /* Pipeline: its card runs to the screen's left, right and bottom edges, the list scrolling clear of the bar. */
