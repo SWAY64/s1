@@ -445,6 +445,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .stat b { font-size: 26px; line-height: 32px; font-weight: 400; color: var(--ink); letter-spacing: -.02em; }
 .stat span { font-size: 13px; color: var(--muted); }
 .rpt-tools { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.rpt-folds { display: inline-flex; gap: 6px; }
 .rpt-wrap { overflow-x: auto; }
 .rpt { border-collapse: separate; border-spacing: 0; }
 .rpt th, .rpt td { text-align: right; padding: 8px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line-soft); white-space: nowrap; }
@@ -3058,6 +3059,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-id:not(:has(.pf-who > *)) { display: none; }
   /* Contacts, like the Pipeline (Sam, 18 Dec): the filters one swipeable row on the grey, with counts; the list a white card to both edges. */
   .view:has(> .contacts) { padding: 0; overflow: hidden; }
+  .rpt-tools > .rpt-folds { display: none; }   /* Reports: Expand / Collapse all sit on the year's line instead (Sam, 18 Dec) */
   /* Loan Book: the year, months, tabs and total stay put; only the list scrolls, in its card (Sam, 18 Dec). */
   .view:has(> .loanbook) { overflow: hidden; }   /* its bottom padding keeps the card (and the * note) clear of the bar */
   .loanbook { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); }

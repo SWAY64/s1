@@ -65,10 +65,16 @@ export function Reports() {
   };
   const settledN = sum(r.rows.settlements), settledV = sum(r.rows.settledVolume), leadsN = sum(r.rows.leads);
 
+  const folds = <>
+    <button type="button" className="btn sm" onClick={() => setOpen(new Set([0, 1, 2, 3]))}>Expand all</button>
+    <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
+  </>;
   return (
     <div className="reports">
       <div className="rpt-head">
         <h1>Reports</h1>
+        {/* A phone (Sam, 18 Dec): Expand / Collapse all up here, on the year's line. */}
+        <span className="rpt-folds phone-only">{folds}</span>
         <span className="spacer" />
         <select className="edit-select tall" aria-label="Financial year" value={r.fy} onChange={(e) => { setFy(Number(e.target.value)); setOpen(null); }}>
           {[...new Set([r.fy, ...r.years])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>FY {y}–{String(y + 1).slice(2)}</option>)}
@@ -83,8 +89,7 @@ export function Reports() {
 
       <div className="rpt-tools">
         <span className="label">Month by month</span><span className="spacer" />
-        <button type="button" className="btn sm" onClick={() => setOpen(new Set([0, 1, 2, 3]))}>Expand all</button>
-        <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
+        <span className="rpt-folds">{folds}</span>
       </div>
       <div className="tablewrap rpt-wrap">
         <table className="rpt">
