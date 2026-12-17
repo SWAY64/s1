@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { usePhone } from '../screen';
 
-// A phone (Sam, 18 Dec): pull the page down from the very top and let go to reload everything on screen.
-// Only the data is fetched again (no page reload), so open boxes, the stage you're on and typing all stay.
+// A phone (Sam, 18 Dec): pull the page down from the very top and let go to reload the page, like Safari's own
+// pull to refresh: you see it happen, and it always picks up the latest release. Where you were and what you typed
+// come back, as they save as you go.
 const PULL = 70;   // how far the finger travels before letting go refreshes
 const SKIP = 'input, textarea, select, [contenteditable="true"], .menu, .chat, .tabbar, .topbar, .pf-scrim, .modal, dialog';
 
@@ -18,7 +18,6 @@ function scroller(el: Element | null): Element | null {
 
 export function PullRefresh() {
   const phone = usePhone();
-  const qc = useQueryClient();
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);
   const st = useRef<{ x: number; y: number; on: boolean | null } | null>(null);
@@ -40,19 +39,19 @@ export function PullRefresh() {
       const d = Math.max(0, Math.min(200, dy));
       pullRef.current = d; setPull(d);
     };
-    const end = async () => {
+    const end = () => {
       const go = pullRef.current >= PULL && st.current?.on;
       st.current = null; pullRef.current = 0; setPull(0);
       if (!go) return;
       setBusy(true);
-      try { await qc.refetchQueries({ type: 'active' }); } finally { setBusy(false); }
+      location.reload();
     };
     addEventListener('touchstart', start, { passive: true });
     addEventListener('touchmove', move, { passive: true });
     addEventListener('touchend', end);
     addEventListener('touchcancel', end);
     return () => { removeEventListener('touchstart', start); removeEventListener('touchmove', move); removeEventListener('touchend', end); removeEventListener('touchcancel', end); };
-  }, [phone, busy, qc]);
+  }, [phone, busy]);
 
   if (!phone || (!pull && !busy)) return null;
   const ready = pull >= PULL;
