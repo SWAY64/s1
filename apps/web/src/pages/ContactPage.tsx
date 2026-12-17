@@ -924,9 +924,11 @@ function SideCards({ items, fixed }: { items: { k: string; node: React.ReactNode
 const FoldCtx = createContext(false);
 // condenses: a click on the title goes between condensed and open in full, never closed (Connections, Referrals; Sam,
 // 16 Dec). The content is then given whether it's condensed.
+// A phone (Sam, 18 Dec): these start closed.
+const PHONE_SHUT = new Set(['loans', 'company']);
 function Box({ k, title, count, add, tools, condenses, children }: { k: string; title: string; count?: number; condenses?: boolean; add?: { label: string; on: () => void }; tools?: React.ReactNode; children: React.ReactNode | ((min: boolean) => React.ReactNode) }) {
   const grip = useContext(GripCtx)?.(k, title);
-  const [kept, setOpen] = useState(true);
+  const [kept, setOpen] = useState(() => !(isPhone() && PHONE_SHUT.has(k)));
   const [small, setSmall] = useState(true);
   // While an Add form is open beside the page, every card starts closed (open one to peek); when the form
   // closes they go back to how they were.
@@ -945,7 +947,7 @@ function Box({ k, title, count, add, tools, condenses, children }: { k: string; 
         {grip}
         <button type="button" className="pf-fold" aria-expanded={open && !min} title={condenses ? (!open || min ? 'Open' : formOpen ? 'Close' : 'Condense') : undefined} onClick={flip}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          {title}{count ? <span className="num">{count}</span> : null}
+          {title}{count !== undefined && <span className={'num' + (count ? '' : ' zero')}>{count}</span>}
         </button>
         {(add || tools) && (
           <span className="pf-tools">
@@ -1430,6 +1432,7 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
   patch: (fields: Record<string, unknown>, local: Partial<ContactDetail>) => Promise<void>;
 }) {
   const qc = useQueryClient();
+  const phone = useSyncExternalStore(onPhoneChange, isPhone);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const company = c.business?.trim() ?? '';
@@ -1469,7 +1472,7 @@ function CompanyCard({ c, everyone, openPerson, patch }: {
     catch { toast('Couldn’t add them. Try again.'); }
   };
   return (
-    <Box k="company" title={isCompany ? 'People' : 'Company'} count={isCompany ? people.length : undefined}
+    <Box k="company" title={isCompany ? 'People' : 'Company'} count={isCompany ? people.length : phone ? (company ? 1 : 0) : undefined}
       add={adding ? undefined : { label: isCompany ? `Add someone at ${company}` : company ? 'Change company' : 'Add company', on: () => setAdding(true) }}>
       {adding && (
         <div className="pf-link">

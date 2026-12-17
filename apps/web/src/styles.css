@@ -632,6 +632,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-fold svg { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
 .pf-box:is(.shut, .min) .pf-fold svg { transform: rotate(-90deg); }   /* there's more to open */
 .pf-fold .num { font-size: 12px; color: var(--muted); font-weight: 600; }
+.pf-fold .num.zero { display: none; }   /* 0 shows on a phone only */
 .pf-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .pf-acts { display: grid; padding: 0; }
 .pf-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; padding: 0 8px; border-bottom: 1px solid var(--line-soft); scrollbar-width: none; }
@@ -3004,6 +3005,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-editcog .pf-cog { width: 28px; height: 28px; }
   .pf-topname p { margin: 0; font-size: 11px; line-height: 13px; color: var(--muted); }   /* badges as words, not pills (Sam, 18 Dec) */
   .pf-id .pf-badges { display: none; }
+  .pf-fold .num.zero { display: inline; }   /* a phone: a box's count shows 0 too (Sam, 18 Dec) */
+  .pf-box .pf-empty { display: none; }   /* …and no helper text in boxes */
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
