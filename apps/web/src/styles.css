@@ -3062,7 +3062,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .view:has(> .contacts) { padding: 0; overflow: hidden; }
   .rpt-tools > .rpt-folds { display: none; }
   .reports:not(.stats-on) > .rgrid { display: none; }
-  .reports > .rpt-head { gap: 8px; }   /* (i), both buttons and the year fit one line at 375 */   /* the totals show on a tap of the (i), far left */
+  .reports > .rpt-head { gap: 8px; position: sticky; top: 0; z-index: 5; margin: -4px -16px 0; padding: 6px 16px; background: var(--mist); }   /* (i), both buttons and the year fit one line at 375, and stay put while the report scrolls (Sam, 18 Dec) */   /* the totals show on a tap of the (i), far left */
+  .reports > .rpt-head > .spacer { display: none; }   /* its two gaps would push the year past the edge at 375 */
+  .reports > .rpt-head > select { margin-left: auto; }
   .rpt-info { display: grid !important; place-items: center; flex: none; width: 32px; height: 32px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .rpt-info svg { width: 21px; height: 21px; }
   .rpt-info[aria-pressed="true"] { color: var(--action); }   /* Reports: Expand / Collapse all sit on the year's line instead (Sam, 18 Dec) */
