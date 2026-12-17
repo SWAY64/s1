@@ -2968,18 +2968,18 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .app { grid-template-rows: 48px minmax(0, 1fr); }   /* less room above the page */
   .view { padding: 4px 16px calc(16px + 66px + env(safe-area-inset-bottom, 0px)); }   /* the page scrolls clear of the bar */
   /* Pipeline: its card runs to the screen's left, right and bottom edges, the list scrolling clear of the bar. */
-  .view.soft { padding: 4px 0 0; }
-  .view.soft > .pcard { border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: none; }
-  .pcard-f { padding-bottom: calc(12px + 66px + env(safe-area-inset-bottom, 0px)); }
+  .view.soft { padding: 0; }
+  .view.soft > .pcard { border: 0; border-radius: 0; background: none; box-shadow: none; }   /* the stage pills sit on the grey, the list's white card under them */
+  .pcard-f { background: var(--raised); padding-bottom: calc(12px + 66px + env(safe-area-inset-bottom, 0px)); }
   .chat { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: min(520px, calc(100dvh - 148px)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
   .local-tag::after { content: 'MOCK'; font-size: 11px; line-height: 14px; }
   /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
-  .pcard-h { gap: 8px; padding: 10px 10px 8px; }
+  .pcard-h { gap: 8px; padding: 2px 10px 8px; }
   .pcard-h > .gmenu, .pipe > .stcard { display: none; }
-  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; }
-  .pipe .tablewrap { border-width: 1px 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
+  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; background: var(--raised); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; }
+  .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
   .pipe .tablewrap::-webkit-scrollbar { display: none; }
   .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .stpills::-webkit-scrollbar { display: none; }
