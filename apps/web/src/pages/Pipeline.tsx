@@ -123,6 +123,14 @@ export function Pipeline({ group }: { group?: string }) {
     <div className="pcard">
       <header className="pcard-h">
         <GroupMenu label={label} groups={groups.data ?? []} total={total} current={sel.grp} onPick={(grp) => setSel({ grp, status: null })} />
+        {/* A phone (Sam, 18 Dec): the stages as one row of pills, swiped sideways, in place of the dropdown and the stage card. */}
+        <nav className="stpills" aria-label="Stages">
+          {[[null, 'All', total] as const, ...(groups.data ?? []).map((g) => [g.key, g.label, groupN(g)] as const)].map(([k, l, n]) => (
+            <button key={k ?? 'all'} type="button" aria-current={sel.grp === k && !sel.status} onClick={(e) => { e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); setSel({ grp: k, status: null }); }}>
+              {l}{n ? <span className="n num">{n}</span> : null}
+            </button>
+          ))}
+        </nav>
         <ViewSwitch mode={mode} onChange={setMode} />
       </header>
       {kanban ? (

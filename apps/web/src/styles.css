@@ -2919,7 +2919,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 /* A phone (Sam, 18 Dec): no left panel; the page is the full width under the top bar, and a slim bar floats along the
    bottom, Instagram-style (Pipeline, Contacts, Loan Book, Reports, Search). Search hides from the top bar until its
    button is tapped; it then lies over the top bar, focused. Larger screens keep the left panel. (Last in the file, so it wins over the frame's own rules.) */
-.tabbar, .phone-only { display: none !important; }
+.tabbar, .phone-only, .stpills { display: none !important; }
 @media (max-width: 767px) {
   .app, .app.collapsed { --railw: 0px; grid-template-columns: minmax(0, 1fr) var(--panew); }
   .rail, .railtog { display: none; }
@@ -2950,7 +2950,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .searchbox:focus-within { opacity: 1; pointer-events: auto; }
   .searchbox .results { left: 0; }
   .searchbox .search { background-color: #fff; }
-  .phone-only { display: flex !important; }
+  .phone-only, .stpills { display: flex !important; }
   .tabbar { --tabh: 56px; display: flex !important; position: fixed; z-index: 42; left: 50%; translate: -50% 0; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: min(100vw - 24px, 400px); height: var(--tabh); align-items: center; justify-content: space-between; padding: 0 6px;
     border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: rgba(244, 246, 248, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
     box-shadow: 0 8px 28px rgba(11, 27, 46, .18), inset 0 1px 0 rgba(255, 255, 255, .8); }
@@ -2964,5 +2964,18 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
   .local-tag::after { content: 'MOCK'; font-size: 11px; line-height: 14px; }
+  /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
+  .pcard-h { gap: 8px; padding: 10px 10px 8px; }
+  .pcard-h > .gmenu, .pipe > .stcard { display: none; }
+  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0 10px; }
+  .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .stpills::-webkit-scrollbar { display: none; }
+  .stpills > button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .stpills > button .n { color: var(--muted); font-weight: 400; }
+  .stpills > button[aria-current="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .stpills > button[aria-current="true"] .n { color: rgba(255, 255, 255, .7); }
+  .vswitch { flex: none; padding: 2px; }
+  .vswitch .thumb { top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); }
+  .vswitch button { height: 26px; padding: 0 8px; font-size: 0; gap: 0; }   /* icons only */
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
 }
