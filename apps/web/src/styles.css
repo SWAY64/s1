@@ -2949,7 +2949,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .mebtn:hover, .mebtn[aria-expanded="true"] { background: var(--mist); }
   .mebtn .face { box-shadow: 0 0 0 1px var(--line); }
   .addbtn:focus-visible, .topicon:focus-visible, .mebtn:focus-visible { outline-color: var(--focus); }
-  .searchbox { position: fixed; z-index: 46; top: 6px; left: 12px; right: 12px; padding: 0; opacity: 0; pointer-events: none; }
+  .searchbox { position: fixed; z-index: 48; top: 6px; left: 12px; right: 12px; padding: 0; opacity: 0; pointer-events: none; }
   .searchbox:focus-within { opacity: 1; pointer-events: auto; }
   .searchbox .results { left: 0; }
   .searchbox .search { background-color: #fff; }
