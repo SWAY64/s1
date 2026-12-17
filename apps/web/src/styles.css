@@ -3003,10 +3003,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
   .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 68px; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 22.5px 0 6px; background: var(--raised); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
   /* Pull to refresh (Sam, 18 Dec): a round spinner that drops in under the top bar. */
-  .pullr { position: fixed; z-index: 49; top: 72px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 2px 10px rgba(11, 27, 46, .14); pointer-events: none; }
+  .pullr { position: fixed; z-index: 49; top: 68px; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--muted); box-shadow: 0 2px 10px rgba(11, 27, 46, .14); pointer-events: none; }
   .pullr svg { width: 18px; height: 18px; }
   .pullr.ready, .pullr.busy { color: var(--action); }
   .pullr.busy svg { animation: pullspin .8s linear infinite; }
+  .main { margin-top: var(--pullgap, 0px); transition: margin-top .2s ease; }   /* pulled: the page slides down to give the spinner its own space (Sam, 18 Dec); a margin, not a transform, so fixed bars inside stay put */
+  .pulling .main { transition: none; }   /* follows the finger exactly while pulling */
   @keyframes pullspin { to { transform: rotate(360deg); } }
   .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 68px; margin: 0; padding-bottom: 1px; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and +, its capitals centred on their line (Sam, 18 Dec) */
   :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
