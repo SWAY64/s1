@@ -196,7 +196,7 @@ h1 { font: 400 22px/28px var(--font); color: var(--ink); letter-spacing: -.02em;
 .kcol-h .sum { margin-left: auto; font-size: 12px; color: var(--muted); }
 .kcol-b { display: grid; gap: 8px; align-content: start; padding: 0 8px 8px; overflow-y: auto; min-height: 48px; scrollbar-width: thin; }
 .kcard { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(11, 27, 46, .05); cursor: grab; touch-action: none; user-select: none; font-size: 13px; }
-.kcard:hover { border-color: var(--line-control); }
+@media (hover: hover) { .kcard:hover { border-color: var(--line-control); } }
 .kcard:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .kcard.ghost { opacity: .35; }
 .kcard.lifted { position: fixed; z-index: 60; pointer-events: none; transform: rotate(1.5deg); box-shadow: 0 12px 28px rgba(11, 27, 46, .22); cursor: grabbing; }
@@ -260,7 +260,7 @@ td.r, th.r { text-align: right; }
 .linkbtn.dark:hover:not(:disabled) { background: #E3EEF4; }
 .linkbtn.dark:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 tr.rowlink { cursor: pointer; }
-tr.rowlink:hover td { background: var(--mist); }
+@media (hover: hover) { tr.rowlink:hover td { background: var(--mist); } }   /* only with a mouse: on a touch screen a row stays plain while you scroll past it (Sam, 18 Dec) */
 tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--mist); color: var(--ink); display: grid; place-items: center; font-size: 10px; font-weight: 600; flex: none; line-height: 1; }
 
@@ -454,7 +454,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .rpt th.now { color: var(--ink); }
 .rpt th:first-child, .rpt td:first-child { text-align: left; position: sticky; left: 0; z-index: 1; min-width: 150px; border-right: 1px solid var(--line-control); }
 .rpt td:first-child { font-weight: 500; color: var(--ink); }
-.rpt tbody tr:hover td { background-image: linear-gradient(rgba(11, 27, 46, .035), rgba(11, 27, 46, .035)); }
+@media (hover: hover) { .rpt tbody tr:hover td { background-image: linear-gradient(rgba(11, 27, 46, .035), rgba(11, 27, 46, .035)); } }
 .rpt tr:last-child td { border-bottom: 0; }
 .rpt tr.sec-pipe td { background-color: var(--raised); }
 .rpt tr.sec-lodge td { background-color: #F2F6FD; }
@@ -2934,6 +2934,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .main { grid-column: 1; border-radius: 0; background: var(--mist); }   /* grey behind every page and module (Sam, 18 Dec) */
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
+  html { -webkit-tap-highlight-color: transparent; }   /* no grey flash on whatever a finger lands on while scrolling (Sam, 18 Dec) */
   .topbar { position: relative; }
   .topbar::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--line); pointer-events: none; }   /* a fine grey line under the top bar, page padding to page padding (Sam, 18 Dec) */
   .topacts { grid-column: 1; padding: 0; }
