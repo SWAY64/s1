@@ -425,6 +425,7 @@ tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px
 .pf-card.lb-card { padding: 0; }
 .lb-sum { margin: 0; padding: 10px 18px; font-size: 13px; color: var(--text); }
 .lb-sum b { color: var(--ink); font-weight: 600; }
+.lb-dot { font-style: normal; }
 .lb-wrap table.lb tfoot td { font-weight: 600; color: var(--ink); border-top: 1px solid var(--line-control); border-bottom: 0; background: var(--mist); }
 .lb-seq, .lb-who { color: var(--muted); font-weight: 400; }
 .lb-fold { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -3px 4px -3px -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; vertical-align: middle; }
@@ -3078,6 +3079,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Loan Book: the year, months, tabs and total stay put; only the list scrolls, in its card (Sam, 18 Dec). */
   .view:has(> .loanbook) { overflow: hidden; padding-bottom: 10px; }   /* the card runs to the foot of the screen, inset like the Pipeline's (Sam, 18 Dec) */
   .loanbook { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); }
+  /* Loan Book (Sam, 18 Dec): the three tabs, and the three figures under them, spread across the card: first at the
+     left, middle centred, last at the right. */
+  .lb-card .pf-tabs, .lb-sum { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; white-space: nowrap; }
+  .lb-card .pf-tabs > :first-child, .lb-sum > span:first-child { justify-self: start; }
+  .lb-card .pf-tabs > :last-child, .lb-sum > span:last-child { justify-self: end; }
+  .lb-sum .lb-dot { display: none; }
+  .lb-sum { padding: 10px; font-size: 12px; }   /* its ends line up with the tab words above; fits at 375 */
   .lb-head > .spacer { display: none; }   /* Loan Book: the year at the left, All months at the right (Sam, 18 Dec) */
   .lb-head > select[aria-label="Month"] { margin-left: auto; }
   .loanbook > .lb-wrap { order: 1; min-height: 0; scrollbar-width: none; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }   /* last rows scroll clear of the bar */

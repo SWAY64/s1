@@ -74,9 +74,9 @@ export function LoanBook() {
           {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l.replace(' Leads', '')}{l.includes(' Leads') && <span className="lb-long">&nbsp;Leads</span>}<span className="num">{count[k]}</span></button>)}
         </div>
         <p className="lb-sum num">
-          {tab === 'qualified' && <>{plural(qualified.length, 'qualified lead')} · <b>{dollars(sum(qualified.map((x) => x.value)))}</b> in value · {period}</>}
-          {tab === 'lodgements' && <>{plural(lodgements.length, 'lodgement')} · <b>{dollars(sum(lodgements.map((x) => x.lodgedFor)))}</b> lodged for · {period}</>}
-          {tab === 'settlements' && <>{plural(settlements.length, 'settled split')} · <b>{dollars(sum(settlements.map((x) => x.amount ?? x.approved)))}</b> settled · {period}</>}
+          {tab === 'qualified' && <><span>{plural(qualified.length, 'qualified lead')}</span><i className="lb-dot"> · </i><span><b>{dollars(sum(qualified.map((x) => x.value)))}</b> in value</span><i className="lb-dot"> · </i><span>{period}</span></>}
+          {tab === 'lodgements' && <><span>{plural(lodgements.length, 'lodgement')}</span><i className="lb-dot"> · </i><span><b>{dollars(sum(lodgements.map((x) => x.lodgedFor)))}</b> lodged for</span><i className="lb-dot"> · </i><span>{period}</span></>}
+          {tab === 'settlements' && <><span>{plural(settlements.length, 'settled split')}</span><i className="lb-dot"> · </i><span><b>{dollars(sum(settlements.map((x) => x.amount ?? x.approved)))}</b> settled</span><i className="lb-dot"> · </i><span>{period}</span></>}
         </p>
       </div>
 
