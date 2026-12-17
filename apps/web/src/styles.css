@@ -2978,7 +2978,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
   .local-tag::after { content: 'MOCK'; font-size: 11px; line-height: 14px; }
   /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
-  .pcard-h { gap: 8px; padding: 2px 10px 8px; }
+  .pcard-h { gap: 8px; padding: 8px 10px 12px; }   /* room between the top bar, the pills and the card (Sam, 18 Dec) */
   .pcard-h > .gmenu, .pipe > .stcard { display: none; }
   .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; background: var(--raised); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; }
   .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
@@ -2991,10 +2991,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button[aria-current="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
   .stpills > button[aria-current="true"] .n { color: rgba(255, 255, 255, .7); }
   .pcard-h > .vswitch { display: none; }
-  /* List / Kanban: one round button at the right end of the column headings' line (Sam, 18 Dec): 42px of pills above,
+  /* List / Kanban: one button at the right end of the column headings' line (Sam, 18 Dec): the pills above,
      then centred on the headings (measured). */
   .view.soft > .pcard { position: relative; }
-  .vtoggle { position: absolute; z-index: 3; right: 10px; top: 45px; display: grid !important; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: var(--raised); color: var(--muted); cursor: pointer; }   /* just the icon, grey (white behind it, over headings scrolled under) */
+  .vtoggle { position: absolute; z-index: 3; right: 10px; top: 55px; display: grid !important; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: var(--raised); color: var(--muted); cursor: pointer; }   /* just the icon, grey (white behind it, over headings scrolled under) */
   .vtoggle:active { color: var(--ink); }
   .vtoggle svg { width: 16px; height: 16px; }
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
