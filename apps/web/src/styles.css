@@ -2928,7 +2928,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .rail, .railtog { display: none; }
   /* One colour, top to bottom (Sam, 18 Dec): the top bar takes the page's own (grey on Pipeline, a person, a record), no logo. */
   .app { background: var(--bg); }
-  .app:has(> .main > .view:is(.soft, .tint)) { background: var(--mist); }
+  body, .app { background: var(--mist); }   /* the grey top bar on every page, up into Safari's own bar (theme-color in index.html) (Sam, 18 Dec) */
   .main { grid-column: 1; border-radius: 0; }
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
@@ -3057,8 +3057,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-bar .pf-cog svg { width: 20px; height: 20px; }
   .pf-id:not(:has(.pf-who > *)) { display: none; }
   /* Contacts, like the Pipeline (Sam, 18 Dec): the filters one swipeable row on the grey, with counts; the list a white card to both edges. */
-  .app:has(> .main > .view > .contacts) { background: var(--mist); }
-  .view:has(> .contacts) { padding: 0; }
+  .view:has(> .contacts) { padding: 0; background: var(--mist); }   /* grey behind the pills and card, like the Pipeline */
   .contacts { min-height: 100%; grid-template-rows: auto 1fr; gap: 0; }
   .contacts .filters { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px 12px; }
   .contacts .filters::-webkit-scrollbar { display: none; }
