@@ -123,7 +123,6 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [dialog, setDialog] = useState<'merge' | 'delete' | 'autofill' | 'meeting' | null>(null);
   const [fromFf, setFromFf] = useState<FromFactFind | null>(null);   // the Meeting pop-up opened from the Fact Find, with its answers
   const [editName, setEditName] = useState(false);
-  const [showWho, setShowWho] = useState(false);
   const [showBoxes, setShowBoxes] = useState(false);   // a phone: Opportunities, Company… hidden until a tap of the name shows them, with the details (Sam, 18 Dec)   // a phone: the details (job, place, mobile, email) show on a tap of the name (Sam, 18 Dec)
   // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
   const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
@@ -319,6 +318,31 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
     { k: 'company', node: <CompanyCard c={c} everyone={everyone.data ?? []} openPerson={openPerson} patch={patch} /> },
     { k: 'links', node: <Connections loading={rels.isLoading} id={id} first={c.first_name} name={name} links={links} recs={own.data} people={everyone.data} openPerson={openPerson} stage={stage} /> },
   ]} />;
+  const cogMenu = (
+              <div className="menubox" ref={menu.box}>
+                <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
+                  {phone ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="18.5" cy="12" r="1.7" /></svg> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>}
+                </button>
+                {menu.open && (
+                  <div className="menu" role="menu" aria-label="Contact settings">
+                    {phone && !editName && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEditName(true); }}>
+                      <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg>Edit</button>}
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); void copyContact(name, c.mobile, c.email); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); saveCard(); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Save to Contacts</button>
+                    {c.effi_url && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEffiEdit(true); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7" /><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17" /></svg>Effi Link…</button>}
+                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
+                    <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete…</button>
+                  </div>
+                )}
+              </div>
+  );
   const about = (<>
           <DetailsCard rows={[
             // (Mobile and Email are edited with the name, at the top: Sam, 4 Dec 2026.)
@@ -350,7 +374,16 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   <span className="toggle-text">{c.in_effi ? 'Yes' : 'Not yet'}</span></dd></div> },
               { k: 'fee', label: 'Referral fee', empty: !terms, node: <div><dt>Referral fee</dt><dd>{terms ? `${terms}${t!.agreement ? ' · agreed' : ''}${t!.notes ? ` · ${t!.notes}` : ''}` : <span className="muted">Not set</span>}</dd></div> },
             ] : []),
-          ]} type={typeOf(c.badges, isCompanyRecord, clientType(own.data, id, c.badges))} />
+          ]} type={typeOf(c.badges, isCompanyRecord, clientType(own.data, id, c.badges))}
+            lead={phone && ((company || c.category || where) || c.email || c.mobile) ? (
+              <div className="pf-dlead">
+                {(company || c.category || where) && <div className="pf-sub">{[[c.category, company].filter(Boolean).join(' at '), where].filter(Boolean).join(' · ')}</div>}
+                {(c.email || c.mobile) && <div className="pf-reach">
+                  {c.mobile && <span><Mobile value={c.mobile} /><CopyBtn text={c.mobile} what="Mobile" /></span>}
+                  {c.email && <span><a href={`mailto:${c.email}`}>{c.email}</a><CopyBtn text={c.email} what="Email" /></span>}
+                </div>}
+              </div>) : undefined}
+            more={phone ? cogMenu : undefined} />
 
           <Box k="notes" title="Notes">
             <RichNotes placeholder="Anything worth remembering about them" value={c.notes} onSave={(v) => patch({ notes: v }, { notes: v || null })} />
@@ -358,31 +391,6 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   </>);
 
   // The settings cog: in the card's top row, or on a phone (Sam, 18 Dec) at the top right of the details a tap of the name shows, with Edit in its menu.
-  const cogMenu = (
-              <div className="menubox" ref={menu.box}>
-                <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
-                </button>
-                {menu.open && (
-                  <div className="menu" role="menu" aria-label="Contact settings">
-                    {phone && !editName && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEditName(true); }}>
-                      <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg>Edit</button>}
-                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('autofill'); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Auto-Fill…</button>
-                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); void copyContact(name, c.mobile, c.email); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>Copy</button>
-                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); saveCard(); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2.2" /><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3.5M14.5 13h3.5" /></svg>Save to Contacts</button>
-                    {c.effi_url && <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setEffiEdit(true); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7" /><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17" /></svg>Effi Link…</button>}
-                    <button type="button" role="menuitem" onClick={() => { menu.setOpen(false); setDialog('merge'); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v6a6 6 0 0 0 6 6h6" /><path d="m15 12 3 3-3 3" /><path d="M18 3v4" /></svg>Merge…</button>
-                    <button type="button" role="menuitem" className="danger" onClick={() => { menu.setOpen(false); setDialog('delete'); }}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Delete…</button>
-                  </div>
-                )}
-              </div>
-  );
   return (
     <div className={'profile' + (showBoxes ? ' boxes-on' : '')}>
       {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
@@ -395,8 +403,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
       <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
         {/* Left: who they are, the quick things you do with a person, and their details. */}
         <aside className="pf-left">
-          <header className={'pf-card pf-head' + (showWho || editName ? ' showwho' : '')}>
-            {phone && (showWho || editName) && <div className="pf-editcog">{cogMenu}</div>}
+          <header className={'pf-card pf-head' + (editName ? ' showwho' : '')}>
+            
             <div className="pf-bar">
               <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
@@ -440,10 +448,10 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
               <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} aria-pressed={writing} onClick={() => { setWriting(true); if (open) swapTo('contact/' + id); requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-box .note-rich')?.focus()); }}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13h8M8 17h5" /></svg></i>Note</button>
-              {/* A phone (Sam, 18 Dec): the details and the boxes (Opportunities, Company…) show from this (i), not a tap of the name. */}
+              {/* A phone (Sam, 18 Dec): the boxes (Details first, then Opportunities, Company…) take the activity's place under the tool row; the rest stays put. */}
               {phone && (
-                <button type="button" className="pf-act pf-info" aria-pressed={showWho || editName} aria-label={showWho || editName ? 'Hide details' : 'Show details'}
-                  onClick={() => { const on = !(showWho || editName); setShowWho(on); setShowBoxes(on); if (!on) setEditName(false); }}>
+                <button type="button" className="pf-act pf-info" aria-pressed={showBoxes} aria-label={showBoxes ? 'Hide details' : 'Show details'}
+                  onClick={() => setShowBoxes(!showBoxes)}>
                   <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 11v6" /><path d="M12 7.2h.01" strokeWidth="2.8" /></svg></i>Details
                 </button>
               )}
@@ -712,7 +720,8 @@ const savedFor = (all: AllSettings | undefined, t: string): { set: DSettings; cu
 const contactTypeName = (t: string) => TYPES.find(([k]) => k === t)?.[1] ?? 'Contact';
 const ordered = (order: string[]) => { const at = (k: string) => { const i = order.indexOf(k); return i < 0 ? 100 + PROPS.findIndex(([x]) => x === k) : i; }; return [...PROPS].sort((x, y) => at(x[0]) - at(y[0])); };
 
-function DetailsCard({ rows, type }: { rows: Row[]; type: string }) {
+// lead / more (a phone, Sam 18 Dec): the person's job, place, mobile and email above the fields, and their ⋯ menu (Edit…) beside the box's own tools.
+function DetailsCard({ rows, type, lead, more }: { rows: Row[]; type: string; lead?: React.ReactNode; more?: React.ReactNode }) {
   const q = useQuery({ queryKey: ['card-settings'], queryFn: () => api<AllSettings>('/api/contacts/card-settings'), staleTime: 60_000 });
   const { set } = settingsFor(q.data, type);
   const [editing, setEditing] = useState(false);
@@ -724,7 +733,7 @@ function DetailsCard({ rows, type }: { rows: Row[]; type: string }) {
   const shown = hideEmpty ? chosen.filter((r) => !r.empty) : chosen;
   const blanks = chosen.filter((r) => r.empty).length;
   const tools = (
-    <div className="menubox pf-toolset" ref={menu.box}>
+    <>{more}<div className="menubox pf-toolset" ref={menu.box}>
       <button type="button" className={'pf-cog sm' + (hideEmpty ? ' on' : '')} aria-pressed={hideEmpty} aria-label={hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} title={hideEmpty ? `Show empty fields (${blanks} hidden)` : 'Hide empty fields'} onClick={() => setHideEmpty(!hideEmpty)}>
         {hideEmpty
           ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" /></svg>
@@ -739,10 +748,11 @@ function DetailsCard({ rows, type }: { rows: Row[]; type: string }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7" /><circle cx="17" cy="6" r="2" /><circle cx="14" cy="18" r="2" /></svg>Edit properties…</button>
         </div>
       )}
-    </div>
+    </div></>
   );
   return (
     <Box k="details" title="Details" tools={tools}>
+      {lead}
       {shown.length ? <dl className="kv wide pf-kv">{shown.map((r) => <Fragment key={r.k}>{r.node}</Fragment>)}</dl> : <p className="pf-empty">Nothing filled in yet.</p>}
       {editing && createPortal(<EditProperties all={q.data} startType={type} onClose={() => setEditing(false)} />, document.body)}
     </Box>
@@ -956,7 +966,7 @@ function Box({ k, title, count, add, tools, condenses, children }: { k: string; 
     if (condenses) { setOpen(true); setSmall(!min); } else setOpen(!kept);
   };
   return (
-    <section className={'pf-card pf-box' + (open ? '' : ' shut') + (min ? ' min' : '')}>
+    <section className={'pf-card pf-box' + (open ? '' : ' shut') + (min ? ' min' : '')} data-box={k}>
       <h2 className="pf-h">
         {grip}
         <button type="button" className="pf-fold" aria-expanded={open && !min} title={condenses ? (!open || min ? 'Open' : formOpen ? 'Close' : 'Condense') : undefined} onClick={flip}>
