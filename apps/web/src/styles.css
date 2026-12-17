@@ -3008,9 +3008,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .contacts .tablewrap { border-width: 1px 0 0; border-radius: 0; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .contacts .tablewrap::-webkit-scrollbar { display: none; }
   .pcard-h > .vswitch { display: none; }
-  /* List / Kanban: one bare grey icon at the end of the pills' line (Sam, 18 Dec). */
-  .vtoggle { flex: none; display: grid !important; place-items: center; width: 28px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+  /* List / Kanban: one bare grey icon in the top bar, just left of the + (Sam, 18 Dec); the + box spans 349–389 at 393 wide, centred 24px down. */
+  .vtoggle { position: fixed; z-index: 47; top: 8px; right: 48px; display: grid !important; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
   .vtoggle:active { color: var(--ink); }
-  .vtoggle svg { width: 16px; height: 16px; }
+  .vtoggle svg { width: 20px; height: 20px; }
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
 }
