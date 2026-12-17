@@ -2994,7 +2994,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* List / Kanban: one round button at the right end of the column headings' line (Sam, 18 Dec): 42px of pills above,
      then centred on the headings (measured). */
   .view.soft > .pcard { position: relative; }
-  .vtoggle { position: absolute; z-index: 3; right: 10px; top: 45px; display: grid !important; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); cursor: pointer; }
+  .vtoggle { position: absolute; z-index: 3; right: 10px; top: 45px; display: grid !important; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: var(--raised); color: var(--muted); cursor: pointer; }   /* just the icon, grey (white behind it, over headings scrolled under) */
+  .vtoggle:active { color: var(--ink); }
   .vtoggle svg { width: 16px; height: 16px; }
   html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
 }
