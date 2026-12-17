@@ -2978,7 +2978,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
   .pcard-h { gap: 8px; padding: 10px 10px 8px; }
   .pcard-h > .gmenu, .pipe > .stcard { display: none; }
-  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0 10px; }
+  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .pipe .tablewrap { border-width: 1px 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
+  .pipe .tablewrap::-webkit-scrollbar { display: none; }
   .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .stpills::-webkit-scrollbar { display: none; }
   .stpills > button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
