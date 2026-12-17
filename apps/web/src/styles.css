@@ -3057,9 +3057,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-bar .pf-cog svg { width: 20px; height: 20px; }
   .pf-id:not(:has(.pf-who > *)) { display: none; }
   /* Contacts, like the Pipeline (Sam, 18 Dec): the filters one swipeable row on the grey, with counts; the list a white card to both edges. */
-  .view:has(> .contacts) { padding: 0; background: var(--mist); }   /* grey behind the pills and card, like the Pipeline */
-  .contacts { min-height: 100%; grid-template-rows: auto 1fr; gap: 0; }
-  .contacts .filters { position: sticky; top: 0; z-index: 3; background: var(--mist); flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px 12px; }   /* stay put while the list scrolls (Sam, 18 Dec) */
+  .view:has(> .contacts) { padding: 0; overflow: hidden; background: var(--mist); }   /* grey behind the pills and card; like the Pipeline, the list scrolls inside its card */
+  .contacts { height: 100%; grid-template-rows: auto minmax(0, 1fr); gap: 0; }
+  .contacts .filters { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px 12px; }   /* stay put: only the list scrolls (Sam, 18 Dec) */
   .contacts .filters::-webkit-scrollbar { display: none; }
   .contacts .filters .seg { flex: none; border-color: var(--line); }
   .contacts .filters .seg[aria-pressed="true"] { background: var(--raised); color: var(--ink); border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }
@@ -3069,6 +3069,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .contacts .filters .count { display: none; }
   .contacts .tablewrap { margin: 0 10px 10px; border-width: 1px; border-radius: 14px; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .contacts .tablewrap::-webkit-scrollbar { display: none; }
+  .contacts .tablewrap thead th { position: sticky; top: 0; z-index: 2; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* headings stay, with their grey line (Sam, 18 Dec) */
   .pcard-h > .vswitch { display: none; }
   /* List / Kanban: one bare grey icon in the top bar, just left of the + (Sam, 18 Dec); the + box spans 349–389 at 393 wide, centred 24px down. */
   .vtoggle { position: fixed; z-index: 47; top: 8px; right: 48px; display: grid !important; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
