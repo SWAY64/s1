@@ -2996,6 +2996,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
   .pf-topname { position: fixed; z-index: 47; top: 0; left: 112px; right: 112px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
   .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
+  .pf-topname h1 button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
+  .pf-topname h1 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .pf-bar .pf-cog { display: none; }   /* no pencil or cog up top: the name opens the editor, the cog sits in it */
+  .pf-head { position: relative; }
+  .pf-editcog { position: absolute; top: 12px; right: 10px; z-index: 2; }   /* centred on the "First Name" label line, clear of its box */
+  .pf-editcog .pf-cog { width: 28px; height: 28px; }
   .pf-topname p { margin: 0; font-size: 11px; line-height: 13px; color: var(--muted); }   /* badges as words, not pills (Sam, 18 Dec) */
   .pf-id .pf-badges { display: none; }
   .pf-id .pf-avatar, .pf-id .pf-name { display: none; }

@@ -1,4 +1,4 @@
-import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Method, type Activity, type Contact, type ContactDetail, type Group, type Rec, type Relationship, type SearchHit } from '../api';
@@ -346,25 +346,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
           </Box>
   </>);
 
-  return (
-    <div className="profile">
-      {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
-      <div className="pf-topname phone-only"><h1>{name}</h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
-      <DupeBanner id={id} name={name} />
-      {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
-      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
-      {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
-      <FoldCtx.Provider value={ffWide}>
-      <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
-        {/* Left: who they are, the quick things you do with a person, and their details. */}
-        <aside className="pf-left">
-          <header className="pf-card pf-head">
-            <div className="pf-bar">
-              <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
-              <span className="spacer" />
-              {!editName && <button type="button" className="pf-cog" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
-                <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
+  const phone = useSyncExternalStore(onPhoneChange, isPhone);
+  // The settings cog: in the card's top row, or on a phone (Sam, 18 Dec) at the top right of the name editor, opened by tapping the name.
+  const cogMenu = (
               <div className="menubox" ref={menu.box}>
                 <button type="button" className="pf-cog" aria-haspopup="menu" aria-expanded={menu.open} aria-label="Contact settings" title="Contact settings" onClick={() => menu.setOpen(!menu.open)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -386,6 +370,28 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                   </div>
                 )}
               </div>
+  );
+  return (
+    <div className="profile">
+      {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
+      <div className="pf-topname phone-only"><h1><button type="button" aria-label={`${name}: edit`} onClick={() => setEditName(true)}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
+      <DupeBanner id={id} name={name} />
+      {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
+      {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
+      {(dialog === 'merge' || dialog === 'delete') && <ContactDialog kind={dialog} id={id} name={name} first={c.first_name} own={own.data?.length ?? 0} referred={referred.data?.length ?? 0} onKind={setDialog} onClose={() => setDialog(null)} />}
+      <FoldCtx.Provider value={ffWide}>
+      <div className={`pf-cols c${cols}` + (spread ? ' pf-spread' : '')}>
+        {/* Left: who they are, the quick things you do with a person, and their details. */}
+        <aside className="pf-left">
+          <header className="pf-card pf-head">
+            {phone && editName && <div className="pf-editcog">{cogMenu}</div>}
+            <div className="pf-bar">
+              <button type="button" className="pf-backpill" title={`Back to ${back}`} onClick={() => goBack('contacts')}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>{back}</span></button>
+              <span className="spacer" />
+              {!editName && <button type="button" className="pf-cog" aria-label={isCompanyRecord ? 'Edit company name' : 'Edit name'} title={isCompanyRecord ? 'Edit company name' : 'Edit name'} onClick={() => setEditName(true)}>
+                <svg viewBox="-0.5 0.5 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></button>}
+              {!phone && cogMenu}
             </div>
             <div className="pf-id">
               <div ref={avRef} className="pf-avatar" aria-hidden="true" style={editName ? { alignSelf: 'flex-start', marginTop: avTop.current } : undefined}>{initials(name || '?')}</div>
@@ -497,6 +503,9 @@ function NameEdit({ company, first, last, mobile, email, onSave, onCancel }: { c
     </div>
   );
 }
+const PHONE = typeof matchMedia === 'function' ? matchMedia('(max-width: 767px)') : null;
+const isPhone = () => !!PHONE?.matches;
+const onPhoneChange = (f: () => void) => { PHONE?.addEventListener('change', f); return () => PHONE?.removeEventListener('change', f); };
 // Calls off the site are switched off for now (Sam, 3 Dec 2026): mobile numbers are plain text (copy still
 // works) and the Call button is greyed out. Set to true to make numbers tap-to-call again.
 const CALLS_ON = false;
