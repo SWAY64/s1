@@ -3024,6 +3024,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Opportunities, Company, Connections, Details, Notes: hidden until a tap of the name shows them (with the details), then under the tools row, above Activity (Sam, 18 Dec). */
   .profile:not(.boxes-on) > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { display: none; }
   .profile.boxes-on > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { order: -2; }
+  .profile.boxes-on > .pf-cols.c1 > .pf-mid:not(.pf-ff) { display: none; }   /* and the activity steps aside while they show (Sam, 18 Dec) */
   .pf-cols.c1 > .pf-mid { order: -1; }   /* …and no helper text in boxes */
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
