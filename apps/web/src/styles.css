@@ -2999,8 +2999,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 48px; margin: 0; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and + (Sam, 18 Dec) */
   :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
   .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
-  .pf-topname h1 button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
-  .pf-topname h1 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .pf-topname h1 > button:not(.pf-boxbtn) { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
+  .pf-topname h1 > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   .pf-bar .pf-cog { display: none; }   /* no pencil or cog up top: the name opens the editor, the cog sits in it */
   .pf-head { position: relative; }
   .pf-editcog { position: absolute; top: 12px; right: 10px; z-index: 2; }   /* centred on the "First Name" label line, clear of its box */
@@ -3024,9 +3024,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Opportunities, Company, Connections, Details, Notes: hidden until the icon left of + shows them, then under the tools row, above Activity (Sam, 18 Dec). */
   .profile:not(.boxes-on) > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { display: none; }
   .profile.boxes-on > .pf-cols.c1 > .pf-left > :not(.pf-head, .pf-work) { order: -2; }
-  .pf-topname h1 { display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .pf-boxbtn { position: relative; flex: none; pointer-events: auto; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: #A3AFBC; cursor: pointer; }   /* faint circle + arrow beside the name */
-  .pf-boxbtn svg { width: 14px; height: 14px; transition: transform .15s; }
+  .pf-topname h1 { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .pf-boxbtn { position: relative; flex: none; pointer-events: auto; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #E9EDF1; color: #8C99A6; cursor: pointer; }   /* faint circle + arrow beside the name */
+  .pf-boxbtn svg { display: block; width: 20px; height: 20px; transition: transform .15s; }
   .pf-boxbtn[aria-pressed="true"] svg { transform: rotate(180deg); }
   .pf-boxbtn::before { content: ''; position: absolute; inset: -12px -12px -12px -3px; }   /* a fingertip-sized target, not over the name */
   .pf-cols.c1 > .pf-mid { order: -1; }   /* …and no helper text in boxes */
