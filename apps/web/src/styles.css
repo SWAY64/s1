@@ -2984,8 +2984,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
   .pcard-h { gap: 8px; padding: 8px 10px 12px; }   /* room between the top bar, the pills and the card (Sam, 18 Dec) */
   .pcard-h > .gmenu, .pipe > .stcard { display: none; }
-  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; background: var(--raised); border-top: 1px solid var(--line); border-radius: 0; }
-  .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
+  .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; margin: 0 10px 10px; overflow: hidden; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; }   /* a rounded white card inset from the edges, like the pills (Sam, 18 Dec: back from edge to edge) */
+  .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the card's own edge is the border; no scroll bar */
   .pipe .tablewrap::-webkit-scrollbar { display: none; }
   .pipe .tablewrap thead th { background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* the headings' grey line drawn on them, so it stays while the list scrolls under */
   .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -3062,7 +3062,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .contacts .filters .seg.warn[aria-pressed="true"] { background: #FFF6E5; color: #6B4300; border-color: #6B4300; box-shadow: inset 0 0 0 .5px #6B4300; }
   .contacts .filters .seg.warn[aria-pressed="true"] .n { color: inherit; }
   .contacts .filters .count { display: none; }
-  .contacts .tablewrap { border-width: 1px 0 0; border-radius: 0; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .contacts .tablewrap { margin: 0 10px 10px; border-width: 1px; border-radius: 14px; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .contacts .tablewrap::-webkit-scrollbar { display: none; }
   .pcard-h > .vswitch { display: none; }
   /* List / Kanban: one bare grey icon in the top bar, just left of the + (Sam, 18 Dec); the + box spans 349–389 at 393 wide, centred 24px down. */
