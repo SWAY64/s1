@@ -3011,8 +3011,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 68px; margin: 0; padding-bottom: 1px; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and +, its capitals centred on their line (Sam, 18 Dec) */
   :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
   .pf-topname h1 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); }   /* same size as the page titles, its line centred on ☰ and + (Sam, 18 Dec); the badge words hang below */
-  .pf-topname h1 > button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
-  .pf-topname h1 > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   .pf-bar .pf-cog { display: none; }   /* no pencil or cog up top: the name opens the editor, the cog sits in it */
   .pf-head { position: relative; }
   .pf-editcog { position: absolute; top: 12px; right: 10px; z-index: 2; }   /* centred on the "First Name" label line, clear of its box */
@@ -3050,7 +3048,13 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
   .pf-head:not(.showwho) { background: var(--raised); border: 0; border-radius: 0; margin: -4px -16px var(--pfh-pull, -16px); padding: 5px 16px 14px; }   /* snug under the name; white, joined to the activity bar below (Sam, 18 Dec) */   /* just the action row: no white card behind it (Sam, 18 Dec) */
   .pf-act { gap: 3px; }
-  .pf-head:not(.showwho) .pf-actions { padding-left: 52px; padding-right: 52px; gap: 8px; }   /* the five bunched in the middle (Sam, 18 Dec) */
+  .pf-head:not(.showwho) .pf-actions { padding-left: 16px; padding-right: 16px; gap: 8px; }   /* the six bunched in the middle (Sam, 18 Dec) */
+  .pf-actions:has(> .pf-info) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* (i) Details: a solid grey circle with no ring, unlike the five; dark when the details are showing. */
+  .pf-info i { border-color: transparent; background: rgba(11, 27, 46, .07); }
+  .pf-info svg { color: var(--ink); }
+  .pf-info[aria-pressed="true"] i { background: var(--ink); }
+  .pf-info[aria-pressed="true"] svg { color: #fff; }
   .pf-head:not(.showwho) .pf-act { font-size: 11px; }
   .pf-head:not(.showwho) .pf-act i { width: 44px; height: 44px; }
   .pf-head:not(.showwho) .pf-act svg { width: 20px; height: 20px; }   /* the words a little closer to their circles */

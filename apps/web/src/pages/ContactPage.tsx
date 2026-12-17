@@ -386,7 +386,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   return (
     <div className={'profile' + (showBoxes ? ' boxes-on' : '')}>
       {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
-      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { const on = !(showWho || editName); setShowWho(on); setShowBoxes(on); if (!on) setEditName(false); }}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
+      <div className="pf-topname phone-only"><h1>{name}</h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
@@ -440,6 +440,13 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></i>Email</a>
               <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} aria-pressed={writing} onClick={() => { setWriting(true); if (open) swapTo('contact/' + id); requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-box .note-rich')?.focus()); }}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13h8M8 17h5" /></svg></i>Note</button>
+              {/* A phone (Sam, 18 Dec): the details and the boxes (Opportunities, Company…) show from this (i), not a tap of the name. */}
+              {phone && (
+                <button type="button" className="pf-act pf-info" aria-pressed={showWho || editName} aria-label={showWho || editName ? 'Hide details' : 'Show details'}
+                  onClick={() => { const on = !(showWho || editName); setShowWho(on); setShowBoxes(on); if (!on) setEditName(false); }}>
+                  <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 11v6" /><path d="M12 7.2h.01" strokeWidth="2.8" /></svg></i>Details
+                </button>
+              )}
             </div>
           </header>
           {/* A phone (Sam, 18 Dec): Fact Find, Quickli… on one swipeable row under the card, on the grey, screen wide. */}
