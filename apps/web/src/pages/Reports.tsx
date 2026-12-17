@@ -44,6 +44,7 @@ export function Reports() {
   const open = openList ? new Set(openList) : null;
   const setOpen = (q: Set<number> | null) => setOpenList(q ? [...q] : null);
   const [drill, setDrill] = useState<Drill | null>(null);
+  const [month, setMonth] = usePlace<number | 'all'>('s1.reports.month', 'all');   // one month on its own (Sam, 18 Dec)
   const [stats, setStats] = useState(false);   // a phone: the totals hide behind the (i) on the year's line (Sam, 18 Dec)
   const r = q.data;
   if (!r) return q.isError ? <p className="empty">Couldn’t load the report. Refresh to try again.</p> : null;
@@ -51,7 +52,10 @@ export function Reports() {
   const now = r.months.indexOf(r.thisMonth);                    // -1 when this isn't the current year
   const shown = open ?? new Set(now >= 0 ? [Math.floor(now / 3)] : []);
   const toggle = (qi: number) => { const n = new Set(shown); if (n.has(qi)) n.delete(qi); else n.add(qi); setOpen(n); };
-  const total = now >= 0 ? 'YTD' : 'Year';
+  const yearTotal = now >= 0 ? 'YTD' : 'Year';
+  const one = month === 'all' ? null : month;                     // the month picked, as 0 (July) to 11 (June)
+  const total = one === null ? yearTotal : LONG[one];
+  const [a0, b0] = one === null ? [0, 12] : [one, one + 1];
   const cell = (row: (typeof ROWS)[number], a: number, b: number, title: string, cls: string) => {
     const future = now >= 0 && a > now;
     const v = row.get(r.rows, a, b);
@@ -64,7 +68,7 @@ export function Reports() {
       </td>
     );
   };
-  const settledN = sum(r.rows.settlements), settledV = sum(r.rows.settledVolume), leadsN = sum(r.rows.leads);
+  const settledN = sum(r.rows.settlements, a0, b0), settledV = sum(r.rows.settledVolume, a0, b0), leadsN = sum(r.rows.leads, a0, b0);
 
   return (
     <div className={'reports' + (stats ? ' stats-on' : '')}>
@@ -74,8 +78,12 @@ export function Reports() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5" /><path d="M12 7.6h.01" strokeWidth="2.6" /></svg>
         </button>
         <span className="spacer" />
-        <select className="edit-select tall" aria-label="Financial year" value={r.fy} onChange={(e) => { setFy(Number(e.target.value)); setOpen(null); }}>
+        <select className="edit-select tall" aria-label="Financial year" value={r.fy} onChange={(e) => { setFy(Number(e.target.value)); setOpen(null); setMonth('all'); }}>
           {[...new Set([r.fy, ...r.years])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>FY {y}–{String(y + 1).slice(2)}</option>)}
+        </select>
+        <select className="edit-select tall" aria-label="Month" value={String(month)} onChange={(e) => setMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+          <option value="all">All months</option>
+          {LONG.map((m, i) => <option key={m} value={i}>{m}</option>)}
         </select>
       </div>
 
@@ -86,17 +94,17 @@ export function Reports() {
       </div>
 
       <div className="rpt-tools">
-        <span className="label">Month by month</span><span className="spacer" />
-        <span className="rpt-folds">
+        <span className="label">{one === null ? 'Month by month' : `${LONG[one]} only`}</span><span className="spacer" />
+        {one === null && <span className="rpt-folds">
           <button type="button" className="btn sm" onClick={() => setOpen(new Set([0, 1, 2, 3]))}>Expand all</button>
           <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
-        </span>
+        </span>}
       </div>
       <div className="tablewrap rpt-wrap">
         <table className="rpt">
           <thead><tr>
             <th>Key</th>
-            {[0, 1, 2, 3].flatMap((qi) => [
+            {one !== null ? <th className={'m' + (now === one ? ' now' : '')}>{MONTH[one]}</th> : [0, 1, 2, 3].flatMap((qi) => [
               ...(shown.has(qi) ? [0, 1, 2].map((i) => <th key={`m${qi}${i}`} className={'m' + (now === qi * 3 + i ? ' now' : '')}>{MONTH[qi * 3 + i]}</th>) : []),
               <th key={`q${qi}`} className={'qt' + (shown.has(qi) ? ' open' : '')}>
                 <button type="button" className="qbtn" aria-expanded={shown.has(qi)} onClick={() => toggle(qi)}>
@@ -104,17 +112,17 @@ export function Reports() {
                 </button>
               </th>,
             ])}
-            <th className="ytd">{total}</th>
+            {one === null && <th className="ytd">{total}</th>}
           </tr></thead>
           <tbody>
             {ROWS.map((row) => (
               <tr key={row.label} className={`sec-${row.sec}${row.first ? ' grp' : ''}`}>
                 <td>{row.label}</td>
-                {[0, 1, 2, 3].flatMap((qi) => [
+                {one !== null ? cell(row, one, one + 1, LONG[one], 'm') : [0, 1, 2, 3].flatMap((qi) => [
                   ...(shown.has(qi) ? [0, 1, 2].map((i) => cell(row, qi * 3 + i, qi * 3 + i + 1, `${LONG[qi * 3 + i]}`, 'm')) : []),
                   cell(row, qi * 3, qi * 3 + 3, `Q${qi + 1}`, 'qt' + (shown.has(qi) ? ' open' : '')),
                 ])}
-                {cell(row, 0, 12, `${r.label}`, 'ytd')}
+                {one === null && cell(row, 0, 12, `${r.label}`, 'ytd')}
               </tr>
             ))}
           </tbody>
@@ -122,7 +130,7 @@ export function Reports() {
       </div>
 
       <section className="panel rpt-refs">
-        <div className="panel-h"><span className="label">Top referrers, {total}</span></div>
+        <div className="panel-h"><span className="label">Top referrers, {yearTotal}</span></div>
         <div className="tablewrap" style={{ border: 0 }}>
           <table>
             <thead><tr><th>Referrer</th><th className="r">Leads</th><th className="r">Settled</th><th className="r">Volume</th></tr></thead>
