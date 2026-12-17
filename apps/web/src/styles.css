@@ -2934,7 +2934,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .main { grid-column: 1; border-radius: 0; background: var(--mist); }   /* grey behind every page and module (Sam, 18 Dec) */
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
-  html { -webkit-tap-highlight-color: transparent; }   /* no grey flash on whatever a finger lands on while scrolling (Sam, 18 Dec) */
+  html { -webkit-tap-highlight-color: transparent; }
+  /* Scroll bars (Sam, 18 Dec): Safari's own hairline that floats over the content, no track or gutter of its own.
+     A set width ('thin') makes Safari draw an old-style bar in a grey channel, so the boxes that asked for one go back
+     to the phone's own; bars switched off stay off. */
+  .stcard, .kanban, .kcol-b, .wheel.static .wheel-list, .profile > .pf-cols:not(.c1):has(> .pf-ff) > * { scrollbar-width: auto; scrollbar-gutter: auto; }
+  .wheel.static .wheel-list::-webkit-scrollbar { width: 3px; background: transparent; }
+  .wheel.static .wheel-list::-webkit-scrollbar-track { background: transparent; }
+  .wheel.static .wheel-list::-webkit-scrollbar-thumb { background: rgba(11, 27, 46, .3); border-radius: 3px; }   /* no grey flash on whatever a finger lands on while scrolling (Sam, 18 Dec) */
   .topacts { grid-column: 1; padding: 0; }
   /* ☰ at the top left (the assistant, settings and account inside it), + at the top right (Sam, 18 Dec). */
   .topacts { justify-content: space-between; padding: 0 4px; }   /* the two circles' edges on the page's 16px line */
