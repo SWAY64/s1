@@ -2934,6 +2934,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .main { grid-column: 1; border-radius: 0; background: var(--mist); }   /* grey behind every page and module (Sam, 18 Dec) */
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
+  .topbar { position: relative; }
+  .topbar::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--line); pointer-events: none; }   /* a fine grey line under the top bar, page padding to page padding (Sam, 18 Dec) */
   .topacts { grid-column: 1; padding: 0; }
   /* ☰ at the top left (the assistant, settings and account inside it), + at the top right (Sam, 18 Dec). */
   .topacts { justify-content: space-between; }
