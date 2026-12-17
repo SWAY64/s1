@@ -2935,8 +2935,6 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
   html { -webkit-tap-highlight-color: transparent; }   /* no grey flash on whatever a finger lands on while scrolling (Sam, 18 Dec) */
-  .topbar { position: relative; }
-  .topbar::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--line); pointer-events: none; }   /* a fine grey line under the top bar, page padding to page padding (Sam, 18 Dec) */
   .topacts { grid-column: 1; padding: 0; }
   /* ☰ at the top left (the assistant, settings and account inside it), + at the top right (Sam, 18 Dec). */
   .topacts { justify-content: space-between; padding: 0 4px; }   /* the two circles' edges on the page's 16px line */
@@ -3065,7 +3063,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
      year's line, which stays put while the report scrolls, flush to the top bar so nothing shows through above. */
   .rpt-tools > .rpt-folds { display: none; }
   .reports:not(.stats-on) > .rgrid { display: none; }
-  .reports > .rpt-head { gap: 8px; position: sticky; top: -4px; z-index: 5; margin: -8px -16px 0; padding: 10px 16px 6px; background: var(--mist); }
+  .reports > .rpt-head { gap: 8px; position: sticky; top: -4px; z-index: 5; margin: -8px -16px 0; padding: 10px 16px 8px; background: var(--mist); }
+  .reports > .rpt-head::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--line); pointer-events: none; }   /* a fine grey line under the (i) / year / month line, page padding to page padding (Sam, 18 Dec) */
   .rpt-info { display: grid !important; place-items: center; flex: none; width: 32px; height: 32px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
   .rpt-info svg { width: 21px; height: 21px; }
   .rpt-info[aria-pressed="true"] { color: var(--action); }
