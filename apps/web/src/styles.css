@@ -3069,9 +3069,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .rpt-info svg { width: 21px; height: 21px; }
   .rpt-info[aria-pressed="true"] { color: var(--action); }   /* Reports: Expand / Collapse all sit on the year's line instead (Sam, 18 Dec) */
   /* Loan Book: the year, months, tabs and total stay put; only the list scrolls, in its card (Sam, 18 Dec). */
-  .view:has(> .loanbook) { overflow: hidden; }   /* its bottom padding keeps the card (and the * note) clear of the bar */
+  .view:has(> .loanbook) { overflow: hidden; padding-bottom: 10px; }   /* the card runs to the foot of the screen, inset like the Pipeline's (Sam, 18 Dec) */
   .loanbook { height: 100%; grid-template-rows: auto auto minmax(0, 1fr); }
-  .loanbook > .lb-wrap { min-height: 0; scrollbar-width: none; }
+  .loanbook > .lb-wrap { order: 1; min-height: 0; scrollbar-width: none; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }   /* last rows scroll clear of the bar */
+  .loanbook:has(> .lb-note) { grid-template-rows: auto auto auto minmax(0, 1fr); }   /* the * note sits above the card, not under the bar */
   .loanbook > .lb-wrap::-webkit-scrollbar { display: none; }
   .loanbook > .lb-wrap thead th { position: sticky; top: 0; z-index: 2; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* grey behind the pills and card; like the Pipeline, the list scrolls inside its card */
   .contacts { height: 100%; grid-template-rows: auto minmax(0, 1fr); gap: 0; }
