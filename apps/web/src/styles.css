@@ -2994,7 +2994,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .stpills > button[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); }   /* chosen: a dark outline, nothing more */
 
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
-  .pf-topname { position: fixed; z-index: 47; top: 0; left: 112px; right: 112px; height: 48px; margin: 0; align-items: center; justify-content: center; text-align: center; font-size: 15px; line-height: 16px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; pointer-events: none; }
+  .pf-topname { position: fixed; z-index: 47; top: 0; left: 112px; right: 112px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
+  .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
+  .pf-topname p { margin: 0; font-size: 11px; line-height: 13px; color: var(--muted); }   /* badges as words, not pills (Sam, 18 Dec) */
+  .pf-id .pf-badges { display: none; }
   .pf-id .pf-avatar, .pf-id .pf-name { display: none; }
   /* …and its back / pencil / settings row folded into the top bar too: back after the ☰, pencil and settings before the +. */
   .pf-bar { position: fixed; z-index: 47; top: 0; left: 0; right: 0; height: 48px; margin: 0; padding: 0 48px 0 44px; border: 0; gap: 0; pointer-events: none; }

@@ -348,8 +348,8 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
 
   return (
     <div className="profile">
-      {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row. */}
-      <h1 className="pf-topname phone-only">{name}</h1>
+      {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
+      <div className="pf-topname phone-only"><h1>{name}</h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
