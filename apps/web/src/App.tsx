@@ -19,6 +19,7 @@ import { NewContact } from './components/NewContact';
 import { NewNote } from './components/NewNote';
 import { Assistant } from './components/Assistant';
 import { PullRefresh } from './components/PullRefresh';
+import { AxisLock } from './components/AxisLock';
 import { useRoute, go, useTitle } from './router';
 const TITLES: Record<string, string> = { loanbook: 'Loan Book', contacts: 'Contacts', reports: 'Reports', import: 'Import', bin: 'Recently deleted', backup: 'Backup' };
 
@@ -141,6 +142,7 @@ export function App() {
       {/* A phone (Sam, 18 Dec): the page's name in the top bar, between ☰ and + (a person's page puts their name there). */}
       {(route.page === 'pipeline' || TITLES[route.page]) && <h1 className="toptitle phone-only">{route.page === 'pipeline' ? 'Pipeline' : TITLES[route.page]}</h1>}
       <PullRefresh />
+      <AxisLock />
       <nav className="tabbar" aria-label="Main">
         {TABS.map((r) => (
           <button key={r} type="button" aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && onPerson) ? 'page' : undefined} aria-label={NAV.find(([k]) => k === r)![1]} onClick={() => go(r)}>
