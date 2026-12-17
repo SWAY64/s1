@@ -2923,8 +2923,9 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 @media (max-width: 767px) {
   .app, .app.collapsed { --railw: 0px; grid-template-columns: minmax(0, 1fr) var(--panew); }
   .rail, .railtog { display: none; }
-  /* All white, top to bottom (Sam, 18 Dec): no logo; + at the top left, the assistant, settings and account at the right. */
+  /* One colour, top to bottom (Sam, 18 Dec): the top bar takes the page's own (grey on Pipeline, a person, a record), no logo. */
   .app { background: var(--bg); }
+  .app:has(> .main > .view:is(.soft, .tint)) { background: var(--mist); }
   .main { grid-column: 1; border-radius: 0; }
   .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
   .topbar .brand { display: none; }
@@ -2933,6 +2934,10 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .topacts { justify-content: space-between; }
   .topacts > .burgerbox { order: -1; }
   .topacts > .burgerbox > .menu { right: auto; left: 0; }
+  .topacts .addbtn { width: 40px; height: 40px; margin-right: -8px; background: none; color: var(--action); }   /* + on its own, blue, no circle; its ink lines up with the page's edge */
+  .topacts .addbtn:hover, .topacts .addbtn[aria-expanded="true"] { background: rgba(11, 87, 208, .08); }
+  .topacts .addbtn svg { width: 28px; height: 28px; }
+  .topacts .burgerbox > .topicon { margin-left: -6px; }   /* ☰'s ink lines up with the page's edge too */
   .topacts > :not(.menubox:first-child, .burgerbox) { display: none; }
   .topicon { color: var(--muted); }
   .topicon:hover, .topicon[aria-expanded="true"], .topicon[aria-pressed="true"] { background: var(--mist); color: var(--ink); }
