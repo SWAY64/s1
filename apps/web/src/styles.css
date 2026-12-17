@@ -2962,7 +2962,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* Scrolling down, it shrinks to a slimmer, narrower pill (still every button); back up, it's full size again. */
   .tabbar { transition: width .2s cubic-bezier(.2, 0, .2, 1), height .2s cubic-bezier(.2, 0, .2, 1), bottom .2s cubic-bezier(.2, 0, .2, 1); }
   .tabbar > button, .tabbar > button svg { transition: height .2s, width .2s; }
-  .tabbar.min { --tabh: 40px; width: min(100vw - 120px, 260px); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar.min { --tabh: 40px; width: min(100vw - 120px, 260px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }   /* a little higher than full size, so it floats clear of the edge */
   .tabbar.min > button { height: 32px; }
   .tabbar.min > button svg { width: 19px; height: 19px; }
   @media (prefers-reduced-motion: reduce) { .tabbar, .tabbar > button, .tabbar > button svg { transition: none; } }   /* a tap leaves no ring; the grey pill shows where you are */
