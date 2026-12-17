@@ -432,9 +432,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
               <button type="button" className="pf-act" title={`Add a call or note for ${c.first_name}`} aria-pressed={writing} onClick={() => { setWriting(true); if (open) swapTo('contact/' + id); requestAnimationFrame(() => document.querySelector<HTMLElement>('.note-box .note-rich')?.focus()); }}>
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M8 13h8M8 17h5" /></svg></i>Note</button>
             </div>
-            {/* A phone (Sam, 18 Dec): Fact Find, Quickli… on one swipeable row under Meeting…Note. */}
-            {phone && <WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />}
           </header>
+          {/* A phone (Sam, 18 Dec): Fact Find, Quickli… on one swipeable row under the card, on the grey, screen wide. */}
+          {phone && <WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />}
 
           {!wide && linked}
           {about}
