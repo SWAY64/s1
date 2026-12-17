@@ -225,7 +225,6 @@ th:hover .colsize::after { background: var(--line-control); }
 .colsize:hover::after, .colsize:active::after { background: var(--focus); }
 body.colresizing, body.colresizing * { cursor: col-resize !important; }
 body.colmoving, body.colmoving * { cursor: grabbing !important; user-select: none; }
-.resetcols { margin: 0 0 0 auto; font-size: 12px; }
 .tablewrap { border: 1px solid var(--line); border-radius: var(--r-md); overflow: auto; background: var(--raised); }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }

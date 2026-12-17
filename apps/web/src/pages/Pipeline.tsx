@@ -14,7 +14,7 @@ const day = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numer
 // The list's columns. Their order and widths can be changed (drag a heading to
 // move it, drag its right edge to resize) and are saved per stage: change them
 // on any Leads view and every Leads view uses it, but Deals keep their own.
-// Saved on the server, so the layout follows you to any device.
+// Saved on the server, so the layout follows you to any device. (Reset columns taken off, Sam 18 Dec: back from git if wanted.)
 type ColKey = 'received' | 'client' | 'status' | 'bucket' | 'value' | 'referrer' | 'next';
 type Layout = { order: ColKey[]; widths: Partial<Record<ColKey, number>> };
 const COLS: Record<ColKey, { label: string; w: number }> = {
@@ -191,7 +191,6 @@ export function Pipeline({ group }: { group?: string }) {
       )}
       <footer className="pcard-f">
         <span className="chip num">{shown}{shown === 500 ? '+' : ''} {sel.grp === 'Lead' && !sel.status ? 'active ' : ''}{shown === 1 ? noun.replace(/s$/, '') : noun}</span>
-        {saved && !kanban && <button type="button" className="linkbtn dark resetcols" onClick={() => void saveLayout(null)}>Reset columns{all ? '' : ` for ${label}`}</button>}
       </footer>
     </div>
   );
