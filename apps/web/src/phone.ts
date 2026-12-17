@@ -1,7 +1,6 @@
-import { useSyncExternalStore } from 'react';
-
-// A phone-sized screen (under 768px wide), live as the window changes.
-const PHONE = typeof matchMedia === 'function' ? matchMedia('(max-width: 767px)') : null;
-export const isPhone = () => !!PHONE?.matches;
-const onPhoneChange = (f: () => void) => { PHONE?.addEventListener('change', f); return () => PHONE?.removeEventListener('change', f); };
-export const usePhone = () => useSyncExternalStore(onPhoneChange, isPhone);
+// Australian mobiles always read 4-3-3 ("0400 111 222"), as the server saves them. Only a plain 04 / 05 number of
+// 10 digits is touched; anything else (+61…, a landline) is kept as typed.
+export function spaceMobile(t: string): string {
+  const d = t.replace(/\s/g, '');
+  return /^[\s\d]+$/.test(t) && /^0[45]\d{8}$/.test(d) ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : t;
+}

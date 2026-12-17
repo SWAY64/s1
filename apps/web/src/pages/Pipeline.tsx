@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePhone } from '../phone';
+import { usePhone } from '../screen';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, type Group, type Rec } from '../api';

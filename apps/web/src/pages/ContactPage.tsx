@@ -13,7 +13,7 @@ import { MeetingDialog, type FromFactFind, type Invitee } from '../components/Me
 import { NoteComposer } from '../components/NoteComposer';
 import { EffiButton } from '../components/EffiButton';
 import { QuickliButton } from '../components/QuickliButton';
-import { isPhone, usePhone } from '../phone';
+import { isPhone, usePhone } from '../screen';
 import { getNoteBackup } from '../noteBackup';
 import { NOTE_TYPES, NoteTags, NoteText, textOf, typeName } from '../components/NoteForm';
 import type { NoteType } from '../noteDrafts';
