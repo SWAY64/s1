@@ -3004,7 +3004,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pullr.ready, .pullr.busy { color: var(--action); }
   .pullr.busy svg { animation: pullspin .8s linear infinite; }
   @keyframes pullspin { to { transform: rotate(360deg); } }
-  .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 48px; margin: 0; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and + (Sam, 18 Dec) */
+  .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 48px; margin: 0; padding-bottom: 1px; align-items: center; justify-content: center; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and +, its capitals centred on their line (Sam, 18 Dec) */
   :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
   .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
   .pf-topname h1 > button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
