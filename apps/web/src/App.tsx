@@ -60,6 +60,28 @@ function useRail(): [boolean, () => void] {
   return [open, toggle];
 }
 
+// A phone's bottom bar shrinks while you scroll down the page (or a list in it) and comes back on the way up, or at the
+// top (Sam, 18 Dec).
+function useBarMin(): boolean {
+  const [min, setMin] = useState(false);
+  useEffect(() => {
+    const phone = matchMedia('(max-width: 767px)');
+    const last = new WeakMap<Element, number>();
+    const on = (e: Event) => {
+      const el = e.target instanceof Element ? e.target : document.scrollingElement;
+      if (!phone.matches || !el || el.closest('.tabbar, .menu, .results, .chat')) return;
+      const y = el.scrollTop, was = last.get(el) ?? y;
+      last.set(el, y);
+      if (y < 12) setMin(false);
+      else if (y - was > 6) setMin(true);
+      else if (was - y > 6) setMin(false);
+    };
+    addEventListener('scroll', on, { capture: true, passive: true });
+    return () => removeEventListener('scroll', on, { capture: true });
+  }, []);
+  return min;
+}
+
 const SIGNIN_ERRORS: Record<string, string> = {
   cancelled: 'Sign-in was cancelled.',
   expired: 'That sign-in link expired. Please try again.',
@@ -86,6 +108,7 @@ export function App() {
   const onClient = route.page === 'record';
   const onPerson = route.page === 'contact' || TOOLS.has(route.page);   // Fact Find, Doc Request, Workshop and Scenario are a person's
   const [railOpen, toggleRail] = useRail();
+  const barMin = useBarMin();
 
   if (me.isLoading) return null;
   if (me.error instanceof ApiError && me.error.status === 401) {
@@ -137,7 +160,7 @@ export function App() {
           ))}
         </nav>
       </aside>
-      <nav className="tabbar" aria-label="Main">
+      <nav className={'tabbar' + (barMin ? ' min' : '')} aria-label="Main">
         {TABS.map((r) => (
           <button key={r} type="button" aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && onPerson) ? 'page' : undefined} aria-label={NAV.find(([k]) => k === r)![1]} onClick={() => go(r)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[r]}</svg>
