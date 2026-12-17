@@ -123,7 +123,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   const [fromFf, setFromFf] = useState<FromFactFind | null>(null);   // the Meeting pop-up opened from the Fact Find, with its answers
   const [editName, setEditName] = useState(false);
   const [showWho, setShowWho] = useState(false);
-  const [showBoxes, setShowBoxes] = useState(false);   // a phone: Opportunities, Company… hidden until the top-bar icon shows them (Sam, 18 Dec)   // a phone: the details (job, place, mobile, email) show on a tap of the name (Sam, 18 Dec)
+  const [showBoxes, setShowBoxes] = useState(false);   // a phone: Opportunities, Company… hidden until a tap of the name shows them, with the details (Sam, 18 Dec)   // a phone: the details (job, place, mobile, email) show on a tap of the name (Sam, 18 Dec)
   // The initials circle stays put while the name is edited (Sam, 13 Dec): where it sat, kept from the last plain view.
   const avRef = useRef<HTMLDivElement>(null), avTop = useRef(0);
   useLayoutEffect(() => { if (!editName && avRef.current) avTop.current = avRef.current.getBoundingClientRect().top - avRef.current.parentElement!.getBoundingClientRect().top; });
@@ -378,9 +378,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   return (
     <div className={'profile' + (showBoxes ? ' boxes-on' : '')}>
       {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
-      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { if (showWho || editName) { setShowWho(false); setEditName(false); } else setShowWho(true); }}>{name}</button>
-        <button type="button" className="pf-boxbtn" aria-pressed={showBoxes} aria-label={showBoxes ? 'Hide details' : 'Show details'} onClick={() => setShowBoxes(!showBoxes)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4" /></svg></button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
+      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { const on = !(showWho || editName); setShowWho(on); setShowBoxes(on); if (!on) setEditName(false); }}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
