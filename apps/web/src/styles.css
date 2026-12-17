@@ -2945,17 +2945,14 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .wheel.static .wheel-list::-webkit-scrollbar-thumb { background: rgba(11, 27, 46, .3); border-radius: 3px; }   /* no grey flash on whatever a finger lands on while scrolling (Sam, 18 Dec) */
   .topacts { grid-column: 1; padding: 0; }
   /* ☰ at the top left (the assistant, settings and account inside it), + at the top right (Sam, 18 Dec). */
-  .topacts { justify-content: space-between; padding: 0 4px; }   /* the two circles' edges on the page's 16px line */
+  .topacts { justify-content: space-between; padding: 0 4px; }   /* ☰ and + sit inside the page's 16px line, their ink about 28px from the screen edges */
   .topacts > .burgerbox { order: -1; }
   .topacts > .burgerbox > .menu { right: auto; left: 0; }
-  /* ☰ and + are frosted circles, styled like the bottom bar (Sam, 18 Dec). */
-  .topacts .addbtn, .topacts .burgerbox > .topicon { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, .7); background: rgba(244, 246, 248, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
-    box-shadow: 0 4px 14px rgba(11, 27, 46, .14), inset 0 1px 0 rgba(255, 255, 255, .8); -webkit-tap-highlight-color: transparent; }
-  .topacts .addbtn { color: var(--action); }
-  .topacts .burgerbox > .topicon { color: var(--ink); }
-  .topacts .addbtn:hover, .topacts .addbtn[aria-expanded="true"], .topacts .burgerbox > .topicon:hover, .topacts .burgerbox > .topicon[aria-expanded="true"] { background: rgba(225, 230, 236, .9); }
-  .topacts .addbtn svg { width: 22px; height: 22px; }
-  .topacts .burgerbox > .topicon svg { width: 20px; height: 20px; }
+  /* ☰ and + plain, no circle, set further in from the edges (Sam, 18 Dec). */
+  .topacts .addbtn { width: 40px; height: 40px; background: none; color: var(--action); }
+  .topacts .addbtn:hover, .topacts .addbtn[aria-expanded="true"] { background: rgba(11, 87, 208, .08); }
+  .topacts .addbtn svg { width: 28px; height: 28px; }
+  .topacts .burgerbox > .topicon { width: 40px; height: 40px; }
   .topacts > :not(.menubox:first-child, .burgerbox) { display: none; }
   .topicon { color: var(--muted); }
   .topicon:hover, .topicon[aria-expanded="true"], .topicon[aria-pressed="true"] { background: var(--mist); color: var(--ink); }
