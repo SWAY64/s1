@@ -2983,6 +2983,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; background: var(--raised); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; }
   .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the list to both screen edges, no scroll bar (Sam, 18 Dec) */
   .pipe .tablewrap::-webkit-scrollbar { display: none; }
+  .pipe .tablewrap thead th { background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* the headings' grey line drawn on them, so it stays while the list scrolls under */
   .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .stpills::-webkit-scrollbar { display: none; }
   .stpills > button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
