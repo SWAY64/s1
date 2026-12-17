@@ -44,6 +44,7 @@ export function Reports() {
   const open = openList ? new Set(openList) : null;
   const setOpen = (q: Set<number> | null) => setOpenList(q ? [...q] : null);
   const [drill, setDrill] = useState<Drill | null>(null);
+  const [stats, setStats] = useState(false);   // a phone: the totals hide behind the (i) on the year's line (Sam, 18 Dec)
   const r = q.data;
   if (!r) return q.isError ? <p className="empty">Couldn’t load the report. Refresh to try again.</p> : null;
 
@@ -70,10 +71,13 @@ export function Reports() {
     <button type="button" className="btn sm" onClick={() => setOpen(new Set())}>Collapse all</button>
   </>;
   return (
-    <div className="reports">
+    <div className={'reports' + (stats ? ' stats-on' : '')}>
       <div className="rpt-head">
         <h1>Reports</h1>
         {/* A phone (Sam, 18 Dec): Expand / Collapse all up here, on the year's line. */}
+        <button type="button" className="rpt-info phone-only" aria-pressed={stats} aria-label={stats ? 'Hide the totals' : 'Show the totals'} onClick={() => setStats(!stats)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5" /><path d="M12 7.6h.01" strokeWidth="2.6" /></svg>
+        </button>
         <span className="rpt-folds phone-only">{folds}</span>
         <span className="spacer" />
         <select className="edit-select tall" aria-label="Financial year" value={r.fy} onChange={(e) => { setFy(Number(e.target.value)); setOpen(null); }}>
