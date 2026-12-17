@@ -3094,7 +3094,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .lb-card .pf-tabs > :first-child, .lb-sum > span:first-child { justify-self: start; }
   .lb-card .pf-tabs > :last-child, .lb-sum > span:last-child { justify-self: end; }
   .lb-sum .lb-dot { display: none; }
-  .lb-sum { padding: 10px; font-size: 12px; }   /* its ends line up with the tab words above; fits at 375 */
+  .lb-card .pf-tabs { padding: 0 12px; }   /* well in from the card's sides (Sam, 18 Dec) */
+  .lb-sum { padding: 10px 19px; gap: 4px; font-size: 12px; }   /* its ends line up with the tab words above; fits at 375 */
   .lb-head > .spacer { display: none; }   /* Loan Book: the year at the left, All months at the right (Sam, 18 Dec) */
   .lb-head > select[aria-label="Month"] { margin-left: auto; }
   .loanbook > .lb-wrap { order: 1; min-height: 0; scrollbar-width: none; padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }   /* last rows scroll clear of the bar */
