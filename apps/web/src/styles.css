@@ -2996,6 +2996,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 
   /* A person (Sam, 18 Dec): their name in the top bar between ☰ and +; no initials circle or name in the card. */
   .pf-topname { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 0; background: var(--mist); border-radius: 0 0 10px 10px; text-align: center; overflow-wrap: anywhere; pointer-events: none; }   /* a very long name + many badges grows down over the page's top edge, on the grey, never cut off */
+  .toptitle { position: fixed; z-index: 47; top: 0; left: 64px; right: 64px; height: 48px; margin: 0; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--ink); pointer-events: none; }   /* a page's name between ☰ and + (Sam, 18 Dec) */
+  :is(.rpt-head, .bin-h) > h1 { display: none; }   /* the top bar has the page's name now */
   .pf-topname h1 { margin: 0; font-size: 15px; line-height: 17px; font-weight: 600; color: var(--ink); }
   .pf-topname h1 button { all: unset; pointer-events: auto; cursor: pointer; }   /* tap the name to edit it (Sam, 18 Dec) */
   .pf-topname h1 button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
