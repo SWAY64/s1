@@ -2915,3 +2915,46 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
 .mt-find:has(input:placeholder-shown) input { padding-left: 34px; }
 .mt-find:has(input:placeholder-shown) input:focus { padding-left: 33px; }
 .mt-find:has(input:not(:placeholder-shown)) > svg { display: none; }
+
+/* A phone (Sam, 18 Dec): no left panel; the page is the full width under the top bar, and a slim bar floats along the
+   bottom, Instagram-style (Pipeline, Contacts, Loan Book, Reports, Search). Search hides from the top bar until its
+   button is tapped; it then lies over the top bar, focused. Larger screens keep the left panel. (Last in the file, so it wins over the frame's own rules.) */
+.tabbar, .phone-only { display: none !important; }
+@media (max-width: 767px) {
+  .app, .app.collapsed { --railw: 0px; grid-template-columns: minmax(0, 1fr) var(--panew); }
+  .rail, .railtog { display: none; }
+  /* All white, top to bottom (Sam, 18 Dec): no logo; + at the top left, the assistant, settings and account at the right. */
+  .app { background: var(--bg); }
+  .main { grid-column: 1; border-radius: 0; }
+  .topbar, .collapsed .topbar { grid-template-columns: minmax(0, 1fr); padding: 0 12px; color: var(--ink); }
+  .topbar .brand { display: none; }
+  .topacts { grid-column: 1; padding: 0; }
+  .topacts > .menubox:first-child { order: -1; margin-right: auto; }
+  .topacts > .menubox:first-child > .menu { right: auto; left: 0; }
+  .topicon { color: var(--muted); }
+  .topicon:hover, .topicon[aria-expanded="true"], .topicon[aria-pressed="true"] { background: var(--mist); color: var(--ink); }
+  .topsep { margin: 0 4px 0 6px; background: var(--line); }
+  .mebtn { color: var(--ink); }
+  .mebtn:hover, .mebtn[aria-expanded="true"] { background: var(--mist); }
+  .mebtn .face { box-shadow: 0 0 0 1px var(--line); }
+  .addbtn:focus-visible, .topicon:focus-visible, .mebtn:focus-visible { outline-color: var(--focus); }
+  .searchbox { position: fixed; z-index: 46; top: 10px; left: 12px; right: 12px; padding: 0; opacity: 0; pointer-events: none; }
+  .searchbox:focus-within { opacity: 1; pointer-events: auto; }
+  .searchbox .results { left: 0; }
+  .searchbox .search { background-color: #fff; }
+  .phone-only { display: flex !important; }
+  .tabbar { --tabh: 56px; display: flex !important; position: fixed; z-index: 42; left: 50%; translate: -50% 0; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: min(100vw - 24px, 400px); height: var(--tabh); align-items: center; justify-content: space-between; padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: rgba(244, 246, 248, .78); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: 0 8px 28px rgba(11, 27, 46, .18), inset 0 1px 0 rgba(255, 255, 255, .8); }
+  .tabbar > button { flex: 1 1 0; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tabbar > button svg { width: 24px; height: 24px; }
+  .tabbar > button[aria-current="page"] { background: rgba(11, 27, 46, .09); }
+  .tabbar > button[aria-current="page"] svg { stroke-width: 2.2; }
+  .tabbar > button:focus { outline: none; }   /* a tap leaves no ring; the grey pill shows where you are */
+  .view { padding-bottom: calc(16px + 66px + env(safe-area-inset-bottom, 0px)); }   /* the page scrolls clear of the bar */
+  .chat { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); height: min(520px, calc(100dvh - 148px)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
+  .local-tag::after { content: 'MOCK'; font-size: 11px; line-height: 14px; }
+  html.is-local body::after { border-width: 1px; }   /* the mock's orange frame: a fine line on a phone, where every pixel counts (never on live) */
+}

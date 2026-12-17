@@ -79,6 +79,8 @@ export function TopActions({ name, email, onAdd, onChat, chatOpen, onSignOut }: 
         {set.open && (
           <div className="menu" role="menu" aria-label="Settings">
             <div className="menu-h label">Settings</div>
+            <button type="button" role="menuitem" className="phone-only" onClick={() => { set.setOpen(false); go('import'); }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>Import</button>
             <button type="button" role="menuitem" onClick={() => { set.setOpen(false); go('bin'); }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>Recently deleted</button>
             <p className="menu-note">Statuses, team and the rest will live here.</p>

@@ -30,6 +30,10 @@ const NAV = [
   ['bin', 'Recently deleted'],
 ] as const;
 
+// A phone (Sam, 18 Dec): a slim bar along the bottom, Instagram-style, in place of the left panel. Import and
+// Recently deleted are under Settings there.
+const TABS = ['pipeline', 'contacts', 'loanbook', 'reports'] as const;
+
 // Menu icons, one per module.
 const ICON: Record<string, React.ReactNode> = {
   pipeline: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>,
@@ -133,6 +137,17 @@ export function App() {
           ))}
         </nav>
       </aside>
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((r) => (
+          <button key={r} type="button" aria-current={route.page === r || (r === 'pipeline' && onClient) || (r === 'contacts' && onPerson) ? 'page' : undefined} aria-label={NAV.find(([k]) => k === r)![1]} onClick={() => go(r)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[r]}</svg>
+          </button>
+        ))}
+        {/* Opens the search at the top of the screen (focused straight away, so the keyboard comes up). */}
+        <button type="button" aria-label="Search" onClick={() => document.querySelector<HTMLInputElement>('.searchbox .search')?.focus()}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        </button>
+      </nav>
       <div className="main">
         <main ref={view} className={'view' + (route.page === 'pipeline' ? ' soft' : route.page === 'contact' || route.page === 'record' || route.page === 'bin' ? ' tint' : '')}>
           {route.page === 'record' && route.id ? <RecordPage key={route.id} id={route.id} /> : (route.page === 'contact' || TOOLS.has(route.page)) && route.id ? <ContactPage key={route.id} id={route.id} open={TOOLS.has(route.page) ? route.page as Tool : undefined} /> : route.page === 'contacts' ? <Contacts /> : route.page === 'import' ? <ImportPage /> : route.page === 'reports' ? <Reports /> : route.page === 'loanbook' ? <LoanBook /> : route.page === 'bin' ? <BinPage /> : <Pipeline key={route.id ?? ''} group={route.id} />}
