@@ -436,7 +436,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
             </div>
           </header>
           {/* A phone (Sam, 18 Dec): Fact Find, Quickli… on one swipeable row under the card, on the grey, screen wide. */}
-          {phone && <WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />}
+          {phone && open && <WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />}
 
           {!wide && linked}
           {about}
@@ -445,6 +445,7 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
         {/* Middle: what's happened, newest first, or their Fact Find or Workshop when one is open. */}
         {open ? <main className="pf-mid pf-ff" onScroll={(e) => e.currentTarget.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}>{!phone && <WorkTools id={id} open={open} name={name} recs={own.data} label={oppLabel} effi={effi} />}{open === 'call' ? <FactFindSwitch id={id} name={name} recs={own.data} loan={loan} stage={stage} colour={colour} onCols={setFfCols} onMeet={(m) => { setFromFf(m); setDialog('meeting'); }} /> : open === 'loans' ? <LoansSwitch id={id} recs={own.data} loan={loan} stage={stage} colour={colour} /> : open === 'workshop' ? <WorkshopPage id={id} embedded wide={spread} onWide={setBoardWide} /> : <ComingSoon what={TOOL_NAMES[open]} />}</main>
           : <ActivityFeed contactId={id} first={c.first_name} items={feed} loading={feedLoading} stage={stage} openRecord={openRecord} pick={pick} manyLoans={(own.data?.length ?? 0) > 1}
+              under={phone ? <WorkTools id={id} name={name} recs={own.data} label={oppLabel} effi={effi} /> : undefined}
               top={<>{!phone && <WorkTools id={id} name={name} recs={own.data} label={oppLabel} effi={effi} />}{writing && <NoteComposer contact={{ id, name }} recs={recs} startRec={loan} resume={resume} onClose={() => { setWriting(false); setResume(null); }} />}</>} />}
 
         {/* Right: what they're linked to. On a laptop this sits under the header instead. */}
@@ -1032,8 +1033,8 @@ function TypeLabel({ note }: { note: NoteRef }) {
   );
 }
 
-function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, first, contactId }: {
-  contactId: string; first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode;
+function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top, under, first, contactId }: {
+  contactId: string; first: string; items: Item[]; loading: boolean; stage: (g: string) => string; openRecord: (rid: string) => ReturnType<typeof opens>; pick: (rid: string) => void; manyLoans: boolean; top?: React.ReactNode; under?: React.ReactNode;   // under: right below the activity bar (a phone's tool row, Sam 18 Dec)
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
@@ -1107,6 +1108,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
           {q && <button type="button" className="pf-qx" aria-label="Clear search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
         </div>
       </div>
+      {under}
       {months.length ? months.map(([m, xs]) => (
         <section key={m} className={'pf-month' + (m === 'Pinned' && xs === pinned ? ' pinned' : '')}>
           <h3>{m}</h3>

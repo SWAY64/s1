@@ -3044,11 +3044,12 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-head:not(.showwho) { background: none; border-color: transparent; padding-left: 0; padding-right: 0; }   /* just the action row: no white card behind it (Sam, 18 Dec) */
   .pf-act { gap: 3px; }
   .pf-head:not(.showwho) .pf-actions { padding-left: 20px; padding-right: 20px; }   /* the five a bit closer together (Sam, 18 Dec) */   /* the words a little closer to their circles */
-  .pf-left > .pf-work { position: relative; min-width: 0; margin: 0 -16px; order: -2; }   /* off the card, to both screen edges, right under it */   /* menus (Quickli) hang from this, outside the scroller, so never clipped */
-  .pf-left > .pf-work .pf-work-btns { position: static; flex-wrap: nowrap; justify-content: flex-start; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
-  .pf-left > .pf-work .pf-work-btns::-webkit-scrollbar { display: none; }
-  .pf-left > .pf-work .pf-work-btns > * { flex: none; }
-  .pf-left > .pf-work .ql-menu { top: 100%; left: 16px; right: 16px; width: auto; }
+  :is(.pf-left, .pf-mid) > .pf-work { position: relative; min-width: 0; margin: 0 -16px; order: -2; }
+  .pf-mid > .pf-work { order: 0; }   /* in the activity column: just under the activity bar (Sam, 18 Dec) */   /* off the card, to both screen edges, right under it */   /* menus (Quickli) hang from this, outside the scroller, so never clipped */
+  :is(.pf-left, .pf-mid) > .pf-work .pf-work-btns { position: static; flex-wrap: nowrap; justify-content: flex-start; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
+  :is(.pf-left, .pf-mid) > .pf-work .pf-work-btns::-webkit-scrollbar { display: none; }
+  :is(.pf-left, .pf-mid) > .pf-work .pf-work-btns > * { flex: none; }
+  :is(.pf-left, .pf-mid) > .pf-work .ql-menu { top: 100%; left: 16px; right: 16px; width: auto; }
   .pf-head.showwho .pf-id { display: flex; padding-right: 34px; }   /* clear of the cog */
   .pf-head.showwho .pf-id:not(:has(.pf-sub, .pf-nameedit)) { display: none; }   /* no job or place: no empty row (Sam, 18 Dec) */
   .pf-head.showwho .pf-reach { padding-right: 34px; }   /* then the mobile line sits beside the cog */
