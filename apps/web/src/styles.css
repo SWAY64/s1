@@ -3041,6 +3041,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
+  .pf-head:not(.showwho) { background: none; border-color: transparent; padding-left: 0; padding-right: 0; }   /* just the action row: no white card behind it (Sam, 18 Dec) */
+  .pf-act { gap: 3px; }   /* the words a little closer to their circles */
   .pf-left > .pf-work { position: relative; min-width: 0; margin: 0 -16px; order: -2; }   /* off the card, to both screen edges, right under it */   /* menus (Quickli) hang from this, outside the scroller, so never clipped */
   .pf-left > .pf-work .pf-work-btns { position: static; flex-wrap: nowrap; justify-content: flex-start; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
   .pf-left > .pf-work .pf-work-btns::-webkit-scrollbar { display: none; }
