@@ -378,10 +378,9 @@ export function ContactPage({ id, loan, open }: { id: string; loan?: string; ope
   return (
     <div className={'profile' + (showBoxes ? ' boxes-on' : '')}>
       {/* A phone (Sam, 18 Dec): the name sits in the app's top bar, between ☰ and +, to save a row; their badges as text under it. */}
-      <button type="button" className="pf-boxbtn phone-only" aria-pressed={showBoxes} aria-label={showBoxes ? 'Hide details' : 'Show details'} onClick={() => setShowBoxes(!showBoxes)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9h10M7 13h10M7 17h6" /></svg>
-      </button>
-      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { if (showWho || editName) { setShowWho(false); setEditName(false); } else setShowWho(true); }}>{name}</button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
+      <div className="pf-topname phone-only"><h1><button type="button" aria-expanded={showWho || editName} aria-label={`${name}: ${showWho || editName ? 'hide' : 'show'} details`} onClick={() => { if (showWho || editName) { setShowWho(false); setEditName(false); } else setShowWho(true); }}>{name}</button>
+        <button type="button" className="pf-boxbtn" aria-pressed={showBoxes} aria-label={showBoxes ? 'Hide details' : 'Show details'} onClick={() => setShowBoxes(!showBoxes)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4" /></svg></button></h1>{c.badges.length > 0 && <p>{inOrder(c.badges).map(badgeName).join(' · ')}</p>}</div>
       <DupeBanner id={id} name={name} />
       {dialog === 'autofill' && <AutoFillUpdate c={c} onClose={() => setDialog(null)} />}
       {dialog === 'meeting' && <MeetingDialog id={id} people={meetPeople} extra={meetExtra} state={c.state} when={fromFf ?? undefined} onClose={closeMeeting} />}
