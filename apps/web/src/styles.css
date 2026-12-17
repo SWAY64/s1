@@ -3010,6 +3010,15 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-fold .num.zero { display: inline; }   /* a phone: a box's count shows 0 too (Sam, 18 Dec) */
   .pf-box .pf-empty { display: none; }
   /* A person's activity (or open Fact Find…) straight under their card, above the boxes (Sam, 18 Dec). */
+  /* Activity search: a magnifier at the end of the tabs; tap it and the box drops down under them (Sam, 18 Dec). */
+  .pf-acts { grid-template-columns: minmax(0, 1fr) auto; }
+  .pf-findbtn { display: grid !important; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--muted); cursor: pointer; }
+  .pf-findbtn svg { width: 19px; height: 19px; }
+  .pf-acts.finding .pf-findbtn { color: var(--action); }
+  .pf-acts > .pf-search { grid-column: 1 / -1; max-width: none; }
+  .pf-acts:not(.finding) > .pf-search { display: none; }
+  .pf-acts.finding > .pf-search { animation: pf-drawer .16s ease-out both; }
+  @keyframes pf-drawer { from { opacity: 0; transform: translateY(-6px); } }
   .pf-cols.c1 > .pf-left { display: contents; }
   .pf-cols.c1 > .pf-left > .pf-head { order: -2; }
   .pf-cols.c1 > .pf-mid { order: -1; }   /* …and no helper text in boxes */

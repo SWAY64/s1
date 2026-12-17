@@ -1038,6 +1038,7 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
 }) {
   const [tab, setTab] = useState<Tab>('all');
   const [q, setQ] = useState('');
+  const [finding, setFinding] = useState(false);   // a phone: the search opens from an icon (Sam, 18 Dec)
   // Click a note to open it (Delete shows on it); click its text again to edit (Escape, or its top strip, closes it).
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -1091,13 +1092,17 @@ function ActivityFeed({ items, loading, stage, openRecord, pick, manyLoans, top,
   return (
     <main className="pf-mid">
       {top}
-      <div className="pf-card pf-acts">
+      <div className={'pf-card pf-acts' + (finding || q ? ' finding' : '')}>
         <div className="pf-tabs" role="tablist" aria-label="Activity">
           {tabs.map(([k, l]) => {
             const n = items.filter((x) => inTab(x, k)).length;
             return <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n ? <span className="num">{n}</span> : null}</button>;
           })}
         </div>
+        <button type="button" className="pf-findbtn phone-only" aria-label="Search activity" aria-expanded={finding || !!q}
+          onClick={() => { if (finding || q) { setFinding(false); setQ(''); } else { setFinding(true); requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.pf-acts .pf-search input')?.focus()); } }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+        </button>
         <div className={'pf-search' + (q ? ' has' : '')}>
           <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search activity" aria-label="Search activity" />
           {q && <button type="button" className="pf-qx" aria-label="Clear search" onClick={() => setQ('')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
