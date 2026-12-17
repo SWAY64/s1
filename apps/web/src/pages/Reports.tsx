@@ -83,7 +83,7 @@ export function Reports() {
         </select>
         <select className="edit-select tall" aria-label="Month" value={String(month)} onChange={(e) => setMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
           <option value="all">All months</option>
-          {LONG.map((m, i) => <option key={m} value={i}>{m}</option>)}
+          {LONG.map((m, i) => ({ m, i })).slice(0, now >= 0 ? now + 1 : 12).reverse().map(({ m, i }) => <option key={m} value={i}>{m}</option>)}   {/* newest first: this month back to July (Sam, 18 Dec) */}
         </select>
       </div>
 

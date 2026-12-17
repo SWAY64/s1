@@ -64,7 +64,7 @@ export function LoanBook() {
         {fy !== 'all' && (
           <select className="edit-select tall" aria-label="Month" value={String(month)} onChange={(e) => setMonth(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
             <option value="all">All months</option>
-            {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
+            {MONTHS.map((m, i) => ({ m, i })).slice(0, fy === fyOf(today()) ? monthOf(today()) + 1 : 12).reverse().map(({ m, i }) => <option key={m} value={i}>{m}</option>)}   {/* newest first: this month back to July (Sam, 18 Dec) */}
           </select>
         )}
       </div>
