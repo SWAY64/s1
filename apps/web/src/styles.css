@@ -3033,7 +3033,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-left > .pf-work .pf-work-btns::-webkit-scrollbar { display: none; }
   .pf-left > .pf-work .pf-work-btns > * { flex: none; }
   .pf-left > .pf-work .ql-menu { top: 100%; left: 16px; right: 16px; width: auto; }
-  .pf-head.showwho .pf-id { display: flex; min-height: 24px; padding-right: 34px; }   /* clear of the cog, and room for it when they have no job or place */
+  .pf-head.showwho .pf-id { display: flex; padding-right: 34px; }   /* clear of the cog */
+  .pf-head.showwho .pf-id:not(:has(.pf-sub, .pf-nameedit)) { display: none; }   /* no job or place: no empty row (Sam, 18 Dec) */
+  .pf-head.showwho .pf-reach { padding-right: 34px; }   /* then the mobile line sits beside the cog */
+  .pf-head.showwho:not(:has(.pf-sub, .pf-nameedit)) .pf-editcog { top: 14px; }   /* centred on the mobile line */
+  .pf-head.showwho:not(:has(.pf-sub, .pf-nameedit, .pf-reach)) { padding-top: 44px; }   /* nothing at all: just room for the cog */
   .pf-id .pf-avatar, .pf-id .pf-name { display: none; }
   /* …and its back / pencil / settings row folded into the top bar too: back after the ☰, pencil and settings before the +. */
   .pf-bar { position: fixed; z-index: 47; top: 0; left: 0; right: 0; height: 48px; margin: 0; padding: 0 48px 0 44px; border: 0; gap: 0; pointer-events: none; }
