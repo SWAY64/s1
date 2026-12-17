@@ -3007,6 +3007,11 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   /* No job, place, mobile or email at rest: the Meeting… Note bar sits at the card's top; a tap of the name shows them (Sam, 18 Dec). */
   .pf-head:not(.showwho) :is(.pf-id, .pf-reach) { display: none; }
   .pf-head:not(.showwho) .pf-actions { padding-top: 0; border-top: 0; }
+  .pf-head > .pf-work { position: relative; min-width: 0; margin: 0 -16px; }   /* menus (Quickli) hang from this, outside the scroller, so never clipped */
+  .pf-head > .pf-work .pf-work-btns { position: static; flex-wrap: nowrap; justify-content: flex-start; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
+  .pf-head > .pf-work .pf-work-btns::-webkit-scrollbar { display: none; }
+  .pf-head > .pf-work .pf-work-btns > * { flex: none; }
+  .pf-head > .pf-work .ql-menu { top: 100%; left: 16px; right: 16px; width: auto; }
   .pf-head.showwho .pf-id { display: flex; min-height: 24px; padding-right: 34px; }   /* clear of the cog, and room for it when they have no job or place */
   .pf-id .pf-avatar, .pf-id .pf-name { display: none; }
   /* …and its back / pencil / settings row folded into the top bar too: back after the ☰, pencil and settings before the +. */
