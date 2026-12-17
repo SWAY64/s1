@@ -3029,6 +3029,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   body:has(.profile), .app:has(.profile) { background: var(--raised); }   /* no card: the bar and its grey line run to the screen edges (Sam, 18 Dec) */
   .pf-mid > .pf-acts .pf-findbtn { width: 48px; height: 49px; padding-right: 8px; }
   .pf-mid > .pf-acts > :is(.pf-tabs, .pf-findbtn) { border-bottom: 1px solid var(--line-control); }
+  .pf-tabs button:not(.on), .pf-tabs button:not(.on):hover { color: var(--muted); }   /* the other tabs in a lighter grey; a touch never leaves one dark (Sam, 18 Dec) */
   .pf-tabs button.on::after { left: 2px; right: 2px; height: 3px; border-radius: 3px 3px 0 0; }   /* the chosen tab's blue line thicker, reaching a little past its words (Sam, 18 Dec) */   /* on the grey the soft line all but vanished (Sam, 18 Dec) */   /* its glass 16px from the edge, like the tab words on the left */
   .pf-findbtn { display: grid !important; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--muted); cursor: pointer; }
   .pf-findbtn svg { width: 19px; height: 19px; }
