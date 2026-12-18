@@ -2982,6 +2982,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .view.soft > .pcard { border: 0; border-radius: 0; background: none; box-shadow: none; }   /* the stage pills sit on the grey, the list's white card under them */
   .pcard-f { display: none; }   /* no record count (Sam, 18 Dec): the room goes to the list */
   .pipe .tablewrap { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }   /* its last rows scroll clear of the bar */
+  .kcard { touch-action: manipulation; -webkit-touch-callout: none; }   /* a finger swipes the board; a held card is picked up (Kanban.tsx) (Sam, 18 Dec) */
   .pipe.kanv { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .chat { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); height: min(520px, calc(100dvh - 158px)); }
   .toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }

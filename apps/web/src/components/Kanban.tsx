@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { Group, Rec } from '../api';
 import { go, opens } from '../router';
 import type { Sel } from '../wheel';
+import { haptic } from '../haptic';
 
 const money = (v: string | null) => (v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { maximumFractionDigits: 0 }));
 const short = (n: number) => (n >= 999_500 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : n ? `$${n}` : '');
@@ -27,10 +28,20 @@ export function Kanban({ rows, groups, stage, onMove }: { rows: Rec[]; groups: G
     const board = card.closest('.kanban')!;
     let on = false, target: string | null = null;
     moved.current = false;
-    card.setPointerCapture(e.pointerId);
+    // A finger (Sam, 18 Dec): hold the card still for a moment to pick it up (with a tap felt in the hand); move
+    // before then and it's an ordinary swipe through the board. Once held, the page stays still while it's dragged.
+    const touch = e.pointerType === 'touch';
+    let held = !touch, timer = 0;
+    const still = (ev: TouchEvent) => { if (on) ev.preventDefault(); };
+    const lift = () => { on = true; moved.current = true; document.body.classList.add('cardmoving'); };
+    if (touch) {
+      timer = window.setTimeout(() => { held = true; lift(); haptic(); setDrag({ id: r.id, x: x0, y: y0, dx: x0 - box.left, dy: y0 - box.top, w: box.width }); }, 350);
+      document.addEventListener('touchmove', still, { passive: false });
+    } else card.setPointerCapture(e.pointerId);
     const mv = (ev: PointerEvent) => {
+      if (!held) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) up(); return; }   // moved first: a swipe, not a pick-up
       if (!on && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
-      if (!on) { on = true; moved.current = true; document.body.classList.add('cardmoving'); }
+      if (!on) lift();
       setDrag({ id: r.id, x: ev.clientX, y: ev.clientY, dx: x0 - box.left, dy: y0 - box.top, w: box.width });
       const col = [...board.querySelectorAll<HTMLElement>('.kcol')].find((c) => { const b = c.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX < b.right; });
       target = col?.dataset.col ?? null;
@@ -40,12 +51,14 @@ export function Kanban({ rows, groups, stage, onMove }: { rows: Rec[]; groups: G
       if (ev.clientX > bb.right - 40) board.scrollLeft += 16; else if (ev.clientX < bb.left + 40) board.scrollLeft -= 16;
     };
     const up = () => {
+      clearTimeout(timer); document.removeEventListener('touchmove', still);
       card.removeEventListener('pointermove', mv); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
       document.body.classList.remove('cardmoving');
       setDrag(null); setOver(null);
       if (!on || !target) return;
       const c = cols.find((x) => x.id === target);
       if (!c || c.has(r)) return;
+      if (touch) haptic();
       onMove(r, c.to(r), { grp: r.grp, status: r.status });
     };
     card.addEventListener('pointermove', mv); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
