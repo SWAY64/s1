@@ -77,7 +77,7 @@ export function Kanban({ rows, groups, stage, onMove }: { rows: Rec[]; groups: G
               <b>{c.label}</b><span className="n num">{mine.length || ''}</span>
               <span className="sum num">{short(sum)}</span>
             </header>
-            <div className="kcol-b">
+            <div className="kcol-b" onScroll={(e) => e.currentTarget.parentElement?.classList.toggle('scrolled', e.currentTarget.scrollTop > 0)}>   {/* scrolled: the heading shows its line (Sam, 18 Dec) */}
               {mine.map((r) => (
                 <article key={r.id} className={'kcard' + (drag?.id === r.id ? ' ghost' : '')} tabIndex={0}
                   onPointerDown={(e) => grab(r, e)}
