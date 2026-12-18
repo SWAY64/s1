@@ -2988,7 +2988,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .local-tag { bottom: auto; top: 0; border-radius: 0 0 8px 8px; font-size: 0; padding: 2px 10px; }   /* just MOCK, between the + and the icons */
   .local-tag::after { content: 'MOCK'; font-size: 11px; line-height: 14px; }
   /* Pipeline: the stages as a row of pills you swipe through, and List / Kanban as two small icons, in one slim line. */
-  .pcard-h { gap: 8px; padding: 8px 10px 12px; }   /* room between the top bar, the pills and the card (Sam, 18 Dec) */
+  .pcard-h { gap: 8px; padding: 8px 0 12px; }   /* the pills' row runs to the screen edges (Sam, 18 Dec); they keep a 10px start inside it */   /* room between the top bar, the pills and the card (Sam, 18 Dec) */
   .pcard-h > .gmenu, .pipe > .stcard { display: none; }
   .pipe { grid-template-columns: minmax(0, 1fr); padding: 0; margin: 0 10px 10px; overflow: hidden; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; }   /* a rounded white card inset from the edges, like the pills (Sam, 18 Dec: back from edge to edge) */
   .pipe .tablewrap { border-width: 0; border-radius: 0; scrollbar-width: none; }   /* the card's own edge is the border; no scroll bar */
@@ -3008,7 +3008,7 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pipe.kanv .kcol-b::-webkit-scrollbar { display: none; }
   .pipe.kanv .kcard { box-shadow: 0 1px 3px rgba(11, 27, 46, .08); }
   .pipe .tablewrap thead th { background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat, var(--raised); }   /* the headings' grey line drawn on them, so it stays while the list scrolls under */
-  .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .stpills { display: flex; flex: 1 1 auto; min-width: 0; gap: 6px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .stpills::-webkit-scrollbar { display: none; }
   .stpills > button { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
   .stpills > button .n { color: var(--muted); font-size: 11px; font-weight: 400; }   /* the count smaller than the name */
