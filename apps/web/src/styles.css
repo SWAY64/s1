@@ -3074,7 +3074,8 @@ button.ffm-mailfix:hover b { text-decoration: underline; }
   .pf-info svg { color: var(--ink); }
   .pf-info[aria-pressed="true"] i { background: var(--ink); }
   .pf-info[aria-pressed="true"] svg { color: #fff; }
-  .pf-dlead { display: grid; gap: 6px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line-soft); }   /* in Details: job / place, then mobile and email (Sam, 18 Dec) */
+  .pf-dlead { display: grid; gap: 6px; }
+  .pf-dlead:has(+ dl) { margin-bottom: 12px; }   /* no line under it (Sam, 18 Dec); room only when fields follow */   /* in Details: job / place, then mobile and email (Sam, 18 Dec) */
   .pf-dlead .pf-reach { padding: 0; border: 0; }
   .pf-head:not(.showwho) .pf-act { font-size: 11px; }
   .pf-head:not(.showwho) .pf-act i { width: 44px; height: 44px; }
