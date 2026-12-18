@@ -38,10 +38,10 @@ const TABS = ['pipeline', 'contacts', 'loanbook', 'reports'] as const;
 
 // Menu icons, one per module.
 const ICON: Record<string, React.ReactNode> = {
-  pipeline: <><rect x="4" y="16" width="16" height="5" rx="1.5" /><rect x="4" y="9" width="11" height="5" rx="1.5" /><rect x="4" y="3" width="7" height="4" rx="1.5" /></>,   // turned a quarter left (Sam, 18 Dec): bars from the left, longest at the foot
+  pipeline: <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" />,   // a funnel (Sam, 18 Dec)
   contacts: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></>,
   loanbook: <><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5z" /><path d="M5 20.5A1.5 1.5 0 0 0 6.5 22H19v-3" /><path d="M14.2 8.3c-.4-.8-1.2-1.3-2.2-1.3-1.3 0-2.2.7-2.2 1.7 0 2.4 4.6 1.3 4.6 3.8 0 1-.9 1.7-2.3 1.7-1.1 0-2-.5-2.4-1.4M12 5.4v1.6M12 14v1.6" /></>,   // a $ on the cover (Sam, 18 Dec)
-  reports: <><path d="M4 20V10M10 20V4M16 20v-7" /><path d="M22 20H2" strokeWidth="2.4" /></>,   // the base line a touch thicker (Sam, 18 Dec)
+  reports: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" strokeWidth="2.4" />,   // all its lines a touch thicker (Sam, 18 Dec)
   import: <><path d="M12 16V4m0 0-4 4m4-4 4 4" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
   bin: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 };
